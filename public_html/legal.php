@@ -246,6 +246,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=22" defer></script>
+<script src="/assets/app.js?v=23" defer></script>
 </body>
 </html>

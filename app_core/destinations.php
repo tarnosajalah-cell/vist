@@ -1025,9 +1025,50 @@ function match_souvenir_affiliate(array $souvenir, array $offers): ?array
 
 function seed_nusantara_locations(PDO $pdo): void
 {
+    $stamp = sys_get_temp_dir() . '/vist_loc_seed_v71.ok';
+    if (is_file($stamp)) {
+        return;
+    }
     $all = array_merge(nusantara_destinations(), kos_hub_recommendations(), apartemen_hub_recommendations());
     $ins = $pdo->prepare('INSERT IGNORE INTO locations (city, city_slug, province) VALUES (?, ?, ?)');
     foreach ($all as $sp) {
         $ins->execute([$sp['city'], $sp['city_slug'], $sp['province']]);
     }
+    @file_put_contents($stamp, '1');
+}
+
+function build_autocomplete_items(array $locations, string $lang): array
+{
+    $items = [];
+    $seen = [];
+    $push = static function (string $label, string $sub, string $cat, string $href) use (&$items, &$seen): void {
+        $key = strtolower($label . '|' . $cat);
+        if (isset($seen[$key])) {
+            return;
+        }
+        $seen[$key] = true;
+        $items[] = ['l' => $label, 's' => $sub, 'c' => $cat, 'u' => $href];
+    };
+    foreach (kos_hub_recommendations() as $it) {
+        $push($it['name'], $it['city'] . ' · ' . $it['province'], 'kos', '/?cat=kos&city_slug=' . rawurlencode($it['city_slug']));
+    }
+    foreach (apartemen_hub_recommendations() as $it) {
+        $push($it['name'], $it['city'] . ' · ' . $it['province'], 'apartemen', '/?cat=apartemen&city_slug=' . rawurlencode($it['city_slug']));
+    }
+    foreach (homestay_village_recommendations() as $it) {
+        $push($it['name'], $it['city'] . ' · ' . $it['province'], 'homestay', '/?cat=homestay&city_slug=' . rawurlencode($it['city_slug']));
+    }
+    foreach (nusantara_destinations() as $it) {
+        $push($it['name'], $it['city'] . ' · ' . $it['province'], 'penginapan', '/lokasi/' . rawurlencode($it['city_slug']));
+    }
+    foreach ($locations as $loc) {
+        $push((string)$loc['city'], (string)$loc['province'], 'all', '/lokasi/' . rawurlencode((string)$loc['city_slug']));
+    }
+    $facs = $lang === 'en'
+        ? [['Wi-Fi & AC', 'Popular Facility', 'kos'], ['Private Bathroom', 'Popular Facility', 'kos'], ['Swimming Pool', 'Popular Facility', 'apartemen'], ['Near MRT / KRL', 'Transit Access', 'apartemen'], ['Beachfront View', 'Holiday Stay', 'penginapan']]
+        : [['Wi-Fi & AC', 'Fasilitas Populer', 'kos'], ['Kamar Mandi Dalam', 'Fasilitas Populer', 'kos'], ['Kolam Renang', 'Fasilitas Populer', 'apartemen'], ['Dekat MRT / KRL', 'Akses Transit', 'apartemen'], ['Pemandangan Pantai', 'Liburan', 'penginapan']];
+    foreach ($facs as $fc) {
+        $push($fc[0], $fc[1], $fc[2], '/?q=' . rawurlencode($fc[0]) . '&cat=' . rawurlencode($fc[2]));
+    }
+    return $items;
 }

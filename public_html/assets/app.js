@@ -59,7 +59,7 @@
     const nextBtn = document.getElementById('heroNext');
     if (slides.length < 2) return;
 
-    let current = 0;
+    let current = parseInt(wrap.dataset.initialSlide || '0', 10) || 0;
     let timer = null;
     let touchStartX = 0;
 
@@ -68,6 +68,7 @@
       slides.forEach((s, i) => s.classList.toggle('active', i === current));
       dots.forEach((d, i) => d.classList.toggle('active', i === current));
     }
+    wrap._goToSlide = goTo;
 
     function startAuto() {
       stopAuto();
@@ -778,6 +779,117 @@
   }
 
 
+
+  function initSmartAutocompleteAndTabSync() {
+    const input = document.getElementById('qInput');
+    const menu = document.getElementById('qSuggest');
+    const dataEl = document.getElementById('vistSuggestData');
+    const catSel = document.getElementById('catSelect');
+    const carousel = document.getElementById('heroCarousel');
+    const isEn = document.documentElement.lang === 'en';
+    const slideMap = { '': 0, kos: 3, homestay: 5, apartemen: 6, penginapan: 7 };
+    const phMap = isEn ? {
+      '': 'Search city, landmark, or facility (Bali, BSD, WiFi)...',
+      kos: 'Search campus, industrial park, or city (UI, Cikarang, UGM)...',
+      apartemen: 'Search CBD, MRT/LRT, or city (SCBD, BSD, Bandung)...',
+      homestay: 'Search tourism village or city (Ubud, Borobudur, Toba)...',
+      penginapan: 'Search destination, beach, or city (Bali, Lombok, Raja Ampat)...'
+    } : {
+      '': 'Cari kota, patokan, atau fasilitas (Bali, BSD, WiFi)...',
+      kos: 'Cari kampus, kawasan pabrik, atau kota (UI, Cikarang, UGM)...',
+      apartemen: 'Cari pusat bisnis, MRT/LRT, atau kota (SCBD, BSD, Bandung)...',
+      homestay: 'Cari desa wisata atau kota (Ubud, Borobudur, Danau Toba)...',
+      penginapan: 'Cari destinasi wisata, pantai, atau kota (Bali, Lombok, Raja Ampat)...'
+    };
+
+    if (catSel) {
+      catSel.addEventListener('change', () => {
+        const val = catSel.value || '';
+        if (input && phMap[val] !== undefined) input.placeholder = phMap[val];
+        if (carousel && typeof carousel._goToSlide === 'function' && slideMap[val] !== undefined) {
+          carousel._goToSlide(slideMap[val]);
+        }
+        document.querySelectorAll('.search-tabs .search-tab').forEach((tb) => {
+          const href = tb.getAttribute('href') || '';
+          const match = val === '' ? (href === '/' || href.startsWith('/lokasi/')) : (href.includes('/kategori/' + val) || href.includes('cat=' + val));
+          tb.classList.toggle('active', match);
+        });
+      });
+    }
+
+    if (!input || !menu || !dataEl) return;
+    let items = [];
+    try { items = JSON.parse(dataEl.textContent || '[]'); } catch (e) { items = []; }
+    if (!items.length) return;
+
+    const catLabel = (c) => {
+      if (c === 'kos') return isEn ? 'Boarding' : 'Kos';
+      if (c === 'apartemen') return isEn ? 'Apartment' : 'Apartemen';
+      if (c === 'homestay') return 'Homestay';
+      if (c === 'penginapan') return isEn ? 'Stay' : 'Wisata';
+      return isEn ? 'City' : 'Kota';
+    };
+
+    function renderList(qRaw) {
+      const q = (qRaw || '').trim().toLowerCase();
+      const activeCat = catSel ? (catSel.value || '') : '';
+      let scored = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        const hay = (it.l + ' ' + it.s).toLowerCase();
+        if (q !== '' && !hay.includes(q)) continue;
+        let score = 0;
+        if (activeCat !== '' && it.c === activeCat) score += 40;
+        if (q !== '' && it.l.toLowerCase().startsWith(q)) score += 30;
+        if (q === '' && activeCat === '' && (it.c === 'penginapan' || it.c === 'all')) score += 10;
+        scored.push({ it, score, idx: i });
+      }
+      scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+      const top = scored.slice(0, 7);
+      menu.textContent = '';
+      if (!top.length) {
+        menu.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      top.forEach(({ it }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'suggest-item';
+        btn.setAttribute('role', 'option');
+        const main = document.createElement('span');
+        main.className = 'suggest-main';
+        const title = document.createElement('strong');
+        title.textContent = it.l;
+        const sub = document.createElement('small');
+        sub.textContent = it.s;
+        main.appendChild(title);
+        main.appendChild(sub);
+        const badge = document.createElement('span');
+        badge.className = 'suggest-tag';
+        badge.textContent = catLabel(it.c);
+        btn.appendChild(main);
+        btn.appendChild(badge);
+        btn.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          window.location.href = it.u;
+        });
+        menu.appendChild(btn);
+      });
+      menu.classList.remove('hidden');
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    input.addEventListener('focus', () => renderList(input.value));
+    input.addEventListener('input', () => renderList(input.value));
+    input.addEventListener('blur', () => {
+      setTimeout(() => {
+        menu.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+      }, 150);
+    });
+  }
+
   function initDestinationRegionFilter() {
     const tabWrap = document.getElementById('destRegionTabs');
     const grid = document.getElementById('destGrid');
@@ -825,5 +937,6 @@
     initAdminGeminiAffiliate();
     initSocialShare();
     initDestinationRegionFilter();
+    initSmartAutocompleteAndTabSync();
   });
 })();

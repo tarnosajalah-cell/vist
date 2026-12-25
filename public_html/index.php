@@ -28,6 +28,20 @@ if (!in_array($cat, $allowedCats, true)) {
 }
 $recPack = contextual_recommendation_pack($cat, $citySlug, $lang);
 $souvenirList = nusantara_souvenirs($citySlug);
+$initialSlide = match ($cat) {
+    'kos' => 3,
+    'homestay' => 5,
+    'apartemen' => 6,
+    'penginapan' => 7,
+    default => 0,
+};
+$searchPlaceholder = match ($cat) {
+    'kos' => $lang === 'en' ? 'Search campus, industrial park, or city (UI, Cikarang, UGM)...' : 'Cari kampus, kawasan pabrik, atau kota (UI, Cikarang, UGM)...',
+    'apartemen' => $lang === 'en' ? 'Search CBD, MRT/LRT, or city (SCBD, BSD, Bandung)...' : 'Cari pusat bisnis, MRT/LRT, atau kota (SCBD, BSD, Bandung)...',
+    'homestay' => $lang === 'en' ? 'Search tourism village or city (Ubud, Borobudur, Toba)...' : 'Cari desa wisata atau kota (Ubud, Borobudur, Danau Toba)...',
+    'penginapan' => $lang === 'en' ? 'Search destination, beach, or city (Bali, Lombok, Raja Ampat)...' : 'Cari destinasi wisata, pantai, atau kota (Bali, Lombok, Raja Ampat)...',
+    default => t('search_placeholder'),
+};
 
 $where = ["p.status = 'published'"];
 $params = [];
@@ -266,7 +280,7 @@ $schemas = [
 <main id="mainContent" class="container">
   <section class="hero-wrap">
     <div id="heroCarousel" class="hero-carousel" aria-roledescription="carousel">
-      <div class="hero-slide active">
+      <div class="hero-slide<?= $initialSlide === 0 ? ' active' : '' ?>">
         <img src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku">
         <div class="hero-badges">
           <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
@@ -282,8 +296,8 @@ $schemas = [
         <p><?= e(t('hero_sub')) ?></p>
       </div>
 
-      <div class="hero-slide">
-        <img src="/assets/hero-bedroom.webp" alt="Kamar Tidur Penginapan & Homestay Modern Indonesia" loading="lazy">
+      <div class="hero-slide<?= $initialSlide === 1 ? ' active' : '' ?>">
+        <img src="/assets/hero-bedroom.webp" alt="Kamar Tidur Penginapan & Homestay Modern Indonesia" loading="lazy" decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Boutique Rooms' : 'Kamar Tidur Pilihan' ?></span>
           <span class="glass-pill"><?= e(t('hero_badge_1')) ?></span>
@@ -292,8 +306,8 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Clean modern bedrooms, private balconies, and warm Indonesian hospitality—book directly with verified hosts.' : 'Kamar bersih bergaya modern, balkon tropis, dan fasilitas lengkap—hubungi pemilik langsung tanpa biaya perantara.' ?></p>
       </div>
 
-      <div class="hero-slide">
-        <img src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" loading="lazy">
+      <div class="hero-slide<?= $initialSlide === 2 ? ' active' : '' ?>">
+        <img src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" loading="lazy" decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Archipelago Escapes' : 'Destinasi Nusantara' ?></span>
           <span class="glass-pill">Bali · Lombok · Jogja · Raja Ampat</span>
@@ -302,8 +316,8 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Discover homestays and resorts near beaches, volcanoes, temples, and highland escapes across 38 provinces.' : 'Temukan homestay dan penginapan strategis dekat pantai, pegunungan, candi, hingga pusat kuliner di 38 provinsi.' ?></p>
       </div>
 
-      <div class="hero-slide">
-        <img src="/assets/studio-vist.webp" alt="Apartemen dan Kos Eksklusif Modern Perkotaan" loading="lazy">
+      <div class="hero-slide<?= $initialSlide === 3 ? ' active' : '' ?>">
+        <img src="/assets/studio-vist.webp" alt="Apartemen dan Kos Eksklusif Modern Perkotaan" loading="lazy" decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'City Stays & Studios' : 'Kos & Apartemen Kota' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Daily · Monthly · Yearly' : 'Harian · Bulanan · Tahunan' ?></span>
@@ -312,8 +326,8 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Flexible boarding rooms and city apartments close to MRT/KRL stations, airports, and business districts.' : 'Pilihan kos eksklusif dan apartemen strategis dekat stasiun KRL/MRT, bandara, perkantoran, dan kampus favorit.' ?></p>
       </div>
 
-      <div class="hero-slide">
-        <img src="/assets/hero-ubud-villa.webp" alt="Vila Kolam Infinity Ubud Bali dan Panorama Sawah Terasering" loading="lazy">
+      <div class="hero-slide<?= $initialSlide === 4 ? ' active' : '' ?>">
+        <img src="/assets/hero-ubud-villa.webp" alt="Vila Kolam Infinity Ubud Bali dan Panorama Sawah Terasering" loading="lazy" decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Private Pool Villas' : 'Vila & Kolam Infinity' ?></span>
           <span class="glass-pill">Ubud · Canggu · Uluwatu</span>
@@ -322,8 +336,8 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Handpicked private villas with serene sunrise views, teak architecture, and direct owner booking.' : 'Koleksi vila privat bernuansa kayu jati dengan panorama hijau menenangkan, langsung terhubung ke pemilik.' ?></p>
       </div>
 
-      <div class="hero-slide">
-        <img src="/assets/hero-homestay-terrace.webp" alt="Teras Homestay Tropis Modern dan Nyaman untuk Keluarga" loading="lazy">
+      <div class="hero-slide<?= $initialSlide === 5 ? ' active' : '' ?>">
+        <img src="/assets/hero-homestay-terrace.webp" alt="Teras Homestay Tropis Modern dan Nyaman untuk Keluarga" loading="lazy" decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Warm Homestays' : 'Homestay Keluarga' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Tropical Garden Living' : 'Teras Asri & Nyaman' ?></span>
@@ -332,8 +346,8 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Airy sunlit terraces, lush tropical gardens, and welcoming local hosts across Indonesia.' : 'Teras sejuk penuh tanaman tropis, ruang bersih estetik, dan keramahan tuan rumah lokal di seluruh Nusantara.' ?></p>
       </div>
 
-      <div class="hero-slide">
-        <img src="/assets/hero-apartemen-skyline.webp" alt="Apartemen Modern Minimalis dengan Panorama Langit Kota" loading="lazy">
+      <div class="hero-slide<?= $initialSlide === 6 ? ' active' : '' ?>">
+        <img src="/assets/hero-apartemen-skyline.webp" alt="Apartemen Modern Minimalis dengan Panorama Langit Kota" loading="lazy" decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Executive Apartments' : 'Apartemen Eksekutif' ?></span>
           <span class="glass-pill">Jakarta · Surabaya · Bandung</span>
@@ -342,8 +356,8 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Move-in ready apartments with panoramic windows, high-speed Wi-Fi, and effortless urban mobility.' : 'Unit siap huni dengan jendela panoramik, interior terang minimalis, dan akses cepat ke pusat bisnis.' ?></p>
       </div>
 
-      <div class="hero-slide">
-        <img src="/assets/hero-raja-ampat-resort.webp" alt="Resor Eco Atas Air Laguna Biru Raja Ampat Indonesia" loading="lazy">
+      <div class="hero-slide<?= $initialSlide === 7 ? ' active' : '' ?>">
+        <img src="/assets/hero-raja-ampat-resort.webp" alt="Resor Eco Atas Air Laguna Biru Raja Ampat Indonesia" loading="lazy" decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Island Eco-Resorts' : 'Resor Pulau & Laguna' ?></span>
           <span class="glass-pill">Raja Ampat · Labuan Bajo · Belitung</span>
@@ -353,14 +367,14 @@ $schemas = [
       </div>
 
       <div class="carousel-dots" id="heroDots">
-        <button type="button" class="carousel-dot active" data-slide-to="0" aria-label="Slide 1"></button>
-        <button type="button" class="carousel-dot" data-slide-to="1" aria-label="Slide 2"></button>
-        <button type="button" class="carousel-dot" data-slide-to="2" aria-label="Slide 3"></button>
-        <button type="button" class="carousel-dot" data-slide-to="3" aria-label="Slide 4"></button>
-        <button type="button" class="carousel-dot" data-slide-to="4" aria-label="Slide 5"></button>
-        <button type="button" class="carousel-dot" data-slide-to="5" aria-label="Slide 6"></button>
-        <button type="button" class="carousel-dot" data-slide-to="6" aria-label="Slide 7"></button>
-        <button type="button" class="carousel-dot" data-slide-to="7" aria-label="Slide 8"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 0 ? ' active' : '' ?>" data-slide-to="0" aria-label="Slide 1"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 1 ? ' active' : '' ?>" data-slide-to="1" aria-label="Slide 2"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 2 ? ' active' : '' ?>" data-slide-to="2" aria-label="Slide 3"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 3 ? ' active' : '' ?>" data-slide-to="3" aria-label="Slide 4"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 4 ? ' active' : '' ?>" data-slide-to="4" aria-label="Slide 5"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 5 ? ' active' : '' ?>" data-slide-to="5" aria-label="Slide 6"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 6 ? ' active' : '' ?>" data-slide-to="6" aria-label="Slide 7"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 7 ? ' active' : '' ?>" data-slide-to="7" aria-label="Slide 8"></button>
       </div>
       <div class="carousel-controls">
         <button type="button" class="carousel-btn" id="heroPrev" aria-label="Sebelumnya">‹</button>
@@ -378,11 +392,12 @@ $schemas = [
         <?php endforeach; ?>
       </div>
       <div class="search-grid">
-        <div class="field-wrap">
-          <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('search_placeholder')) ?>">
+        <div class="field-wrap suggest-wrap">
+          <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="<?= e($searchPlaceholder) ?>" autocomplete="off" aria-autocomplete="list" aria-controls="qSuggest" aria-expanded="false">
           <button type="button" class="clear-btn hidden" data-clear-target="qInput" aria-label="Clear">×</button>
+          <div id="qSuggest" class="suggest-menu hidden" role="listbox"></div>
         </div>
-        <select class="select" name="cat" aria-label="Category">
+        <select id="catSelect" class="select" name="cat" aria-label="Category">
           <option value=""><?= e(t('all_categories')) ?></option>
           <?php foreach ($allowedCats as $c): ?>
             <option value="<?= e($c) ?>" <?= $cat === $c ? 'selected' : '' ?>><?= e(seo_category_label($c)) ?></option>
@@ -408,13 +423,13 @@ $schemas = [
   <section class="section reveal">
     <div class="bento-showcase">
       <a class="visual-tile" href="/kategori/homestay">
-        <img src="/assets/hero-vist.webp" alt="Homestay dan Vila Tropis Indonesia" loading="lazy">
+        <img src="/assets/hero-vist.webp" alt="Homestay dan Vila Tropis Indonesia" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('homestay')) ?> &amp; <?= e(seo_category_label('penginapan')) ?></span>
         <h3><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
         <p><?= $lang === 'en' ? 'Warm local stays near beaches, highlands, and cultural heritage towns.' : 'Pilihan penginapan hangat dekat pantai, pegunungan, dan kawasan wisata favorit Nusantara.' ?></p>
       </a>
       <a class="visual-tile" href="/kategori/kos">
-        <img src="/assets/studio-vist.webp" alt="Kos Eksklusif dan Apartemen Kota" loading="lazy">
+        <img src="/assets/studio-vist.webp" alt="Kos Eksklusif dan Apartemen Kota" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('kos')) ?> &amp; <?= e(seo_category_label('apartemen')) ?></span>
         <h3><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
         <p><?= $lang === 'en' ? 'Monthly and daily rooms close to airports, train hubs, offices, and campuses.' : 'Hunian bulanan maupun harian dekat bandara, stasiun KRL/MRT, perkantoran, dan kampus.' ?></p>
@@ -725,6 +740,7 @@ $schemas = [
   </div>
 </footer>
 
-<script src="/assets/app.js?v=22" defer></script>
+<script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+<script src="/assets/app.js?v=23" defer></script>
 </body>
 </html>
