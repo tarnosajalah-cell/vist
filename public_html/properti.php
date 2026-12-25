@@ -6,6 +6,7 @@ boot_security();
 
 $cfg = app_config();
 $pdo = db();
+$lang = current_lang();
 $slug = trim((string)($_GET['slug'] ?? ''));
 
 $stmt = $pdo->prepare("SELECT p.*, u.name AS owner_name FROM properties p JOIN users u ON u.id = p.owner_id WHERE p.slug = ? AND p.status = 'published' LIMIT 1");
@@ -41,18 +42,19 @@ $related = $relStmt->fetchAll();
 
 $base = seo_base_url();
 $catLabel = seo_category_label((string)$prop['category']);
+$unitLabel = seo_unit_label((string)$prop['price_unit']);
 $canonical = $base . '/properti/' . $prop['slug'];
-$ogImage = !empty($photos[0]['file_path']) ? ($base . '/' . ltrim((string)$photos[0]['file_path'], '/')) : ($base . '/assets/og-default.webp');
+$ogImage = !empty($photos[0]['file_path']) ? ($base . '/' . ltrim((string)$photos[0]['file_path'], '/')) : ($base . '/assets/studio-vist.webp');
 $waDigits = sanitize_whatsapp((string)$prop['whatsapp']);
-$waText = 'Halo ' . $prop['owner_name'] . ', saya melihat ' . $prop['title'] . ' (' . format_rupiah((int)$prop['price_amount']) . '/' . $prop['price_unit'] . ') di ' . $cfg['app_name'] . '. Apakah masih tersedia?';
+$waText = 'Halo ' . $prop['owner_name'] . ', saya melihat ' . $prop['title'] . ' (' . format_rupiah((int)$prop['price_amount']) . '/' . $prop['price_unit'] . ') di VIST (vist.my.id). Apakah masih tersedia?';
 $waUrl = 'https://wa.me/' . $waDigits . '?text=' . rawurlencode($waText);
 $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facilities'] ?? ''))));
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
-    'title' => $prop['title'] . ' — ' . $catLabel . ' di ' . $prop['city'] . ' | ' . $cfg['app_name'],
+    'title' => $prop['title'] . ' — ' . $catLabel . ' ' . $prop['city'] . ' | VIST',
     'description' => mb_substr(strip_tags((string)$prop['description']), 0, 155),
     'canonical' => $canonical,
     'image' => $ogImage,
@@ -70,19 +72,23 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <div class="container topbar-inner">
     <a class="brand" href="/">
       <span class="brand-dot"></span>
-      <span><?= e($cfg['app_name']) ?></span>
+      <span>VIST</span>
     </a>
     <nav class="nav-actions">
-      <button type="button" id="sharePropBtn" class="btn btn-sm">Bagikan</button>
+      <div class="lang-pill">
+        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
+        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
+      </div>
+      <button type="button" id="sharePropBtn" class="btn btn-sm"><?= e(t('share')) ?></button>
       <button type="button" class="btn btn-sm" data-fav-btn="<?= (int)$prop['id'] ?>">♡</button>
-      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Ubah tema">☾</button>
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
     </nav>
   </div>
 </header>
 
 <main class="container section">
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Beranda</a><span>/</span>
+    <a href="/"><?= e(t('home')) ?></a><span>/</span>
     <a href="/kategori/<?= e($prop['category']) ?>"><?= e($catLabel) ?></a><span>/</span>
     <a href="/lokasi/<?= e($prop['city_slug']) ?>"><?= e($prop['city']) ?></a><span>/</span>
     <span><?= e($prop['title']) ?></span>
@@ -94,7 +100,7 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
         <?php if (!empty($photos[0]['file_path'])): ?>
           <img id="galleryMainImg" src="/<?= e($photos[0]['file_path']) ?>" alt="<?= e($prop['title']) ?>">
         <?php else: ?>
-          <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);">Belum ada foto properti</div>
+          <img id="galleryMainImg" src="/assets/studio-vist.webp" alt="<?= e($prop['title']) ?>">
         <?php endif; ?>
       </div>
 
@@ -112,13 +118,13 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <span class="pill"><?= e($catLabel) ?></span>
           <?php if ((int)$prop['is_verified'] === 1): ?>
-            <span class="pill pill-ok">Pemilik Terverifikasi</span>
+            <span class="pill pill-ok"><?= e(t('badge_verified')) ?></span>
           <?php endif; ?>
-          <span class="fac-tag">Dilihat <?= (int)$prop['views_count'] ?>×</span>
-          <span class="fac-tag">Diperbarui <?= e(format_date_indo((string)$prop['updated_at'])) ?></span>
+          <span class="fac-tag"><?= e(t('views_label')) ?> <?= (int)$prop['views_count'] ?>×</span>
+          <span class="fac-tag"><?= e(t('updated_label')) ?> <?= e(format_date_indo((string)$prop['updated_at'])) ?></span>
         </div>
 
-        <h1 class="section-title" style="font-size:1.75rem;margin-bottom:6px;"><?= e($prop['title']) ?></h1>
+        <h1 class="section-title" style="font-size:1.7rem;margin-bottom:6px;"><?= e($prop['title']) ?></h1>
         <p class="section-sub" style="margin-bottom:16px;"><?= e($prop['city']) ?>, <?= e($prop['province']) ?> · <?= e($prop['landmark']) ?></p>
 
         <?php if (!empty($facilities)): ?>
@@ -132,38 +138,38 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
         <div style="white-space:pre-line;font-size:.96rem;"><?= e($prop['description']) ?></div>
 
         <div style="margin-top:24px;">
-          <h2 class="section-title" style="font-size:1.15rem;margin-bottom:8px;">Pertanyaan Umum</h2>
+          <h2 class="section-title" style="font-size:1.15rem;margin-bottom:8px;"><?= e(t('faq_title')) ?></h2>
           <details class="faq-item" open>
-            <summary>Berapa tarif sewa di <?= e($prop['title']) ?>?</summary>
-            <p>Tarif mulai <?= e(format_rupiah((int)$prop['price_amount'])) ?> per <?= e($prop['price_unit']) ?>. Hubungi pengelola melalui WhatsApp untuk cek ketersediaan kamar terbaru.</p>
+            <summary><?= $lang === 'en' ? 'What is the starting rate at ' . e($prop['title']) . '?' : 'Berapa tarif sewa di ' . e($prop['title']) . '?' ?></summary>
+            <p><?= e(t('start_from')) ?> <?= e(format_rupiah((int)$prop['price_amount'])) ?> / <?= e($unitLabel) ?>.</p>
           </details>
           <details class="faq-item">
-            <summary>Di mana lokasi dan patokan terdekatnya?</summary>
-            <p>Berlokasi di <?= e($prop['city']) ?>, <?= e($prop['province']) ?>, dekat <?= e($prop['landmark']) ?>.</p>
+            <summary><?= $lang === 'en' ? 'Where is it located?' : 'Di mana lokasi dan patokan terdekatnya?' ?></summary>
+            <p><?= e($prop['city']) ?>, <?= e($prop['province']) ?> · <?= e($prop['landmark']) ?>.</p>
           </details>
         </div>
       </div>
     </div>
 
     <aside class="panel sticky-box">
-      <div class="stat-label">Tarif Mulai</div>
+      <div class="stat-label"><?= e(t('start_from')) ?></div>
       <div class="price" style="font-size:1.75rem;margin:4px 0 14px;">
-        <?= e(format_rupiah((int)$prop['price_amount'])) ?> <small>/ <?= e($prop['price_unit']) ?></small>
+        <?= e(format_rupiah((int)$prop['price_amount'])) ?> <small>/ <?= e($unitLabel) ?></small>
       </div>
 
       <div style="margin-bottom:14px;">
-        <label for="surveyDateInput" class="stat-label" style="display:block;margin-bottom:6px;">Rencana Survei / Check-in (opsional)</label>
+        <label for="surveyDateInput" class="stat-label" style="display:block;margin-bottom:6px;"><?= e(t('survey_label')) ?></label>
         <input id="surveyDateInput" class="input" type="date">
       </div>
 
       <a class="btn btn-wa" style="width:100%;margin-bottom:10px;" href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" data-wa-track="<?= (int)$prop['id'] ?>">
-        Hubungi via WhatsApp
+        <?= e(t('wa_cta')) ?>
       </a>
-      <button type="button" class="btn" style="width:100%;" data-fav-btn="<?= (int)$prop['id'] ?>">Simpan ke Favorit</button>
+      <button type="button" class="btn" style="width:100%;" data-fav-btn="<?= (int)$prop['id'] ?>"><?= e(t('save_fav')) ?></button>
 
       <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:.84rem;color:var(--muted);">
-        <div>Pengelola: <strong style="color:var(--ink);"><?= e($prop['owner_name']) ?></strong></div>
-        <div style="margin-top:4px;">Tips aman: lakukan survei lokasi atau video call unit sebelum membayar uang muka.</div>
+        <div><?= e(t('host_label')) ?>: <strong style="color:var(--ink);"><?= e($prop['owner_name']) ?></strong></div>
+        <div style="margin-top:4px;"><?= e(t('safety_tip')) ?></div>
       </div>
     </aside>
   </div>
@@ -171,22 +177,22 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <?php if (!empty($related)): ?>
   <section class="section" style="margin-top:24px;">
     <div class="section-head">
-      <h2 class="section-title">Hunian Serupa Lainnya</h2>
+      <h2 class="section-title"><?= e(t('related_title')) ?></h2>
     </div>
     <div class="grid-3">
-      <?php foreach ($related as $r): ?>
+      <?php foreach ($related as $r):
+        $rCover = !empty($r['cover_photo']) ? '/' . ltrim((string)$r['cover_photo'], '/') : '/assets/studio-vist.webp';
+      ?>
       <article class="card">
         <a class="card-media" href="/properti/<?= e($r['slug']) ?>">
-          <?php if (!empty($r['cover_photo'])): ?>
-            <img src="/<?= e($r['cover_photo']) ?>" alt="<?= e($r['title']) ?>" loading="lazy">
-          <?php endif; ?>
+          <img src="<?= e($rCover) ?>" alt="<?= e($r['title']) ?>" loading="lazy">
         </a>
         <div class="card-body">
           <div class="card-loc"><?= e($r['city']) ?> · <?= e($r['landmark']) ?></div>
           <h3 class="card-title"><a href="/properti/<?= e($r['slug']) ?>"><?= e($r['title']) ?></a></h3>
           <div class="card-foot">
-            <div class="price"><?= e(format_rupiah((int)$r['price_amount'])) ?> <small>/ <?= e($r['price_unit']) ?></small></div>
-            <a class="btn btn-sm" href="/properti/<?= e($r['slug']) ?>">Detail</a>
+            <div class="price"><?= e(format_rupiah((int)$r['price_amount'])) ?> <small>/ <?= e(seo_unit_label((string)$r['price_unit'])) ?></small></div>
+            <a class="btn btn-sm" href="/properti/<?= e($r['slug']) ?>"><?= e(t('btn_detail')) ?></a>
           </div>
         </div>
       </article>
@@ -198,16 +204,16 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
 
 <div class="mobile-bar">
   <div>
-    <div class="stat-label">Mulai</div>
-    <div class="price"><?= e(format_rupiah((int)$prop['price_amount'])) ?><small>/<?= e($prop['price_unit']) ?></small></div>
+    <div class="stat-label"><?= e(t('start_from')) ?></div>
+    <div class="price"><?= e(format_rupiah((int)$prop['price_amount'])) ?><small>/<?= e($unitLabel) ?></small></div>
   </div>
-  <a class="btn btn-wa" href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" data-wa-track="<?= (int)$prop['id'] ?>">Chat WhatsApp</a>
+  <a class="btn btn-wa" href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" data-wa-track="<?= (int)$prop['id'] ?>"><?= e(t('wa_short')) ?></a>
 </div>
 
 <div id="lightboxModal" class="modal-backdrop hidden">
-  <img id="lightboxImg" class="lightbox-img" src="" alt="Pratinjau foto">
+  <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=3" defer></script>
+<script src="/assets/app.js?v=5" defer></script>
 </body>
 </html>

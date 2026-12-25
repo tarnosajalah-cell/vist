@@ -10,7 +10,7 @@ ServerSignature Off
 </IfModule>
 
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json application/xml
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json application/xml application/rss+xml
 </IfModule>
 
 <IfModule mod_expires.c>
@@ -33,6 +33,8 @@ ServerSignature Off
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
   RewriteRule ^robots\.txt$ robots.php [L]
   RewriteRule ^manifest\.json$ manifest.php [L]
+  RewriteRule ^feed\.xml$ feed.php [L]
+  RewriteRule ^indexnow-key\.txt$ indexnow_key.php [L]
   RewriteRule ^properti/([a-zA-Z0-9\-]+)$ properti.php?slug=$1 [L,QSA]
   RewriteRule ^lokasi/([a-zA-Z0-9\-]+)$ index.php?city_slug=$1 [L,QSA]
   RewriteRule ^kategori/(kos|homestay|apartemen|penginapan)$ index.php?cat=$1 [L,QSA]

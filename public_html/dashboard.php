@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/app_core/seo.php';
+require_once dirname(__DIR__) . '/app_core/indexnow.php';
 boot_security();
 
 $user = require_auth();
@@ -58,7 +58,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $desc,
             ]);
             log_security_event((int)$user['id'], 'property_created', $slug);
-            $flashOk = 'Properti berhasil diterbitkan. Sekarang Anda bisa mengunggah foto dari HP.';
+            $base = seo_base_url();
+            ping_indexnow_urls([
+                $base . '/properti/' . $slug,
+                $base . '/lokasi/' . $citySlug,
+                $base . '/kategori/' . $cat,
+            ]);
+            $flashOk = 'Properti berhasil diterbitkan dan dikirim ke mesin pencari (IndexNow). Sekarang Anda bisa mengunggah foto dari HP.';
         }
     } elseif ($act === 'delete_property') {
         $propId = (int)($_POST['property_id'] ?? 0);
@@ -93,7 +99,7 @@ $recentLogs = $logStmt->fetchAll();
 <html lang="id">
 <head>
 <?= seo_render_head([
-    'title' => 'Dashboard Pemilik — ' . $cfg['app_name'],
+    'title' => 'Dashboard Pemilik — VIST',
     'description' => 'Kelola iklan hunian, pantau performa klik WhatsApp, dan unggah foto WebP.',
     'canonical' => seo_base_url() . '/dashboard.php',
     'robots' => 'noindex, nofollow',
@@ -102,10 +108,10 @@ $recentLogs = $logStmt->fetchAll();
 <body>
 <header class="topbar">
   <div class="container topbar-inner">
-    <a class="brand" href="/"><span class="brand-dot"></span><span><?= e($cfg['app_name']) ?></span></a>
+    <a class="brand" href="/"><span class="brand-dot"></span><span>VIST</span></a>
     <div class="nav-actions">
-      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Ubah tema">☾</button>
-      <a class="btn btn-sm" href="/">Lihat Direktori</a>
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
+      <a class="btn btn-sm" href="/">Direktori</a>
       <form method="post" action="/logout.php" style="margin:0;">
         <?= csrf_field() ?>
         <button class="btn btn-sm" type="submit">Keluar</button>
@@ -144,7 +150,7 @@ $recentLogs = $logStmt->fetchAll();
     <div class="section-head" style="margin-bottom:14px;">
       <div>
         <h2 class="section-title" style="font-size:1.25rem;">Pasang Iklan Hunian Baru</h2>
-        <p class="section-sub">Skor SEO otomatis membantu iklan Anda lebih mudah ditemukan di Google.</p>
+        <p class="section-sub">Setiap iklan baru otomatis diindeks ke sitemap, RSS feed, dan IndexNow.</p>
       </div>
       <div style="min-width:170px;">
         <div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;">
@@ -172,48 +178,48 @@ $recentLogs = $logStmt->fetchAll();
         <div>
           <label class="stat-label" for="f_title">Judul Properti</label>
           <div class="field-wrap">
-            <input id="f_title" class="input" type="text" name="title" required placeholder="Contoh: Kos Eksklusif Melati Dekat ICE BSD">
+            <input id="f_title" class="input" type="text" name="title" required placeholder="Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong">
             <button type="button" class="clear-btn hidden" data-clear-target="f_title">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_province">Provinsi</label>
           <div class="field-wrap">
-            <input id="f_province" class="input" type="text" name="province" required placeholder="Contoh: Banten">
+            <input id="f_province" class="input" type="text" name="province" required placeholder="Contoh: Bali">
             <button type="button" class="clear-btn hidden" data-clear-target="f_province">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_city">Kota / Kabupaten</label>
           <div class="field-wrap">
-            <input id="f_city" class="input" type="text" name="city" required placeholder="Contoh: Tangerang Selatan">
+            <input id="f_city" class="input" type="text" name="city" required placeholder="Contoh: Badung">
             <button type="button" class="clear-btn hidden" data-clear-target="f_city">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_landmark">Patokan Terdekat (Kunci SEO)</label>
           <div class="field-wrap">
-            <input id="f_landmark" class="input" type="text" name="landmark" required placeholder="Contoh: 5 menit ke Stasiun Cisauk & AEON BSD">
+            <input id="f_landmark" class="input" type="text" name="landmark" required placeholder="Contoh: 5 menit ke Pantai Batu Bolong">
             <button type="button" class="clear-btn hidden" data-clear-target="f_landmark">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_facilities">Fasilitas (pisahkan dengan koma)</label>
           <div class="field-wrap">
-            <input id="f_facilities" class="input" type="text" name="facilities" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir Motor">
+            <input id="f_facilities" class="input" type="text" name="facilities" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir">
             <button type="button" class="clear-btn hidden" data-clear-target="f_facilities">×</button>
           </div>
         </div>
         <div class="grid-2" style="gap:10px;">
           <div>
             <label class="stat-label" for="f_price">Tarif (Rp)</label>
-            <input id="f_price" class="input" type="number" name="price_amount" min="10000" required placeholder="1500000">
+            <input id="f_price" class="input" type="number" name="price_amount" min="10000" required placeholder="450000">
           </div>
           <div>
             <label class="stat-label" for="f_unit">Per Satuan</label>
             <select id="f_unit" class="select" name="price_unit">
-              <option value="bulan">Bulan</option>
               <option value="malam">Malam</option>
+              <option value="bulan">Bulan</option>
               <option value="tahun">Tahun</option>
             </select>
           </div>
@@ -270,7 +276,7 @@ $recentLogs = $logStmt->fetchAll();
           </div>
 
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
-            <label class="stat-label" style="display:block;margin-bottom:6px;">Unggah Foto dari HP (Otomatis Kompres WebP · Maks <?= (int)$cfg['max_photos_per_property'] ?> foto)</label>
+            <label class="stat-label" style="display:block;margin-bottom:6px;">Unggah Foto dari HP (Otomatis WebP · Maks <?= (int)$cfg['max_photos_per_property'] ?> foto)</label>
             <input class="photo-input input" type="file" accept="image/jpeg,image/png,image/webp" data-upload-prop="<?= (int)$p['id'] ?>">
             <div id="status_<?= (int)$p['id'] ?>" class="stat-label" style="margin-top:6px;"></div>
 
@@ -316,6 +322,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=3" defer></script>
+<script src="/assets/app.js?v=5" defer></script>
 </body>
 </html>

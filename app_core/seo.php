@@ -2,19 +2,22 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/i18n.php';
 
 function seo_base_url(): string {
     return rtrim((string)app_config()['app_url'], '/');
 }
 
 function seo_category_label(string $cat): string {
-    $map = [
-        'kos' => 'Kos',
-        'homestay' => 'Homestay',
-        'apartemen' => 'Apartemen',
-        'penginapan' => 'Penginapan',
-    ];
-    return $map[$cat] ?? 'Hunian';
+    $key = 'cat_' . $cat;
+    $label = t($key);
+    return $label !== $key ? $label : 'Hunian';
+}
+
+function seo_unit_label(string $unit): string {
+    $key = 'unit_' . $unit;
+    $label = t($key);
+    return $label !== $key ? $label : $unit;
 }
 
 function seo_render_head(array $meta): string {
@@ -25,16 +28,27 @@ function seo_render_head(array $meta): string {
     $canonical = (string)($meta['canonical'] ?? ($base . '/'));
     $ogImage = (string)($meta['image'] ?? ($base . '/assets/og-default.webp'));
     $ogType = (string)($meta['type'] ?? 'website');
-    $robots = (string)($meta['robots'] ?? 'index, follow, max-image-preview:large');
+    $robots = (string)($meta['robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1');
+    $sep = str_contains($canonical, '?') ? '&' : '?';
 
     $html = '<meta charset="UTF-8">' . "\n";
     $html .= '<meta name="viewport" content="width=device-width, initial-scale=1.0">' . "\n";
     $html .= '<meta name="theme-color" content="#C84B31">' . "\n";
     $html .= '<meta name="robots" content="' . e($robots) . '">' . "\n";
     $html .= '<meta name="csrf-token" content="' . e(csrf_token()) . '">' . "\n";
+    if (!empty($cfg['google_site_verification'])) {
+        $html .= '<meta name="google-site-verification" content="' . e((string)$cfg['google_site_verification']) . '">' . "\n";
+    }
+    if (!empty($cfg['bing_site_verification'])) {
+        $html .= '<meta name="msvalidate.01" content="' . e((string)$cfg['bing_site_verification']) . '">' . "\n";
+    }
     $html .= '<title>' . e($title) . '</title>' . "\n";
     $html .= '<meta name="description" content="' . e($desc) . '">' . "\n";
     $html .= '<link rel="canonical" href="' . e($canonical) . '">' . "\n";
+    $html .= '<link rel="alternate" hreflang="id" href="' . e($canonical . $sep . 'lang=id') . '">' . "\n";
+    $html .= '<link rel="alternate" hreflang="en" href="' . e($canonical . $sep . 'lang=en') . '">' . "\n";
+    $html .= '<link rel="alternate" hreflang="x-default" href="' . e($canonical) . '">' . "\n";
+    $html .= '<link rel="alternate" type="application/rss+xml" title="' . e($cfg['app_name']) . ' RSS" href="' . e($base . '/feed.xml') . '">' . "\n";
     $html .= '<link rel="manifest" href="/manifest.json">' . "\n";
     $html .= '<meta property="og:site_name" content="' . e($cfg['app_name']) . '">' . "\n";
     $html .= '<meta property="og:type" content="' . e($ogType) . '">' . "\n";
@@ -49,7 +63,7 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
     $html .= '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
     $html .= '<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=3">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=5">' . "\n";
 
     if (!empty($meta['schemas']) && is_array($meta['schemas'])) {
         foreach ($meta['schemas'] as $schema) {
@@ -70,6 +84,9 @@ function seo_property_schemas(array $prop, array $photos): array {
     foreach ($photos as $ph) {
         $images[] = $base . '/' . ltrim((string)$ph['file_path'], '/');
     }
+    if (empty($images)) {
+        $images[] = $base . '/assets/studio-vist.webp';
+    }
     $amenities = [];
     $rawFac = array_filter(array_map('trim', explode(',', (string)($prop['facilities'] ?? ''))));
     foreach ($rawFac as $fac) {
@@ -87,6 +104,7 @@ function seo_property_schemas(array $prop, array $photos): array {
         'description' => mb_substr(strip_tags((string)$prop['description']), 0, 300),
         'url' => $url,
         'priceRange' => format_rupiah((int)$prop['price_amount']) . '/' . $prop['price_unit'],
+        'image' => $images,
         'address' => [
             '@type' => 'PostalAddress',
             'addressLocality' => $prop['city'],
@@ -94,9 +112,6 @@ function seo_property_schemas(array $prop, array $photos): array {
             'addressCountry' => 'ID',
         ],
     ];
-    if (!empty($images)) {
-        $lodging['image'] = $images;
-    }
     if (!empty($amenities)) {
         $lodging['amenityFeature'] = $amenities;
     }
@@ -105,30 +120,10 @@ function seo_property_schemas(array $prop, array $photos): array {
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
         'itemListElement' => [
-            [
-                '@type' => 'ListItem',
-                'position' => 1,
-                'name' => 'Beranda',
-                'item' => $base . '/',
-            ],
-            [
-                '@type' => 'ListItem',
-                'position' => 2,
-                'name' => $catLabel,
-                'item' => $base . '/kategori/' . $prop['category'],
-            ],
-            [
-                '@type' => 'ListItem',
-                'position' => 3,
-                'name' => $prop['city'],
-                'item' => $base . '/lokasi/' . make_slug((string)$prop['city']),
-            ],
-            [
-                '@type' => 'ListItem',
-                'position' => 4,
-                'name' => $prop['title'],
-                'item' => $url,
-            ],
+            ['@type' => 'ListItem', 'position' => 1, 'name' => t('home'), 'item' => $base . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => $catLabel, 'item' => $base . '/kategori/' . $prop['category']],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $prop['city'], 'item' => $base . '/lokasi/' . make_slug((string)$prop['city'])],
+            ['@type' => 'ListItem', 'position' => 4, 'name' => $prop['title'], 'item' => $url],
         ],
     ];
 
@@ -141,7 +136,7 @@ function seo_property_schemas(array $prop, array $photos): array {
                 'name' => 'Berapa tarif sewa di ' . $prop['title'] . '?',
                 'acceptedAnswer' => [
                     '@type' => 'Answer',
-                    'text' => 'Tarif mulai ' . format_rupiah((int)$prop['price_amount']) . ' per ' . $prop['price_unit'] . '. Hubungi pengelola melalui WhatsApp untuk cek ketersediaan terbaru.',
+                    'text' => 'Tarif mulai ' . format_rupiah((int)$prop['price_amount']) . ' per ' . $prop['price_unit'] . '.',
                 ],
             ],
             [

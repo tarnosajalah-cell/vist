@@ -32,6 +32,24 @@
     el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
+  function initReveal() {
+    const items = document.querySelectorAll('.reveal');
+    if (!items.length) return;
+    if (!('IntersectionObserver' in window)) {
+      items.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08 });
+    items.forEach((el) => io.observe(el));
+  }
+
   function initTheme() {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'dark') {
@@ -125,6 +143,7 @@
     scored.forEach((item) => {
       const clone = item.card.cloneNode(true);
       clone.removeAttribute('data-prop-card');
+      clone.classList.add('is-visible');
       grid.appendChild(clone);
     });
     shelf.classList.remove('hidden');
@@ -144,7 +163,9 @@
         const id = String(btn.dataset.favBtn);
         const on = favs.includes(id);
         btn.classList.toggle('active', on);
-        btn.textContent = on ? '♥' : '♡';
+        if (btn.classList.contains('tool-fab')) {
+          btn.textContent = on ? '♥' : '♡';
+        }
       });
 
       document.querySelectorAll('[data-cmp-btn]').forEach((btn) => {
@@ -175,10 +196,10 @@
         let favs = readJson(FAV_KEY, []);
         if (favs.includes(id)) {
           favs = favs.filter((x) => x !== id);
-          showToast('Dihapus dari favorit.');
+          showToast('Removed from favorites / Dihapus dari favorit.');
         } else {
           favs.push(id);
-          showToast('Disimpan ke daftar favorit.');
+          showToast('Saved to favorites / Disimpan ke favorit.');
         }
         writeJson(FAV_KEY, favs);
         syncBadges();
@@ -225,7 +246,6 @@
         document.querySelectorAll('[data-prop-card]').forEach((card) => {
           card.classList.toggle('hidden', favOnly && !favs.includes(String(card.dataset.propId)));
         });
-        showToast(favOnly ? 'Menampilkan hunian favorit.' : 'Menampilkan semua hunian.');
       });
     }
 
@@ -341,7 +361,7 @@
         }
         try {
           await navigator.clipboard.writeText(url);
-          showToast('Tautan properti disalin.');
+          showToast('Tautan disalin / Link copied.');
         } catch (e) {
           showToast('Salin tautan dari bilah alamat browser.');
         }
@@ -454,7 +474,7 @@
 
       descEl.value =
         titleEl.value.trim() + ' adalah pilihan ' + catLabel.toLowerCase() + ' strategis di ' + locText + ' yang berada di area ' + landmark + '. ' +
-        'Ideal untuk karyawan, mahasiswa, maupun keluarga dengan tarif mulai ' + priceText + '.\n\n' +
+        'Ideal untuk karyawan, mahasiswa, maupun wisatawan dengan tarif mulai ' + priceText + '.\n\n' +
         'Fasilitas Utama: ' + facText + '.\n\n' +
         'Hubungi pengelola langsung via WhatsApp untuk cek kamar kosong hari ini, jadwal survei lokasi, dan penawaran sewa terbaru.';
 
@@ -536,6 +556,7 @@
       }
     });
 
+    initReveal();
     initTheme();
     initPwa();
     initRecommendations();

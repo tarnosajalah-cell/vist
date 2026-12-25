@@ -1,5 +1,11 @@
-const CACHE_NAME = 'hn-shell-v3';
-const SHELL_ASSETS = ['/', '/assets/style.css?v=3', '/assets/app.js?v=3'];
+const CACHE_NAME = 'vist-shell-v5';
+const SHELL_ASSETS = [
+  '/',
+  '/assets/style.css?v=5',
+  '/assets/app.js?v=5',
+  '/assets/hero-vist.webp',
+  '/assets/studio-vist.webp'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -7,6 +7,7 @@ boot_security();
 $cfg = app_config();
 $pdo = db();
 $user = current_user();
+$lang = current_lang();
 
 $q = trim((string)($_GET['q'] ?? ''));
 $cat = trim((string)($_GET['cat'] ?? ''));
@@ -66,44 +67,162 @@ if ($citySlug !== '') {
 }
 
 $base = seo_base_url();
-$pageTitle = $cfg['app_name'] . ' — ' . $cfg['app_tagline'];
-$pageDesc = 'Temukan kos, homestay, apartemen, dan penginapan terverifikasi di seluruh Indonesia langsung dari pemilik tanpa perantara.';
+$pageTitle = $lang === 'en'
+    ? 'VIST — Visit My Indonesia | Homestays, Villas, Boarding Rooms & Apartments'
+    : 'VIST — Kunjungi Indonesiaku | Homestay, Penginapan, Kos & Apartemen';
+$pageDesc = $lang === 'en'
+    ? 'Explore curated homestays, villas, apartments, and boarding rooms across Indonesia directly from local hosts with zero commission.'
+    : 'Kunjungi Indonesiaku bersama VIST: direktori homestay, penginapan wisata, kos eksklusif, dan apartemen seluruh Indonesia langsung dari pemilik tanpa perantara.';
 $canonical = $base . '/';
 
 if ($cat !== '' && $activeCityName !== '') {
-    $pageTitle = seo_category_label($cat) . ' di ' . $activeCityName . ' — ' . $cfg['app_name'];
-    $pageDesc = 'Daftar ' . strtolower(seo_category_label($cat)) . ' strategis di ' . $activeCityName . ' dengan foto asli dan kontak WhatsApp pengelola langsung.';
+    $pageTitle = seo_category_label($cat) . ' — ' . $activeCityName . ' | ' . $cfg['app_name'];
     $canonical = $base . '/lokasi/' . $citySlug . '?cat=' . $cat;
 } elseif ($activeCityName !== '') {
-    $pageTitle = 'Kos, Homestay & Penginapan di ' . $activeCityName . ' — ' . $cfg['app_name'];
-    $pageDesc = 'Pilihan kos, homestay, apartemen, dan penginapan nyaman di ' . $activeCityName . ' lengkap dengan tarif terbaru dan kontak langsung.';
+    $pageTitle = ($lang === 'en' ? 'Stays & Rooms in ' : 'Penginapan, Homestay & Kos di ') . $activeCityName . ' | ' . $cfg['app_name'];
     $canonical = $base . '/lokasi/' . $citySlug;
 } elseif ($cat !== '') {
-    $pageTitle = seo_category_label($cat) . ' Pilihan Seluruh Indonesia — ' . $cfg['app_name'];
-    $pageDesc = 'Cari ' . strtolower(seo_category_label($cat)) . ' nyaman di berbagai kota Indonesia langsung dari pemilik.';
+    $pageTitle = seo_category_label($cat) . ' Indonesia | ' . $cfg['app_name'];
     $canonical = $base . '/kategori/' . $cat;
 }
 
-$websiteSchema = [
-    '@context' => 'https://schema.org',
-    '@type' => 'WebSite',
-    'name' => $cfg['app_name'],
-    'url' => $base . '/',
-    'potentialAction' => [
-        '@type' => 'SearchAction',
-        'target' => $base . '/?q={search_term_string}',
-        'query-input' => 'required name=search_term_string',
+$regionalGuides = $lang === 'en' ? [
+    [
+        'tag' => 'Bali & Nusa Tenggara',
+        'title' => 'Canggu, Ubud & Labuan Bajo',
+        'desc' => 'Fly into Ngurah Rai (DPS) or Komodo Airport (LBJ). Dry season runs April–October with calm seas for island hopping. Private homestays and boutique villas range from Rp350.000–Rp1.800.000/night.',
+        'foot' => 'Best for: Remote work, surf & island trips',
+        'href' => '/lokasi/badung',
+    ],
+    [
+        'tag' => 'Greater Jakarta & Banten',
+        'title' => 'BSD City, Airport Soetta & SCBD',
+        'desc' => 'Direct access via Soekarno-Hatta Airport (CGK), Airport Rail Link, and MRT Jakarta. Ideal for business travelers and commuters looking for monthly boarding rooms (Rp1,2M–Rp3,5M/month) or transit studios.',
+        'foot' => 'Best for: Business transit, expo & commuters',
+        'href' => '/lokasi/tangerang',
+    ],
+    [
+        'tag' => 'West Java Highlands',
+        'title' => 'Bandung, Dago & Lembang',
+        'desc' => 'Reachable in 45 minutes from Jakarta via Whoosh high-speed rail (Padalarang/Tegalluar). Cool highland weather, culinary districts, and family homestays from Rp300.000/night.',
+        'foot' => 'Best for: Weekend escapes & university stays',
+        'href' => '/lokasi/bandung',
+    ],
+    [
+        'tag' => 'Yogyakarta & Central Java',
+        'title' => 'Sleman, Malioboro & Dieng Plateau',
+        'desc' => 'Served by Yogyakarta International Airport (YIA) with direct airport train to Tugu Station. Rich heritage sites, student boarding rooms around UGM, and cozy mountain homestays in Wonosobo.',
+        'foot' => 'Best for: Cultural travel & long-term study',
+        'href' => '/lokasi/sleman',
+    ],
+    [
+        'tag' => 'East Java Gateway',
+        'title' => 'Surabaya, Juanda & Bromo Corridor',
+        'desc' => 'Main hub via Juanda Airport (SUB) for Mount Bromo and Ijen Crater overland routes. Wide selection of clean transit rooms near the airport and serviced apartments in West Surabaya.',
+        'foot' => 'Best for: Volcano overland & trade hubs',
+        'href' => '/lokasi/surabaya',
+    ],
+    [
+        'tag' => 'Archipelago Direct',
+        'title' => 'Zero-Commission Host Network',
+        'desc' => 'Every listing on VIST connects you directly to the property manager via WhatsApp so you can verify room availability, negotiate monthly rates, and schedule a live video tour.',
+        'foot' => 'Open for hosts across all 38 Indonesian provinces',
+        'href' => '/auth.php?mode=register',
+    ],
+] : [
+    [
+        'tag' => 'Bali & Nusa Tenggara',
+        'title' => 'Canggu, Ubud hingga Labuan Bajo',
+        'desc' => 'Akses utama via Bandara Ngurah Rai (DPS) dan Komodo (LBJ). Musim kemarau April–Oktober paling ideal untuk wisata bahari. Tarif homestay dan vila tropis berkisar Rp350.000–Rp1.800.000/malam.',
+        'foot' => 'Cocok untuk: Liburan, kerja jarak jauh & wisata bahari',
+        'href' => '/lokasi/badung',
+    ],
+    [
+        'tag' => 'Jabodetabek & Banten',
+        'title' => 'Bandara Soetta, BSD City & SCBD',
+        'desc' => 'Terhubung Kereta Bandara, KRL Commuter Line, dan MRT Jakarta. Pilihan favorit pelancong transit maupun pekerja dengan kisaran kos eksklusif Rp1,2 juta–Rp3,5 juta/bulan.',
+        'foot' => 'Cocok untuk: Dinas kantor, pameran ICE BSD & transit',
+        'href' => '/lokasi/tangerang',
+    ],
+    [
+        'tag' => 'Jawa Barat & Priangan',
+        'title' => 'Bandung, Dago & Sekitar ITB',
+        'desc' => 'Hanya sekitar 45 menit dari Jakarta naik Kereta Cepat Whoosh (Stasiun Padalarang/Tegalluar). Udara sejuk, wisata kuliner, serta banyak homestay keluarga mulai Rp300.000/malam.',
+        'foot' => 'Cocok untuk: Liburan akhir pekan & mahasiswa',
+        'href' => '/lokasi/bandung',
+    ],
+    [
+        'tag' => 'Yogyakarta & Jawa Tengah',
+        'title' => 'Sleman, Malioboro & Dataran Tinggi Dieng',
+        'desc' => 'Didukung Kereta Bandara YIA langsung ke Stasiun Tugu. Sangat kuat untuk kos sekitar kampus UGM serta homestay rombongan menuju Candi Borobudur dan Dieng di Wonosobo.',
+        'foot' => 'Cocok untuk: Wisata budaya, keluarga & studi',
+        'href' => '/lokasi/sleman',
+    ],
+    [
+        'tag' => 'Gerbang Jawa Timur',
+        'title' => 'Surabaya, Juanda & Jalur Bromo',
+        'desc' => 'Titik awal paling praktis dari Bandara Juanda (SUB) menuju Gunung Bromo, Malang, dan Kawah Ijen. Tersedia banyak penginapan transit dekat bandara maupun apartemen harian.',
+        'foot' => 'Cocok untuk: Perjalanan bisnis & tur Bromo-Ijen',
+        'href' => '/lokasi/surabaya',
+    ],
+    [
+        'tag' => '38 Provinsi Indonesia',
+        'title' => 'Jaringan Pemilik Langsung Tanpa Komisi',
+        'desc' => 'Seluruh iklan di VIST terhubung langsung ke WhatsApp pengelola agar penyewa bisa cek kamar kosong hari ini, minta video call unit, dan bernegosiasi tarif sewa bulanan.',
+        'foot' => 'Terbuka gratis untuk pemilik hunian se-Indonesia',
+        'href' => '/auth.php?mode=register',
+    ],
+];
+
+$homeFaqs = $lang === 'en' ? [
+    ['q' => 'What does VIST (vist.my.id) mean?', 'a' => 'VIST stands for "Visit My Indonesia" (Kunjungi Indonesiaku) — an open directory connecting travelers, students, and workers directly with homestays, boarding rooms, apartments, and lodges across Indonesia.'],
+    ['q' => 'Are there booking commissions on VIST?', 'a' => 'No. VIST connects guests directly to property owners via WhatsApp with 0% booking commission, so you get transparent local rates.'],
+    ['q' => 'How can property owners list their stay on VIST?', 'a' => 'Create a free host account, enter your city, nearest landmark, and amenities, and upload photos directly from your phone (auto-compressed to fast WebP).'],
+] : [
+    ['q' => 'Apa itu VIST (vist.my.id)?', 'a' => 'VIST berarti Kunjungi Indonesiaku (Visit My Indonesia) — direktori hunian dan penginapan seluruh Indonesia yang menghubungkan pencari kos, homestay, apartemen, dan vila langsung dengan pemiliknya.'],
+    ['q' => 'Apakah ada potongan komisi saat menyewa lewat VIST?', 'a' => 'Tidak ada. Seluruh komunikasi dan kesepakatan tarif dilakukan langsung antara calon penyewa dan pemilik melalui WhatsApp sehingga harga tetap transparan.'],
+    ['q' => 'Bagaimana cara pemilik kos atau homestay memasang iklan?', 'a' => 'Cukup daftar akun pemilik gratis, isi kota, patokan lokasi terdekat, fasilitas, lalu unggah foto langsung dari kamera atau galeri HP Anda.'],
+];
+
+$schemas = [
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        'name' => 'VIST — Kunjungi Indonesiaku',
+        'alternateName' => 'Visit My Indonesia',
+        'url' => $base . '/',
+        'potentialAction' => [
+            '@type' => 'SearchAction',
+            'target' => $base . '/?q={search_term_string}',
+            'query-input' => 'required name=search_term_string',
+        ],
+    ],
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        'name' => 'VIST — Kunjungi Indonesiaku',
+        'url' => $base . '/',
+        'logo' => $base . '/assets/og-default.webp',
+    ],
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => array_map(static fn(array $item): array => [
+            '@type' => 'Question',
+            'name' => $item['q'],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $item['a']],
+        ], $homeFaqs),
     ],
 ];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
     'title' => $pageTitle,
     'description' => $pageDesc,
     'canonical' => $canonical,
-    'schemas' => [$websiteSchema],
+    'schemas' => $schemas,
 ]) ?>
 </head>
 <body>
@@ -111,54 +230,68 @@ $websiteSchema = [
   <div class="container topbar-inner">
     <a class="brand" href="/">
       <span class="brand-dot"></span>
-      <span><?= e($cfg['app_name']) ?></span>
+      <span>VIST</span>
+      <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
     </a>
     <nav class="nav-actions">
-      <button type="button" id="pwaInstallBtn" class="btn btn-sm hidden">Pasang App</button>
-      <button type="button" id="favFilterBtn" class="btn btn-sm">Favorit <span id="favCountBadge" class="badge-count">0</span></button>
-      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Ubah tema">☾</button>
+      <div class="lang-pill" aria-label="Language">
+        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
+        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
+      </div>
+      <button type="button" id="pwaInstallBtn" class="btn btn-sm hidden"><?= e(t('btn_install')) ?></button>
+      <button type="button" id="favFilterBtn" class="btn btn-sm" aria-label="Favorit">♡ <span id="favCountBadge" class="badge-count">0</span></button>
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
       <?php if ($user): ?>
-        <a class="btn btn-primary btn-sm" href="/dashboard.php">Dashboard Pemilik</a>
+        <a class="btn btn-primary btn-sm" href="/dashboard.php"><?= e(t('btn_dashboard')) ?></a>
       <?php else: ?>
-        <a class="btn btn-primary btn-sm" href="/auth.php">Pasang Iklan Gratis</a>
+        <a class="btn btn-primary btn-sm" href="/auth.php">
+          <span class="desktop-only"><?= e(t('btn_post_full')) ?></span>
+          <span class="mobile-only"><?= e(t('btn_post_short')) ?></span>
+        </a>
       <?php endif; ?>
     </nav>
   </div>
 </header>
 
 <main class="container">
-  <section class="hero">
-    <span class="hero-eyebrow">Direktori Hunian Nasional</span>
-    <?php if ($activeCityName !== ''): ?>
-      <h1>Hunian pilihan di <?= e($activeCityName) ?>.</h1>
-    <?php elseif ($cat !== ''): ?>
-      <h1><?= e(seo_category_label($cat)) ?> nyaman di seluruh Indonesia.</h1>
-    <?php else: ?>
-      <h1>Temukan hunian tepat, langsung dari pemiliknya.</h1>
-    <?php endif; ?>
-    <p class="hero-sub">Jelajahi kos, homestay, apartemen, dan penginapan strategis dekat kampus, bandara, kawasan industri, hingga destinasi wisata tanpa perantara.</p>
+  <section class="hero-wrap">
+    <div class="hero-banner">
+      <img class="hero-banner-bg" src="/assets/hero-indonesia.webp" alt="VIST Kunjungi Indonesiaku — Destinasi Wisata dan Penginapan Nusantara">
+      <div class="hero-badges">
+        <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
+        <span class="glass-pill"><?= e(t('hero_badge_1')) ?></span>
+      </div>
+      <?php if ($activeCityName !== ''): ?>
+        <h1><?= $lang === 'en' ? 'Curated stays in ' . e($activeCityName) . '.' : 'Hunian pilihan di ' . e($activeCityName) . '.' ?></h1>
+      <?php elseif ($cat !== ''): ?>
+        <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
+      <?php else: ?>
+        <h1><?= e(t('hero_title')) ?></h1>
+      <?php endif; ?>
+      <p><?= e(t('hero_sub')) ?></p>
+    </div>
 
     <form class="search-panel" method="get" action="/">
       <div class="search-grid">
         <div class="field-wrap">
-          <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="Cari kota, patokan, atau fasilitas (contoh: BSD, AC, Bandara)...">
-          <button type="button" class="clear-btn hidden" data-clear-target="qInput" aria-label="Hapus pencarian">×</button>
+          <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('search_placeholder')) ?>">
+          <button type="button" class="clear-btn hidden" data-clear-target="qInput" aria-label="Clear">×</button>
         </div>
-        <select class="select" name="cat" aria-label="Kategori hunian">
-          <option value="">Semua Kategori</option>
+        <select class="select" name="cat" aria-label="Category">
+          <option value=""><?= e(t('all_categories')) ?></option>
           <?php foreach ($allowedCats as $c): ?>
             <option value="<?= e($c) ?>" <?= $cat === $c ? 'selected' : '' ?>><?= e(seo_category_label($c)) ?></option>
           <?php endforeach; ?>
         </select>
-        <select class="select" name="sort" aria-label="Urutkan">
-          <option value="terbaru" <?= $sort === 'terbaru' ? 'selected' : '' ?>>Unggulan & Terbaru</option>
-          <option value="termurah" <?= $sort === 'termurah' ? 'selected' : '' ?>>Tarif Termurah</option>
-          <option value="populer" <?= $sort === 'populer' ? 'selected' : '' ?>>Paling Banyak Dilihat</option>
+        <select class="select" name="sort" aria-label="Sort">
+          <option value="terbaru" <?= $sort === 'terbaru' ? 'selected' : '' ?>><?= e(t('sort_latest')) ?></option>
+          <option value="termurah" <?= $sort === 'termurah' ? 'selected' : '' ?>><?= e(t('sort_cheapest')) ?></option>
+          <option value="populer" <?= $sort === 'populer' ? 'selected' : '' ?>><?= e(t('sort_popular')) ?></option>
         </select>
-        <button class="btn btn-primary" type="submit">Cari Hunian</button>
+        <button class="btn btn-primary" type="submit"><?= e(t('btn_search')) ?></button>
       </div>
       <div class="chip-row">
-        <a class="chip <?= $cat === '' && $citySlug === '' ? 'active' : '' ?>" href="/">Semua</a>
+        <a class="chip <?= $cat === '' && $citySlug === '' ? 'active' : '' ?>" href="/"><?= e(t('btn_all')) ?></a>
         <?php foreach ($allowedCats as $c): ?>
           <a class="chip <?= $cat === $c ? 'active' : '' ?>" href="/kategori/<?= e($c) ?>"><?= e(seo_category_label($c)) ?></a>
         <?php endforeach; ?>
@@ -169,40 +302,59 @@ $websiteSchema = [
     </form>
   </section>
 
+  <section class="section reveal">
+    <div class="bento-showcase">
+      <a class="visual-tile" href="/kategori/homestay">
+        <img src="/assets/hero-vist.webp" alt="Homestay dan Vila Tropis Indonesia" loading="lazy">
+        <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('homestay')) ?> &amp; <?= e(seo_category_label('penginapan')) ?></span>
+        <h3><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
+        <p><?= $lang === 'en' ? 'Warm local stays near beaches, highlands, and cultural heritage towns.' : 'Pilihan penginapan hangat dekat pantai, pegunungan, dan kawasan wisata favorit Nusantara.' ?></p>
+      </a>
+      <a class="visual-tile" href="/kategori/kos">
+        <img src="/assets/studio-vist.webp" alt="Kos Eksklusif dan Apartemen Kota" loading="lazy">
+        <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('kos')) ?> &amp; <?= e(seo_category_label('apartemen')) ?></span>
+        <h3><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
+        <p><?= $lang === 'en' ? 'Monthly and daily rooms close to airports, train hubs, offices, and campuses.' : 'Hunian bulanan maupun harian dekat bandara, stasiun KRL/MRT, perkantoran, dan kampus.' ?></p>
+      </a>
+    </div>
+  </section>
+
   <section id="recShelf" class="rec-shelf hidden">
     <div class="section-head">
       <div>
-        <h2 class="section-title">Rekomendasi Untuk Anda</h2>
-        <p class="section-sub">Disesuaikan otomatis dengan kota, kategori, dan kisaran tarif yang baru saja Anda lihat.</p>
+        <h2 class="section-title"><?= e(t('rec_title')) ?></h2>
+        <p class="section-sub"><?= e(t('rec_sub')) ?></p>
       </div>
     </div>
     <div id="recGrid" class="grid-3"></div>
   </section>
 
-  <section class="section">
+  <section class="section reveal">
     <div class="section-head">
       <div>
-        <h2 class="section-title">Katalog Hunian</h2>
-        <p class="section-sub"><?= count($properties) ?> properti tersedia<?= $activeCityName !== '' ? ' di ' . e($activeCityName) : '' ?>.</p>
+        <h2 class="section-title"><?= e(t('catalog_title')) ?></h2>
+        <p class="section-sub"><?= count($properties) ?> <?= e(t('catalog_available')) ?><?= $activeCityName !== '' ? ' · ' . e($activeCityName) : '' ?>.</p>
       </div>
       <?php if ($q !== '' || $cat !== '' || $citySlug !== '' || $maxPrice > 0): ?>
-        <a class="btn btn-sm" href="/">Reset Filter</a>
+        <a class="btn btn-sm" href="/"><?= e(t('reset_filter')) ?></a>
       <?php endif; ?>
     </div>
 
     <?php if (empty($properties)): ?>
       <div class="panel">
-        <p>Belum ada hunian yang cocok dengan pencarian Anda. Coba ubah kata kunci atau jadilah pemilik pertama yang memasang iklan di area ini.</p>
-        <a class="btn btn-primary btn-sm" href="/auth.php">Pasang Iklan Sekarang</a>
+        <p style="margin-top:0;"><?= e(t('empty_state')) ?></p>
+        <a class="btn btn-primary btn-sm" href="/auth.php?mode=register"><?= e(t('btn_first_post')) ?></a>
       </div>
     <?php else: ?>
       <div class="grid-3">
         <?php foreach ($properties as $p):
           $propUrl = '/properti/' . $p['slug'];
-          $priceText = format_rupiah((int)$p['price_amount']) . '/' . $p['price_unit'];
+          $unitLabel = seo_unit_label((string)$p['price_unit']);
+          $priceText = format_rupiah((int)$p['price_amount']) . '/' . $unitLabel;
           $facs = array_slice(array_filter(array_map('trim', explode(',', (string)($p['facilities'] ?? '')))), 0, 3);
+          $coverSrc = !empty($p['cover_photo']) ? '/' . ltrim((string)$p['cover_photo'], '/') : '/assets/studio-vist.webp';
         ?>
-        <article class="card"
+        <article class="card reveal"
           data-prop-card
           data-prop-id="<?= (int)$p['id'] ?>"
           data-cat="<?= e($p['category']) ?>"
@@ -211,23 +363,19 @@ $websiteSchema = [
           data-featured="<?= (int)$p['is_featured'] ?>">
           <div class="card-media">
             <a href="<?= e($propUrl) ?>">
-              <?php if (!empty($p['cover_photo'])): ?>
-                <img src="/<?= e($p['cover_photo']) ?>" alt="<?= e($p['title']) ?>" loading="lazy" decoding="async">
-              <?php else: ?>
-                <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:600;font-size:.85rem;">Belum ada foto</div>
-              <?php endif; ?>
+              <img src="<?= e($coverSrc) ?>" alt="<?= e($p['title']) ?>" loading="lazy" decoding="async">
             </a>
             <div class="card-badges">
               <span class="pill"><?= e(seo_category_label((string)$p['category'])) ?></span>
               <?php if ((int)$p['is_featured'] === 1): ?>
-                <span class="pill pill-accent">Unggulan</span>
+                <span class="pill pill-accent"><?= e(t('badge_featured')) ?></span>
               <?php endif; ?>
               <?php if ((int)$p['is_verified'] === 1): ?>
-                <span class="pill pill-ok">Terverifikasi</span>
+                <span class="pill pill-ok"><?= e(t('badge_verified')) ?></span>
               <?php endif; ?>
             </div>
             <div class="card-tools">
-              <button type="button" class="tool-fab" data-fav-btn="<?= (int)$p['id'] ?>" aria-label="Simpan favorit">♡</button>
+              <button type="button" class="tool-fab" data-fav-btn="<?= (int)$p['id'] ?>" aria-label="Favorite">♡</button>
               <button type="button" class="tool-fab"
                 data-cmp-btn="<?= (int)$p['id'] ?>"
                 data-title="<?= e($p['title']) ?>"
@@ -237,7 +385,7 @@ $websiteSchema = [
                 data-price-text="<?= e($priceText) ?>"
                 data-facilities="<?= e($p['facilities'] !== '' ? $p['facilities'] : '-') ?>"
                 data-url="<?= e($propUrl) ?>"
-                aria-label="Bandingkan">⇄</button>
+                aria-label="Compare">⇄</button>
             </div>
           </div>
           <div class="card-body">
@@ -251,8 +399,8 @@ $websiteSchema = [
               </div>
             <?php endif; ?>
             <div class="card-foot">
-              <div class="price"><?= e(format_rupiah((int)$p['price_amount'])) ?> <small>/ <?= e($p['price_unit']) ?></small></div>
-              <a class="btn btn-sm" href="<?= e($propUrl) ?>">Lihat Detail</a>
+              <div class="price"><?= e(format_rupiah((int)$p['price_amount'])) ?> <small>/ <?= e($unitLabel) ?></small></div>
+              <a class="btn btn-sm" href="<?= e($propUrl) ?>"><?= e(t('btn_detail')) ?></a>
             </div>
           </div>
         </article>
@@ -260,19 +408,76 @@ $websiteSchema = [
       </div>
     <?php endif; ?>
   </section>
+
+  <section class="section reveal">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Indonesia Travel & Stay Regional Guide' : 'Panduan Kawasan & Destinasi Indonesia' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Practical airport access, local transport, and realistic stay budgets across key Indonesian regions.' : 'Ringkasan akses bandara/kereta, musim kunjungan, dan kisaran tarif hunian nyata di berbagai wilayah Nusantara.' ?></p>
+      </div>
+    </div>
+    <div class="grid-3">
+      <?php foreach ($regionalGuides as $g): ?>
+      <a class="guide-card" href="<?= e($g['href']) ?>">
+        <span class="guide-meta"><?= e($g['tag']) ?></span>
+        <h3><?= e($g['title']) ?></h3>
+        <p><?= e($g['desc']) ?></p>
+        <div class="guide-foot"><?= e($g['foot']) ?></div>
+      </a>
+      <?php endforeach; ?>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="grid-3">
+      <div class="trust-card">
+        <div class="trust-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:1rem;"><?= e(t('trust_1_title')) ?></h3>
+        <p style="margin:0;font-size:.86rem;color:var(--muted);"><?= e(t('trust_1_desc')) ?></p>
+      </div>
+      <div class="trust-card">
+        <div class="trust-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:1rem;"><?= e(t('trust_2_title')) ?></h3>
+        <p style="margin:0;font-size:.86rem;color:var(--muted);"><?= e(t('trust_2_desc')) ?></p>
+      </div>
+      <div class="trust-card">
+        <div class="trust-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:1rem;"><?= e(t('trust_3_title')) ?></h3>
+        <p style="margin:0;font-size:.86rem;color:var(--muted);"><?= e(t('trust_3_desc')) ?></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="panel">
+      <h2 class="section-title" style="font-size:1.25rem;margin-bottom:10px;"><?= e(t('faq_title')) ?></h2>
+      <?php foreach ($homeFaqs as $idx => $fq): ?>
+      <details class="faq-item" <?= $idx === 0 ? 'open' : '' ?>>
+        <summary><?= e($fq['q']) ?></summary>
+        <p><?= e($fq['a']) ?></p>
+      </details>
+      <?php endforeach; ?>
+    </div>
+  </section>
 </main>
 
 <div id="compareBar" class="compare-bar hidden">
-  <span><strong id="compareBarCount">0</strong> properti dipilih</span>
-  <button type="button" id="openCompareModal" class="btn btn-primary btn-sm">Bandingkan</button>
+  <span><strong id="compareBarCount">0</strong> <?= e(t('compare_selected')) ?></span>
+  <button type="button" id="openCompareModal" class="btn btn-primary btn-sm"><?= e(t('compare_btn')) ?></button>
   <button type="button" id="clearCompareBtn" class="btn btn-sm">Reset</button>
 </div>
 
 <div id="compareModal" class="modal-backdrop hidden">
   <div class="modal-card">
     <div class="section-head">
-      <h3 class="section-title">Perbandingan Hunian</h3>
-      <button type="button" id="closeCompareModal" class="btn btn-sm">Tutup ×</button>
+      <h3 class="section-title"><?= e(t('compare_title')) ?></h3>
+      <button type="button" id="closeCompareModal" class="btn btn-sm"><?= e(t('close')) ?> ×</button>
     </div>
     <div id="compareModalBody"></div>
   </div>
@@ -281,14 +486,14 @@ $websiteSchema = [
 <footer class="footer">
   <div class="container footer-grid">
     <div>
-      <strong><?= e($cfg['app_name']) ?></strong> — <?= e($cfg['app_tagline']) ?>
+      <strong>VIST — <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></strong> · vist.my.id
     </div>
     <div>
-      <a href="/sitemap.xml">Sitemap XML</a> · <a href="/auth.php">Portal Pemilik</a>
+      <a href="/sitemap.xml">Sitemap XML</a> · <a href="/feed.xml">RSS Feed</a> · <a href="/auth.php"><?= $lang === 'en' ? 'Host Portal' : 'Portal Pemilik' ?></a>
     </div>
   </div>
 </footer>
 
-<script src="/assets/app.js?v=3" defer></script>
+<script src="/assets/app.js?v=5" defer></script>
 </body>
 </html>
