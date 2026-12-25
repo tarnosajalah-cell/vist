@@ -1024,7 +1024,7 @@ ev.preventDefault();
 pendingHref = link.getAttribute('href') || '';
 const pName = link.getAttribute('data-partner-name') || 'Mitra Partner';
 if (targetTxt) {
-targetTxt.textContent = 'Anda akan diarahkan ke layanan mitra eksternal: ' + pName + '.';
+targetTxt.textContent = 'Anda akan membuka halaman resmi ' + pName + '.';
 }
 if (agree) agree.checked = false;
 if (proceed) proceed.disabled = true;

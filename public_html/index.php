@@ -773,38 +773,42 @@ if (!empty($affiliateOffers)) {
 
 <div id="partnerConsentModal" class="consent-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="partnerConsentTitle">
   <div class="consent-card">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'Partner Link Disclosure' : 'Pemberitahuan Tautan Partner' ?></span>
-        <h2 id="partnerConsentTitle" style="font-size:1.12rem;margin:0;"><?= $lang === 'en' ? 'Confirm External Partner Redirect' : 'Persetujuan Menuju Situs Partner' ?></h2>
+        <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'Official Partner Link' : 'Tautan Partner Resmi' ?></span>
+        <h2 id="partnerConsentTitle" style="font-size:1.06rem;line-height:1.28;margin:0;"><?= $lang === 'en' ? 'Continue to Partner Site?' : 'Lanjut ke Situs Partner?' ?></h2>
       </div>
-      <button type="button" id="partnerConsentClose" class="btn btn-sm" aria-label="Tutup">×</button>
+      <button type="button" id="partnerConsentClose" class="btn btn-icon" aria-label="Tutup">×</button>
     </div>
-    <p id="partnerConsentTarget" style="font-size:.86rem;color:var(--muted);margin:10px 0 8px;"></p>
-    <div class="consent-box">
+    <p id="partnerConsentTarget" style="font-size:.83rem;color:var(--muted);margin:8px 0 0;"></p>
+    <div class="partner-consent-info">
       <?php if ($lang === 'en'): ?>
-      <p><strong>1. Platform Role (Affiliate Disclosure):</strong> VIST operates solely as an information directory and partner referral link provider. VIST may earn a referral commission at no extra cost to you.</p>
-      <p><strong>2. Third-Party Transactions:</strong> All bookings, payments, cancellations, refunds, and customer services are conducted directly on the third-party partner platform under their own terms and privacy policy.</p>
-      <p><strong>3. Limitation of Liability:</strong> VIST does not process payments or store transaction data and is not liable for service disruptions, pricing changes, or transaction disputes on third-party platforms, except where caused by VIST's willful misconduct or gross negligence, without limiting your statutory rights against the third-party service provider.</p>
+      <ul class="partner-consent-list">
+        <li><span class="partner-consent-dot">•</span><span><strong>Referral link:</strong> VIST may earn a commission at no extra cost to you.</span></li>
+        <li><span class="partner-consent-dot">•</span><span><strong>Handled by partner:</strong> Booking, payment, and refunds follow the partner's own terms.</span></li>
+        <li><span class="partner-consent-dot">•</span><span><strong>Privacy protected:</strong> VIST does not process payments or store your transaction data.</span></li>
+      </ul>
       <?php else: ?>
-      <p><strong>1. Peran Platform (Transparansi Afiliasi):</strong> VIST bertindak semata-mata sebagai direktori informasi dan penyedia tautan rujukan partner (<em>affiliate link</em>) yang dapat menghasilkan komisi rujukan tanpa biaya tambahan bagi Anda.</p>
-      <p><strong>2. Transaksi di Pihak Ketiga:</strong> Seluruh proses pemesanan, pembayaran, perubahan jadwal, pengembalian dana, dan layanan purnajual berlangsung langsung pada situs mitra pihak ketiga sesuai syarat, ketentuan, serta kebijakan privasi mitra tersebut.</p>
-      <p><strong>3. Batasan Tanggung Jawab (UU ITE, PP 71/2019, UUPK &amp; UU PDP):</strong> VIST tidak memproses pembayaran maupun menyimpan data transaksi Anda, dan dibebaskan dari tanggung jawab atas ketersediaan, perubahan harga, gangguan teknis, atau sengketa transaksi yang timbul di platform pihak ketiga—sepanjang bukan akibat kesengajaan atau kelalaian berat VIST, serta tanpa mengurangi hak hukum Anda terhadap penyedia layanan pihak ketiga.</p>
+      <ul class="partner-consent-list">
+        <li><span class="partner-consent-dot">•</span><span><strong>Tautan rujukan:</strong> VIST dapat menerima komisi tanpa biaya tambahan untuk Anda.</span></li>
+        <li><span class="partner-consent-dot">•</span><span><strong>Transaksi di partner:</strong> Pemesanan, pembayaran, dan pengembalian dana mengikuti ketentuan partner.</span></li>
+        <li><span class="partner-consent-dot">•</span><span><strong>Privasi terjaga:</strong> VIST tidak memproses pembayaran maupun menyimpan data transaksi Anda.</span></li>
+      </ul>
       <?php endif; ?>
-      <p style="margin-bottom:0;font-size:.78rem;"><a href="/disclaimer" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Read Full Disclaimer' : 'Baca Disclaimer Lengkap' ?></a> · <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi' ?></a></p>
+      <div class="partner-consent-links"><a href="/disclaimer" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Full Disclaimer' : 'Baca Disclaimer' ?></a> · <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi' ?></a></div>
     </div>
     <label class="consent-check">
       <input type="checkbox" id="partnerConsentAgree">
       <span><?= $lang === 'en'
-        ? 'I have read and understood the notice above, am clicking this partner link voluntarily and without coercion, and agree that any transaction is governed by the third-party partner\'s terms.'
-        : 'Saya telah membaca dan memahami pemberitahuan di atas, mengklik tautan partner ini secara sadar dan sukarela tanpa paksaan dari pihak mana pun, serta menyetujui bahwa transaksi sepenuhnya tunduk pada ketentuan mitra pihak ketiga.' ?></span>
+        ? 'I understand and agree to continue to the partner site.'
+        : 'Saya paham dan setuju melanjutkan ke situs partner.' ?></span>
     </label>
-    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px;">
+    <div class="consent-actions">
       <button type="button" id="partnerConsentCancel" class="btn btn-sm"><?= $lang === 'en' ? 'Cancel' : 'Batal' ?></button>
-      <button type="button" id="partnerConsentProceed" class="btn btn-primary btn-sm" disabled><?= $lang === 'en' ? 'Continue to Partner ↗' : 'Lanjutkan ke Situs Partner ↗' ?></button>
+      <button type="button" id="partnerConsentProceed" class="btn btn-primary btn-sm" disabled><?= $lang === 'en' ? 'Continue to Partner ↗' : 'Lanjutkan ke Partner ↗' ?></button>
     </div>
   </div>
 </div>
-<script src="/assets/app.js?v=32" defer></script>
+<script src="/assets/app.js?v=33" defer></script>
 </body>
 </html>
