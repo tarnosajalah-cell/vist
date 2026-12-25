@@ -1,0 +1,549 @@
+(function () {
+  const PREF_KEY = 'hn_user_prefs_v3';
+  const FAV_KEY = 'hn_favs_v3';
+  const CMP_KEY = 'hn_compare_v3';
+  const THEME_KEY = 'hn_theme_v3';
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return fallback;
+  }
+
+  function writeJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    let el = document.getElementById('hnToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'hnToast';
+      el.className = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    const btn = document.getElementById('themeToggleBtn');
+    if (!btn) return;
+    const syncLabel = () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      btn.textContent = isDark ? '☀' : '☾';
+      btn.setAttribute('aria-label', isDark ? 'Mode Terang' : 'Mode Gelap');
+    };
+    syncLabel();
+    btn.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (isDark) {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem(THEME_KEY, 'light');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem(THEME_KEY, 'dark');
+      }
+      syncLabel();
+    });
+  }
+
+  function initPwa() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('pwaInstallBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
+      });
+    }
+  }
+
+  function recordInterest(cat, city, price) {
+    const p = readJson(PREF_KEY, { categories: {}, cities: {}, avgPrice: 0, views: 0 });
+    if (cat) p.categories[cat] = (p.categories[cat] || 0) + 1;
+    if (city) {
+      const key = String(city).toLowerCase();
+      p.cities[key] = (p.cities[key] || 0) + 1;
+    }
+    const numPrice = Number(price) || 0;
+    if (numPrice > 0) {
+      p.avgPrice = p.views > 0 ? Math.round(((p.avgPrice * p.views) + numPrice) / (p.views + 1)) : numPrice;
+      p.views += 1;
+    }
+    writeJson(PREF_KEY, p);
+  }
+
+  function initRecommendations() {
+    const shelf = document.getElementById('recShelf');
+    const grid = document.getElementById('recGrid');
+    const cards = Array.from(document.querySelectorAll('[data-prop-card]'));
+    if (!shelf || !grid || cards.length < 2) return;
+
+    const prefs = readJson(PREF_KEY, { categories: {}, cities: {}, avgPrice: 0, views: 0 });
+    const hasHistory = Object.keys(prefs.categories).length > 0 || Object.keys(prefs.cities).length > 0;
+    if (!hasHistory) return;
+
+    const scored = cards.map((card) => {
+      const cat = card.dataset.cat || '';
+      const city = (card.dataset.city || '').toLowerCase();
+      const price = Number(card.dataset.price || 0);
+      const featured = Number(card.dataset.featured || 0);
+      let score = featured * 2;
+      if (prefs.categories[cat]) score += prefs.categories[cat] * 4;
+      if (prefs.cities[city]) score += prefs.cities[city] * 5;
+      if (prefs.avgPrice > 0 && price > 0) {
+        const diffRatio = Math.abs(price - prefs.avgPrice) / prefs.avgPrice;
+        if (diffRatio <= 0.35) score += 3;
+      }
+      return { card, score };
+    }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
+
+    if (scored.length === 0) return;
+    grid.innerHTML = '';
+    scored.forEach((item) => {
+      const clone = item.card.cloneNode(true);
+      clone.removeAttribute('data-prop-card');
+      grid.appendChild(clone);
+    });
+    shelf.classList.remove('hidden');
+  }
+
+  function initFavoritesAndCompare() {
+    let favOnly = false;
+
+    function syncBadges() {
+      const favs = readJson(FAV_KEY, []);
+      const cmps = readJson(CMP_KEY, []);
+
+      const favBadge = document.getElementById('favCountBadge');
+      if (favBadge) favBadge.textContent = String(favs.length);
+
+      document.querySelectorAll('[data-fav-btn]').forEach((btn) => {
+        const id = String(btn.dataset.favBtn);
+        const on = favs.includes(id);
+        btn.classList.toggle('active', on);
+        btn.textContent = on ? '♥' : '♡';
+      });
+
+      document.querySelectorAll('[data-cmp-btn]').forEach((btn) => {
+        const id = String(btn.dataset.cmpBtn);
+        const on = cmps.some((x) => String(x.id) === id);
+        btn.classList.toggle('active', on);
+      });
+
+      const bar = document.getElementById('compareBar');
+      const countEl = document.getElementById('compareBarCount');
+      if (bar && countEl) {
+        countEl.textContent = String(cmps.length);
+        bar.classList.toggle('hidden', cmps.length === 0);
+      }
+
+      if (favOnly) {
+        document.querySelectorAll('[data-prop-card]').forEach((card) => {
+          card.classList.toggle('hidden', !favs.includes(String(card.dataset.propId)));
+        });
+      }
+    }
+
+    document.body.addEventListener('click', (e) => {
+      const favBtn = e.target.closest('[data-fav-btn]');
+      if (favBtn) {
+        e.preventDefault();
+        const id = String(favBtn.dataset.favBtn);
+        let favs = readJson(FAV_KEY, []);
+        if (favs.includes(id)) {
+          favs = favs.filter((x) => x !== id);
+          showToast('Dihapus dari favorit.');
+        } else {
+          favs.push(id);
+          showToast('Disimpan ke daftar favorit.');
+        }
+        writeJson(FAV_KEY, favs);
+        syncBadges();
+        return;
+      }
+
+      const cmpBtn = e.target.closest('[data-cmp-btn]');
+      if (cmpBtn) {
+        e.preventDefault();
+        const id = String(cmpBtn.dataset.cmpBtn);
+        let cmps = readJson(CMP_KEY, []);
+        if (cmps.some((x) => String(x.id) === id)) {
+          cmps = cmps.filter((x) => String(x.id) !== id);
+          writeJson(CMP_KEY, cmps);
+          syncBadges();
+          return;
+        }
+        if (cmps.length >= 3) {
+          showToast('Maksimal 3 properti untuk dibandingkan.');
+          return;
+        }
+        cmps.push({
+          id: id,
+          title: cmpBtn.dataset.title || '',
+          cat: cmpBtn.dataset.cat || '',
+          city: cmpBtn.dataset.city || '',
+          landmark: cmpBtn.dataset.landmark || '',
+          price: cmpBtn.dataset.priceText || '',
+          facilities: cmpBtn.dataset.facilities || '-',
+          url: cmpBtn.dataset.url || '#',
+        });
+        writeJson(CMP_KEY, cmps);
+        showToast('Ditambahkan ke perbandingan.');
+        syncBadges();
+      }
+    });
+
+    const favToggle = document.getElementById('favFilterBtn');
+    if (favToggle) {
+      favToggle.addEventListener('click', () => {
+        favOnly = !favOnly;
+        favToggle.classList.toggle('btn-primary', favOnly);
+        const favs = readJson(FAV_KEY, []);
+        document.querySelectorAll('[data-prop-card]').forEach((card) => {
+          card.classList.toggle('hidden', favOnly && !favs.includes(String(card.dataset.propId)));
+        });
+        showToast(favOnly ? 'Menampilkan hunian favorit.' : 'Menampilkan semua hunian.');
+      });
+    }
+
+    const openCmp = document.getElementById('openCompareModal');
+    const clearCmp = document.getElementById('clearCompareBtn');
+    const modal = document.getElementById('compareModal');
+    const closeCmp = document.getElementById('closeCompareModal');
+    const bodyEl = document.getElementById('compareModalBody');
+
+    if (clearCmp) {
+      clearCmp.addEventListener('click', () => {
+        writeJson(CMP_KEY, []);
+        syncBadges();
+      });
+    }
+
+    if (openCmp && modal && bodyEl) {
+      openCmp.addEventListener('click', () => {
+        const cmps = readJson(CMP_KEY, []);
+        if (cmps.length === 0) return;
+        let html = '<div class="table-wrap"><table class="table"><thead><tr><th>Aspek</th>';
+        cmps.forEach((c) => {
+          html += '<th><a href="' + c.url + '">' + c.title + '</a></th>';
+        });
+        html += '</tr></thead><tbody>';
+        const rows = [
+          ['Kategori', (c) => c.cat],
+          ['Tarif', (c) => c.price],
+          ['Kota', (c) => c.city],
+          ['Patokan', (c) => c.landmark],
+          ['Fasilitas', (c) => c.facilities],
+        ];
+        rows.forEach(([label, fn]) => {
+          html += '<tr><td><strong>' + label + '</strong></td>';
+          cmps.forEach((c) => {
+            html += '<td>' + fn(c) + '</td>';
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        bodyEl.innerHTML = html;
+        modal.classList.remove('hidden');
+      });
+    }
+
+    if (closeCmp && modal) {
+      closeCmp.addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+    }
+
+    syncBadges();
+  }
+
+  function initClearButtons() {
+    document.body.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-clear-target]');
+      if (!btn) return;
+      const input = document.getElementById(btn.dataset.clearTarget);
+      if (!input) return;
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    });
+
+    document.querySelectorAll('[data-clear-target]').forEach((btn) => {
+      const input = document.getElementById(btn.dataset.clearTarget);
+      if (!input) return;
+      const sync = () => btn.classList.toggle('hidden', input.value.trim().length === 0);
+      input.addEventListener('input', sync);
+      sync();
+    });
+  }
+
+  function initGalleryAndLightbox() {
+    const mainImg = document.getElementById('galleryMainImg');
+    const lightbox = document.getElementById('lightboxModal');
+    const lightboxImg = document.getElementById('lightboxImg');
+    if (!mainImg) return;
+
+    document.querySelectorAll('[data-thumb-src]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mainImg.src = btn.dataset.thumbSrc;
+        document.querySelectorAll('[data-thumb-src]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    if (lightbox && lightboxImg) {
+      mainImg.addEventListener('click', () => {
+        lightboxImg.src = mainImg.src;
+        lightbox.classList.remove('hidden');
+      });
+      lightbox.addEventListener('click', () => lightbox.classList.add('hidden'));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') lightbox.classList.add('hidden');
+      });
+    }
+  }
+
+  function initShareAndWaTracker() {
+    const shareBtn = document.getElementById('sharePropBtn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        const url = window.location.href;
+        const title = document.title;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, url });
+            return;
+          } catch (e) {}
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('Tautan properti disalin.');
+        } catch (e) {
+          showToast('Salin tautan dari bilah alamat browser.');
+        }
+      });
+    }
+
+    const surveyDateInput = document.getElementById('surveyDateInput');
+    const waLinks = document.querySelectorAll('[data-wa-track]');
+
+    function formatIndoDate(iso) {
+      if (!iso || iso.indexOf('-') === -1) return '';
+      const parts = iso.split('-');
+      return parts.length === 3 ? parts[2] + '-' + parts[1] + '-' + parts[0] : iso;
+    }
+
+    if (surveyDateInput) {
+      surveyDateInput.addEventListener('change', () => {
+        const formatted = formatIndoDate(surveyDateInput.value);
+        waLinks.forEach((a) => {
+          const baseHref = a.dataset.baseWa || a.href;
+          if (!a.dataset.baseWa) a.dataset.baseWa = baseHref;
+          const extra = formatted ? encodeURIComponent(' Rencana survei/check-in tanggal ' + formatted + '.') : '';
+          a.href = baseHref + extra;
+        });
+      });
+    }
+
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.content : '';
+    waLinks.forEach((a) => {
+      a.addEventListener('click', () => {
+        const propId = a.dataset.waTrack;
+        if (!propId || !csrfToken) return;
+        const fd = new FormData();
+        fd.append('_csrf', csrfToken);
+        fd.append('property_id', propId);
+        fd.append('event', 'wa_click');
+        fetch('/track.php', { method: 'POST', body: fd, keepalive: true }).catch(() => {});
+      });
+    });
+  }
+
+  function initSeoMeterAndAssistant() {
+    const titleEl = document.getElementById('f_title');
+    const cityEl = document.getElementById('f_city');
+    const landEl = document.getElementById('f_landmark');
+    const facEl = document.getElementById('f_facilities');
+    const descEl = document.getElementById('f_description');
+    const scoreText = document.getElementById('seoScoreText');
+    const scoreFill = document.getElementById('seoScoreFill');
+
+    function updateSeoScore() {
+      if (!scoreText || !scoreFill || !titleEl) return;
+      let score = 0;
+      const t = titleEl.value.trim();
+      const c = cityEl ? cityEl.value.trim() : '';
+      const l = landEl ? landEl.value.trim() : '';
+      const f = facEl ? facEl.value.trim() : '';
+      const d = descEl ? descEl.value.trim() : '';
+
+      if (t.length >= 18) score += 25;
+      else if (t.length >= 8) score += 12;
+      if (c.length >= 3) score += 15;
+      if (l.length >= 6) score += 20;
+      if (f.length >= 5) score += 15;
+      if (d.length >= 120) score += 25;
+      else if (d.length >= 50) score += 12;
+
+      scoreText.textContent = score + '%';
+      scoreFill.style.width = score + '%';
+      scoreFill.style.background = score >= 80 ? '#15803D' : (score >= 50 ? '#D97706' : '#C84B31');
+    }
+
+    [titleEl, cityEl, landEl, facEl, descEl].forEach((el) => {
+      if (el) el.addEventListener('input', updateSeoScore);
+    });
+    updateSeoScore();
+
+    const btn = document.getElementById('generateSeoBtn');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const catEl = document.getElementById('f_category');
+      const provEl = document.getElementById('f_province');
+      const priceEl = document.getElementById('f_price');
+      const unitEl = document.getElementById('f_unit');
+      const noteEl = document.getElementById('seoAssistantStatus');
+
+      const catMap = { kos: 'Kos', homestay: 'Homestay', apartemen: 'Apartemen', penginapan: 'Penginapan' };
+      const catLabel = catMap[catEl.value] || 'Hunian';
+      const city = (cityEl.value || '').trim();
+      const prov = (provEl.value || '').trim();
+      const landmark = (landEl.value || '').trim();
+      const fac = facEl ? facEl.value.trim() : '';
+      const priceNum = Number(priceEl.value || 0);
+      const unit = unitEl.value || 'bulan';
+      const rawDesc = (descEl.value || '').trim();
+
+      if (!city || !landmark) {
+        if (noteEl) noteEl.textContent = 'Isi Kota dan Patokan Terdekat dulu agar deskripsi SEO akurat.';
+        return;
+      }
+
+      if (!titleEl.value.trim()) {
+        titleEl.value = catLabel + ' Nyaman ' + landmark + ' ' + city;
+      }
+
+      const priceText = priceNum > 0 ? 'Rp' + priceNum.toLocaleString('id-ID') + '/' + unit : 'tarif bersahabat';
+      const facText = fac !== '' ? fac : (rawDesc !== '' ? rawDesc : 'AC, WiFi kencang, kamar mandi dalam, parkir aman');
+      const locText = prov ? city + ', ' + prov : city;
+
+      descEl.value =
+        titleEl.value.trim() + ' adalah pilihan ' + catLabel.toLowerCase() + ' strategis di ' + locText + ' yang berada di area ' + landmark + '. ' +
+        'Ideal untuk karyawan, mahasiswa, maupun keluarga dengan tarif mulai ' + priceText + '.\n\n' +
+        'Fasilitas Utama: ' + facText + '.\n\n' +
+        'Hubungi pengelola langsung via WhatsApp untuk cek kamar kosong hari ini, jadwal survei lokasi, dan penawaran sewa terbaru.';
+
+      updateSeoScore();
+      if (noteEl) noteEl.textContent = 'Deskripsi SEO siap pakai berhasil disusun.';
+    });
+  }
+
+  function compressToWebp(file, maxWidth, quality) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) {
+          h = Math.round((h / w) * maxWidth);
+          w = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => {
+          if (!blob) return reject(new Error('Gagal kompresi'));
+          resolve(new File([blob], 'photo.webp', { type: 'image/webp' }));
+        }, 'image/webp', quality);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('File bukan gambar valid'));
+      };
+      img.src = url;
+    });
+  }
+
+  function initUploads() {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.content : '';
+    document.querySelectorAll('.photo-input').forEach((input) => {
+      input.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        const propId = e.target.dataset.uploadProp;
+        const statusEl = document.getElementById('status_' + propId);
+        if (!file) return;
+        statusEl.textContent = 'Mengompresi WebP & mengunggah...';
+        try {
+          const compressed = await compressToWebp(file, 1280, 0.82);
+          const fd = new FormData();
+          fd.append('_csrf', csrfToken);
+          fd.append('property_id', propId);
+          fd.append('photo', compressed);
+          const res = await fetch('/upload_photo.php', { method: 'POST', body: fd });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            statusEl.textContent = data.error || 'Upload gagal.';
+            return;
+          }
+          statusEl.textContent = 'Foto berhasil diunggah!';
+          window.location.reload();
+        } catch (err) {
+          statusEl.textContent = 'Gagal memproses foto.';
+        }
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const detailTrack = document.getElementById('detailTrackData');
+    if (detailTrack) {
+      recordInterest(detailTrack.dataset.cat, detailTrack.dataset.city, detailTrack.dataset.price);
+    }
+
+    document.body.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-prop-card]');
+      if (card) {
+        recordInterest(card.dataset.cat, card.dataset.city, card.dataset.price);
+      }
+    });
+
+    initTheme();
+    initPwa();
+    initRecommendations();
+    initFavoritesAndCompare();
+    initClearButtons();
+    initGalleryAndLightbox();
+    initShareAndWaTracker();
+    initSeoMeterAndAssistant();
+    initUploads();
+  });
+})();

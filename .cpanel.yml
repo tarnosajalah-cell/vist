@@ -1,0 +1,9 @@
+---
+deployment:
+  tasks:
+    - export APP_TARGET=$HOME/app_core
+    - export PUB_TARGET=$HOME/public_html
+    - /bin/mkdir -p $APP_TARGET $PUB_TARGET/uploads/properti
+    - /usr/bin/rsync -av --delete --exclude='config.local.php' app_core/ $APP_TARGET/
+    - /usr/bin/rsync -av --delete --exclude='uploads/properti/' --exclude='.well-known/' --exclude='cgi-bin/' public_html/ $PUB_TARGET/
+    - /bin/chmod 755 $PUB_TARGET/uploads/properti

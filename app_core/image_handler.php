@@ -1,0 +1,127 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/security.php';
+
+function handle_property_photo_upload(int $propertyId, int $ownerId, array $file): array {
+    require_owned_property($propertyId, $ownerId);
+
+    $cfg = app_config();
+    $pdo = db();
+
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM property_photos WHERE property_id = ?');
+    $stmt->execute([$propertyId]);
+    if ((int)$stmt->fetchColumn() >= (int)$cfg['max_photos_per_property']) {
+        return ['ok' => false, 'error' => 'Batas maksimal foto untuk properti ini sudah tercapai.'];
+    }
+
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return ['ok' => false, 'error' => 'Upload gagal atau file tidak ditemukan.'];
+    }
+
+    $tmpPath = (string)($file['tmp_name'] ?? '');
+    $size = (int)($file['size'] ?? 0);
+    if ($size <= 0 || $size > (int)$cfg['max_upload_bytes']) {
+        return ['ok' => false, 'error' => 'Ukuran file melebihi batas 5 MB.'];
+    }
+
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime = $finfo ? (string)finfo_file($finfo, $tmpPath) : '';
+    if ($finfo) {
+        finfo_close($finfo);
+    }
+
+    $allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!in_array($mime, $allowed, true)) {
+        return ['ok' => false, 'error' => 'Format file harus JPG, PNG, atau WebP.'];
+    }
+
+    $imgInfo = @getimagesize($tmpPath);
+    if ($imgInfo === false) {
+        return ['ok' => false, 'error' => 'File gambar tidak valid.'];
+    }
+
+    $srcW = (int)$imgInfo[0];
+    $srcH = (int)$imgInfo[1];
+    if ($srcW <= 0 || $srcH <= 0 || $srcW > 8000 || $srcH > 8000) {
+        return ['ok' => false, 'error' => 'Dimensi gambar tidak diizinkan.'];
+    }
+
+    $srcImg = match ($mime) {
+        'image/jpeg' => @imagecreatefromjpeg($tmpPath),
+        'image/png' => @imagecreatefrompng($tmpPath),
+        'image/webp' => @imagecreatefromwebp($tmpPath),
+        default => false,
+    };
+
+    if (!$srcImg) {
+        return ['ok' => false, 'error' => 'Gagal memproses gambar.'];
+    }
+
+    $maxW = 1280;
+    if ($srcW > $maxW) {
+        $dstW = $maxW;
+        $dstH = max(1, (int)round(($srcH / $srcW) * $maxW));
+    } else {
+        $dstW = $srcW;
+        $dstH = $srcH;
+    }
+
+    $canvas = imagecreatetruecolor($dstW, $dstH);
+    imagealphablending($canvas, false);
+    imagesavealpha($canvas, true);
+    imagecopyresampled($canvas, $srcImg, 0, 0, 0, 0, $dstW, $dstH, $srcW, $srcH);
+    imagedestroy($srcImg);
+
+    $uploadDir = (string)$cfg['upload_dir'];
+    if (!is_dir($uploadDir)) {
+        mkdir($uploadDir, 0755, true);
+    }
+
+    $fileName = bin2hex(random_bytes(16)) . '.webp';
+    $destPath = $uploadDir . '/' . $fileName;
+    $saved = imagewebp($canvas, $destPath, 82);
+    imagedestroy($canvas);
+
+    if (!$saved || !is_file($destPath)) {
+        return ['ok' => false, 'error' => 'Gagal menyimpan gambar terkompresi.'];
+    }
+
+    $publicRelPath = 'uploads/properti/' . $fileName;
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM property_photos WHERE property_id = ?');
+    $stmt->execute([$propertyId]);
+    $isCover = ((int)$stmt->fetchColumn() === 0) ? 1 : 0;
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO property_photos (property_id, owner_id, file_path, is_cover) VALUES (?, ?, ?, ?)'
+    );
+    $stmt->execute([$propertyId, $ownerId, $publicRelPath, $isCover]);
+    log_security_event($ownerId, 'photo_upload', 'property_id=' . $propertyId);
+
+    return [
+        'ok' => true,
+        'photo_id' => (int)$pdo->lastInsertId(),
+        'file_path' => $publicRelPath,
+    ];
+}
+
+function delete_owned_photo(int $photoId, int $ownerId): bool {
+    $pdo = db();
+    $stmt = $pdo->prepare('SELECT id, file_path FROM property_photos WHERE id = ? AND owner_id = ? LIMIT 1');
+    $stmt->execute([$photoId, $ownerId]);
+    $photo = $stmt->fetch();
+    if (!$photo) {
+        return false;
+    }
+
+    $stmt = $pdo->prepare('DELETE FROM property_photos WHERE id = ? AND owner_id = ?');
+    $stmt->execute([$photoId, $ownerId]);
+
+    $baseDir = realpath((string)app_config()['upload_dir']);
+    $targetFile = realpath(dirname(__DIR__) . '/public_html/' . ltrim((string)$photo['file_path'], '/'));
+    if ($baseDir && $targetFile && str_starts_with($targetFile, $baseDir) && is_file($targetFile)) {
+        @unlink($targetFile);
+    }
+    log_security_event($ownerId, 'photo_delete', 'photo_id=' . $photoId);
+    return true;
+}

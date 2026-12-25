@@ -1,0 +1,9 @@
+app_core/config.local.php
+public_html/uploads/properti/*.webp
+public_html/uploads/properti/*.jpg
+public_html/uploads/properti/*.jpeg
+public_html/uploads/properti/*.png
+.env
+*.log
+.DS_Store
+Thumbs.db

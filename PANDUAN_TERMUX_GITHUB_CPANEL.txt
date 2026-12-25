@@ -1,0 +1,39 @@
+ALUR MAINTENANCE CEPAT: TERMUX -> GITHUB -> CPANEL (V4)
+=======================================================
+
+1. PERSIAPAN SEKALI SAJA DI TERMUX
+   pkg update && pkg install -y git php unzip
+   mkdir -p ~/projects/hunian && cd ~/projects/hunian
+   unzip ~/storage/downloads/direktori_hunian_php_starter_v4.zip
+   cd direktori_hunian_php_starter_v4
+   chmod +x scripts/check.sh scripts/deploy.sh
+   git init -b main
+   git add -A
+   git commit -m "init starter kit v4"
+   git remote add origin https://github.com/USERNAME_ANDA/NAMA_REPO.git
+   git push -u origin main
+
+2. PILIH SALAH SATU METODE AUTO-DEPLOY KE CPANEL
+
+   OPSI A — GITHUB ACTIONS (OTOMATIS TIAP GIT PUSH, COCOK UNTUK SEMUA SHARED HOSTING)
+   - Di GitHub Repo -> Settings -> Secrets and variables -> Actions -> New repository secret:
+     * FTP_SERVER   : ftp.domainanda.com (atau IP cPanel)
+     * FTP_USERNAME : username akun FTP root cPanel (arahkan ke /home/user_cpanel/)
+     * FTP_PASSWORD : password FTP
+   - Setiap kali Anda menjalankan `./scripts/deploy.sh "pesan update"` di Termux,
+     GitHub otomatis mengecek sintaks PHP lalu menyinkronkan file ke cPanel via FTPS.
+   - File `app_core/config.local.php` dan foto di `public_html/uploads/properti/` TIDAK akan tertimpa.
+
+   OPSI B — CPANEL GIT VERSION CONTROL (TANPA FTP)
+   - Buka cPanel -> Git Version Control -> Create -> Clone URL repo GitHub Anda.
+   - Setelah clone, klik Manage -> Pull or Deploy -> Update from Remote -> Deploy HEAD Commit.
+   - File `.cpanel.yml` otomatis menyalin `app_core/` ke luar `public_html/` dan `public_html/` ke root web tanpa menghapus foto upload maupun `config.local.php`.
+
+3. KONFIGURASI SEKALI SAJA DI CPANEL (AMAN, TIDAK PERNAH MASUK GITHUB)
+   - Buat file `/home/user_cpanel/app_core/config.local.php` (salin isi dari `config.local.example.php`).
+   - Isi `app_url`, `db_name`, `db_user`, dan `db_pass` sesuai database cPanel Anda.
+   - Impor `app_core/schema.sql` ke phpMyAdmin.
+
+4. UPDATE HARIAN DARI HP (CUKUP 1 PERINTAH DI TERMUX)
+   cd ~/projects/hunian/direktori_hunian_php_starter_v4
+   ./scripts/deploy.sh "perbaiki tampilan kartu properti"

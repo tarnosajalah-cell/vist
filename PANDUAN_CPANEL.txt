@@ -1,0 +1,27 @@
+PANDUAN INSTALASI CPANEL / SHARED HOSTING (STARTER KIT V3)
+==========================================================
+
+1. STRUKTUR FOLDER WAJIB DI CPANEL
+   - Unggah folder `app_core/` ke root akun hosting (SEJAJAR dengan `public_html/`, BUKAN di dalam `public_html/`).
+   - Unggah seluruh isi folder `public_html/` ke dalam `public_html/` domain Anda.
+   - Pastikan folder `public_html/uploads/properti/` memiliki izin tulis (chmod 755).
+
+2. KONFIGURASI DATABASE & DOMAIN
+   - Buat database MySQL baru + user + password kuat di cPanel -> MySQL Databases.
+   - Impor file `app_core/schema.sql` lewat phpMyAdmin.
+   - Buka `app_core/config.php`, lalu ubah:
+     * `app_name` & `app_url` (contoh: `https://domainanda.com`)
+     * `db_name`, `db_user`, `db_pass`
+
+3. AKTIVASI SEO OTOMATIS
+   - Pastikan modul Apache `mod_rewrite`, `mod_headers`, `mod_deflate`, dan ekstensi PHP `pdo_mysql`, `gd` (dengan dukungan WebP), `fileinfo` aktif di Select PHP Version cPanel (PHP 8.1 / 8.2 / 8.3 disarankan).
+   - Cek URL berikut setelah aktif:
+     * https://domainanda.com/sitemap.xml
+     * https://domainanda.com/robots.txt
+     * https://domainanda.com/manifest.json
+   - Daftarkan `https://domainanda.com/sitemap.xml` ke Google Search Console.
+
+4. FITUR KEAMANAN & KEKINIAN V3 YANG SUDAH AKTIF
+   - Keamanan: Isolasi `app_core`, PDO Prepared Statements, CSRF token, CSP Nonce dinamis, HSTS, COOP/CORP, Session Fingerprint + Idle Timeout, Argon2id + Auto-Rehash, Honeypot anti-bot, Rate Limiter MySQL, Audit Log Keamanan, Anti-IDOR, dan Anti-Webshell WebP Re-encode.
+   - Auto SEO: Programmatic landing page `/lokasi/<kota>` & `/kategori/<jenis>`, 3 Schema JSON-LD (`LodgingBusiness`, `BreadcrumbList`, `FAQPage`), Open Graph & Twitter Card, Skor SEO real-time + Asisten Deskripsi SEO.
+   - Fitur Kekinian: PWA siap install (`manifest.json` + `sw.js`), Dark/Light Editorial Mode, Favorit/Wishlist, Bandingkan hingga 3 properti, Rekomendasi Pintar berbasis perilaku, Lightbox Galeri, Web Share API, Pembuat Pesan Survei WA, dan Analitik Dilihat & Klik WA.
