@@ -35,6 +35,22 @@ function sanitize_search_input(string $raw): string {
     return mb_substr($clean, 0, 120);
 }
 
+function waf_normalize(string $raw): string {
+    $val = $raw;
+    for ($i = 0; $i < 3; $i++) {
+        $decoded = rawurldecode($val);
+        if ($decoded === $val) {
+            break;
+        }
+        $val = $decoded;
+    }
+    $val = html_entity_decode($val, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $val = str_replace(["\0", '+'], ['', ' '], $val);
+    $val = preg_replace('/\/\*!?\d*(.*?)\*\//s', '$1', $val) ?? $val;
+    $val = preg_replace('/\s+/', ' ', $val) ?? $val;
+    return $val;
+}
+
 function waf_flatten_strings(mixed $data, int $depth = 0): array {
     if ($depth > 4) {
         return [];
@@ -67,6 +83,14 @@ function waf_inspect_request(): void {
         exit('Akses dari IP Anda dibatasi oleh firewall keamanan.');
     }
 
+    $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    if (!in_array($method, ['GET', 'POST', 'HEAD', 'OPTIONS'], true)) {
+        log_security_event(null, 'waf_bad_method', substr($method, 0, 24));
+        http_response_code(405);
+        header('Allow: GET, POST, HEAD, OPTIONS');
+        exit('Metode HTTP tidak diizinkan.');
+    }
+
     $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
     $query = (string)($_SERVER['QUERY_STRING'] ?? '');
     $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
@@ -84,22 +108,32 @@ function waf_inspect_request(): void {
         exit('Jumlah parameter tidak diizinkan.');
     }
 
-    $probe = urldecode(urldecode($uri . ' ' . $query));
+    $scannerRx = '/\b(sqlmap|nikto|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|masscan|zgrab|nessus|openvas|havij|hydra|nmap|commix)\b/i';
+    if ($ua !== '' && preg_match($scannerRx, $ua)) {
+        log_security_event(null, 'waf_scanner_blocked', substr($ua, 0, 120));
+        waf_ban_ip($ip, 'Quantum-WAF Scanner: ' . substr($ua, 0, 100), 24);
+        http_response_code(403);
+        exit('Akses pemindai otomatis ditolak.');
+    }
+
+    $probe = waf_normalize($uri . ' ' . $query);
+    $uaNorm = waf_normalize($ua);
+    $refNorm = $ref !== '' ? waf_normalize($ref) : '';
 
     $patterns = [
         '/\bunion\s+(all\s+)?select\b/i',
-        '/\b(information_schema|into\s+outfile|load_file|sleep\s*\(\s*\d+\s*\)|benchmark\s*\(|extractvalue\s*\(|updatexml\s*\()\b/i',
-        '/(\.\.\/|\.\.\\\\|\/etc\/passwd|boot\.ini|php:\/\/|phar:\/\/|expect:\/\/|data:\/\/|zip:\/\/|glob:\/\/)/i',
-        '/<script\b|javascript:|vbscript:|onerror\s*=|onload\s*=|onmouseover\s*=/i',
-        '/<\?php|<\?=|\b(base64_decode|eval\s*\(|system\s*\(|shell_exec\s*\(|passthru\s*\(|exec\s*\(|phpinfo\s*\(|proc_open\s*\(|popen\s*\(|assert\s*\()\b/i',
-        '/\$\{jndi:|\{\{.*\}\}|\/bin\/(ba)?sh|cmd\.exe/i',
-        '/(wp-login\.php|wp-admin|xmlrpc\.php|\.env|\.git\/config|c99\.php|r57\.php|alfa\.php|shell\.php|wso\.php)/i',
+        '/\b(information_schema|into\s+outfile|load_file|sleep\s*\(\s*\d+\s*\)|benchmark\s*\(|extractvalue\s*\(|updatexml\s*\(|pg_sleep\s*\(|waitfor\s+delay)\b/i',
+        '/(\.\.\/|\.\.\\\\|\/etc\/passwd|boot\.ini|php:\/\/|phar:\/\/|expect:\/\/|data:\/\/|zip:\/\/|glob:\/\/|gopher:\/\/|dict:\/\/|file:\/\/|169\.254\.169\.254|metadata\.google\.internal)/i',
+        '/<script\b|javascript:|vbscript:|onerror\s*=|onload\s*=|onmouseover\s*=|onfocus\s*=/i',
+        '/<\?php|<\?=|\b(base64_decode|gzinflate|str_rot13|hex2bin|eval\s*\(|system\s*\(|shell_exec\s*\(|passthru\s*\(|exec\s*\(|phpinfo\s*\(|proc_open\s*\(|popen\s*\(|assert\s*\(|call_user_func|create_function|move_uploaded_file|file_put_contents|curl_exec|fsockopen|pcntl_exec)\b/i',
+        '/\$\{jndi:|\{\{.*\}\}|\{%.*%\}|<!ENTITY|<!DOCTYPE|O:\d+:"|__proto__|constructor\.prototype|\/bin\/(ba)?sh|cmd\.exe/i',
+        '/(wp-login\.php|wp-admin|xmlrpc\.php|\.env|\.git\/config|\.htaccess|\.user\.ini|c99\.php|r57\.php|alfa|shell\.php|wso\.php|indoxploit|gel4y|marijuana|b374k|filesman|tinyfilemanager|foxwso|xleet|priv8|bypass\.php|symlink\.php|mailer\.php|adminer\.php|uploader\.php)/i',
     ];
 
     foreach ($patterns as $rx) {
-        if (preg_match($rx, $probe) || preg_match($rx, $ua) || ($ref !== '' && preg_match($rx, $ref))) {
+        if (preg_match($rx, $probe) || preg_match($rx, $uaNorm) || ($refNorm !== '' && preg_match($rx, $refNorm))) {
             log_security_event(null, 'waf_blocked', substr($uri, 0, 180));
-            waf_ban_ip($ip, 'RedTeam-WAF: ' . substr($uri, 0, 120), 24);
+            waf_ban_ip($ip, 'Quantum-WAF: ' . substr($uri, 0, 120), 24);
             http_response_code(403);
             exit('Permintaan ditolak oleh firewall keamanan.');
         }
@@ -109,11 +143,11 @@ function waf_inspect_request(): void {
         if (!is_string($cv)) {
             continue;
         }
-        $cProbe = urldecode($cv);
+        $cProbe = waf_normalize($cv);
         foreach ($patterns as $rx) {
             if (preg_match($rx, $cProbe)) {
                 log_security_event(null, 'waf_cookie_blocked', substr((string)$ck, 0, 60));
-                waf_ban_ip($ip, 'RedTeam-WAF Cookie: ' . substr((string)$ck, 0, 60), 24);
+                waf_ban_ip($ip, 'Quantum-WAF Cookie: ' . substr((string)$ck, 0, 60), 24);
                 http_response_code(403);
                 exit('Cookie ditolak oleh firewall keamanan.');
             }
@@ -123,28 +157,29 @@ function waf_inspect_request(): void {
     if (!empty($_FILES)) {
         foreach ($_FILES as $f) {
             $fname = strtolower((string)($f['name'] ?? ''));
-            if ($fname !== '' && preg_match('/(\x00|\.(php|phtml|phar|pht|shtml|cgi|pl|exe|sh|bat|js|html|svg)(\.|$))/i', $fname)) {
+            if ($fname !== '' && preg_match('/(\x00|^\.htaccess$|^\.user\.ini$|\.(php[0-9]?|phtml|phar|pht|phps|pgif|shtml|inc|ini|htaccess|cgi|pl|py|exe|sh|bat|js|html|svg)(\.|$))/i', $fname)) {
                 log_security_event(null, 'waf_bad_upload_name', substr($fname, 0, 120));
-                waf_ban_ip($ip, 'RedTeam-WAF Upload: ' . substr($fname, 0, 120), 24);
+                waf_ban_ip($ip, 'Quantum-WAF Upload: ' . substr($fname, 0, 120), 24);
                 http_response_code(403);
                 exit('Nama file tidak diizinkan.');
             }
         }
     }
 
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !empty($_POST)) {
+    if ($method === 'POST' && !empty($_POST)) {
         $postPatterns = [
             '/<\?php|<\?=/i',
-            '/\b(shell_exec|passthru|system|proc_open|popen|base64_decode|eval|assert|create_function)\s*\(/i',
+            '/\b(shell_exec|passthru|system|proc_open|popen|pcntl_exec|base64_decode|gzinflate|str_rot13|hex2bin|eval|assert|create_function|call_user_func|move_uploaded_file|file_put_contents)\s*\(/i',
             '/\bunion\s+(all\s+)?select\b/i',
             '/<script\b|onerror\s*=|onload\s*=/i',
-            '/\$\{jndi:/i',
+            '/\$\{jndi:|<!ENTITY|phar:\/\/|gopher:\/\/|169\.254\.169\.254|__proto__|constructor\.prototype/i',
         ];
         foreach (waf_flatten_strings($_POST) as $val) {
+            $normVal = waf_normalize($val);
             foreach ($postPatterns as $rx) {
-                if (preg_match($rx, $val)) {
+                if (preg_match($rx, $normVal)) {
                     log_security_event(null, 'waf_post_blocked', substr($uri, 0, 120));
-                    waf_ban_ip($ip, 'RedTeam-WAF POST: ' . substr($uri, 0, 120), 24);
+                    waf_ban_ip($ip, 'Quantum-WAF POST: ' . substr($uri, 0, 120), 24);
                     http_response_code(403);
                     exit('Payload ditolak oleh firewall keamanan.');
                 }

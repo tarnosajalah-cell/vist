@@ -14,6 +14,6 @@ echo json_encode([
     'start_url' => '/',
     'display' => 'standalone',
     'background_color' => '#F7F6F3',
-    'theme_color' => '#C84B31',
+    'theme_color' => '#0D9488',
     'lang' => 'id',
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

@@ -7,7 +7,7 @@ require_once __DIR__ . '/waf.php';
 function csp_nonce(): string {
     static $nonce = null;
     if ($nonce === null) {
-        $nonce = base64_encode(random_bytes(16));
+        $nonce = base64_encode(random_bytes(32));
     }
     return $nonce;
 }
@@ -34,6 +34,15 @@ function verify_host_header(array $cfg): void {
             http_response_code(400);
             exit('Host tidak diizinkan.');
         }
+        $fwdHost = strtolower(trim((string)($_SERVER['HTTP_X_FORWARDED_HOST'] ?? '')));
+        if ($fwdHost !== '' && !in_array(explode(':', $fwdHost)[0], $allowedHosts, true)) {
+            http_response_code(400);
+            exit('Header host tidak diizinkan.');
+        }
+        if (!empty($_SERVER['HTTP_X_ORIGINAL_URL']) || !empty($_SERVER['HTTP_X_REWRITE_URL'])) {
+            http_response_code(400);
+            exit('Header override URL tidak diizinkan.');
+        }
     }
 }
 
@@ -43,7 +52,23 @@ function send_no_cache_headers(): void {
     header('Expires: 0');
 }
 
+function verify_entrypoint_integrity(): void {
+    $script = basename((string)($_SERVER['SCRIPT_FILENAME'] ?? ''));
+    $allowedScripts = [
+        'index.php', 'properti.php', 'auth.php', 'dashboard.php', 'admin.php',
+        'logout.php', 'legal.php', 'upload_photo.php', 'delete_photo.php', 'track.php',
+        'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php',
+    ];
+    if ($script !== '' && !in_array($script, $allowedScripts, true)) {
+        http_response_code(403);
+        exit('Skrip tidak diizinkan.');
+    }
+}
+
 function boot_security(): void {
+    @umask(0022);
+    @ini_set('allow_url_include', '0');
+    verify_entrypoint_integrity();
     $cfg = app_config();
     if ($cfg['env'] === 'production') {
         ini_set('display_errors', '0');
@@ -63,6 +88,7 @@ function boot_security(): void {
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Cross-Origin-Resource-Policy: same-origin');
     header('Origin-Agent-Cluster: ?1');
+    header('X-DNS-Prefetch-Control: off');
 
     $csp = "default-src 'self'; " .
         "script-src 'self' 'nonce-" . $nonce . "'; " .
@@ -70,10 +96,10 @@ function boot_security(): void {
         "font-src 'self' https://fonts.gstatic.com; " .
         "img-src 'self' data: blob:; " .
         "connect-src 'self'; " .
-        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+        "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     if ($isHttps) {
         $csp .= '; upgrade-insecure-requests';
-        header('Strict-Transport-Security: max-age=31536000; includeSubDomains; preload');
+        header('Strict-Transport-Security: max-age=63072000; includeSubDomains; preload');
     }
     header('Content-Security-Policy: ' . $csp);
 
@@ -91,12 +117,12 @@ function boot_security(): void {
         ]);
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
-        ini_set('session.sid_length', '48');
+        ini_set('session.sid_length', '64');
         ini_set('session.sid_bits_per_character', '6');
         session_start();
     }
 
-    $uaHash = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? 'unknown'));
+    $uaHash = hash('sha512', (string)($_SERVER['HTTP_USER_AGENT'] ?? 'unknown') . '|' . (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
     $now = time();
     $idleMax = (int)($cfg['session_idle_seconds'] ?? 7200);
     $absMax = 43200;
@@ -127,7 +153,7 @@ function e(?string $value): string {
 
 function csrf_token(): string {
     if (empty($_SESSION['_csrf']) || !is_string($_SESSION['_csrf'])) {
-        $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+        $_SESSION['_csrf'] = bin2hex(random_bytes(48));
     }
     return $_SESSION['_csrf'];
 }

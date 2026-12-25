@@ -67,7 +67,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=10" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=13" defer></script></body></html>';
     exit;
 }
 
@@ -448,7 +448,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         $linePath = implode(' ', $areaPts);
         $polyPath = '30,118 ' . $linePath . ' 370,118';
 
-        $catColors = ['kos' => '#C84B31', 'homestay' => '#15803D', 'apartemen' => '#2563EB', 'penginapan' => '#B7791F'];
+        $catColors = ['kos' => '#0D9488', 'homestay' => '#0284C7', 'apartemen' => '#059669', 'penginapan' => '#06B6D4'];
         $catLookup = ['kos' => 0, 'homestay' => 0, 'apartemen' => 0, 'penginapan' => 0];
         foreach ($catStats as $cs) {
             $k = (string)$cs['category'];
@@ -469,17 +469,17 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             <svg class="adm-svg-chart" viewBox="0 0 400 148" role="img" aria-label="Grafik tren aktivitas 7 hari">
               <defs>
                 <linearGradient id="vistAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#C84B31" stop-opacity="0.34"/>
-                  <stop offset="100%" stop-color="#C84B31" stop-opacity="0.02"/>
+                  <stop offset="0%" stop-color="#0D9488" stop-opacity="0.34"/>
+                  <stop offset="100%" stop-color="#0D9488" stop-opacity="0.02"/>
                 </linearGradient>
               </defs>
               <line x1="24" y1="30" x2="376" y2="30" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
               <line x1="24" y1="74" x2="376" y2="74" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
               <line x1="24" y1="118" x2="376" y2="118" stroke="currentColor" stroke-opacity="0.14"/>
               <polygon points="<?= e($polyPath) ?>" fill="url(#vistAreaGrad)"/>
-              <polyline points="<?= e($linePath) ?>" fill="none" stroke="#C84B31" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="<?= e($linePath) ?>" fill="none" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
               <?php foreach ($pts as $pt): ?>
-                <circle cx="<?= $pt['x'] ?>" cy="<?= $pt['y'] ?>" r="4.2" fill="#FFFFFF" stroke="#C84B31" stroke-width="2.4"/>
+                <circle cx="<?= $pt['x'] ?>" cy="<?= $pt['y'] ?>" r="4.2" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.4"/>
                 <text x="<?= $pt['x'] ?>" y="<?= max(14, $pt['y'] - 9) ?>" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" fill-opacity="0.72"><?= $pt['val'] ?></text>
                 <text x="<?= $pt['x'] ?>" y="138" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor" fill-opacity="0.55"><?= e($pt['lbl']) ?></text>
               <?php endforeach; ?>
@@ -904,6 +904,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=10" defer></script>
+<script src="/assets/app.js?v=13" defer></script>
 </body>
 </html>

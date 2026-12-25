@@ -23,11 +23,13 @@ function verify_image_magic_bytes(string $path, string $mime): bool {
 }
 
 function contains_polyglot_payload(string $path): bool {
-    $raw = @file_get_contents($path, false, null, 0, 524288);
+    $maxRead = (int)(app_config()['max_upload_bytes'] ?? 5242880);
+    $raw = @file_get_contents($path, false, null, 0, $maxRead);
     if (!is_string($raw) || $raw === '') {
         return true;
     }
-    return (bool)preg_match('/(<\?php|<\?=|__HALT_COMPILER|<script\b|shell_exec\s*\(|eval\s*\()/i', $raw);
+    $rx = '/(<\?php|<\?=|<\?\s|__HALT_COMPILER|<script\b|shell_exec\s*\(|eval\s*\(|assert\s*\(|system\s*\(|passthru\s*\(|proc_open\s*\(|popen\s*\(|base64_decode\s*\(|gzinflate\s*\(|str_rot13\s*\(|hex2bin\s*\(|call_user_func|create_function|move_uploaded_file|file_put_contents|php:\/\/input|\$_(GET|POST|REQUEST|COOKIE|SERVER|FILES)\[|\$GLOBALS\[)/i';
+    return (bool)preg_match($rx, $raw);
 }
 
 function handle_property_photo_upload(int $propertyId, int $ownerId, array $file): array {
@@ -123,6 +125,11 @@ function handle_property_photo_upload(int $propertyId, int $ownerId, array $file
     if (!$saved || !is_file($destPath)) {
         return ['ok' => false, 'error' => 'Gagal menyimpan gambar terkompresi.'];
     }
+    if (contains_polyglot_payload($destPath)) {
+        @unlink($destPath);
+        log_security_event($ownerId, 'post_reencode_shell_blocked', 'property_id=' . $propertyId);
+        return ['ok' => false, 'error' => 'File ditolak oleh pemeriksaan keamanan akhir.'];
+    }
     @chmod($destPath, 0644);
 
     $publicRelPath = 'uploads/properti/' . $fileName;
@@ -157,7 +164,7 @@ function delete_owned_photo(int $photoId, int $ownerId): bool {
 
     $baseDir = realpath((string)app_config()['upload_dir']);
     $targetFile = realpath(dirname(__DIR__) . '/public_html/' . ltrim((string)$photo['file_path'], '/'));
-    if ($baseDir && $targetFile && str_starts_with($targetFile, $baseDir) && is_file($targetFile)) {
+    if ($baseDir && $targetFile && str_starts_with($targetFile, rtrim($baseDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) && str_ends_with(strtolower($targetFile), '.webp') && is_file($targetFile)) {
         @unlink($targetFile);
     }
     log_security_event($ownerId, 'photo_delete', 'photo_id=' . $photoId);

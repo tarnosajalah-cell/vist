@@ -302,11 +302,55 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Flexible boarding rooms and city apartments close to MRT/KRL stations, airports, and business districts.' : 'Pilihan kos eksklusif dan apartemen strategis dekat stasiun KRL/MRT, bandara, perkantoran, dan kampus favorit.' ?></p>
       </div>
 
+      <div class="hero-slide">
+        <img src="/assets/hero-ubud-villa.webp" alt="Vila Kolam Infinity Ubud Bali dan Panorama Sawah Terasering" loading="lazy">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'Private Pool Villas' : 'Vila & Kolam Infinity' ?></span>
+          <span class="glass-pill">Ubud · Canggu · Uluwatu</span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Wake up above emerald rice terraces.' : 'Bangun pagi di tepi sawah & kolam tropis.' ?></h2>
+        <p><?= $lang === 'en' ? 'Handpicked private villas with serene sunrise views, teak architecture, and direct owner booking.' : 'Koleksi vila privat bernuansa kayu jati dengan panorama hijau menenangkan, langsung terhubung ke pemilik.' ?></p>
+      </div>
+
+      <div class="hero-slide">
+        <img src="/assets/hero-homestay-terrace.webp" alt="Teras Homestay Tropis Modern dan Nyaman untuk Keluarga" loading="lazy">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'Warm Homestays' : 'Homestay Keluarga' ?></span>
+          <span class="glass-pill"><?= $lang === 'en' ? 'Tropical Garden Living' : 'Teras Asri & Nyaman' ?></span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Feel at home wherever you travel.' : 'Hangatnya homestay serasa di rumah sendiri.' ?></h2>
+        <p><?= $lang === 'en' ? 'Airy sunlit terraces, lush tropical gardens, and welcoming local hosts across Indonesia.' : 'Teras sejuk penuh tanaman tropis, ruang bersih estetik, dan keramahan tuan rumah lokal di seluruh Nusantara.' ?></p>
+      </div>
+
+      <div class="hero-slide">
+        <img src="/assets/hero-apartemen-skyline.webp" alt="Apartemen Modern Minimalis dengan Panorama Langit Kota" loading="lazy">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'Executive Apartments' : 'Apartemen Eksekutif' ?></span>
+          <span class="glass-pill">Jakarta · Surabaya · Bandung</span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Minimalist city living with skyline views.' : 'Apartemen modern berpanorama langit kota.' ?></h2>
+        <p><?= $lang === 'en' ? 'Move-in ready apartments with panoramic windows, high-speed Wi-Fi, and effortless urban mobility.' : 'Unit siap huni dengan jendela panoramik, interior terang minimalis, dan akses cepat ke pusat bisnis.' ?></p>
+      </div>
+
+      <div class="hero-slide">
+        <img src="/assets/hero-raja-ampat-resort.webp" alt="Resor Eco Atas Air Laguna Biru Raja Ampat Indonesia" loading="lazy">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'Island Eco-Resorts' : 'Resor Pulau & Laguna' ?></span>
+          <span class="glass-pill">Raja Ampat · Labuan Bajo · Belitung</span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Drift above crystal-clear turquoise lagoons.' : 'Menepi di atas laguna biru sejernih kristal.' ?></h2>
+        <p><?= $lang === 'en' ? 'Unforgettable overwater bungalows and island retreats across Indonesia’s marine paradises.' : 'Penginapan tepi laut dan resor atas air terbaik di surga bahari timur hingga barat Indonesia.' ?></p>
+      </div>
+
       <div class="carousel-dots" id="heroDots">
         <button type="button" class="carousel-dot active" data-slide-to="0" aria-label="Slide 1"></button>
         <button type="button" class="carousel-dot" data-slide-to="1" aria-label="Slide 2"></button>
         <button type="button" class="carousel-dot" data-slide-to="2" aria-label="Slide 3"></button>
         <button type="button" class="carousel-dot" data-slide-to="3" aria-label="Slide 4"></button>
+        <button type="button" class="carousel-dot" data-slide-to="4" aria-label="Slide 5"></button>
+        <button type="button" class="carousel-dot" data-slide-to="5" aria-label="Slide 6"></button>
+        <button type="button" class="carousel-dot" data-slide-to="6" aria-label="Slide 7"></button>
+        <button type="button" class="carousel-dot" data-slide-to="7" aria-label="Slide 8"></button>
       </div>
       <div class="carousel-controls">
         <button type="button" class="carousel-btn" id="heroPrev" aria-label="Sebelumnya">‹</button>
@@ -539,6 +583,6 @@ $schemas = [
   </div>
 </footer>
 
-<script src="/assets/app.js?v=10" defer></script>
+<script src="/assets/app.js?v=13" defer></script>
 </body>
 </html>

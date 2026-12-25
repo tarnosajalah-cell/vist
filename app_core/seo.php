@@ -63,7 +63,7 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
     $html .= '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
     $html .= '<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=10">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=13">' . "\n";
 
     if (!empty($meta['schemas']) && is_array($meta['schemas'])) {
         foreach ($meta['schemas'] as $schema) {

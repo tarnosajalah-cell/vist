@@ -24,6 +24,14 @@ ServerSignature Off
   ExpiresByType application/javascript "access plus 1 month"
 </IfModule>
 
+<FilesMatch "\.(phtml|php3|php4|php5|php7|php8|phar|pht|phps|pgif|shtml|suspected)$">
+  Require all denied
+</FilesMatch>
+
+<FilesMatch "^(?!index\.php$|properti\.php$|auth\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$).*\.php$">
+  Require all denied
+</FilesMatch>
+
 <FilesMatch "^\.(?!well-known)">
   Require all denied
 </FilesMatch>
@@ -40,7 +48,7 @@ ServerSignature Off
 
   RewriteCond %{THE_REQUEST} (%00|\.\./|\.\.\\|php://|phar://|data://|expect://|file://|etc/passwd|\$\{jndi:) [NC,OR]
   RewriteCond %{QUERY_STRING} (union.*select|information_schema|concat\(|base64_|eval\(|sleep\(|benchmark\(|into\+outfile|load_file|<script|GLOBALS\[|_REQUEST\[) [NC,OR]
-  RewriteCond %{REQUEST_URI} (wp-login|wp-admin|xmlrpc|phpinfo|c99|r57|alfa\.php|shell\.php|wso\.php) [NC]
+  RewriteCond %{REQUEST_URI} (wp-login|wp-admin|xmlrpc|phpinfo|c99|r57|alfa|shell|wso|indoxploit|gel4y|marijuana|b374k|filesman|tinyfilemanager|foxwso|xleet|priv8|bypass\.php|symlink\.php|mailer\.php|adminer|uploader\.php) [NC]
   RewriteRule .* - [F,L]
 
   RewriteRule ^sitemap\.xml$ sitemap.php [L]

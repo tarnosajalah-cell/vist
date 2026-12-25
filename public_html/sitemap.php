@@ -21,6 +21,10 @@ echo "    <priority>1.0</priority>\n";
 echo "    <image:image><image:loc>" . e($base . '/assets/hero-beach.webp') . "</image:loc></image:image>\n";
 echo "    <image:image><image:loc>" . e($base . '/assets/hero-bedroom.webp') . "</image:loc></image:image>\n";
 echo "    <image:image><image:loc>" . e($base . '/assets/hero-indonesia.webp') . "</image:loc></image:image>\n";
+echo "    <image:image><image:loc>" . e($base . '/assets/hero-ubud-villa.webp') . "</image:loc></image:image>\n";
+echo "    <image:image><image:loc>" . e($base . '/assets/hero-homestay-terrace.webp') . "</image:loc></image:image>\n";
+echo "    <image:image><image:loc>" . e($base . '/assets/hero-apartemen-skyline.webp') . "</image:loc></image:image>\n";
+echo "    <image:image><image:loc>" . e($base . '/assets/hero-raja-ampat-resort.webp') . "</image:loc></image:image>\n";
 echo "  </url>\n";
 
 foreach (['syarat-ketentuan', 'kebijakan-privasi', 'disclaimer', 'laporkan'] as $legalSlug) {

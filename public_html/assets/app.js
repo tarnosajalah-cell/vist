@@ -384,6 +384,7 @@
         });
         table.appendChild(tbody);
         wrap.appendChild(table);
+    requestAnimationFrame(() => enhanceTableWrap(wrap));
         bodyEl.appendChild(wrap);
         modal.classList.remove('hidden');
       });
@@ -530,7 +531,7 @@
 
       scoreText.textContent = score + '%';
       scoreFill.style.width = score + '%';
-      scoreFill.style.background = score >= 80 ? '#15803D' : (score >= 50 ? '#D97706' : '#C84B31');
+      scoreFill.style.background = score >= 80 ? '#059669' : (score >= 50 ? '#0284C7' : '#0D9488');
     }
 
     [titleEl, cityEl, landEl, facEl, descEl].forEach((el) => {
@@ -641,6 +642,44 @@
     });
   }
 
+
+  function enhanceTableWrap(wrap) {
+    if (!wrap || wrap.dataset.uxEnhanced === '1') return;
+    wrap.dataset.uxEnhanced = '1';
+    let hint = null;
+    const parent = wrap.parentElement;
+    if (parent) {
+      hint = document.createElement('div');
+      hint.className = 'table-scroll-hint';
+      hint.setAttribute('aria-hidden', 'true');
+      hint.textContent = 'Geser tabel ke samping ↔';
+      parent.insertBefore(hint, wrap);
+    }
+    const syncState = () => {
+      const scrollable = wrap.scrollWidth > wrap.clientWidth + 4;
+      const atEnd = wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 4;
+      wrap.classList.toggle('is-scrollable', scrollable);
+      wrap.classList.toggle('is-scrolled-end', atEnd);
+      if (hint) {
+        hint.classList.toggle('visible', scrollable);
+      }
+    };
+    wrap.addEventListener('scroll', syncState, { passive: true });
+    window.addEventListener('resize', syncState, { passive: true });
+    window.addEventListener('orientationchange', syncState, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(syncState);
+      ro.observe(wrap);
+      const innerTable = wrap.querySelector('table');
+      if (innerTable) ro.observe(innerTable);
+    }
+    requestAnimationFrame(syncState);
+  }
+
+  function initResponsiveTables() {
+    document.querySelectorAll('.table-wrap').forEach(enhanceTableWrap);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const detailTrack = document.getElementById('detailTrackData');
     if (detailTrack) {
@@ -666,5 +705,6 @@
     initShareAndWaTracker();
     initSeoMeterAndAssistant();
     initUploads();
+    initResponsiveTables();
   });
 })();
