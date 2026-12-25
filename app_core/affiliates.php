@@ -59,6 +59,8 @@ function affiliate_category_label(string $cat): string {
         'atraksi' => 'Atraksi & Wisata',
         'sewa-mobil' => 'Sewa Mobil & Transfer',
         'oleh-oleh' => 'Makanan & Oleh-Oleh Khas',
+        'kerajinan' => 'Batik, Kebaya & Kerajinan Daerah',
+        'keperluan-hunian' => 'Perlengkapan Kos & Apartemen',
         'kuliner' => 'Kuliner & Voucher Resto',
         'belanja' => 'Belanja & Perlengkapan Wisata',
         default => 'Perjalanan & Oleh-Oleh',
@@ -432,12 +434,16 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
         $title = match ($category) {
             'oleh-oleh' => $shortProd . ' — Oleh-Oleh Khas ' . ($city !== '' ? $city : 'Nusantara'),
             'kuliner' => $shortProd . ' · Kuliner Pilihan ' . ($city !== '' ? $city : 'Indonesia'),
+            'kerajinan' => $shortProd . ' — Wastra & Kerajinan Khas ' . ($city !== '' ? $city : 'Nusantara'),
+            'keperluan-hunian' => $shortProd . ' — Perlengkapan Kos & Apartemen',
             'belanja' => $shortProd . ' di ' . $partnerName,
             default => $shortProd . ' · ' . $partnerName,
         };
         $subtitle = match ($category) {
             'oleh-oleh' => 'Pesan ' . $shortProd . ' langsung melalui ' . $partnerName . ' — praktis untuk buah tangan perjalanan, kemasan aman, dan pengiriman terpercaya.',
             'kuliner' => 'Nikmati cita rasa ' . $shortProd . ' lebih hemat lewat ' . $partnerName . ', cocok melengkapi rencana liburan atau kunjungan Anda.',
+            'kerajinan' => 'Miliki ' . $shortProd . ' karya perajin Nusantara lewat ' . $partnerName . ' — motif autentik, kualitas terjaga, dan praktis untuk koleksi atau buah tangan.',
+            'keperluan-hunian' => 'Lengkapi kamar kos atau apartemen Anda dengan ' . $shortProd . ' resmi dari ' . $partnerName . ' — praktis, hemat ruang, dan pengiriman cepat.',
             'belanja' => 'Dapatkan ' . $shortProd . ' asli dan praktis di ' . $partnerName . ' untuk melengkapi kebutuhan perjalanan Anda.',
             default => 'Cek detail dan penawaran resmi ' . $shortProd . ' melalui ' . $partnerName . ' untuk melengkapi perjalanan Anda dengan lebih praktis.',
         };
@@ -451,11 +457,15 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
             'sewa-mobil' => 'Layanan ' . $catLabel . ($city !== '' ? ' di ' . $city : ' Siap Antar'),
             'oleh-oleh' => 'Pilihan Makanan & Oleh-Oleh Khas' . $locSuffix . ' di ' . $partnerName,
             'kuliner' => 'Kuliner & Voucher Makan Pilihan' . $locSuffix,
+            'kerajinan' => 'Koleksi Batik, Kebaya & Kerajinan Khas' . $locSuffix . ' di ' . $partnerName,
+            'keperluan-hunian' => 'Perlengkapan Kos & Apartemen Praktis di ' . $partnerName,
             'belanja' => 'Belanja Perlengkapan Wisata & Kebutuhan Liburan di ' . $partnerName,
             default => 'Promo Pilihan ' . $partnerName . $locSuffix,
         };
         $subtitle = match ($category) {
             'oleh-oleh', 'kuliner' => 'Bawa pulang cita rasa khas daerah tanpa ribet — pesan makanan dan oleh-oleh favorit secara praktis melalui ' . $partnerName . '.',
+            'kerajinan' => 'Temukan batik, kebaya, songket, ulos, dan kerajinan asli daerah melalui ' . $partnerName . ' untuk koleksi pribadi maupun buah tangan berkesan.',
+            'keperluan-hunian' => 'Siapkan kebutuhan pindah kos atau apartemen mulai dari sprei, rice cooker mini, meja lipat, hingga vacuum portabel resmi di ' . $partnerName . '.',
             'belanja' => 'Lengkapi kebutuhan perjalanan dan liburan Anda dengan produk pilihan resmi di ' . $partnerName . '.',
             default => 'Lengkapi rencana menginap Anda bersama ' . $partnerName . ' — perbandingan cepat, pilihan lengkap, dan transaksi aman.',
         };
@@ -464,6 +474,8 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
     $cta = match ($category) {
         'oleh-oleh' => 'Beli Oleh-Oleh',
         'kuliner' => 'Cek Voucher Kuliner',
+        'kerajinan' => 'Lihat Koleksi di ' . $partnerName,
+        'keperluan-hunian' => 'Beli di ' . $partnerName,
         'belanja' => 'Belanja di ' . $partnerName,
         default => 'Cek ' . $catLabel,
     };
@@ -548,9 +560,15 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
 
     $catLabel = affiliate_category_label($category);
     $isFood = in_array($category, ['oleh-oleh', 'kuliner'], true);
+    $isCraft = ($category === 'kerajinan');
+    $isLiving = ($category === 'keperluan-hunian');
     $domainGuide = $isFood
-        ? "FOKUS KULINER & OLEH-OLEH: Tonjolkan nama makanan/produk aslinya, cita rasa atau keunikan khas daerahnya, kepraktisan dibawa pulang/dikirim sebagai oleh-oleh dari {$partnerName}."
-        : "FOKUS PERJALANAN & PRODUK: Tonjolkan nama produk/rute/atraksi aslinya serta manfaat praktis bagi traveler Indonesia yang memesan lewat {$partnerName}.";
+        ? "FOKUS KULINER & OLEH-OLEH: Tonjolkan nama makanan/minuman aslinya, cita rasa atau keunikan khas daerahnya, kepraktisan dibawa pulang/dikirim sebagai oleh-oleh dari {$partnerName}."
+        : ($isCraft
+            ? "FOKUS WASTRA & KERAJINAN DAERAH: Tonjolkan nama produk aslinya (batik, kebaya, songket, ulos, tenun, tas anyaman), motif atau bahan khas daerahnya, serta nilai elegannya sebagai koleksi atau buah tangan dari {$partnerName}."
+            : ($isLiving
+                ? "FOKUS PERLENGKAPAN KOS & APARTEMEN: Tonjolkan nama produk & merek aslinya, keunggulan praktisnya (hemat daya/low watt, hemat ruang, mudah dipasang/dibawa pindah) bagi mahasiswa, pekerja, dan penghuni apartemen yang belanja lewat {$partnerName}."
+                : "FOKUS PERJALANAN & PRODUK: Tonjolkan nama produk/rute/atraksi aslinya serta manfaat praktis bagi traveler Indonesia yang memesan lewat {$partnerName}."));
 
     $contextBlock = "- URL Awal: {$validUrl}\n"
         . "- URL Tujuan Akhir: {$pageCtx['final_url']}\n"

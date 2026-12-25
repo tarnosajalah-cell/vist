@@ -73,7 +73,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=34" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=37" defer></script></body></html>';
     exit;
 }
 
@@ -1038,6 +1038,8 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
               <label class="stat-label" for="affCat">Kategori Partner</label>
               <select class="select" id="affCat" name="category">
                 <option value="oleh-oleh">Makanan &amp; Oleh-Oleh Khas (Blibli)</option>
+                <option value="kerajinan">Batik, Kebaya &amp; Kerajinan Daerah (Blibli)</option>
+                <option value="keperluan-hunian">Perlengkapan Kos &amp; Apartemen (Blibli)</option>
                 <option value="kuliner">Kuliner &amp; Voucher Resto</option>
                 <option value="belanja">Belanja &amp; Perlengkapan Wisata (Blibli)</option>
                 <option value="pesawat">Tiket Pesawat</option>
@@ -1392,6 +1394,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=34" defer></script>
+<script src="/assets/app.js?v=37" defer></script>
 </body>
 </html>

@@ -235,17 +235,62 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 </main>
 
 <footer class="footer">
-  <div class="container footer-grid">
-    <div><strong>VIST — Kunjungi Indonesiaku</strong> · vist.my.id</div>
-    <div>
-      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms & Conditions' : 'Syarat & Ketentuan' ?></a> ·
-      <a href="/kebijakan-privasi">Privasi</a> ·
-      <a href="/disclaimer">Disclaimer</a> ·
-      <a href="/laporkan">Laporkan</a>
+  <div class="container footer-top">
+    <div class="footer-brand-col">
+      <a class="brand" href="/">
+        <span class="brand-dot"></span>
+        <span>VIST</span>
+        <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
+      </a>
+      <p class="footer-tagline"><?= $lang === 'en'
+        ? 'Direct Indonesian directory for boarding rooms, apartments, homestays, and stays across 38 provinces with 0% booking commission.'
+        : 'Direktori langsung kos, apartemen, homestay, dan penginapan di 38 provinsi Indonesia tanpa komisi perantara.' ?></p>
     </div>
+    <div class="footer-tags" aria-label="<?= $lang === 'en' ? 'Popular categories' : 'Kategori populer' ?>">
+      <a class="footer-tag" href="/kategori/kos"><?= $lang === 'en' ? 'Boarding Rooms' : 'Kos' ?></a>
+      <a class="footer-tag" href="/kategori/apartemen"><?= $lang === 'en' ? 'Apartments' : 'Apartemen' ?></a>
+      <a class="footer-tag" href="/kategori/homestay">Homestay</a>
+      <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
+      <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
+      <a class="footer-tag" href="/masuk"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
+    </div>
+  </div>
+
+  <div class="container footer-trust-wrap">
+    <div class="footer-trust-row" aria-label="<?= $lang === 'en' ? 'Active security & protection' : 'Teknologi keamanan aktif' ?>">
+      <span class="sec-badge" title="HTTPS TLS 1.3 &amp; HSTS Preload">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><path d="M7.5 9V7.5a2.5 2.5 0 0 1 5 0V9" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="9" width="8" height="5.5" rx="1.5" fill="#FFFFFF"/></svg>
+        <span class="sec-badge-text"><strong>HTTPS TLS 1.3</strong><small>HSTS Enkripsi</small></span>
+      </span>
+      <span class="sec-badge" title="Cloudflare DNS, WAF &amp; DDoS Protection">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0369A1"/><path d="M6.5 13h7.2a2.3 2.3 0 0 0 .3-4.58A3.5 3.5 0 0 0 7.2 7.8 2.6 2.6 0 0 0 6.5 13Z" fill="#FFFFFF"/></svg>
+        <span class="sec-badge-text"><strong>Cloudflare</strong><small>Proteksi DDoS &amp; WAF</small></span>
+      </span>
+      <span class="sec-badge" title="Cloudflare Turnstile Anti-Bot Verification">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#047857"/><path d="M10 4.5 14.5 6.5v3.3c0 2.7-1.9 4.9-4.5 5.7-2.6-.8-4.5-3-4.5-5.7V6.5L10 4.5Z" fill="#FFFFFF"/><path d="m8 10.1 1.4 1.4 2.8-2.8" fill="none" stroke="#047857" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="sec-badge-text"><strong>Turnstile</strong><small>Anti-Bot Aktif</small></span>
+      </span>
+      <span class="sec-badge" title="TOTP Two-Factor Authentication for Hosts &amp; Admin">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><circle cx="8.2" cy="10" r="2.4" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M10.6 10h4.2m-1.5 0v2m-1.5-2v1.4" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span class="sec-badge-text"><strong>Proteksi 2FA</strong><small>Autentikator Akun</small></span>
+      </span>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <div class="footer-copy">
+      &copy; <?= date('Y') ?> <strong>VIST</strong> — <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?> (vist.my.id). <?= $lang === 'en' ? 'All rights reserved.' : 'Seluruh hak cipta dilindungi.' ?>
+    </div>
+    <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
+      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat &amp; Ketentuan' ?></a>
+      <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
+      <a href="/disclaimer">Disclaimer</a>
+      <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>
+      <a href="/sitemap.xml">Sitemap</a>
+    </nav>
   </div>
 </footer>
 
-<script src="/assets/app.js?v=34" defer></script>
+<script src="/assets/app.js?v=37" defer></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ $cfg = app_config();
 $pdo = db();
 $user = current_user();
 $lang = current_lang();
-$affiliateOffers = active_affiliate_offers($pdo, 6);
+$affiliateOffers = active_affiliate_offers($pdo, 24);
 seed_nusantara_locations($pdo);
 $nusantaraSpots = nusantara_destinations();
 
@@ -26,6 +26,9 @@ $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan'];
 if (!in_array($cat, $allowedCats, true)) {
     $cat = '';
 }
+$isAllTab = ($cat === '');
+$isLivingTab = in_array($cat, ['kos', 'apartemen'], true);
+$isTravelTab = in_array($cat, ['homestay', 'penginapan'], true);
 $recPack = contextual_recommendation_pack($cat, $citySlug, $lang);
 $souvenirList = nusantara_souvenirs($citySlug);
 $initialSlide = match ($cat) {
@@ -392,7 +395,7 @@ $schemas = [
 
     <form class="search-panel" method="get" action="/">
       <div class="search-tabs" role="navigation" aria-label="Kategori hunian">
-        <a class="search-tab <?= $cat === '' && $citySlug === '' ? 'active' : '' ?>" href="<?= $citySlug !== '' ? '/lokasi/' . e($citySlug) : '/' ?>"><?= e(t('btn_all')) ?></a>
+        <a class="search-tab <?= $isAllTab ? 'active' : '' ?>" href="<?= $citySlug !== '' ? '/lokasi/' . e($citySlug) : '/' ?>"><?= e(t('btn_all')) ?></a>
         <?php foreach ($allowedCats as $c):
           $tabHref = $citySlug !== '' ? '/?cat=' . rawurlencode($c) . '&city_slug=' . rawurlencode($citySlug) : '/kategori/' . rawurlencode($c);
         ?>
@@ -428,22 +431,24 @@ $schemas = [
     </form>
   </section>
 
-  <section class="section reveal">
+  <?php if ($isAllTab): ?>
+  <section class="section reveal" id="bentoShowcase">
     <div class="bento-showcase">
       <a class="visual-tile" href="/kategori/homestay">
         <img src="/assets/card-homestay.webp" alt="Homestay dan Vila Tropis Indonesia" width="640" height="360" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('homestay')) ?> &amp; <?= e(seo_category_label('penginapan')) ?></span>
-        <h2 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
+        <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
         <p><?= $lang === 'en' ? 'Warm local stays near beaches, highlands, and cultural heritage towns.' : 'Pilihan penginapan hangat dekat pantai, pegunungan, dan kawasan wisata favorit Nusantara.' ?></p>
       </a>
       <a class="visual-tile" href="/kategori/kos">
         <img src="/assets/card-kos.webp" alt="Kos Eksklusif dan Apartemen Kota" width="640" height="360" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('kos')) ?> &amp; <?= e(seo_category_label('apartemen')) ?></span>
-        <h2 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
+        <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
         <p><?= $lang === 'en' ? 'Monthly and daily rooms close to airports, train hubs, offices, and campuses.' : 'Hunian bulanan maupun harian dekat bandara, stasiun KRL/MRT, perkantoran, dan kampus.' ?></p>
       </a>
     </div>
   </section>
+  <?php endif; ?>
 
   <section id="recShelf" class="rec-shelf hidden">
     <div class="section-head">
@@ -537,18 +542,36 @@ $schemas = [
 
   <?php
 $destPartnerOffer = null;
+$destPartnerLabel = $lang === 'en' ? 'Partner Tickets ↗' : 'Tiket & Promo Partner ↗';
 if (!empty($affiliateOffers)) {
-    foreach ($affiliateOffers as $candAff) {
-        $candCat = strtolower((string)($candAff['category'] ?? ''));
-        if (in_array($candCat, ['attractions', 'wisata', 'hotel', 'flight', 'train', 'transport'], true)) {
-            $destPartnerOffer = $candAff;
-            break;
+    if ($isLivingTab) {
+        foreach ($affiliateOffers as $candAff) {
+            $candCat = strtolower((string)($candAff['category'] ?? ''));
+            if ($candCat === 'keperluan-hunian' || str_contains($candCat, 'hunian')) {
+                $destPartnerOffer = $candAff;
+                $destPartnerLabel = $cat === 'apartemen'
+                    ? ($lang === 'en' ? 'Apartment Gear ↗' : 'Perlengkapan Apartemen ↗')
+                    : ($lang === 'en' ? 'Boarding Gear ↗' : 'Perlengkapan Kos ↗');
+                break;
+            }
+        }
+    } else {
+        foreach ($affiliateOffers as $candAff) {
+            $candCat = strtolower((string)($candAff['category'] ?? ''));
+            if (in_array($candCat, ['pesawat', 'kereta', 'hotel', 'atraksi', 'sewa-mobil', 'attractions', 'wisata', 'flight', 'train', 'transport'], true)) {
+                $destPartnerOffer = $candAff;
+                break;
+            }
         }
     }
-    if (!$destPartnerOffer) {
-        $destPartnerOffer = $affiliateOffers[0];
-    }
 }
+$destTotalCount = count($recPack['items']);
+$destShowAllLabel = match ($cat) {
+    'kos' => $lang === 'en' ? 'Show All Boarding Hubs (' . $destTotalCount . ')' : 'Tampilkan Semua Area Kos (' . $destTotalCount . ')',
+    'apartemen' => $lang === 'en' ? 'Show All Apartment Areas (' . $destTotalCount . ')' : 'Tampilkan Semua Kawasan Apartemen (' . $destTotalCount . ')',
+    'homestay' => $lang === 'en' ? 'Show All Tourism Villages (' . $destTotalCount . ')' : 'Tampilkan Semua Desa Wisata (' . $destTotalCount . ')',
+    default => $lang === 'en' ? 'Show All Destinations (' . $destTotalCount . ')' : 'Tampilkan Semua Destinasi (' . $destTotalCount . ')',
+};
 ?>
 <section class="section reveal" id="destinasiNusantara">
     <div class="section-head">
@@ -591,7 +614,7 @@ if (!empty($affiliateOffers)) {
             <a class="btn btn-sm btn-primary" href="<?= e($stayHref) ?>"><?= e($recPack['cta']) ?></a>
             <a class="btn btn-sm" href="<?= e($osmUrl) ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
             <?php if ($destPartnerOffer): ?>
-            <a class="btn btn-sm" href="/partner/<?= (int)$destPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$destPartnerOffer['partner_name']) ?>"><?= $lang === 'en' ? 'Partner Tickets ↗' : 'Tiket &amp; Promo Partner ↗' ?></a>
+            <a class="btn btn-sm" href="/partner/<?= (int)$destPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$destPartnerOffer['partner_name']) ?>"><?= e($destPartnerLabel) ?></a>
             <?php endif; ?>
           </div>
         </div>
@@ -599,7 +622,7 @@ if (!empty($affiliateOffers)) {
       <?php endforeach; ?>
     </div>
     <div id="destMoreWrap" style="text-align:center;margin-top:18px;">
-      <button type="button" id="destShowAllBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Show All Destinations (32)' : 'Tampilkan Semua Destinasi (32)' ?></button>
+      <button type="button" id="destShowAllBtn" class="btn btn-sm"><?= e($destShowAllLabel) ?></button>
     </div>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
@@ -609,39 +632,100 @@ if (!empty($affiliateOffers)) {
     </p>
   </section>
 
-  <section class="section reveal" id="kulinerOlehOleh">
+
+  <?php if ($isLivingTab || $isAllTab):
+    $livingEssentials = kos_apartemen_essentials();
+    $livingPill = match ($cat) {
+        'kos' => $lang === 'en' ? 'Boarding Room Essentials · Official Partner' : 'Keperluan Pindah Kos · Partner Resmi',
+        'apartemen' => $lang === 'en' ? 'Apartment Move-In Essentials · Official Partner' : 'Keperluan Pindah Apartemen · Partner Resmi',
+        default => $lang === 'en' ? 'Move-In Essentials · Official Partner Ready' : 'Keperluan Pindah Kos & Apartemen · Partner Resmi',
+    };
+    $livingTitle = match ($cat) {
+        'kos' => $lang === 'en' ? 'Boarding Room Essentials' : 'Perlengkapan Wajib Anak Kos',
+        'apartemen' => $lang === 'en' ? 'Apartment Living Essentials' : 'Perlengkapan Wajib Penghuni Apartemen',
+        default => $lang === 'en' ? 'Boarding Room & Apartment Essentials' : 'Perlengkapan Wajib Anak Kos & Apartemen',
+    };
+  ?>
+  <section class="section reveal" id="keperluanHunian">
     <div class="section-head">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Local Specialties · Official Partner Ready' : 'Oleh-Oleh & Kuliner Khas Daerah · Partner Resmi' ?></span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Traditional Food & Souvenirs Across Indonesia' : 'Rekomendasi Oleh-Oleh & Makanan Tradisional Nusantara' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Authentic regional treats curated from open cultural sources—available via transparent official affiliate partners without misleading claims.' : 'Buah tangan dan kuliner tradisional khas tiap daerah yang praktis dibawa pulang atau dipesan melalui tautan afiliasi partner resmi yang transparan.' ?></p>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($livingPill) ?></span>
+        <h2 class="section-title"><?= e($livingTitle) ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Practical bedding, low-watt mini appliances, foldable desks, and daily room essentials available via official partner links.' : 'Kebutuhan harian praktis mulai dari sprei &amp; kasur lipat, rice cooker mini hemat listrik, meja laptop lipat, hingga pembersih kamar melalui partner resmi.' ?></p>
       </div>
     </div>
     <div class="grid-4">
-      <?php foreach ($souvenirList as $sv):
-        $matchedAff = match_souvenir_affiliate($sv, $affiliateOffers);
+      <?php foreach ($livingEssentials as $le):
+        $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
       ?>
       <article class="guide-card dest-card">
         <div class="dest-media">
+          <img src="/assets/dest/<?= e($le['photo']) ?>.webp" alt="<?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?>" loading="lazy" width="768" height="432">
+          <span class="dest-credit"><?= e((string)$le['credit']) ?></span>
+        </div>
+        <span class="guide-meta"><?= e($lang === 'en' ? $le['tag_en'] : $le['tag_id']) ?></span>
+        <h3><?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?></h3>
+        <p><?= e($lang === 'en' ? $le['desc_en'] : $le['desc_id']) ?></p>
+        <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+          <?php if ($matchedLiving !== null): ?>
+            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedLiving['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedLiving['partner_name']) ?>"><?= e((string)($matchedLiving['cta_label'] ?: ($lang === 'en' ? 'Shop on Partner' : 'Beli di Partner'))) ?> ↗</a>
+          <?php else: ?>
+            <a class="btn btn-sm" href="/?cat=<?= e($le['fallback_cat']) ?>"><?= $le['fallback_cat'] === 'kos' ? ($lang === 'en' ? 'Browse Boarding Rooms' : 'Lihat Daftar Kos') : ($lang === 'en' ? 'Browse Apartments' : 'Lihat Apartemen') ?></a>
+          <?php endif; ?>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+  </section>
+  <?php endif; ?>
+
+  <?php if ($isTravelTab || $isAllTab):
+    $souvenirTotal = count($souvenirList);
+    $kulinerCount = count(array_filter($souvenirList, static fn(array $x): bool => ($x['group'] ?? 'kuliner') === 'kuliner'));
+    $wastraCount = count(array_filter($souvenirList, static fn(array $x): bool => ($x['group'] ?? 'kuliner') === 'wastra'));
+  ?>
+  <section class="section reveal" id="kulinerOlehOleh">
+    <div class="section-head">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Local Specialties & Heritage Crafts · Official Partner' : 'Oleh-Oleh, Kuliner &amp; Wastra Daerah · Partner Resmi' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Regional Food, Batik, Kebaya &amp; Crafts Across Indonesia' : 'Rekomendasi Oleh-Oleh, Kuliner &amp; Wastra Khas Nusantara' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Authentic regional treats, batik, kebaya, and handwoven crafts—available via transparent official partner links.' : 'Buah tangan makanan, kopi daerah, batik, kebaya, hingga tenun khas tiap wilayah yang praktis dipesan lewat tautan partner resmi.' ?></p>
+      </div>
+    </div>
+    <div class="chip-row" id="souvenirTabs" style="margin-bottom:18px;">
+      <button type="button" class="chip active" data-souvenir-filter="all"><?= $lang === 'en' ? 'All (' . $souvenirTotal . ')' : 'Semua (' . $souvenirTotal . ')' ?></button>
+      <button type="button" class="chip" data-souvenir-filter="kuliner"><?= $lang === 'en' ? 'Food & Coffee (' . $kulinerCount . ')' : 'Kuliner & Minuman (' . $kulinerCount . ')' ?></button>
+      <button type="button" class="chip" data-souvenir-filter="wastra"><?= $lang === 'en' ? 'Batik, Kebaya & Crafts (' . $wastraCount . ')' : 'Batik, Kebaya & Wastra (' . $wastraCount . ')' ?></button>
+    </div>
+    <div class="grid-4" id="souvenirGrid">
+      <?php foreach ($souvenirList as $sv):
+        $matchedAff = match_souvenir_affiliate($sv, $affiliateOffers);
+        $svGroup = (string)($sv['group'] ?? 'kuliner');
+      ?>
+      <article class="guide-card dest-card" data-souvenir-group="<?= e($svGroup) ?>">
+        <div class="dest-media">
           <img src="/assets/dest/<?= e($sv['photo']) ?>.webp" alt="<?= e($sv['name'] . ' — ' . $sv['province']) ?>" loading="lazy" width="768" height="432">
-          <span class="dest-credit">Wikimedia Commons · CC</span>
+          <span class="dest-credit"><?= e((string)($sv['credit'] ?? 'Wikimedia Commons · CC')) ?></span>
           <?php if (!empty($sv['is_near_selected'])): ?>
             <span class="dest-near-badge"><?= $lang === 'en' ? 'Local Match' : 'Khas Lokasi Ini' ?></span>
           <?php endif; ?>
         </div>
         <span class="guide-meta"><?= e($lang === 'en' ? $sv['tag_en'] : $sv['tag_id']) ?></span>
         <h3><?= e($sv['name']) ?></h3>
-        <div style="font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:6px;"><?= e($sv['city']) ?> · <?= e($sv['province']) ?></div>
+        <div style="font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:4px;"><?= e($sv['city']) ?> · <?= e($sv['province']) ?></div>
         <p><?= e($lang === 'en' ? $sv['desc_en'] : $sv['desc_id']) ?></p>
-        <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
           <?php if ($matchedAff !== null): ?>
-            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= $lang === 'en' ? 'Official Partner' : 'Cek Partner Resmi' ?> ↗</a>
+            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= e((string)($matchedAff['cta_label'] ?: ($lang === 'en' ? 'Official Partner' : 'Cek Partner Resmi'))) ?> ↗</a>
           <?php else: ?>
             <a class="btn btn-sm" href="/lokasi/<?= e($sv['city_slug']) ?>"><?= $lang === 'en' ? 'Explore ' . $sv['city'] : 'Jelajahi ' . $sv['city'] ?></a>
           <?php endif; ?>
         </div>
       </article>
       <?php endforeach; ?>
+    </div>
+    <div id="souvenirMoreWrap" style="text-align:center;margin-top:18px;">
+      <button type="button" id="souvenirShowAllBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Show All Specialties (' . $souvenirTotal . ')' : 'Tampilkan Semua Oleh-Oleh (' . $souvenirTotal . ')' ?></button>
     </div>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
@@ -650,18 +734,38 @@ if (!empty($affiliateOffers)) {
       <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
     </p>
   </section>
+  <?php endif; ?>
 
-  <?php if (!empty($affiliateOffers)): ?>
-  <section class="section reveal">
+  <?php
+  $visibleAffiliateOffers = array_values(array_filter($affiliateOffers, static function (array $ao) use ($isLivingTab, $isTravelTab): bool {
+      $c = strtolower((string)($ao['category'] ?? ''));
+      $isLivingOffer = ($c === 'keperluan-hunian' || str_contains($c, 'hunian'));
+      if ($isLivingTab) {
+          return $isLivingOffer;
+      }
+      if ($isTravelTab) {
+          return !$isLivingOffer;
+      }
+      return true;
+  }));
+  ?>
+  <?php if (!empty($visibleAffiliateOffers)): ?>
+  <section class="section reveal" id="partnerOffersSection">
     <div class="section-head">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners · Affiliate Links' : 'Partner Perjalanan · Tautan Afiliasi' ?></span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Complete Your Indonesia Trip' : 'Lengkapi Perjalanan Anda' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, attractions, and travel essentials from our official partners.' : 'Tiket pesawat, kereta api, atraksi wisata, serta makanan &amp; oleh-oleh khas daerah dari partner resmi.' ?></p>
+        <?php if ($isLivingTab): ?>
+          <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Living Partners · Affiliate Links' : 'Partner Hunian · Tautan Afiliasi' ?></span>
+          <h2 class="section-title"><?= $cat === 'apartemen' ? ($lang === 'en' ? 'Complete Your Apartment Setup' : 'Lengkapi Kebutuhan Apartemen Anda') : ($lang === 'en' ? 'Complete Your Boarding Room Setup' : 'Lengkapi Kebutuhan Kos Anda') ?></h2>
+          <p class="section-sub"><?= $lang === 'en' ? 'Curated bedding, low-watt appliances, folding desks, and room essentials from official partners.' : 'Pilihan sprei, elektronik mini hemat listrik, meja lipat, dan perlengkapan harian kamar dari partner resmi.' ?></p>
+        <?php else: ?>
+          <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners · Affiliate Links' : 'Partner Perjalanan · Tautan Afiliasi' ?></span>
+          <h2 class="section-title"><?= $lang === 'en' ? 'Complete Your Indonesia Trip' : 'Lengkapi Perjalanan Anda' ?></h2>
+          <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, attractions, and regional specialties from our official partners.' : 'Tiket pesawat, kereta api, atraksi wisata, serta oleh-oleh &amp; wastra khas daerah dari partner resmi.' ?></p>
+        <?php endif; ?>
       </div>
     </div>
     <div class="grid-3">
-      <?php foreach ($affiliateOffers as $ao): ?>
+      <?php foreach ($visibleAffiliateOffers as $ao): ?>
       <a class="guide-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
         <span class="guide-meta"><?= e((string)$ao['badge_text']) ?></span>
         <h3><?= e((string)$ao['title']) ?></h3>
@@ -748,7 +852,49 @@ if (!empty($affiliateOffers)) {
 </div>
 
 <footer class="footer">
-  <div class="container" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+  <div class="container footer-top">
+    <div class="footer-brand-col">
+      <a class="brand" href="/">
+        <span class="brand-dot"></span>
+        <span>VIST</span>
+        <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
+      </a>
+      <p class="footer-tagline"><?= $lang === 'en'
+        ? 'Direct Indonesian directory for boarding rooms, apartments, homestays, and stays across 38 provinces with 0% booking commission.'
+        : 'Direktori langsung kos, apartemen, homestay, dan penginapan di 38 provinsi Indonesia tanpa komisi perantara.' ?></p>
+    </div>
+    <div class="footer-tags" aria-label="<?= $lang === 'en' ? 'Popular categories' : 'Kategori populer' ?>">
+      <a class="footer-tag" href="/kategori/kos"><?= $lang === 'en' ? 'Boarding Rooms' : 'Kos' ?></a>
+      <a class="footer-tag" href="/kategori/apartemen"><?= $lang === 'en' ? 'Apartments' : 'Apartemen' ?></a>
+      <a class="footer-tag" href="/kategori/homestay">Homestay</a>
+      <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
+      <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
+      <a class="footer-tag" href="/masuk"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
+    </div>
+  </div>
+
+  <div class="container footer-trust-wrap">
+    <div class="footer-trust-row" aria-label="<?= $lang === 'en' ? 'Active security & protection' : 'Teknologi keamanan aktif' ?>">
+      <span class="sec-badge" title="HTTPS TLS 1.3 &amp; HSTS Preload">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><path d="M7.5 9V7.5a2.5 2.5 0 0 1 5 0V9" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="9" width="8" height="5.5" rx="1.5" fill="#FFFFFF"/></svg>
+        <span class="sec-badge-text"><strong>HTTPS TLS 1.3</strong><small>HSTS Enkripsi</small></span>
+      </span>
+      <span class="sec-badge" title="Cloudflare DNS, WAF &amp; DDoS Protection">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0369A1"/><path d="M6.5 13h7.2a2.3 2.3 0 0 0 .3-4.58A3.5 3.5 0 0 0 7.2 7.8 2.6 2.6 0 0 0 6.5 13Z" fill="#FFFFFF"/></svg>
+        <span class="sec-badge-text"><strong>Cloudflare</strong><small>Proteksi DDoS &amp; WAF</small></span>
+      </span>
+      <span class="sec-badge" title="Cloudflare Turnstile Anti-Bot Verification">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#047857"/><path d="M10 4.5 14.5 6.5v3.3c0 2.7-1.9 4.9-4.5 5.7-2.6-.8-4.5-3-4.5-5.7V6.5L10 4.5Z" fill="#FFFFFF"/><path d="m8 10.1 1.4 1.4 2.8-2.8" fill="none" stroke="#047857" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="sec-badge-text"><strong>Turnstile</strong><small>Anti-Bot Aktif</small></span>
+      </span>
+      <span class="sec-badge" title="TOTP Two-Factor Authentication for Hosts &amp; Admin">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><circle cx="8.2" cy="10" r="2.4" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M10.6 10h4.2m-1.5 0v2m-1.5-2v1.4" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span class="sec-badge-text"><strong>Proteksi 2FA</strong><small>Autentikator Akun</small></span>
+      </span>
+    </div>
+  </div>
+
+  <div class="container footer-share">
     <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode(($lang === 'en' ? 'Discover curated stays, homestays, and apartments across Indonesia — ' : 'Temukan kos, homestay, apartemen, dan penginapan pilihan di Indonesia — ') . $base . '/') ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?></a>
     <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">Facebook</a>
     <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= rawurlencode('VIST — Kunjungi Indonesiaku: Direktori Penginapan & Homestay Pilihan') ?>&amp;url=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">X</a>
@@ -759,13 +905,17 @@ if (!empty($affiliateOffers)) {
         <a class="social-pill" href="<?= e($surl) ?>" target="_blank" rel="noopener noreferrer"><?= e($sl) ?></a>
     <?php endif; endforeach; ?>
   </div>
-  <div class="container footer-grid">
-    <div>
-      <strong>VIST — <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></strong> · vist.my.id
+  <div class="container footer-bottom">
+    <div class="footer-copy">
+      &copy; <?= date('Y') ?> <strong>VIST</strong> — <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?> (vist.my.id). <?= $lang === 'en' ? 'All rights reserved.' : 'Seluruh hak cipta dilindungi.' ?>
     </div>
-    <div>
-      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat & Ketentuan' ?></a> · <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a> · <a href="/disclaimer">Disclaimer</a> · <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a> · <a href="/sitemap.xml">Sitemap</a>
-    </div>
+    <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
+      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat &amp; Ketentuan' ?></a>
+      <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
+      <a href="/disclaimer">Disclaimer</a>
+      <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>
+      <a href="/sitemap.xml">Sitemap</a>
+    </nav>
   </div>
 </footer>
 
@@ -809,6 +959,6 @@ if (!empty($affiliateOffers)) {
     </div>
   </div>
 </div>
-<script src="/assets/app.js?v=34" defer></script>
+<script src="/assets/app.js?v=37" defer></script>
 </body>
 </html>

@@ -1191,7 +1191,8 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'city_slug' => 'yogyakarta',
             'province' => 'DI Yogyakarta',
             'photo' => 'kuliner-bakpia',
-            'keywords' => ['bakpia', 'gudeg', 'jogja', 'yogyakarta'],
+            'group' => 'kuliner',
+            'keywords' => ['bakpia', 'gudeg'],
             'tag_id' => 'Oleh-Oleh Khas Jawa · Tahan Perjalanan',
             'tag_en' => 'Java Heritage Treat · Travel-Friendly',
             'desc_id' => 'Kue isi kacang hijau panggang renyah dan gudeg kaleng vakum yang praktis dibawa pulang atau dikirim antarkota.',
@@ -1203,7 +1204,8 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'city_slug' => 'medan',
             'province' => 'Sumatera Utara',
             'photo' => 'kuliner-bika-ambon',
-            'keywords' => ['bika', 'ambon', 'medan', 'bolu', 'toba'],
+            'group' => 'kuliner',
+            'keywords' => ['bika ambon', 'bika', 'bolu meranti', 'bolu'],
             'tag_id' => 'Kuliner Ikonik Sumatera',
             'tag_en' => 'Iconic Sumatra Pastry',
             'desc_id' => 'Kue bersarang lembut beraroma daun jeruk dan pandan, buah tangan wajib setelah berkunjung ke Medan dan Danau Toba.',
@@ -1215,7 +1217,8 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'city_slug' => 'semarang',
             'province' => 'Jawa Tengah',
             'photo' => 'kuliner-bandeng-presto',
-            'keywords' => ['bandeng', 'presto', 'lumpia', 'semarang'],
+            'group' => 'kuliner',
+            'keywords' => ['bandeng', 'presto', 'lumpia', 'wingko'],
             'tag_id' => 'Oleh-Oleh Vakum · Siap Kirim',
             'tag_en' => 'Vacuum-Sealed Specialty',
             'desc_id' => 'Ikan bandeng duri lunak bumbu kuning kemasan vakum dengan sambal khas, awet untuk perjalanan jauh dan oleh-oleh keluarga.',
@@ -1227,7 +1230,8 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'city_slug' => 'bali',
             'province' => 'Bali & Nusa Tenggara',
             'photo' => 'kuliner-pie-susu',
-            'keywords' => ['kopi', 'coffee', 'kintamani', 'gayo', 'bali', 'pie'],
+            'group' => 'kuliner',
+            'keywords' => ['kopi', 'coffee', 'kintamani', 'gayo', 'arabika', 'robusta', 'espresso', 'pie susu'],
             'tag_id' => 'Biji Kopi Single Origin',
             'tag_en' => 'Single-Origin Coffee',
             'desc_id' => 'Pilihan kopi arabika pegunungan Bali Kintamani, Gayo, hingga Flores Bajawa yang tahan lama dan bernilai tinggi untuk buah tangan.',
@@ -1239,7 +1243,8 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'city_slug' => 'labuan-bajo',
             'province' => 'Nusa Tenggara Timur',
             'photo' => 'kuliner-kopi-nusantara',
-            'keywords' => ['flores', 'tenun', 'labuan', 'komodo', 'toraja'],
+            'group' => 'kuliner',
+            'keywords' => ['tenun', 'flores', 'bajawa', 'toraja', 'ikat'],
             'tag_id' => 'Produk UMKM & Kerajinan',
             'tag_en' => 'Local Artisan & Craft',
             'desc_id' => 'Kopi sangrai tradisional dan kain tenun ikat khas NTT hasil perajin lokal yang mudah dipesan melalui partner marketplace resmi.',
@@ -1251,7 +1256,8 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'city_slug' => 'berau',
             'province' => 'Kalimantan Timur & Selatan',
             'photo' => 'kuliner-amplang',
-            'keywords' => ['amplang', 'kalimantan', 'balikpapan', 'banjarbaru', 'berau'],
+            'group' => 'kuliner',
+            'keywords' => ['amplang', 'tenggiri', 'kerupuk ikan', 'kemplang'],
             'tag_id' => 'Camilan Gurih · Ringan Dibawa',
             'tag_en' => 'Savory Cracker · Lightweight',
             'desc_id' => 'Kerupuk ikan tenggiri renyah khas pesisir Kalimantan yang ringan masuk koper dan digemari semua usia.',
@@ -1263,7 +1269,8 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'city_slug' => 'manado',
             'province' => 'Sulawesi Utara',
             'photo' => 'kuliner-klappertaart',
-            'keywords' => ['klappertaart', 'cakalang', 'manado', 'sulawesi', 'roaa'],
+            'group' => 'kuliner',
+            'keywords' => ['klappertaart', 'cakalang', 'sambal roa', 'roa', 'abon'],
             'tag_id' => 'Kuliner Khas Sulawesi Utara',
             'tag_en' => 'North Sulawesi Delicacy',
             'desc_id' => 'Kue kelapa muda lembut khas Manado beserta sambal roa dan abon cakalang kemasan botol untuk oleh-oleh praktis.',
@@ -1275,11 +1282,68 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'city_slug' => 'banda-neira',
             'province' => 'Maluku & Papua',
             'photo' => 'kuliner-pala-kenari',
-            'keywords' => ['pala', 'kenari', 'maluku', 'banda', 'papua', 'rempah'],
+            'group' => 'kuliner',
+            'keywords' => ['pala', 'kenari', 'kayu putih', 'rempah', 'cengkeh', 'sirup pala'],
             'tag_id' => 'Rempah Asli Kepulauan Maluku',
             'tag_en' => 'Authentic Spice Islands',
             'desc_id' => 'Manisan pala, sirup pala, kacang kenari panggang, dan rempah murni warisan Kepulauan Banda yang awet dikirim ke seluruh Indonesia.',
             'desc_en' => 'Candied nutmeg, nutmeg syrup, roasted kenari nuts, and pure spices from the historic Banda Islands.',
+        ],
+        [
+            'name' => 'Batik Solo, Pekalongan & Yogyakarta',
+            'city' => 'Solo',
+            'city_slug' => 'solo',
+            'province' => 'Jawa Tengah & DIY',
+            'photo' => 'oleh-batik',
+            'group' => 'wastra',
+            'credit' => 'Ilustrasi Editorial · VIST',
+            'keywords' => ['batik', 'jarik', 'pekalongan', 'keris', 'parang', 'kawung', 'mega mendung', 'sogan'],
+            'tag_id' => 'Wastra Nusantara · Tersedia di Blibli',
+            'tag_en' => 'Indonesian Heritage Batik · Official Partner',
+            'desc_id' => 'Kemeja batik, blouse kerja, hingga kain jarik motif klasik Solo, Pekalongan, dan Yogyakarta dari galeri batik resmi.',
+            'desc_en' => 'Classic Solo, Pekalongan, and Yogyakarta batik shirts, blouses, and traditional cloths from official Indonesian galleries.',
+        ],
+        [
+            'name' => 'Kebaya Kutubaru & Kebaya Modern Nusantara',
+            'city' => 'Yogyakarta',
+            'city_slug' => 'yogyakarta',
+            'province' => 'Jawa & Bali',
+            'photo' => 'oleh-kebaya',
+            'group' => 'wastra',
+            'credit' => 'Ilustrasi Editorial · VIST',
+            'keywords' => ['kebaya', 'kutubaru', 'kutu baru', 'encim', 'kartini', 'brokat', 'rok lilit'],
+            'tag_id' => 'Busana Tradisional · Tersedia di Blibli',
+            'tag_en' => 'Traditional Kebaya · Official Partner',
+            'desc_id' => 'Pilihan kebaya kutubaru, kebaya encim, dan setelan brokat rok lilit batik siap pakai untuk acara resmi maupun buah tangan elegan.',
+            'desc_en' => 'Ready-to-wear Kebaya Kutubaru, Encim, and embroidered lace sets paired with batik wrap skirts for formal occasions or gifts.',
+        ],
+        [
+            'name' => 'Kain Songket Palembang & Ulos Batak',
+            'city' => 'Palembang',
+            'city_slug' => 'palembang',
+            'province' => 'Sumatera Selatan & Utara',
+            'photo' => 'oleh-songket-ulos',
+            'group' => 'wastra',
+            'credit' => 'Ilustrasi Editorial · VIST',
+            'keywords' => ['songket', 'ulos', 'sadum', 'ragi hotang', 'selendang', 'tumtum'],
+            'tag_id' => 'Tenun Adat Sumatera · Tersedia di Blibli',
+            'tag_en' => 'Sumatra Woven Heritage · Official Partner',
+            'desc_id' => 'Kain songket benang emas Palembang dan selendang atau syal tenun Ulos Sadum khas Batak yang awet sebagai cinderamata bernilai tinggi.',
+            'desc_en' => 'Gold-thread Palembang Songket sets and Batak Ulos Sadum woven shawls—timeless cultural keepsakes available online.',
+        ],
+        [
+            'name' => 'Kain Tenun Blanket, Endek Bali & Tas Anyaman',
+            'city' => 'Bali',
+            'city_slug' => 'bali',
+            'province' => 'Bali, Lombok & NTT',
+            'photo' => 'oleh-tenun-anyaman',
+            'group' => 'wastra',
+            'credit' => 'Ilustrasi Editorial · VIST',
+            'keywords' => ['tenun', 'endek', 'rangrang', 'blanket', 'rotan', 'anyaman', 'rajut', 'dowa', 'sasak'],
+            'tag_id' => 'Kerajinan Tangan · Tersedia di Blibli',
+            'tag_en' => 'Handwoven & Craft · Official Partner',
+            'desc_id' => 'Kain tenun blanket etnik Lombok-Toraja, kain Endek Bali, hingga tas anyaman rotan dan tas rajut karya perajin lokal Nusantara.',
+            'desc_en' => 'Lombok and Toraja ethnic woven blankets, Balinese Endek cloth, and handcrafted rattan and knitted bags by Indonesian artisans.',
         ],
     ];
     return sort_by_city_relevance($items, $citySlug);
@@ -1288,26 +1352,94 @@ function nusantara_souvenirs(string $citySlug = ''): array
 function match_souvenir_affiliate(array $souvenir, array $offers): ?array
 {
     $keys = $souvenir['keywords'] ?? [];
-    $city = strtolower((string)($souvenir['city'] ?? ''));
-    $cityFallback = null;
-    $catFallback = null;
     foreach ($offers as $of) {
         $cat = strtolower((string)($of['category'] ?? ''));
-        $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['target_city'] ?? '') . ' ' . $cat);
-        $isFoodCat = (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'belanja') || str_contains($cat, 'makan'));
+        $isFoodCat = (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'belanja') || str_contains($cat, 'makan') || str_contains($cat, 'kerajinan') || str_contains($cat, 'wastra'));
+        if (!$isFoodCat) {
+            continue;
+        }
+        $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['badge_text'] ?? ''));
         foreach ($keys as $kw) {
             if ($kw !== '' && str_contains($hay, strtolower($kw))) {
                 return $of;
             }
         }
-        if ($isFoodCat && $city !== '' && str_contains($hay, $city) && $cityFallback === null) {
-            $cityFallback = $of;
+    }
+    return null;
+}
+
+
+function kos_apartemen_essentials(): array
+{
+    return [
+        [
+            'name_id' => 'Perlengkapan Tidur & Kasur Kos',
+            'name_en' => 'Bedding, Pillows & Folding Mattresses',
+            'photo' => 'hunian-tidur',
+            'credit' => 'Ilustrasi Editorial · VIST',
+            'tag_id' => 'Wajib Pindah Kos & Apartemen · Blibli',
+            'tag_en' => 'Move-In Bedroom Essentials · Blibli',
+            'desc_id' => 'Sprei set lembut (Kintakun, Chelsea Microtex), bantal & guling vakum ala hotel, selimut, hingga kasur busa lipat Inoac untuk kamar kos maupun studio.',
+            'desc_en' => 'Soft bedsheets, vacuum-packed hotel pillows, blankets, and folding foam mattresses sized for boarding rooms and studio apartments.',
+            'keywords' => ['sprei', 'kintakun', 'kasur', 'inoac', 'bantal', 'guling', 'selimut', 'bedcover', 'truu', 'chelsea', 'matras'],
+            'fallback_cat' => 'kos',
+        ],
+        [
+            'name_id' => 'Elektronik Mini & Dapur Ringkas',
+            'name_en' => 'Compact Rice Cookers & Mini Appliances',
+            'photo' => 'hunian-elektronik',
+            'credit' => 'Ilustrasi Editorial · VIST',
+            'tag_id' => 'Hemat Listrik (Low Watt) · Blibli',
+            'tag_en' => 'Low-Watt Room Appliances · Blibli',
+            'desc_id' => 'Rice cooker mini 0,3L–0,6L (Cosmos, Miyako, BOLDe), panci listrik multifungsi anti lengket, teko listrik, setrika, dan kipas angin hemat daya.',
+            'desc_en' => 'Low-watt mini rice cookers (0.3L–0.6L), multifunctional electric cooking pots, electric kettles, irons, and compact fans.',
+            'keywords' => ['rice cooker', 'magic com', 'panci listrik', 'teko listrik', 'kettle', 'cosmos', 'miyako', 'bolde', 'dispenser', 'setrika', 'kipas', 'blender'],
+            'fallback_cat' => 'kos',
+        ],
+        [
+            'name_id' => 'Meja Lipat Laptop & Penataan Kamar',
+            'name_en' => 'Folding Laptop Desks & Room Organizers',
+            'photo' => 'hunian-meja-organizer',
+            'credit' => 'Ilustrasi Editorial · VIST',
+            'tag_id' => 'Hemat Ruang Kerja & Belajar · Blibli',
+            'tag_en' => 'Space-Saving Study & Storage · Blibli',
+            'desc_id' => 'Meja laptop lipat portabel adjustable, rak susun, kotak penyimpanan (storage box), dan jemuran lipat agar kamar kos atau apartemen tetap rapi.',
+            'desc_en' => 'Adjustable portable folding laptop tables, modular shelves, stackable storage boxes, and compact drying racks for tidy rooms.',
+            'keywords' => ['meja lipat', 'meja laptop', 'meja belajar', 'rak susun', 'organizer', 'storage', 'kotak penyimpanan', 'lemari', 'jemuran', 'rak'],
+            'fallback_cat' => 'apartemen',
+        ],
+        [
+            'name_id' => 'Kebersihan & Peralatan Kamar Mandi',
+            'name_en' => 'Mini Vacuums, Towels & Bath Essentials',
+            'photo' => 'hunian-kebersihan',
+            'credit' => 'Ilustrasi Editorial · VIST',
+            'tag_id' => 'Kamar Bersih & Nyaman · Blibli',
+            'tag_en' => 'Clean & Fresh Living · Blibli',
+            'desc_id' => 'Mini vacuum cleaner portabel untuk debu kasur dan lantai, handuk katun Terry Palmer, keset microfiber anti-slip, dan perlengkapan harian kamar mandi.',
+            'desc_en' => 'Portable mini vacuum cleaners, plush Terry Palmer cotton towels, anti-slip microfiber mats, and daily bathroom essentials.',
+            'keywords' => ['vacuum', 'vakum', 'handuk', 'terry palmer', 'keset', 'microfiber', 'sapu', 'pel', 'kamar mandi', 'pengharum'],
+            'fallback_cat' => 'apartemen',
+        ],
+    ];
+}
+
+function match_living_essential_affiliate(array $item, array $offers): ?array
+{
+    $keys = $item['keywords'] ?? [];
+    foreach ($offers as $of) {
+        $cat = strtolower((string)($of['category'] ?? ''));
+        $isLivingCat = (str_contains($cat, 'hunian') || str_contains($cat, 'kos') || str_contains($cat, 'belanja'));
+        if (!$isLivingCat) {
+            continue;
         }
-        if ($isFoodCat && $catFallback === null) {
-            $catFallback = $of;
+        $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['badge_text'] ?? ''));
+        foreach ($keys as $kw) {
+            if ($kw !== '' && str_contains($hay, strtolower($kw))) {
+                return $of;
+            }
         }
     }
-    return $cityFallback ?? $catFallback;
+    return null;
 }
 
 function seed_nusantara_locations(PDO $pdo): void

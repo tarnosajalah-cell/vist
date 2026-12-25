@@ -635,10 +635,10 @@ const csrfEl = form.querySelector('input[name="_csrf"]');
 if (catEl && partnerEl) {
 catEl.addEventListener('change', () => {
 const cur = partnerEl.value.trim();
-const isShop = ['oleh-oleh', 'kuliner', 'belanja'].includes(catEl.value);
+const isShop = ['oleh-oleh', 'kerajinan', 'keperluan-hunian', 'kuliner', 'belanja'].includes(catEl.value);
 if (isShop && (cur === '' || cur === 'Blibli Tiket')) partnerEl.value = 'Blibli';
 if (!isShop && (cur === '' || cur === 'Blibli')) partnerEl.value = 'Blibli Tiket';
-if (badgeEl && isShop && badgeEl.value.startsWith('Blibli Tiket')) badgeEl.value = 'Blibli · Oleh-Oleh';
+if (badgeEl && isShop && badgeEl.value.startsWith('Blibli Tiket')) badgeEl.value = catEl.value === 'kerajinan' ? 'Blibli · Wastra & Kerajinan' : (catEl.value === 'keperluan-hunian' ? 'Blibli · Perlengkapan Hunian' : 'Blibli · Oleh-Oleh');
 if (ctaEl && isShop && ctaEl.value === 'Cek Tiket & Promo') ctaEl.value = 'Beli di Blibli';
 });
 }
@@ -980,6 +980,7 @@ initResponsiveTables();
 initAdminGeminiAffiliate();
 initSocialShare();
 initDestinationRegionFilter();
+initSouvenirFilter();
 initSmartAutocompleteAndTabSync();
 });
 })();
@@ -1077,4 +1078,47 @@ if (st) st.textContent = 'Kunci rahasia berhasil disalin.';
 }).catch(() => {});
 });
 });
+}
+function initSouvenirFilter() {
+const tabWrap = document.getElementById('souvenirTabs');
+const grid = document.getElementById('souvenirGrid');
+if (!tabWrap || !grid) return;
+const btns = Array.from(tabWrap.querySelectorAll('[data-souvenir-filter]'));
+const cards = Array.from(grid.querySelectorAll('.dest-card'));
+const moreWrap = document.getElementById('souvenirMoreWrap');
+const showAllBtn = document.getElementById('souvenirShowAllBtn');
+let currentFilter = 'all';
+let expanded = false;
+function renderSouvenir() {
+let shown = 0;
+let totalMatch = 0;
+cards.forEach((card) => {
+const match = currentFilter === 'all' || card.dataset.souvenirGroup === currentFilter;
+if (!match) {
+card.classList.add('hidden');
+return;
+}
+totalMatch++;
+const shouldHide = currentFilter === 'all' && !expanded && shown >= 4;
+card.classList.toggle('hidden', shouldHide);
+if (!shouldHide) shown++;
+});
+if (moreWrap) {
+moreWrap.classList.toggle('hidden', !(currentFilter === 'all' && !expanded && totalMatch > 4));
+}
+}
+btns.forEach((btn) => {
+btn.addEventListener('click', () => {
+currentFilter = btn.dataset.souvenirFilter || 'all';
+btns.forEach((b) => b.classList.toggle('active', b === btn));
+renderSouvenir();
+});
+});
+if (showAllBtn) {
+showAllBtn.addEventListener('click', () => {
+expanded = true;
+renderSouvenir();
+});
+}
+renderSouvenir();
 }
