@@ -49,6 +49,11 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="alternate" hreflang="en" href="' . e($canonical . $sep . 'lang=en') . '">' . "\n";
     $html .= '<link rel="alternate" hreflang="x-default" href="' . e($canonical) . '">' . "\n";
     $html .= '<link rel="alternate" type="application/rss+xml" title="' . e($cfg['app_name']) . ' RSS" href="' . e($base . '/feed.xml') . '">' . "\n";
+    $html .= '<link rel="icon" href="/favicon.ico" sizes="48x48">' . "\n";
+    $html .= '<link rel="icon" type="image/svg+xml" href="/assets/icon.svg">' . "\n";
+    $html .= '<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">' . "\n";
+    $html .= '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">' . "\n";
+    $html .= '<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">' . "\n";
     $html .= '<link rel="manifest" href="/manifest.json">' . "\n";
     $html .= '<meta property="og:site_name" content="' . e($cfg['app_name']) . '">' . "\n";
     $html .= '<meta property="og:type" content="' . e($ogType) . '">' . "\n";
