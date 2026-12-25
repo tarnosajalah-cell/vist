@@ -463,7 +463,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .chip:active { transform: scale(0.96); }
 
-.section { padding: 28px 0 36px; }
+.section { padding-top: 28px; padding-bottom: 36px; }
 
 .section-head {
   display: flex;
@@ -974,7 +974,8 @@ input, textarea, select {
   grid-template-columns: 236px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
-  padding: 22px 0 42px;
+  padding-top: 22px;
+  padding-bottom: 42px;
 }
 
 .adm-sidebar {
@@ -1440,11 +1441,11 @@ input, textarea, select {
   .adm-kpi { padding: 14px; border-radius: 16px; }
   .adm-kpi-val { font-size: 1.38rem; }
   .panel { padding: 16px; border-radius: 18px; }
-  .section { padding: 20px 0 26px; }
+  .section { padding-top: 20px; padding-bottom: 26px; }
   .section-title { font-size: 1.32rem; }
   .section-sub { font-size: 0.84rem; }
   .input, .select, .textarea { min-height: 44px; font-size: 16px; }
-  .adm-shell { padding: 14px 0 32px; }
+  .adm-shell { padding-top: 16px; padding-bottom: 36px; }
   .adm-sidebar { border-radius: 16px; padding: 6px; gap: 4px; }
   .adm-nav-item { font-size: 0.8rem; padding: 7px 11px; border-radius: 11px; }
 }
@@ -1598,5 +1599,16 @@ a, button, .btn, .pill, .chip, .search-tab, .adm-nav-item, .carousel-btn, .carou
   }
   .btn, .btn-primary, .btn-ghost {
     min-height: 40px;
+  }
+}
+.container, .container.adm-shell, .container.section {
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+}
+
+@media (max-width: 640px) {
+  .container, .container.adm-shell, .container.section {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
   }
 }
