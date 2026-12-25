@@ -1288,20 +1288,26 @@ function nusantara_souvenirs(string $citySlug = ''): array
 function match_souvenir_affiliate(array $souvenir, array $offers): ?array
 {
     $keys = $souvenir['keywords'] ?? [];
-    $fallback = null;
+    $city = strtolower((string)($souvenir['city'] ?? ''));
+    $cityFallback = null;
+    $catFallback = null;
     foreach ($offers as $of) {
         $cat = strtolower((string)($of['category'] ?? ''));
-        $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['description'] ?? '') . ' ' . $cat);
+        $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['target_city'] ?? '') . ' ' . $cat);
+        $isFoodCat = (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'belanja') || str_contains($cat, 'makan'));
         foreach ($keys as $kw) {
             if ($kw !== '' && str_contains($hay, strtolower($kw))) {
                 return $of;
             }
         }
-        if ($fallback === null && (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'belanja'))) {
-            $fallback = $of;
+        if ($isFoodCat && $city !== '' && str_contains($hay, $city) && $cityFallback === null) {
+            $cityFallback = $of;
+        }
+        if ($isFoodCat && $catFallback === null) {
+            $catFallback = $of;
         }
     }
-    return $fallback;
+    return $cityFallback ?? $catFallback;
 }
 
 function seed_nusantara_locations(PDO $pdo): void

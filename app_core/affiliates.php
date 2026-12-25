@@ -58,54 +58,23 @@ function affiliate_category_label(string $cat): string {
         'hotel' => 'Hotel & Vila',
         'atraksi' => 'Atraksi & Wisata',
         'sewa-mobil' => 'Sewa Mobil & Transfer',
-        default => 'Perjalanan Nusantara',
+        'oleh-oleh' => 'Makanan & Oleh-Oleh Khas',
+        'kuliner' => 'Kuliner & Voucher Resto',
+        'belanja' => 'Belanja & Perlengkapan Wisata',
+        default => 'Perjalanan & Oleh-Oleh',
     };
 }
 
-function active_affiliate_offers(PDO $pdo, int $limit = 6): array {
+function active_affiliate_offers(PDO $pdo, int $limit = 12): array {
     ensure_affiliates_table($pdo);
     try {
         $stmt = $pdo->prepare('SELECT * FROM affiliate_offers WHERE is_active = 1 ORDER BY id DESC LIMIT ?');
-        $stmt->bindValue(1, max(1, min(12, $limit)), PDO::PARAM_INT);
+        $stmt->bindValue(1, max(1, min(24, $limit)), PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
     } catch (Throwable $e) {
         return [];
     }
-}
-
-function fallback_affiliate_copy(string $url, string $category, string $partnerName, string $hint): array {
-    $catLabel = affiliate_category_label($category);
-    $city = trim($hint);
-    if ($city === '') {
-        $path = strtolower((string)(parse_url($url, PHP_URL_PATH) ?? '') . ' ' . (string)(parse_url($url, PHP_URL_QUERY) ?? ''));
-        foreach (['Bali', 'Yogyakarta', 'Bandung', 'Jakarta', 'Lombok', 'Labuan Bajo', 'Surabaya', 'Malang', 'Raja Ampat', 'Medan', 'Makassar'] as $c) {
-            if (str_contains($path, strtolower(str_replace(' ', '-', $c))) || str_contains($path, strtolower($c))) {
-                $city = $c;
-                break;
-            }
-        }
-    }
-    $locSuffix = $city !== '' ? ' ke ' . $city : ' di Seluruh Indonesia';
-    $title = match ($category) {
-        'pesawat' => 'Pesan ' . $catLabel . $locSuffix . ' Lebih Praktis',
-        'kereta' => 'Jadwal & ' . $catLabel . $locSuffix . ' Tanpa Antre',
-        'hotel' => 'Rekomendasi ' . $catLabel . ($city !== '' ? ' di ' . $city : ' Pilihan Nusantara'),
-        'atraksi' => 'Tiket ' . $catLabel . ($city !== '' ? ' Populer di ' . $city : ' Seru Nusantara'),
-        'sewa-mobil' => 'Layanan ' . $catLabel . ($city !== '' ? ' di ' . $city : ' Siap Antar'),
-        default => 'Promo Perjalanan ' . $partnerName . $locSuffix,
-    };
-    $subtitle = 'Lengkapi rencana menginap Anda bersama ' . $partnerName . ' — perbandingan jadwal cepat, pilihan rute lengkap, dan transaksi aman untuk perjalanan yang lebih tenang.';
-    return [
-        'ok' => true,
-        'mode' => 'fallback',
-        'notice' => 'Draft teks otomatis siap digunakan dan bisa langsung Anda sesuaikan.',
-        'title' => mb_substr($title, 0, 150),
-        'subtitle' => mb_substr($subtitle, 0, 240),
-        'badge_text' => $partnerName . ' · ' . $catLabel,
-        'cta_label' => 'Cek ' . $catLabel,
-        'target_city' => mb_substr($city, 0, 75),
-    ];
 }
 
 function is_public_external_url(string $url): bool {
@@ -130,33 +99,155 @@ function is_public_external_url(string $url): bool {
     return true;
 }
 
-function fetch_affiliate_page_context(string $url): array {
-    $ctx = [
-        'fetched' => false,
-        'final_url' => $url,
-        'title' => '',
-        'description' => '',
-        'headings' => '',
-        'structured' => '',
-        'snippet' => '',
+function unwrap_affiliate_query_url(string $url): string {
+    $current = $url;
+    $paramKeys = ['af_web_dp', 'deep_link_value', 'url', 'u', 'redirect', 'redirect_url', 'target', 'dest', 'link', 'af_dp', 'web_url'];
+    for ($hop = 0; $hop < 3; $hop++) {
+        $query = (string)(parse_url($current, PHP_URL_QUERY) ?? '');
+        if ($query === '') {
+            break;
+        }
+        parse_str($query, $qs);
+        if (!is_array($qs)) {
+            break;
+        }
+        $next = '';
+        foreach ($paramKeys as $pk) {
+            if (!empty($qs[$pk]) && is_string($qs[$pk])) {
+                $cand = trim(rawurldecode($qs[$pk]));
+                if (str_starts_with($cand, 'https://') && is_public_external_url($cand)) {
+                    $next = $cand;
+                    break;
+                }
+            }
+        }
+        if ($next === '' || $next === $current) {
+            break;
+        }
+        $current = $next;
+    }
+    return $current;
+}
+
+function extract_url_product_clues(string $url): array {
+    $parts = parse_url($url);
+    $host = strtolower((string)($parts['host'] ?? ''));
+    $path = rawurldecode((string)($parts['path'] ?? ''));
+    $query = rawurldecode((string)($parts['query'] ?? ''));
+    $segments = array_values(array_filter(explode('/', trim($path, '/')), static fn(string $s): bool => $s !== ''));
+    $productName = '';
+    $merchant = '';
+
+    foreach ($segments as $idx => $seg) {
+        $low = strtolower($seg);
+        if (in_array($low, ['p', 'product', 'produk', 'item', 'c', 'cari', 'search', 'wisata', 'to-do', 'things-to-do', 'hotel', 'hotels'], true) && isset($segments[$idx + 1])) {
+            $cand = $segments[$idx + 1];
+            if (!preg_match('/^(ps--|pc--|is--|MTA-|B[0-9A-Z]{8,})/i', $cand)) {
+                $productName = $cand;
+                break;
+            }
+        }
+        if (in_array($low, ['merchant', 'brand', 'toko', 'official-store'], true) && isset($segments[$idx + 1])) {
+            $merchant = $segments[$idx + 1];
+        }
+    }
+
+    if ($productName === '') {
+        $best = '';
+        foreach ($segments as $seg) {
+            if (preg_match('/^(ps--|pc--|is--|MTA-|id|en|p|c|s|v|ref|go|r|l)$/i', $seg)) {
+                continue;
+            }
+            if (preg_match('/^[a-z0-9]{1,8}$/i', $seg) && !str_contains($seg, '-')) {
+                continue;
+            }
+            if (strlen($seg) > strlen($best)) {
+                $best = $seg;
+            }
+        }
+        $productName = $best;
+    }
+
+    $cleanSlug = static function (string $s): string {
+        $s = preg_replace('/\.(html?|php|aspx?)$/i', '', $s) ?? $s;
+        $s = preg_replace('/[-_]+/', ' ', $s) ?? $s;
+        $s = preg_replace('/\b(ps|pc|is|mta|sku|ref|utm)\b.*$/i', '', $s) ?? $s;
+        $s = trim(preg_replace('/\s+/', ' ', $s) ?? '');
+        if ($s === '' || mb_strlen($s) < 3) {
+            return '';
+        }
+        return mb_convert_case($s, MB_CASE_TITLE, 'UTF-8');
+    };
+
+    $nameOut = $cleanSlug($productName);
+    $merchantOut = $cleanSlug($merchant);
+
+    $cityFound = '';
+    $hay = strtolower($path . ' ' . $query);
+    $cities = ['Yogyakarta', 'Jogja', 'Bali', 'Bandung', 'Bogor', 'Lombok', 'Labuan Bajo', 'Jakarta', 'Surabaya', 'Malang', 'Semarang', 'Solo', 'Medan', 'Makassar', 'Palembang', 'Padang', 'Manado', 'Batu', 'Garut', 'Cirebon', 'Lampung', 'Pontianak', 'Banjarmasin', 'Raja Ampat', 'Sleman', 'Kaliurang', 'Ubud', 'Seminyak', 'Kuta'];
+    foreach ($cities as $c) {
+        if (str_contains($hay, strtolower(str_replace(' ', '-', $c))) || str_contains($hay, strtolower($c))) {
+            $cityFound = $c === 'Jogja' ? 'Yogyakarta' : $c;
+            break;
+        }
+    }
+
+    return [
+        'host' => $host,
+        'product' => mb_substr($nameOut, 0, 140),
+        'merchant' => mb_substr($merchantOut, 0, 80),
+        'city' => $cityFound,
     ];
+}
+
+function is_blocked_title(string $title): bool {
+    $low = strtolower(trim($title));
+    if ($low === '' || mb_strlen($low) < 4) {
+        return true;
+    }
+    foreach (['access denied', 'just a moment', 'attention required', '403 forbidden', '404 not found', 'robot check', 'captcha', 'cloudflare', 'please wait', 'redirecting', 'security check', 'error 403'] as $bad) {
+        if (str_contains($low, $bad)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function extract_meta_tag(string $html, string $attr, string $val): string {
+    $qVal = preg_quote($val, '/');
+    if (preg_match('/<meta[^>]+' . $attr . '=["\']' . $qVal . '["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {
+        return html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    if (preg_match('/<meta[^>]+content=["\']([^"\']+)["\'][^>]+' . $attr . '=["\']' . $qVal . '["\']/i', $html, $m)) {
+        return html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    return '';
+}
+
+function curl_fetch_html_limited(string $url): array {
+    $res = ['html' => '', 'final_url' => $url, 'http_code' => 0];
     if (!function_exists('curl_init') || !is_public_external_url($url)) {
-        return $ctx;
+        return $res;
     }
     $ch = curl_init($url);
-    $maxBytes = 262144;
+    $maxBytes = 327680;
     $buf = '';
     curl_setopt_array($ch, [
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_MAXREDIRS => 8,
         CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
         CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-        CURLOPT_TIMEOUT => 7,
-        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_TIMEOUT => 9,
+        CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_ENCODING => '',
-        CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
-        CURLOPT_HTTPHEADER => ['Accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', 'Accept-Language: id-ID,id;q=0.9,en;q=0.8'],
+        CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+        CURLOPT_HTTPHEADER => [
+            'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+            'Cache-Control: no-cache',
+            'Upgrade-Insecure-Requests: 1',
+        ],
         CURLOPT_WRITEFUNCTION => static function ($chHandle, string $chunk) use (&$buf, $maxBytes): int {
             $rem = $maxBytes - strlen($buf);
             if ($rem <= 0) {
@@ -171,48 +262,135 @@ function fetch_affiliate_page_context(string $url): array {
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
 
+    $res['html'] = $buf;
+    $res['http_code'] = $httpCode;
     if ($finalUrl !== '' && is_public_external_url($finalUrl)) {
-        $ctx['final_url'] = $finalUrl;
+        $res['final_url'] = $finalUrl;
     }
-    if ($buf === '' || $httpCode >= 500) {
+    return $res;
+}
+
+function fetch_affiliate_page_context(string $url): array {
+    $unwrapped = unwrap_affiliate_query_url($url);
+    $ctx = [
+        'fetched' => false,
+        'final_url' => $unwrapped,
+        'http_code' => 0,
+        'title' => '',
+        'description' => '',
+        'headings' => '',
+        'structured' => '',
+        'price_hint' => '',
+        'snippet' => '',
+        'url_product' => '',
+        'url_merchant' => '',
+        'url_city' => '',
+    ];
+
+    $fetched = curl_fetch_html_limited($unwrapped);
+    $finalUrl = unwrap_affiliate_query_url($fetched['final_url']);
+    $html = $fetched['html'];
+    $httpCode = (int)$fetched['http_code'];
+
+    if ($html !== '' && preg_match('/<meta[^>]+http-equiv=["\']refresh["\'][^>]+content=["\'][^"\']*url=([^"\';\s]+)/i', $html, $rm)) {
+        $metaTarget = trim(html_entity_decode($rm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if (str_starts_with($metaTarget, 'https://') && is_public_external_url($metaTarget)) {
+            $fetched2 = curl_fetch_html_limited(unwrap_affiliate_query_url($metaTarget));
+            if ($fetched2['html'] !== '') {
+                $html = $fetched2['html'];
+                $finalUrl = unwrap_affiliate_query_url($fetched2['final_url']);
+                $httpCode = (int)$fetched2['http_code'];
+            }
+        }
+    } elseif ($html !== '' && preg_match('/(?:window\.)?location(?:\.href|\.replace)?\s*(?:=|\()\s*["\'](https:\/\/[^"\']+)["\']/i', $html, $jm)) {
+        $jsTarget = trim(stripslashes($jm[1]));
+        if (is_public_external_url($jsTarget) && $jsTarget !== $finalUrl) {
+            $fetched2 = curl_fetch_html_limited(unwrap_affiliate_query_url($jsTarget));
+            if ($fetched2['html'] !== '') {
+                $html = $fetched2['html'];
+                $finalUrl = unwrap_affiliate_query_url($fetched2['final_url']);
+                $httpCode = (int)$fetched2['http_code'];
+            }
+        }
+    }
+
+    $ctx['final_url'] = $finalUrl;
+    $ctx['http_code'] = $httpCode;
+
+    $clues = extract_url_product_clues($finalUrl);
+    if ($clues['product'] === '' && $finalUrl !== $url) {
+        $clues = extract_url_product_clues($url);
+    }
+    $ctx['url_product'] = $clues['product'];
+    $ctx['url_merchant'] = $clues['merchant'];
+    $ctx['url_city'] = $clues['city'];
+
+    if ($html === '' || $httpCode >= 400) {
         return $ctx;
     }
 
-    $html = $buf;
-    $title = '';
-    if (preg_match('/<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {
-        $title = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    } elseif (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $m)) {
+    $title = extract_meta_tag($html, 'property', 'og:title');
+    if ($title === '') {
+        $title = extract_meta_tag($html, 'name', 'twitter:title');
+    }
+    if ($title === '' && preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $m)) {
         $title = html_entity_decode(trim(preg_replace('/\s+/', ' ', strip_tags($m[1])) ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
+    if (is_blocked_title($title)) {
+        $title = '';
+    }
 
-    $desc = '';
-    if (preg_match('/<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {
-        $desc = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    } elseif (preg_match('/<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {
-        $desc = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $desc = extract_meta_tag($html, 'property', 'og:description');
+    if ($desc === '') {
+        $desc = extract_meta_tag($html, 'name', 'description');
+    }
+    if ($desc === '') {
+        $desc = extract_meta_tag($html, 'name', 'twitter:description');
     }
 
     $heads = [];
     if (preg_match_all('/<h[12][^>]*>(.*?)<\/h[12]>/is', $html, $hm)) {
-        foreach (array_slice($hm[1], 0, 4) as $hRaw) {
+        foreach (array_slice($hm[1], 0, 5) as $hRaw) {
             $cleanH = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($hRaw), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
-            if (mb_strlen($cleanH) >= 4) {
+            if (mb_strlen($cleanH) >= 4 && !is_blocked_title($cleanH)) {
                 $heads[] = mb_substr($cleanH, 0, 120);
             }
         }
     }
 
     $ldNotes = [];
+    $priceHint = '';
     if (preg_match_all('/<script[^>]+type=["\']application\/ld\+json["\'][^>]*>(.*?)<\/script>/is', $html, $lm)) {
-        foreach (array_slice($lm[1], 0, 3) as $ldRaw) {
+        foreach (array_slice($lm[1], 0, 5) as $ldRaw) {
             $ld = json_decode(trim($ldRaw), true);
-            if (is_array($ld)) {
-                $ldName = trim((string)($ld['name'] ?? ''));
-                $ldDesc = trim((string)($ld['description'] ?? ''));
-                $ldType = is_string($ld['@type'] ?? null) ? $ld['@type'] : '';
+            if (!is_array($ld)) {
+                continue;
+            }
+            $nodes = isset($ld['@graph']) && is_array($ld['@graph']) ? $ld['@graph'] : [$ld];
+            foreach ($nodes as $node) {
+                if (!is_array($node)) {
+                    continue;
+                }
+                $ldName = trim((string)($node['name'] ?? ''));
+                $ldDesc = trim((string)($node['description'] ?? ''));
+                $ldType = is_string($node['@type'] ?? null) ? $node['@type'] : '';
+                $brand = '';
+                if (is_array($node['brand'] ?? null) && !empty($node['brand']['name'])) {
+                    $brand = (string)$node['brand']['name'];
+                } elseif (is_string($node['brand'] ?? null)) {
+                    $brand = $node['brand'];
+                }
+                if (is_array($node['offers'] ?? null)) {
+                    $off = isset($node['offers'][0]) && is_array($node['offers'][0]) ? $node['offers'][0] : $node['offers'];
+                    $pVal = (string)($off['price'] ?? $off['lowPrice'] ?? '');
+                    $pCur = (string)($off['priceCurrency'] ?? 'IDR');
+                    if ($pVal !== '' && $priceHint === '') {
+                        $priceHint = trim($pCur . ' ' . $pVal);
+                    }
+                }
                 if ($ldName !== '') {
-                    $ldNotes[] = trim($ldType . ': ' . $ldName . ($ldDesc !== '' ? ' - ' . mb_substr($ldDesc, 0, 140) : ''));
+                    $part = trim($ldType . ': ' . $ldName . ($brand !== '' ? ' (' . $brand . ')' : '') . ($ldDesc !== '' ? ' - ' . mb_substr($ldDesc, 0, 150) : ''));
+                    $ldNotes[] = $part;
                 }
             }
         }
@@ -222,12 +400,130 @@ function fetch_affiliate_page_context(string $url): array {
     $plain = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($bodyOnly), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
 
     $ctx['title'] = mb_substr($title, 0, 180);
-    $ctx['description'] = mb_substr($desc, 0, 320);
+    $ctx['description'] = mb_substr($desc, 0, 340);
     $ctx['headings'] = implode(' | ', $heads);
-    $ctx['structured'] = mb_substr(implode(' ; ', $ldNotes), 0, 360);
-    $ctx['snippet'] = mb_substr($plain, 0, 900);
-    $ctx['fetched'] = ($ctx['title'] !== '' || $ctx['description'] !== '' || mb_strlen($ctx['snippet']) > 80);
+    $ctx['structured'] = mb_substr(implode(' ; ', $ldNotes), 0, 420);
+    $ctx['price_hint'] = $priceHint;
+    $ctx['snippet'] = mb_substr($plain, 0, 1000);
+    $ctx['fetched'] = ($ctx['title'] !== '' || $ctx['description'] !== '' || $ctx['structured'] !== '' || mb_strlen($ctx['snippet']) > 120);
     return $ctx;
+}
+
+function fallback_affiliate_copy(string $url, string $category, string $partnerName, string $hint, ?array $pageCtx = null): array {
+    $catLabel = affiliate_category_label($category);
+    $productName = '';
+    if (is_array($pageCtx)) {
+        $productName = trim((string)($pageCtx['title'] ?: $pageCtx['url_product'] ?: ''));
+    }
+    $city = trim($hint);
+    if ($city === '' && is_array($pageCtx) && !empty($pageCtx['url_city'])) {
+        $city = (string)$pageCtx['url_city'];
+    }
+    if ($city === '') {
+        $clues = extract_url_product_clues($url);
+        $city = $clues['city'];
+        if ($productName === '') {
+            $productName = $clues['product'];
+        }
+    }
+
+    if ($productName !== '') {
+        $shortProd = mb_substr($productName, 0, 62);
+        $title = match ($category) {
+            'oleh-oleh' => $shortProd . ' — Oleh-Oleh Khas ' . ($city !== '' ? $city : 'Nusantara'),
+            'kuliner' => $shortProd . ' · Kuliner Pilihan ' . ($city !== '' ? $city : 'Indonesia'),
+            'belanja' => $shortProd . ' di ' . $partnerName,
+            default => $shortProd . ' · ' . $partnerName,
+        };
+        $subtitle = match ($category) {
+            'oleh-oleh' => 'Pesan ' . $shortProd . ' langsung melalui ' . $partnerName . ' — praktis untuk buah tangan perjalanan, kemasan aman, dan pengiriman terpercaya.',
+            'kuliner' => 'Nikmati cita rasa ' . $shortProd . ' lebih hemat lewat ' . $partnerName . ', cocok melengkapi rencana liburan atau kunjungan Anda.',
+            'belanja' => 'Dapatkan ' . $shortProd . ' asli dan praktis di ' . $partnerName . ' untuk melengkapi kebutuhan perjalanan Anda.',
+            default => 'Cek detail dan penawaran resmi ' . $shortProd . ' melalui ' . $partnerName . ' untuk melengkapi perjalanan Anda dengan lebih praktis.',
+        };
+    } else {
+        $locSuffix = $city !== '' ? ' ' . $city : ' Nusantara';
+        $title = match ($category) {
+            'pesawat' => 'Pesan ' . $catLabel . ($city !== '' ? ' ke ' . $city : ' ke Seluruh Indonesia'),
+            'kereta' => 'Jadwal & ' . $catLabel . ($city !== '' ? ' ke ' . $city : ' Tanpa Antre'),
+            'hotel' => 'Rekomendasi ' . $catLabel . ($city !== '' ? ' di ' . $city : ' Pilihan Nusantara'),
+            'atraksi' => 'Tiket ' . $catLabel . ($city !== '' ? ' Populer di ' . $city : ' Seru Nusantara'),
+            'sewa-mobil' => 'Layanan ' . $catLabel . ($city !== '' ? ' di ' . $city : ' Siap Antar'),
+            'oleh-oleh' => 'Pilihan Makanan & Oleh-Oleh Khas' . $locSuffix . ' di ' . $partnerName,
+            'kuliner' => 'Kuliner & Voucher Makan Pilihan' . $locSuffix,
+            'belanja' => 'Belanja Perlengkapan Wisata & Kebutuhan Liburan di ' . $partnerName,
+            default => 'Promo Pilihan ' . $partnerName . $locSuffix,
+        };
+        $subtitle = match ($category) {
+            'oleh-oleh', 'kuliner' => 'Bawa pulang cita rasa khas daerah tanpa ribet — pesan makanan dan oleh-oleh favorit secara praktis melalui ' . $partnerName . '.',
+            'belanja' => 'Lengkapi kebutuhan perjalanan dan liburan Anda dengan produk pilihan resmi di ' . $partnerName . '.',
+            default => 'Lengkapi rencana menginap Anda bersama ' . $partnerName . ' — perbandingan cepat, pilihan lengkap, dan transaksi aman.',
+        };
+    }
+
+    $cta = match ($category) {
+        'oleh-oleh' => 'Beli Oleh-Oleh',
+        'kuliner' => 'Cek Voucher Kuliner',
+        'belanja' => 'Belanja di ' . $partnerName,
+        default => 'Cek ' . $catLabel,
+    };
+
+    return [
+        'ok' => true,
+        'mode' => 'fallback',
+        'detected_product' => $productName,
+        'notice' => 'Draft otomatis disiapkan' . ($productName !== '' ? ' dari produk: ' . mb_substr($productName, 0, 50) : '') . '.',
+        'title' => mb_substr($title, 0, 150),
+        'subtitle' => mb_substr($subtitle, 0, 240),
+        'badge_text' => mb_substr($partnerName . ' · ' . $catLabel, 0, 55),
+        'cta_label' => mb_substr($cta, 0, 50),
+        'target_city' => mb_substr($city, 0, 75),
+    ];
+}
+
+function parse_gemini_json_object(string $rawText): ?array {
+    $clean = trim(preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($rawText)) ?? $rawText);
+    $parsed = json_decode($clean, true);
+    if (is_array($parsed) && !empty($parsed['title']) && !empty($parsed['subtitle'])) {
+        return $parsed;
+    }
+    if (preg_match('/\{[\s\S]*\}/', $clean, $m)) {
+        $parsed2 = json_decode($m[0], true);
+        if (is_array($parsed2) && !empty($parsed2['title']) && !empty($parsed2['subtitle'])) {
+            return $parsed2;
+        }
+    }
+    return null;
+}
+
+function call_gemini_affiliate_api(string $endpoint, array $payloadArr): array {
+    $ch = curl_init($endpoint);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($payloadArr, JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 18,
+        CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_SSL_VERIFYPEER => true,
+    ]);
+    $rawResp = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if (!is_string($rawResp) || $httpCode < 200 || $httpCode >= 300) {
+        return ['ok' => false, 'http_code' => $httpCode, 'parsed' => null];
+    }
+    $decoded = json_decode($rawResp, true);
+    $parts = $decoded['candidates'][0]['content']['parts'] ?? [];
+    $textOut = '';
+    if (is_array($parts)) {
+        foreach ($parts as $p) {
+            if (is_array($p) && !empty($p['text']) && empty($p['thought'])) {
+                $textOut .= (string)$p['text'];
+            }
+        }
+    }
+    return ['ok' => true, 'http_code' => $httpCode, 'parsed' => parse_gemini_json_object($textOut)];
 }
 
 function gemini_generate_affiliate_copy(string $url, string $category, string $partnerName, string $hint = ''): array {
@@ -245,80 +541,110 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     }
 
     if ($apiKey === '' || !function_exists('curl_init')) {
-        return fallback_affiliate_copy($validUrl, $category, $partnerName, $hint);
+        $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint, $pageCtx);
+        $fb['notice'] = 'Kunci Gemini AI belum diisi di config.local.php — menggunakan draft pintar dari produk tautan.';
+        return $fb;
     }
 
     $catLabel = affiliate_category_label($category);
+    $isFood = in_array($category, ['oleh-oleh', 'kuliner'], true);
+    $domainGuide = $isFood
+        ? "FOKUS KULINER & OLEH-OLEH: Tonjolkan nama makanan/produk aslinya, cita rasa atau keunikan khas daerahnya, kepraktisan dibawa pulang/dikirim sebagai oleh-oleh dari {$partnerName}."
+        : "FOKUS PERJALANAN & PRODUK: Tonjolkan nama produk/rute/atraksi aslinya serta manfaat praktis bagi traveler Indonesia yang memesan lewat {$partnerName}.";
+
     $contextBlock = "- URL Awal: {$validUrl}\n"
         . "- URL Tujuan Akhir: {$pageCtx['final_url']}\n"
+        . ($pageCtx['url_product'] !== '' ? "- Nama Produk dari Slug URL: {$pageCtx['url_product']}\n" : '')
+        . ($pageCtx['url_merchant'] !== '' ? "- Toko/Brand dari URL: {$pageCtx['url_merchant']}\n" : '')
         . ($pageCtx['title'] !== '' ? "- Judul Halaman Asli: {$pageCtx['title']}\n" : '')
         . ($pageCtx['description'] !== '' ? "- Deskripsi Meta Halaman: {$pageCtx['description']}\n" : '')
         . ($pageCtx['headings'] !== '' ? "- Tajuk Utama Halaman: {$pageCtx['headings']}\n" : '')
-        . ($pageCtx['structured'] !== '' ? "- Data Produk/Layanan Terstruktur: {$pageCtx['structured']}\n" : '')
+        . ($pageCtx['structured'] !== '' ? "- Data Produk Terstruktur: {$pageCtx['structured']}\n" : '')
+        . ($pageCtx['price_hint'] !== '' ? "- Referensi Harga di Halaman: {$pageCtx['price_hint']}\n" : '')
         . ($pageCtx['snippet'] !== '' ? "- Cuplikan Isi Halaman: {$pageCtx['snippet']}\n" : '');
 
-    $prompt = "Kamu adalah senior editorial copywriter untuk VIST (Kunjungi Indonesiaku / vist.my.id), direktori penginapan, vila, homestay, dan wisata Nusantara.\n"
-        . "TUGAS UTAMA: Pelajari isi halaman tautan partner di bawah ini secara cermat (nama produk, destinasi, atraksi, paket, rute, atau keunggulan nyata yang tertulis pada halaman tersebut), lalu susun copywriting berbahasa Indonesia yang SANGAT MENARIK, spesifik, hangat, persuasif, elegan, dan jujur (DILARANG mengarang harga/diskon fiktif yang tidak tertulis di halaman).\n\n"
+    $prompt = "Kamu adalah senior editorial copywriter untuk VIST (Kunjungi Indonesiaku / vist.my.id), direktori penginapan, wisata, dan oleh-oleh khas Nusantara.\n"
+        . "TUGAS UTAMA: Pelajari secara mendalam produk/layanan dari tautan partner berikut. WAJIB sebutkan nama produk, merek, rasa, destinasi, atau keunikan nyatanya agar terasa spesifik, menggugah selera/minat, hangat, dan tidak generik. DILARANG mengarang harga atau diskon yang tidak ada di data.\n"
+        . $domainGuide . "\n\n"
         . "Data Partner:\n"
         . "- Nama Partner: {$partnerName}\n"
         . "- Kategori: {$catLabel}\n"
-        . "- Catatan/Kota dari Pemilik: " . ($hint !== '' ? $hint : 'Deteksi otomatis dari isi halaman') . "\n"
+        . "- Catatan/Kota dari Pemilik: " . ($hint !== '' ? $hint : ($pageCtx['url_city'] !== '' ? $pageCtx['url_city'] : 'Deteksi otomatis dari produk/halaman')) . "\n"
         . $contextBlock . "\n"
-        . "Balas HANYA JSON valid dengan tepat 5 kunci string:\n"
-        . "{\"title\": \"maksimal 75 karakter, spesifik menyebut keunggulan/nama nyata dari link, memikat untuk diklik\", \"subtitle\": \"maksimal 185 karakter, jelaskan manfaat nyata dari isi halaman tersebut bagi traveler secara natural & menggugah\", \"badge_text\": \"maksimal 32 karakter, contoh: Blibli Tiket · Wisata Jogja\", \"cta_label\": \"maksimal 24 karakter, kata ajakan spesifik & kuat\", \"target_city\": \"nama kota Indonesia yang terdeteksi dari halaman atau string kosong\"}";
+        . "Balas HANYA satu objek JSON valid tanpa markdown dengan tepat 5 kunci string:\n"
+        . "{\"title\": \"maksimal 75 karakter, wajib sebut nama produk/keunggulan nyata dari link, memikat untuk diklik\", \"subtitle\": \"maksimal 185 karakter, jelaskan keunggulan produk/rasa/manfaat nyata bagi pengunjung secara natural\", \"badge_text\": \"maksimal 32 karakter, contoh: Blibli · Oleh-Oleh Jogja\", \"cta_label\": \"maksimal 24 karakter, ajakan klik spesifik\", \"target_city\": \"nama kota Indonesia yang relevan dengan produk atau string kosong\"}";
 
     $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent?key=' . rawurlencode($apiKey);
-    $payload = json_encode([
-        'contents' => [['parts' => [['text' => $prompt]]]],
-        'generationConfig' => [
-            'temperature' => 0.65,
-            'maxOutputTokens' => 500,
-            'responseMimeType' => 'application/json',
-        ],
-    ], JSON_UNESCAPED_UNICODE);
+    $usedSearch = false;
+    $parsed = null;
 
-    $ch = curl_init($endpoint);
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => $payload,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 14,
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_SSL_VERIFYPEER => true,
-    ]);
-    $rawResp = curl_exec($ch);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+    if (empty($pageCtx['fetched'])) {
+        $searchPrompt = $prompt . "\n\nCatatan: Halaman asal membatasi pembacaan langsung, jadi gunakan pencarian web untuk mengenali produk asli dari URL tujuan akhir di atas sebelum menulis JSON.";
+        $searchPayload = [
+            'contents' => [['parts' => [['text' => $searchPrompt]]]],
+            'tools' => [['google_search' => new stdClass()]],
+            'generationConfig' => [
+                'temperature' => 0.55,
+                'maxOutputTokens' => 1536,
+                'thinkingConfig' => ['thinkingBudget' => 0],
+            ],
+        ];
+        $resSearch = call_gemini_affiliate_api($endpoint, $searchPayload);
+        if (!empty($resSearch['parsed'])) {
+            $parsed = $resSearch['parsed'];
+            $usedSearch = true;
+        }
+    }
 
-    if (!is_string($rawResp) || $httpCode < 200 || $httpCode >= 300) {
-        $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint);
-        $fb['notice'] = 'Gemini AI sedang sibuk, draft teks otomatis telah disiapkan untuk Anda.';
+    if ($parsed === null) {
+        $stdPayload = [
+            'contents' => [['parts' => [['text' => $prompt]]]],
+            'generationConfig' => [
+                'temperature' => 0.65,
+                'maxOutputTokens' => 1536,
+                'responseMimeType' => 'application/json',
+                'thinkingConfig' => ['thinkingBudget' => 0],
+            ],
+        ];
+        $resStd = call_gemini_affiliate_api($endpoint, $stdPayload);
+        if (!empty($resStd['parsed'])) {
+            $parsed = $resStd['parsed'];
+        } elseif (!$resStd['ok']) {
+            unset($stdPayload['generationConfig']['thinkingConfig']);
+            $resRetry = call_gemini_affiliate_api($endpoint, $stdPayload);
+            if (!empty($resRetry['parsed'])) {
+                $parsed = $resRetry['parsed'];
+            }
+        }
+    }
+
+    if (!is_array($parsed)) {
+        $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint, $pageCtx);
+        $fb['notice'] = 'Gemini AI sedang sibuk — draft pintar disiapkan dari detail tautan produk.';
         return $fb;
     }
 
-    $decoded = json_decode($rawResp, true);
-    $textOut = (string)($decoded['candidates'][0]['content']['parts'][0]['text'] ?? '');
-    $textOut = trim(preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $textOut) ?? $textOut);
-    $parsed = json_decode($textOut, true);
-    if (!is_array($parsed) || empty($parsed['title']) || empty($parsed['subtitle'])) {
-        $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint);
-        $fb['notice'] = 'Draft teks otomatis telah disiapkan dan siap Anda tinjau.';
-        return $fb;
+    $detectedLabel = trim((string)($pageCtx['title'] ?: $pageCtx['url_product'] ?: ''));
+    if (!empty($pageCtx['fetched'])) {
+        $notice = 'Gemini AI membaca isi halaman produk' . ($detectedLabel !== '' ? ': "' . mb_substr($detectedLabel, 0, 52) . '"' : '') . '.';
+        $mode = 'gemini_link_aware';
+    } elseif ($usedSearch) {
+        $notice = 'Gemini AI menelusuri produk tautan via Google Search dan menyusun copywriting spesifik.';
+        $mode = 'gemini_search_grounded';
+    } else {
+        $notice = 'Gemini AI menyusun copywriting dari detail produk tautan' . ($detectedLabel !== '' ? ': "' . mb_substr($detectedLabel, 0, 52) . '"' : '') . '.';
+        $mode = 'gemini_slug_aware';
     }
-
-    $notice = !empty($pageCtx['fetched'])
-        ? 'Gemini AI berhasil membaca isi halaman tujuan dan menyusun copywriting spesifik.'
-        : 'Teks promosi berhasil disusun Gemini AI dari struktur URL tujuan.';
 
     return [
         'ok' => true,
-        'mode' => !empty($pageCtx['fetched']) ? 'gemini_link_aware' : 'gemini',
+        'mode' => $mode,
+        'detected_product' => $detectedLabel,
         'notice' => $notice,
         'title' => mb_substr(strip_tags(trim((string)$parsed['title'])), 0, 150),
         'subtitle' => mb_substr(strip_tags(trim((string)$parsed['subtitle'])), 0, 240),
         'badge_text' => mb_substr(strip_tags(trim((string)($parsed['badge_text'] ?? ($partnerName . ' · ' . $catLabel)))), 0, 55),
         'cta_label' => mb_substr(strip_tags(trim((string)($parsed['cta_label'] ?? 'Cek Promo'))), 0, 50),
-        'target_city' => mb_substr(strip_tags(trim((string)($parsed['target_city'] ?? $hint))), 0, 75),
+        'target_city' => mb_substr(strip_tags(trim((string)($parsed['target_city'] ?? ($hint !== '' ? $hint : $pageCtx['url_city'])))), 0, 75),
     ];
 }

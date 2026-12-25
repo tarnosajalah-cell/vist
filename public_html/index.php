@@ -657,7 +657,7 @@ if (!empty($affiliateOffers)) {
       <div>
         <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners · Affiliate Links' : 'Partner Perjalanan · Tautan Afiliasi' ?></span>
         <h2 class="section-title"><?= $lang === 'en' ? 'Complete Your Indonesia Trip' : 'Lengkapi Perjalanan Anda' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, attractions, and travel essentials from our official partners.' : 'Tiket pesawat, kereta api, atraksi wisata, dan kebutuhan perjalanan dari partner resmi.' ?></p>
+        <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, attractions, and travel essentials from our official partners.' : 'Tiket pesawat, kereta api, atraksi wisata, serta makanan &amp; oleh-oleh khas daerah dari partner resmi.' ?></p>
       </div>
     </div>
     <div class="grid-3">
@@ -809,6 +809,6 @@ if (!empty($affiliateOffers)) {
     </div>
   </div>
 </div>
-<script src="/assets/app.js?v=33" defer></script>
+<script src="/assets/app.js?v=34" defer></script>
 </body>
 </html>

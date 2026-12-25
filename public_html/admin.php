@@ -73,7 +73,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=33" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=34" defer></script></body></html>';
     exit;
 }
 
@@ -1032,27 +1032,30 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <div class="grid-2">
             <div>
               <label class="stat-label" for="affPartner">Nama Partner</label>
-              <input class="input" id="affPartner" type="text" name="partner_name" value="Blibli Tiket" required placeholder="Blibli Tiket">
+              <input class="input" id="affPartner" type="text" name="partner_name" value="Blibli Tiket" required placeholder="Blibli / Blibli Tiket">
             </div>
             <div>
-              <label class="stat-label" for="affCat">Kategori Perjalanan</label>
+              <label class="stat-label" for="affCat">Kategori Partner</label>
               <select class="select" id="affCat" name="category">
+                <option value="oleh-oleh">Makanan &amp; Oleh-Oleh Khas (Blibli)</option>
+                <option value="kuliner">Kuliner &amp; Voucher Resto</option>
+                <option value="belanja">Belanja &amp; Perlengkapan Wisata (Blibli)</option>
                 <option value="pesawat">Tiket Pesawat</option>
                 <option value="kereta">Tiket Kereta Api</option>
-                <option value="hotel">Hotel & Vila</option>
-                <option value="atraksi">Atraksi & Wisata</option>
-                <option value="sewa-mobil">Sewa Mobil & Transfer</option>
+                <option value="hotel">Hotel &amp; Vila</option>
+                <option value="atraksi">Atraksi &amp; Wisata</option>
+                <option value="sewa-mobil">Sewa Mobil &amp; Transfer</option>
               </select>
             </div>
           </div>
           <div>
             <label class="stat-label" for="affUrl">Tempel Tautan Partner</label>
-            <input class="input" id="affUrl" type="url" name="affiliate_url" required placeholder="Tempel tautan resmi Blibli Tiket di sini">
+            <input class="input" id="affUrl" type="url" name="affiliate_url" required placeholder="Tempel tautan produk Blibli / Blibli Tiket (shortlink atau link lengkap)">
           </div>
           <div class="grid-2">
             <div>
-              <label class="stat-label" for="affHint">Catatan / Kota Tujuan (Opsional untuk Gemini AI)</label>
-              <input class="input" id="affHint" type="text" name="target_city" placeholder="Contoh: Bali, Yogyakarta, promo akhir pekan">
+              <label class="stat-label" for="affHint">Kota / Nama Produk (Opsional untuk Gemini AI)</label>
+              <input class="input" id="affHint" type="text" name="target_city" placeholder="Contoh: Bakpia Pathok 25 Yogyakarta, Pempek Palembang">
             </div>
             <div style="display:flex;align-items:flex-end;">
               <button type="button" id="btnGeminiAffCopy" class="btn btn-primary" data-endpoint="<?= e($adminPath) ?>?tab=partner" style="width:100%;">Lengkapi Teks Otomatis (Gemini AI)</button>
@@ -1389,6 +1392,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=33" defer></script>
+<script src="/assets/app.js?v=34" defer></script>
 </body>
 </html>

@@ -632,6 +632,16 @@ const subEl = document.getElementById('affSubtitle');
 const badgeEl = document.getElementById('affBadge');
 const ctaEl = document.getElementById('affCta');
 const csrfEl = form.querySelector('input[name="_csrf"]');
+if (catEl && partnerEl) {
+catEl.addEventListener('change', () => {
+const cur = partnerEl.value.trim();
+const isShop = ['oleh-oleh', 'kuliner', 'belanja'].includes(catEl.value);
+if (isShop && (cur === '' || cur === 'Blibli Tiket')) partnerEl.value = 'Blibli';
+if (!isShop && (cur === '' || cur === 'Blibli')) partnerEl.value = 'Blibli Tiket';
+if (badgeEl && isShop && badgeEl.value.startsWith('Blibli Tiket')) badgeEl.value = 'Blibli · Oleh-Oleh';
+if (ctaEl && isShop && ctaEl.value === 'Cek Tiket & Promo') ctaEl.value = 'Beli di Blibli';
+});
+}
 btn.addEventListener('click', async () => {
 const urlVal = urlEl ? urlEl.value.trim() : '';
 if (!urlVal || !urlVal.startsWith('https://')) {
@@ -641,8 +651,8 @@ return;
 }
 btn.disabled = true;
 const origText = btn.textContent;
-btn.textContent = 'Merangkai copywriting...';
-if (statusEl) statusEl.textContent = 'Menyusun teks dengan Gemini AI...';
+btn.textContent = 'Mempelajari produk tautan...';
+if (statusEl) statusEl.textContent = 'Gemini AI sedang mempelajari isi tautan produk...';
 try {
 const body = new URLSearchParams();
 body.set('_csrf', csrfEl ? csrfEl.value : '');
