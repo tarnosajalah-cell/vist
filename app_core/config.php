@@ -5,6 +5,7 @@ $base = [
     'app_name' => 'VIST',
     'app_tagline' => 'Kunjungi Indonesiaku — Direktori Penginapan, Homestay, Kos & Apartemen',
     'app_url' => 'https://vist.my.id',
+    'admin_secret_slug' => 'v-ctrl-9x7k2m',
     'app_key' => 'vist_hmac_key_ganti_di_config_local_2026_9f8e7d6c5b4a',
     'env' => 'production',
     'timezone' => 'Asia/Jakarta',

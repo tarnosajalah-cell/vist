@@ -3,8 +3,79 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 boot_security();
+send_no_cache_headers();
+header('X-Robots-Tag: noindex, nofollow, noarchive');
 
-$admin = require_admin();
+$cfg = app_config();
+$secretSlug = (string)($cfg['admin_secret_slug'] ?? 'v-ctrl-9x7k2m');
+$gate = (string)($_GET['gate'] ?? '');
+if ($gate === '' || !hash_equals($secretSlug, $gate)) {
+    http_response_code(404);
+    exit('404 Not Found');
+}
+
+$adminPath = '/' . $secretSlug;
+$adminUser = current_user();
+if (!$adminUser) {
+    $loginErr = '';
+    $dummyHash = '$2y$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['act'] ?? '') === 'admin_login') {
+        verify_csrf();
+        verify_honeypot();
+        $email = strtolower(trim((string)($_POST['email'] ?? '')));
+        $password = (string)($_POST['password'] ?? '');
+        if (!check_rate_limit('admin_login', client_ip() . '|' . $email, 5, 900)) {
+            $loginErr = 'Terlalu banyak percobaan. Coba 15 menit lagi.';
+        } else {
+            $stmt = db()->prepare("SELECT id, password_hash, role FROM users WHERE email = ? LIMIT 1");
+            $stmt->execute([$email]);
+            $row = $stmt->fetch();
+            $targetHash = $row ? (string)$row['password_hash'] : $dummyHash;
+            $valid = password_verify($password, $targetHash);
+            if (!$row || !$valid || ($row['role'] ?? '') !== 'admin') {
+                log_security_event($row ? (int)$row['id'] : null, 'admin_login_failed', $email);
+                $loginErr = 'Kredensial tidak sah.';
+            } else {
+                maybe_rehash_password((int)$row['id'], $password, (string)$row['password_hash']);
+                $now = time();
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = (int)$row['id'];
+                $_SESSION['_last_seen'] = $now;
+                $_SESSION['_created_at'] = $now;
+                $_SESSION['_rotated_at'] = $now;
+                log_security_event((int)$row['id'], 'admin_login_success', $email);
+                header('Location: ' . $adminPath);
+                exit;
+            }
+        }
+    }
+    echo '<!DOCTYPE html><html lang="id"><head>' . seo_render_head([
+        'title' => 'Control Gate',
+        'description' => 'Restricted',
+        'canonical' => seo_base_url() . $adminPath,
+        'robots' => 'noindex, nofollow',
+    ]) . '</head><body><main class="container section" style="max-width:420px;margin-top:48px;"><div class="panel">';
+    echo '<h1 class="section-title" style="font-size:1.3rem;margin-bottom:14px;">Admin Sign-In</h1>';
+    if ($loginErr !== '') {
+        echo '<div class="alert alert-err">' . e($loginErr) . '</div>';
+    }
+    echo '<form method="post" action="' . e($adminPath) . '" style="display:flex;flex-direction:column;gap:12px;">';
+    echo csrf_field();
+    echo '<input type="hidden" name="act" value="admin_login">';
+    echo '<input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">';
+    echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
+    echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
+    echo '<button class="btn btn-primary" type="submit">Masuk</button>';
+    echo '</form></div></main><script src="/assets/app.js?v=7" defer></script></body></html>';
+    exit;
+}
+
+if (($adminUser['role'] ?? '') !== 'admin') {
+    log_security_event((int)$adminUser['id'], 'admin_access_denied', $gate);
+    http_response_code(404);
+    exit('404 Not Found');
+}
+$admin = $adminUser;
 $pdo = db();
 $flashOk = '';
 $flashErr = '';
@@ -127,7 +198,7 @@ $secLogs = $pdo->query(
 <?= seo_render_head([
     'title' => 'Panel Super Admin — VIST',
     'description' => 'Pusat kendali moderasi properti, monetisasi unggulan, dan firewall keamanan VIST.',
-    'canonical' => seo_base_url() . '/admin.php',
+    'canonical' => seo_base_url() . $adminPath,
     'robots' => 'noindex, nofollow',
 ]) ?>
 </head>
@@ -186,21 +257,21 @@ $secLogs = $pdo->query(
             </td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <form method="post" action="/panel-admin" style="margin:0;">
+                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
                   <?= csrf_field() ?>
                   <input type="hidden" name="act" value="toggle_verified">
                   <input type="hidden" name="target_id" value="<?= e($pid) ?>">
                   <input type="hidden" name="sig" value="<?= e(sign_action('toggle_verified', $pid)) ?>">
                   <button class="btn btn-sm" type="submit"><?= (int)$p['is_verified'] === 1 ? 'Cabut Verified' : 'Verifikasi' ?></button>
                 </form>
-                <form method="post" action="/panel-admin" style="margin:0;">
+                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
                   <?= csrf_field() ?>
                   <input type="hidden" name="act" value="toggle_featured">
                   <input type="hidden" name="target_id" value="<?= e($pid) ?>">
                   <input type="hidden" name="sig" value="<?= e(sign_action('toggle_featured', $pid)) ?>">
                   <button class="btn btn-sm" type="submit"><?= (int)$p['is_featured'] === 1 ? 'Turunkan' : 'Unggulkan' ?></button>
                 </form>
-                <form method="post" action="/panel-admin" style="margin:0;">
+                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
                   <?= csrf_field() ?>
                   <input type="hidden" name="act" value="set_status">
                   <input type="hidden" name="target_id" value="<?= e($pid) ?>">
@@ -208,7 +279,7 @@ $secLogs = $pdo->query(
                   <input type="hidden" name="status" value="<?= $p['status'] === 'published' ? 'rejected' : 'published' ?>">
                   <button class="btn btn-sm" type="submit"><?= $p['status'] === 'published' ? 'Nonaktifkan' : 'Tayangkan' ?></button>
                 </form>
-                <form method="post" action="/panel-admin" style="margin:0;">
+                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
                   <?= csrf_field() ?>
                   <input type="hidden" name="act" value="admin_delete_prop">
                   <input type="hidden" name="target_id" value="<?= e($pid) ?>">
@@ -227,7 +298,7 @@ $secLogs = $pdo->query(
   <div class="grid-2" style="margin-bottom:24px;">
     <section class="panel">
       <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Tambah Destinasi SEO Baru</h2>
-      <form method="post" action="/panel-admin" style="display:flex;flex-direction:column;gap:10px;">
+      <form method="post" action="<?= e($adminPath) ?>" style="display:flex;flex-direction:column;gap:10px;">
         <?= csrf_field() ?>
         <input type="hidden" name="act" value="add_location">
         <input class="input" type="text" name="province" required placeholder="Provinsi (contoh: NTT)">
@@ -239,7 +310,7 @@ $secLogs = $pdo->query(
 
     <section class="panel">
       <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Firewall Blokir IP Manual</h2>
-      <form method="post" action="/panel-admin" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+      <form method="post" action="<?= e($adminPath) ?>" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
         <?= csrf_field() ?>
         <input type="hidden" name="act" value="ban_ip">
         <input class="input" type="text" name="ip_address" required placeholder="Alamat IP penyerang (contoh: 103.x.x.x)">
@@ -256,7 +327,7 @@ $secLogs = $pdo->query(
               <td><?= e($b['ip_address']) ?></td>
               <td><?= e($b['reason']) ?></td>
               <td>
-                <form method="post" action="/panel-admin" style="margin:0;">
+                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
                   <?= csrf_field() ?>
                   <input type="hidden" name="act" value="unban_ip">
                   <input type="hidden" name="target_id" value="<?= e($bid) ?>">

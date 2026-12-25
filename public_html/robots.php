@@ -11,8 +11,6 @@ echo "User-agent: *\n";
 echo "Allow: /\n";
 echo "Disallow: /auth.php\n";
 echo "Disallow: /dashboard.php\n";
-echo "Disallow: /admin.php\n";
-echo "Disallow: /panel-admin\n";
 echo "Disallow: /dashboard\n";
 echo "Disallow: /masuk\n";
 echo "Disallow: /daftar\n";

@@ -1,6 +1,5 @@
-const CACHE_NAME = 'vist-shell-v7';
+const CACHE_NAME = 'vist-shell-v8';
 const SHELL_ASSETS = [
-  '/',
   '/assets/style.css?v=7',
   '/assets/app.js?v=7',
   '/assets/hero-indonesia.webp',
@@ -28,20 +27,13 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/dashboard') || url.pathname.startsWith('/panel-admin') || url.pathname.startsWith('/masuk') || url.pathname.startsWith('/daftar') || url.pathname.startsWith('/auth')) return;
-
-  if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(
-      caches.match(event.request).then((cached) => cached || fetch(event.request).then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
-        return res;
-      }))
-    );
-    return;
-  }
+  if (!url.pathname.startsWith('/assets/')) return;
 
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    caches.match(event.request).then((cached) => cached || fetch(event.request).then((res) => {
+      const clone = res.clone();
+      caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
+      return res;
+    }))
   );
 });

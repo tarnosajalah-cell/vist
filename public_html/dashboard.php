@@ -149,7 +149,7 @@ $recentLogs = $logStmt->fetchAll();
     <a class="brand" href="/"><span class="brand-dot"></span><span>VIST</span></a>
     <div class="nav-actions">
       <?php if (($user['role'] ?? '') === 'admin'): ?>
-        <a class="btn btn-primary btn-sm" href="/panel-admin">Panel Admin</a>
+        <a class="btn btn-primary btn-sm" href="/<?= e((string)($cfg['admin_secret_slug'] ?? 'v-ctrl-9x7k2m')) ?>">Panel Admin</a>
       <?php endif; ?>
       <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
       <a class="btn btn-sm" href="/">Direktori</a>
