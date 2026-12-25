@@ -13,6 +13,12 @@ ServerSignature Off
   Header always set Origin-Agent-Cluster "?1"
   Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" env=HTTPS
   Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()"
+<FilesMatch "\.(webp|css|js)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <Files "wilayah-id.json">
+    Header set Cache-Control "public, max-age=2592000"
+  </Files>
 </IfModule>
 
 <IfModule mod_deflate.c>

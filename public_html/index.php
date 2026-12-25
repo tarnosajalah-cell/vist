@@ -35,6 +35,13 @@ $initialSlide = match ($cat) {
     'penginapan' => 7,
     default => 0,
 };
+$initialHeroSrc = match ($initialSlide) {
+    3 => '/assets/studio-vist.webp',
+    5 => '/assets/hero-homestay-terrace.webp',
+    6 => '/assets/hero-apartemen-skyline.webp',
+    7 => '/assets/hero-raja-ampat-resort.webp',
+    default => '/assets/hero-beach.webp',
+};
 $searchPlaceholder = match ($cat) {
     'kos' => $lang === 'en' ? 'Search campus, industrial park, or city (UI, Cikarang, UGM)...' : 'Cari kampus, kawasan pabrik, atau kota (UI, Cikarang, UGM)...',
     'apartemen' => $lang === 'en' ? 'Search CBD, MRT/LRT, or city (SCBD, BSD, Bandung)...' : 'Cari pusat bisnis, MRT/LRT, atau kota (SCBD, BSD, Bandung)...',
@@ -245,6 +252,7 @@ $schemas = [
     'title' => $pageTitle,
     'description' => $pageDesc,
     'canonical' => $canonical,
+    'preload_image' => $initialHeroSrc,
     'schemas' => $schemas,
 ]) ?>
 </head>
@@ -423,13 +431,13 @@ $schemas = [
   <section class="section reveal">
     <div class="bento-showcase">
       <a class="visual-tile" href="/kategori/homestay">
-        <img src="/assets/hero-vist.webp" alt="Homestay dan Vila Tropis Indonesia" loading="lazy" decoding="async">
+        <img src="/assets/card-homestay.webp" alt="Homestay dan Vila Tropis Indonesia" width="640" height="360" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('homestay')) ?> &amp; <?= e(seo_category_label('penginapan')) ?></span>
         <h2 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
         <p><?= $lang === 'en' ? 'Warm local stays near beaches, highlands, and cultural heritage towns.' : 'Pilihan penginapan hangat dekat pantai, pegunungan, dan kawasan wisata favorit Nusantara.' ?></p>
       </a>
       <a class="visual-tile" href="/kategori/kos">
-        <img src="/assets/studio-vist.webp" alt="Kos Eksklusif dan Apartemen Kota" loading="lazy" decoding="async">
+        <img src="/assets/card-kos.webp" alt="Kos Eksklusif dan Apartemen Kota" width="640" height="360" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('kos')) ?> &amp; <?= e(seo_category_label('apartemen')) ?></span>
         <h2 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
         <p><?= $lang === 'en' ? 'Monthly and daily rooms close to airports, train hubs, offices, and campuses.' : 'Hunian bulanan maupun harian dekat bandara, stasiun KRL/MRT, perkantoran, dan kampus.' ?></p>
@@ -551,7 +559,7 @@ $schemas = [
       <article class="guide-card dest-card" data-region="<?= e($sp['region']) ?>">
         <div class="dest-media">
           <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' — ' . $sp['province']) ?>" loading="lazy" width="768" height="432">
-          <span class="dest-credit">Wikimedia Commons · CC</span>
+          <span class="dest-credit"><?= e((string)($sp['credit'] ?? 'Wikimedia Commons · CC')) ?></span>
           <?php if (!empty($sp['is_near_selected'])): ?>
             <span class="dest-near-badge"><?= $lang === 'en' ? 'Near Selected Area' : 'Dekat Lokasi Pilihan' ?></span>
           <?php endif; ?>
@@ -741,6 +749,6 @@ $schemas = [
 </footer>
 
 <script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
-<script src="/assets/app.js?v=25" defer></script>
+<script src="/assets/app.js?v=27" defer></script>
 </body>
 </html>

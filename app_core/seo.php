@@ -69,8 +69,15 @@ function seo_render_head(array $meta): string {
     $html .= '<meta name="twitter:image:alt" content="' . e($title) . '">' . "\n";
     $html .= '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
     $html .= '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
-    $html .= '<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=25">' . "\n";
+    if (!empty($meta['preload_image'])) {
+        $html .= '<link rel="preload" as="image" href="' . e((string)$meta['preload_image']) . '" fetchpriority="high">' . "\n";
+    }
+    $fontUrl = 'https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+    $html .= '<link rel="preload" as="style" href="' . $fontUrl . '">' . "\n";
+    $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
+    $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=27">' . "\n";
+    $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
     if (!empty($meta['schemas']) && is_array($meta['schemas'])) {
         foreach ($meta['schemas'] as $schema) {
