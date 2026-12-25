@@ -92,6 +92,8 @@ if (!in_array($tab, $allowedTabs, true)) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $act = (string)($_POST['act'] ?? '');
+    $targetId = (string)($_POST['target_id'] ?? '');
+    $sig = (string)($_POST['sig'] ?? '');
     ensure_affiliates_table($pdo);
     if ($act === 'ai_generate_affiliate') {
         header('Content-Type: application/json; charset=UTF-8');
@@ -130,11 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($act === 'delete_affiliate' && verify_signed_action('delete_affiliate', $targetId, $sig)) {
         $pdo->prepare('DELETE FROM affiliate_offers WHERE id = ?')->execute([(int)$targetId]);
         $flashOk = 'Kartu afiliasi dihapus.';
-    }
-    $targetId = (string)($_POST['target_id'] ?? '');
-    $sig = (string)($_POST['sig'] ?? '');
-
-    if ($act === 'add_location') {
+    } elseif ($act === 'add_location') {
         $prov = trim((string)($_POST['province'] ?? ''));
         $city = trim((string)($_POST['city'] ?? ''));
         $land = trim((string)($_POST['landmark'] ?? ''));
