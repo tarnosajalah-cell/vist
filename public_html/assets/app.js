@@ -1526,3 +1526,12 @@ if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 syncSavedSpots();
 }
+document.addEventListener('submit', (ev) => {
+  const form = ev.target;
+  if (form && form.matches && form.matches('form[data-confirm]')) {
+    const msg = form.getAttribute('data-confirm') || 'Lanjutkan tindakan ini?';
+    if (!window.confirm(msg)) {
+      ev.preventDefault();
+    }
+  }
+});

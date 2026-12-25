@@ -88,6 +88,7 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
 ]) ?>
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="/"><span class="brand-dot"></span><span>VIST</span></a>
@@ -100,7 +101,7 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
   </div>
 </header>
 
-<main class="container section" style="max-width:480px;margin-top:28px;">
+<main id="mainContent" class="container section" style="max-width:480px;margin-top:28px;">
   <div class="panel">
     <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Mandatory Enterprise 2FA' : 'Keamanan 2FA Wajib' ?></span>
 
@@ -160,6 +161,6 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=39" defer></script>
+<script src="/assets/app.js?v=40" defer></script>
 </body>
 </html>

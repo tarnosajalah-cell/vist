@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/destinations.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
+require_once dirname(__DIR__) . '/app_core/cms.php';
 boot_security();
 track_page_visit('home');
 
@@ -18,6 +19,13 @@ $nusantaraSpots = nusantara_destinations();
 
 $q = sanitize_search_input((string)($_GET['q'] ?? ''));
 $cat = trim((string)($_GET['cat'] ?? ''));
+$cmsAnnouncements = cms_get_published($pdo, 'pengumuman', $cat, 3);
+$cmsHeroes = cms_get_published($pdo, 'hero', $cat, 6);
+$cmsCurated = array_merge(
+    cms_get_published($pdo, 'destinasi', $cat, 8),
+    cms_get_published($pdo, 'wastra', $cat, 6),
+    cms_get_published($pdo, 'perlengkapan', $cat, 6)
+);
 $citySlug = sanitize_url_slug((string)($_GET['city_slug'] ?? ''));
 $sort = trim((string)($_GET['sort'] ?? 'terbaru'));
 $maxPrice = (int)($_GET['max_price'] ?? 0);
@@ -291,6 +299,20 @@ $schemas = [
 </header>
 
 <main id="mainContent" class="container">
+  <?php if (!empty($cmsAnnouncements)): ?>
+    <section class="cms-announce-bar" aria-label="Pengumuman Situs">
+      <?php foreach ($cmsAnnouncements as $ca): ?>
+        <div class="cms-announce-item">
+          <?php if (!empty($ca['badge_text'])): ?><span class="pill pill-ok"><?= e((string)$ca['badge_text']) ?></span><?php endif; ?>
+          <strong><?= e((string)$ca['title']) ?></strong>
+          <?php if (!empty($ca['subtitle'])): ?><span><?= e((string)$ca['subtitle']) ?></span><?php endif; ?>
+          <?php if (!empty($ca['cta_url']) && !empty($ca['cta_label'])): ?>
+            <a class="btn btn-sm" href="<?= e((string)$ca['cta_url']) ?>"><?= e((string)$ca['cta_label']) ?></a>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+    </section>
+  <?php endif; ?>
   <section class="hero-wrap">
     <div id="heroCarousel" class="hero-carousel" aria-roledescription="carousel">
       <div class="hero-slide<?= $initialSlide === 0 ? ' active' : '' ?>">
@@ -379,6 +401,18 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Unforgettable overwater bungalows and island retreats across Indonesia’s marine paradises.' : 'Penginapan tepi laut dan resor atas air terbaik di surga bahari timur hingga barat Indonesia.' ?></p>
       </div>
 
+      <?php foreach ($cmsHeroes as $ch): ?>
+        <?php $chImg = !empty($ch['image_path']) ? (string)$ch['image_path'] : '/assets/hero-beach.webp'; ?>
+        <div class="hero-slide">
+          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="<?= e($chImg) ?>" alt="<?= e((string)($ch['image_alt'] ?: $ch['title'])) ?>" decoding="async">
+          <div class="hero-badges">
+            <span class="glass-pill"><?= e((string)($ch['badge_text'] ?: 'VIST Pilihan')) ?></span>
+          </div>
+          <h2><?= e((string)$ch['title']) ?></h2>
+          <?php if (!empty($ch['subtitle'])): ?><p><?= e((string)$ch['subtitle']) ?></p><?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+
       <div class="carousel-dots" id="heroDots">
         <button type="button" class="carousel-dot<?= $initialSlide === 0 ? ' active' : '' ?>" data-slide-to="0" aria-label="Slide 1"></button>
         <button type="button" class="carousel-dot<?= $initialSlide === 1 ? ' active' : '' ?>" data-slide-to="1" aria-label="Slide 2"></button>
@@ -388,6 +422,9 @@ $schemas = [
         <button type="button" class="carousel-dot<?= $initialSlide === 5 ? ' active' : '' ?>" data-slide-to="5" aria-label="Slide 6"></button>
         <button type="button" class="carousel-dot<?= $initialSlide === 6 ? ' active' : '' ?>" data-slide-to="6" aria-label="Slide 7"></button>
         <button type="button" class="carousel-dot<?= $initialSlide === 7 ? ' active' : '' ?>" data-slide-to="7" aria-label="Slide 8"></button>
+        <?php foreach ($cmsHeroes as $chi => $ch): ?>
+          <button type="button" class="carousel-dot" data-slide-to="<?= 8 + $chi ?>" aria-label="Slide <?= 9 + $chi ?>"></button>
+        <?php endforeach; ?>
       </div>
       <div class="carousel-controls">
         <button type="button" class="carousel-btn" id="heroPrev" aria-label="Sebelumnya">‹</button>
@@ -513,6 +550,36 @@ $schemas = [
     </div>
     <div id="recentStrip" class="recent-strip"></div>
   </section>
+
+  <?php if (!empty($cmsCurated)): ?>
+    <section class="section reveal" id="cmsCuratedSection" aria-labelledby="cmsCuratedHeading">
+      <div class="section-head">
+        <div>
+          <h2 id="cmsCuratedHeading" class="section-title"><?= $lang === 'en' ? 'Curated Highlights' : 'Sorotan Pilihan VIST' ?></h2>
+          <p class="section-sub"><?= $lang === 'en' ? 'Latest recommendations curated directly by the VIST editorial team.' : 'Rekomendasi terbaru yang dikurasi langsung oleh tim VIST.' ?></p>
+        </div>
+      </div>
+      <div class="cms-card-grid">
+        <?php foreach ($cmsCurated as $cc): ?>
+          <article class="card cms-card">
+            <?php if (!empty($cc['image_path'])): ?>
+              <div class="cms-card-media">
+                <img src="<?= e((string)$cc['image_path']) ?>" alt="<?= e((string)($cc['image_alt'] ?: $cc['title'])) ?>" loading="lazy" decoding="async">
+              </div>
+            <?php endif; ?>
+            <div class="cms-card-body">
+              <?php if (!empty($cc['badge_text'])): ?><span class="fac-tag"><?= e((string)$cc['badge_text']) ?></span><?php endif; ?>
+              <h3><?= e((string)$cc['title']) ?></h3>
+              <?php if (!empty($cc['subtitle'])): ?><p><?= e((string)$cc['subtitle']) ?></p><?php endif; ?>
+              <?php if (!empty($cc['cta_url']) && !empty($cc['cta_label'])): ?>
+                <a class="btn btn-sm" href="<?= e((string)$cc['cta_url']) ?>"><?= e((string)$cc['cta_label']) ?></a>
+              <?php endif; ?>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
 
   <section class="section reveal" id="katalogHunian">
     <div class="section-head">
@@ -1076,6 +1143,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=39" defer></script>
+<script src="/assets/app.js?v=40" defer></script>
 </body>
 </html>

@@ -65,6 +65,7 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
 ]) ?>
 </head>
 <body class="has-mobile-bar">
+<a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
 <div id="detailTrackData" class="hidden"
   data-cat="<?= e($prop['category']) ?>"
   data-city="<?= e($prop['city']) ?>"
@@ -92,7 +93,7 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   </div>
 </header>
 
-<main class="container section">
+<main id="mainContent" class="container section">
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/"><?= e(t('home')) ?></a><span>/</span>
     <a href="/kategori/<?= e($prop['category']) ?>"><?= e($catLabel) ?></a><span>/</span>
@@ -300,6 +301,6 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=39" defer></script>
+<script src="/assets/app.js?v=40" defer></script>
 </body>
 </html>

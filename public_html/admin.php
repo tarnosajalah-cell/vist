@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
 require_once dirname(__DIR__) . '/app_core/totp.php';
+require_once dirname(__DIR__) . '/app_core/cms.php';
 boot_security();
 send_no_cache_headers();
 header('X-Robots-Tag: noindex, nofollow, noarchive');
@@ -73,7 +74,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=39" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=40" defer></script></body></html>';
     exit;
 }
 
@@ -92,7 +93,9 @@ if (empty($_SESSION['2fa_verified'])) {
 $pdo = db();
 $flashOk = '';
 $flashErr = '';
-$allowedTabs = ['overview', 'properti', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
+$allowedTabs = ['overview', 'properti', 'konten', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
+$cmsFormErrors = [];
+$cmsFormData = [];
 $tab = sanitize_url_slug((string)($_GET['tab'] ?? 'overview'));
 if (!in_array($tab, $allowedTabs, true)) {
     $tab = 'overview';
@@ -298,6 +301,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         log_security_event((int)$admin['id'], 'admin_unban_ip', 'id=' . $bid);
         $flashOk = 'Blokir IP berhasil dibuka.';
     }
+    if ($act === 'cms_save') {
+        $res = cms_save_item($pdo, $_POST, (int)$admin['id'], $_FILES['image_file'] ?? null);
+        if (!empty($res['ok'])) {
+            $flashOk = (string)$res['msg'];
+            log_security_event((int)$admin['id'], 'admin_cms_save', 'id=' . (int)$res['id']);
+        } else {
+            $flashErr = (string)($res['error'] ?? 'Gagal menyimpan konten.');
+            $cmsFormErrors = (array)($res['errors'] ?? []);
+            $cmsFormData = $_POST;
+        }
+    } elseif ($act === 'cms_toggle_status' && verify_signed_action('cms_toggle_status', $targetId, $sig)) {
+        if (cms_toggle_status($pdo, (int)$targetId, (int)$admin['id'])) {
+            $flashOk = 'Status tayang konten diperbarui.';
+            log_security_event((int)$admin['id'], 'admin_cms_toggle', 'id=' . (int)$targetId);
+        } else {
+            $flashErr = 'Konten tidak ditemukan.';
+        }
+    } elseif ($act === 'cms_delete' && verify_signed_action('cms_delete', $targetId, $sig)) {
+        if (cms_delete_item($pdo, (int)$targetId, (int)$admin['id'])) {
+            $flashOk = 'Konten berhasil dihapus permanen.';
+            log_security_event((int)$admin['id'], 'admin_cms_delete', 'id=' . (int)$targetId);
+        } else {
+            $flashErr = 'Konten tidak ditemukan.';
+        }
+    } elseif ($act === 'cms_export_json' && verify_signed_action('cms_export_json', 'all', $sig)) {
+        $allCms = cms_list_items($pdo);
+        cms_record_audit($pdo, null, (int)$admin['id'], 'export', 'all', 'Ekspor JSON CMS (' . count($allCms) . ' item)', 1);
+        log_security_event((int)$admin['id'], 'admin_cms_export', 'rows=' . count($allCms));
+        header('Content-Type: application/json; charset=UTF-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store');
+        header('Content-Disposition: attachment; filename="vist-cms-backup-' . date('Ymd-His') . '.json"');
+        echo json_encode([
+            'exported_at' => date('c'),
+            'standard' => 'W3C/ISO-27001/ISO-25010',
+            'count' => count($allCms),
+            'items' => $allCms,
+        ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_HEX_AMP);
+        exit;
+    }
 }
 
 $kpiUsers = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
@@ -311,6 +354,15 @@ $kpiViews = (int)$pdo->query('SELECT COALESCE(SUM(views_count), 0) FROM properti
 $kpiWa = (int)$pdo->query('SELECT COALESCE(SUM(wa_clicks), 0) FROM properties')->fetchColumn();
 $kpiCtr = $kpiViews > 0 ? round(($kpiWa / $kpiViews) * 100, 1) : 0.0;
 $ga = analytics_summary($pdo, $kpiPublished, $kpiWa, $kpiViews);
+ensure_cms_table($pdo);
+$kpiCms = (int)$pdo->query('SELECT COUNT(*) FROM cms_items')->fetchColumn();
+$cmsFilterSection = sanitize_url_slug((string)($_GET['cms_sec'] ?? ''));
+$cmsFilterStatus = sanitize_url_slug((string)($_GET['cms_st'] ?? ''));
+$cmsFilterQ = sanitize_search_input((string)($_GET['cms_q'] ?? ''));
+$cmsItems = $tab === 'konten' ? cms_list_items($pdo, $cmsFilterSection, $cmsFilterStatus, $cmsFilterQ) : [];
+$cmsEditId = (int)($_GET['edit_cms'] ?? 0);
+$cmsEditItem = ($tab === 'konten' && $cmsEditId > 0) ? cms_get_item($pdo, $cmsEditId) : null;
+$cmsAuditLogs = $tab === 'konten' ? cms_recent_audit_logs($pdo, 15) : [];
 ensure_affiliates_table($pdo);
 $allAffiliates = $pdo->query('SELECT * FROM affiliate_offers ORDER BY id DESC LIMIT 100')->fetchAll();
 $kpiAffiliates = count($allAffiliates);
@@ -440,6 +492,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 ]) ?>
 </head>
 <body>
+<a class="skip-link" href="#admMainContent">Lewati ke konten utama</a>
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="<?= e($adminPath) ?>">
@@ -455,7 +508,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         <button type="submit" class="btn btn-sm">Perbarui Indeks</button>
       </form>
       <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
-      <a class="btn btn-sm" href="/" target="_blank">Situs</a>
+      <a class="btn btn-sm" href="/" target="_blank" rel="noopener noreferrer">Situs</a>
       <form method="post" action="/keluar" style="margin:0;">
         <?= csrf_field() ?>
         <button class="btn btn-sm" type="submit">Keluar</button>
@@ -464,21 +517,22 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
   </div>
 </header>
 
-<main class="container adm-shell">
+<main id="admMainContent" class="container adm-shell">
   <aside class="adm-sidebar" aria-label="Navigasi Admin">
-    <a class="adm-nav-item <?= $tab === 'overview' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=overview"><span>Ringkasan</span></a>
-    <a class="adm-nav-item <?= $tab === 'properti' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=properti"><span>Properti</span><span class="adm-nav-badge"><?= $kpiProps ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'analitik' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=analitik"><span>Statistik & Destinasi</span><span class="adm-nav-badge"><?= $kpiLocations ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'partner' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=partner"><span>Partner & AI</span><span class="adm-nav-badge"><?= $kpiAffiliates ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'pengguna' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=pengguna"><span>Pemilik</span><span class="adm-nav-badge"><?= $kpiUsers ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'laporan' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=laporan"><span>Laporan & Legal</span><span class="adm-nav-badge"><?= $kpiReports ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'keamanan' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=keamanan"><span>Keamanan</span><span class="adm-nav-badge"><?= count($blockedIps) ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'sistem' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=sistem"><span>Info Situs</span></a>
+    <a class="adm-nav-item <?= $tab === 'overview' ? 'active' : '' ?>"<?= $tab === 'overview' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=overview"><span>Ringkasan</span></a>
+    <a class="adm-nav-item <?= $tab === 'properti' ? 'active' : '' ?>"<?= $tab === 'properti' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=properti"><span>Properti</span><span class="adm-nav-badge"><?= $kpiProps ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'konten' ? 'active' : '' ?>"<?= $tab === 'konten' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=konten"><span>Konten (CMS)</span><span class="adm-nav-badge"><?= $kpiCms ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'analitik' ? 'active' : '' ?>"<?= $tab === 'analitik' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=analitik"><span>Statistik & Destinasi</span><span class="adm-nav-badge"><?= $kpiLocations ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'partner' ? 'active' : '' ?>"<?= $tab === 'partner' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=partner"><span>Partner & AI</span><span class="adm-nav-badge"><?= $kpiAffiliates ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'pengguna' ? 'active' : '' ?>"<?= $tab === 'pengguna' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=pengguna"><span>Pemilik</span><span class="adm-nav-badge"><?= $kpiUsers ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'laporan' ? 'active' : '' ?>"<?= $tab === 'laporan' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=laporan"><span>Laporan & Legal</span><span class="adm-nav-badge"><?= $kpiReports ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'keamanan' ? 'active' : '' ?>"<?= $tab === 'keamanan' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=keamanan"><span>Keamanan</span><span class="adm-nav-badge"><?= count($blockedIps) ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'sistem' ? 'active' : '' ?>"<?= $tab === 'sistem' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=sistem"><span>Info Situs</span></a>
   </aside>
 
   <div>
-    <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?= e($flashOk) ?></div><?php endif; ?>
-    <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?= e($flashErr) ?></div><?php endif; ?>
+    <?php if ($flashOk !== ''): ?><div class="alert alert-ok" role="status" aria-live="polite"><?= e($flashOk) ?></div><?php endif; ?>
+    <?php if ($flashErr !== ''): ?><div class="alert alert-err" role="alert" aria-live="assertive"><?= e($flashErr) ?></div><?php endif; ?>
 
     <?php if ($tab === 'overview'): ?>
       <div class="section-head" style="margin-bottom:16px;">
@@ -646,7 +700,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                   $ctr = (int)$tp['views_count'] > 0 ? round(((int)$tp['wa_clicks'] / (int)$tp['views_count']) * 100, 1) : 0;
                 ?>
                 <tr>
-                  <td><a href="/properti/<?= e($tp['slug']) ?>" target="_blank"><strong><?= e($tp['title']) ?></strong></a><br><span class="card-loc"><?= e($tp['city']) ?></span></td>
+                  <td><a href="/properti/<?= e($tp['slug']) ?>" target="_blank" rel="noopener noreferrer"><strong><?= e($tp['title']) ?></strong></a><br><span class="card-loc"><?= e($tp['city']) ?></span></td>
                   <td><?= (int)$tp['views_count'] ?></td>
                   <td style="color:var(--ok);font-weight:700;"><?= (int)$tp['wa_clicks'] ?></td>
                   <td><?= $ctr ?>%</td>
@@ -717,7 +771,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                   <div style="display:flex;gap:10px;align-items:center;">
                     <img class="adm-thumb" src="<?= e($thumb) ?>" alt="Thumb" loading="lazy">
                     <div>
-                      <a href="/properti/<?= e($p['slug']) ?>" target="_blank"><strong><?= e($p['title']) ?></strong></a><br>
+                      <a href="/properti/<?= e($p['slug']) ?>" target="_blank" rel="noopener noreferrer"><strong><?= e($p['title']) ?></strong></a><br>
                       <span class="card-loc"><?= e($p['city']) ?> · <?= e(format_rupiah((int)$p['price_amount'])) ?>/<?= e($p['price_unit']) ?></span>
                     </div>
                   </div>
@@ -767,6 +821,312 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             </tbody>
           </table>
         </div>
+      </section>
+
+    <?php elseif ($tab === 'konten'): ?>
+      <?php
+        $cmsSections = cms_section_labels();
+        $cmsScopes = cms_tab_scopes();
+        $cmsVal = static function (string $key, string $default = '') use ($cmsFormData, $cmsEditItem): string {
+            if (array_key_exists($key, $cmsFormData)) {
+                return (string)$cmsFormData[$key];
+            }
+            if (is_array($cmsEditItem) && array_key_exists($key, $cmsEditItem)) {
+                return (string)$cmsEditItem[$key];
+            }
+            return $default;
+        };
+        $editIdVal = !empty($cmsFormData['cms_id']) ? (int)$cmsFormData['cms_id'] : (int)($cmsEditItem['id'] ?? 0);
+      ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Kelola Konten Situs (CMS)</h1>
+          <p class="section-sub">Tambah, ubah, arsipkan, atau hapus slide beranda, destinasi, wastra, perlengkapan hunian, pengumuman, dan dokumen legal langsung dari VIST Owner.</p>
+        </div>
+        <form method="post" action="<?= e($adminPath) ?>?tab=konten" style="margin:0;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="cms_export_json">
+          <input type="hidden" name="target_id" value="all">
+          <input type="hidden" name="sig" value="<?= e(sign_action('cms_export_json', 'all')) ?>">
+          <button type="submit" class="btn btn-sm">Ekspor Cadangan JSON</button>
+        </form>
+      </div>
+
+      <section class="panel" style="margin-bottom:18px;" aria-labelledby="cmsFormHeading">
+        <div class="section-head" style="margin-bottom:12px;">
+          <h2 id="cmsFormHeading" class="section-title" style="font-size:1.1rem;"><?= $editIdVal > 0 ? 'Ubah Konten #' . $editIdVal : 'Tambah Konten Baru' ?></h2>
+          <?php if ($editIdVal > 0): ?>
+            <a class="btn btn-sm" href="<?= e($adminPath) ?>?tab=konten">Batal Ubah</a>
+          <?php endif; ?>
+        </div>
+
+        <form method="post" action="<?= e($adminPath) ?>?tab=konten<?= $editIdVal > 0 ? '&edit_cms=' . $editIdVal : '' ?>" enctype="multipart/form-data" class="cms-form" novalidate>
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="cms_save">
+          <input type="hidden" name="cms_id" value="<?= $editIdVal ?>">
+
+          <div class="cms-form-grid">
+            <div class="cms-field">
+              <label for="cms_section_type">Jenis Konten <span aria-hidden="true">*</span></label>
+              <select id="cms_section_type" name="section_type" class="input" required aria-required="true" aria-describedby="cms_section_hint"<?= isset($cmsFormErrors['section_type']) ? ' aria-invalid="true"' : '' ?>>
+                <?php $curSec = $cmsVal('section_type', 'destinasi'); ?>
+                <?php foreach ($cmsSections as $sk => $sl): ?>
+                  <option value="<?= e($sk) ?>"<?= $curSec === $sk ? ' selected' : '' ?>><?= e($sl) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <small id="cms_section_hint" class="cms-hint">Menentukan lokasi tampil konten di beranda atau halaman legal.</small>
+              <?php if (isset($cmsFormErrors['section_type'])): ?><span class="cms-field-err" role="alert"><?= e($cmsFormErrors['section_type']) ?></span><?php endif; ?>
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_tab_scope">Tampil di Tab</label>
+              <select id="cms_tab_scope" name="tab_scope" class="input" aria-describedby="cms_scope_hint">
+                <?php $curScope = $cmsVal('tab_scope', 'semua'); ?>
+                <?php foreach ($cmsScopes as $tk => $tl): ?>
+                  <option value="<?= e($tk) ?>"<?= $curScope === $tk ? ' selected' : '' ?>><?= e($tl) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <small id="cms_scope_hint" class="cms-hint">Menjaga konten tampil rapi sesuai tab kategori tanpa bocor ke tab lain.</small>
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_title">Judul Konten <span aria-hidden="true">*</span></label>
+              <input id="cms_title" name="title" type="text" class="input" maxlength="180" required aria-required="true" value="<?= e($cmsVal('title')) ?>" placeholder="Contoh: Desa Wisata Penglipuran Bali" aria-describedby="cms_title_hint"<?= isset($cmsFormErrors['title']) ? ' aria-invalid="true"' : '' ?>>
+              <small id="cms_title_hint" class="cms-hint">Minimal 3 karakter, maksimal 180 karakter.</small>
+              <?php if (isset($cmsFormErrors['title'])): ?><span class="cms-field-err" role="alert"><?= e($cmsFormErrors['title']) ?></span><?php endif; ?>
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_slug">Slug / Penanda URL</label>
+              <input id="cms_slug" name="slug" type="text" class="input" maxlength="120" value="<?= e($cmsVal('slug')) ?>" placeholder="Otomatis dari judul (khusus legal: syarat-ketentuan / kebijakan-privasi / disclaimer)" aria-describedby="cms_slug_hint"<?= isset($cmsFormErrors['slug']) ? ' aria-invalid="true"' : '' ?>>
+              <small id="cms_slug_hint" class="cms-hint">Khusus jenis Halaman Legal, isi: syarat-ketentuan, kebijakan-privasi, atau disclaimer.</small>
+              <?php if (isset($cmsFormErrors['slug'])): ?><span class="cms-field-err" role="alert"><?= e($cmsFormErrors['slug']) ?></span><?php endif; ?>
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_badge_text">Label Singkat</label>
+              <input id="cms_badge_text" name="badge_text" type="text" class="input" maxlength="80" value="<?= e($cmsVal('badge_text')) ?>" placeholder="Contoh: Bali · Desa Budaya">
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_subtitle">Ringkasan / Subjudul</label>
+              <input id="cms_subtitle" name="subtitle" type="text" class="input" maxlength="260" value="<?= e($cmsVal('subtitle')) ?>" placeholder="Deskripsi singkat 1–2 kalimat untuk kartu atau slide">
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_cta_label">Teks Tombol (Opsional)</label>
+              <input id="cms_cta_label" name="cta_label" type="text" class="input" maxlength="80" value="<?= e($cmsVal('cta_label')) ?>" placeholder="Contoh: Jelajahi Sekarang">
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_cta_url">Tautan Tombol (Opsional)</label>
+              <input id="cms_cta_url" name="cta_url" type="text" class="input" maxlength="255" value="<?= e($cmsVal('cta_url')) ?>" placeholder="Contoh: /lokasi/badung atau https://..." aria-describedby="cms_url_hint"<?= isset($cmsFormErrors['cta_url']) ? ' aria-invalid="true"' : '' ?>>
+              <small id="cms_url_hint" class="cms-hint">Gunakan jalur internal (/...) atau URL https:// yang aman.</small>
+              <?php if (isset($cmsFormErrors['cta_url'])): ?><span class="cms-field-err" role="alert"><?= e($cmsFormErrors['cta_url']) ?></span><?php endif; ?>
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_image_file">Unggah Foto Baru (JPG/PNG/WebP, maks 4 MB)</label>
+              <input id="cms_image_file" name="image_file" type="file" class="input" accept="image/jpeg,image/png,image/webp" aria-describedby="cms_img_hint"<?= isset($cmsFormErrors['image_file']) ? ' aria-invalid="true"' : '' ?>>
+              <small id="cms_img_hint" class="cms-hint">Otomatis dioptimasi ke WebP dan dibersihkan metadata EXIF-nya.</small>
+              <?php if (isset($cmsFormErrors['image_file'])): ?><span class="cms-field-err" role="alert"><?= e($cmsFormErrors['image_file']) ?></span><?php endif; ?>
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_image_path">Atau Jalur Foto Bawaan</label>
+              <input id="cms_image_path" name="image_path" type="text" class="input" maxlength="255" value="<?= e($cmsVal('image_path')) ?>" placeholder="/assets/hero-beach.webp" aria-describedby="cms_path_hint"<?= isset($cmsFormErrors['image_path']) ? ' aria-invalid="true"' : '' ?>>
+              <small id="cms_path_hint" class="cms-hint">Boleh dikosongkan bila mengunggah foto baru di sebelah kiri.</small>
+              <?php if (isset($cmsFormErrors['image_path'])): ?><span class="cms-field-err" role="alert"><?= e($cmsFormErrors['image_path']) ?></span><?php endif; ?>
+            </div>
+
+            <div class="cms-field">
+              <label for="cms_image_alt">Teks Alternatif Foto (Aksesibilitas)</label>
+              <input id="cms_image_alt" name="image_alt" type="text" class="input" maxlength="180" value="<?= e($cmsVal('image_alt')) ?>" placeholder="Deskripsi singkat isi foto untuk pembaca layar">
+            </div>
+
+            <div class="cms-field cms-field-inline">
+              <div>
+                <label for="cms_sort_order">Urutan Tampil</label>
+                <input id="cms_sort_order" name="sort_order" type="number" min="0" max="9999" class="input" value="<?= e($cmsVal('sort_order', '10')) ?>">
+              </div>
+              <div>
+                <label for="cms_status">Status Tayang</label>
+                <?php $curStatus = $cmsVal('status', 'published'); ?>
+                <select id="cms_status" name="status" class="input">
+                  <option value="published"<?= $curStatus === 'published' ? ' selected' : '' ?>>Terbit (Publik)</option>
+                  <option value="draft"<?= $curStatus === 'draft' ? ' selected' : '' ?>>Draf (Tersembunyi)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <?php if ($cmsVal('image_path') !== ''): ?>
+            <div class="cms-preview-row">
+              <img src="<?= e($cmsVal('image_path')) ?>" alt="<?= e($cmsVal('image_alt', $cmsVal('title'))) ?>" class="cms-thumb">
+              <label class="cms-check-label" for="cms_remove_image">
+                <input id="cms_remove_image" type="checkbox" name="remove_image" value="1">
+                <span>Hapus foto saat ini</span>
+              </label>
+            </div>
+          <?php endif; ?>
+
+          <div class="cms-field" style="margin-top:12px;">
+            <label for="cms_body">Isi Lengkap / Artikel / Dokumen Legal</label>
+            <textarea id="cms_body" name="body" rows="6" class="input" aria-describedby="cms_body_hint"<?= isset($cmsFormErrors['body']) ? ' aria-invalid="true"' : '' ?> placeholder="Tulis paragraf biasa. Gunakan awalan ## untuk subjudul dan - untuk poin daftar."><?= e($cmsVal('body')) ?></textarea>
+            <small id="cms_body_hint" class="cms-hint">Format aman: baris kosong untuk paragraf baru, awalan <code>## </code> untuk subjudul, dan <code>- </code> untuk daftar poin.</small>
+            <?php if (isset($cmsFormErrors['body'])): ?><span class="cms-field-err" role="alert"><?= e($cmsFormErrors['body']) ?></span><?php endif; ?>
+          </div>
+
+          <div class="cms-form-actions">
+            <button type="submit" class="btn btn-primary"><?= $editIdVal > 0 ? 'Simpan Perubahan' : 'Simpan & Terbitkan' ?></button>
+            <?php if ($editIdVal > 0): ?>
+              <a class="btn" href="<?= e($adminPath) ?>?tab=konten">Reset Formulir</a>
+            <?php endif; ?>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" style="margin-bottom:18px;" aria-labelledby="cmsListHeading">
+        <div class="section-head" style="margin-bottom:12px;">
+          <h2 id="cmsListHeading" class="section-title" style="font-size:1.1rem;">Daftar Konten (<?= count($cmsItems) ?>)</h2>
+        </div>
+
+        <form method="get" action="<?= e($adminPath) ?>" role="search" aria-label="Filter daftar konten" class="cms-filter-bar">
+          <input type="hidden" name="tab" value="konten">
+          <div>
+            <label class="sr-only" for="filter_cms_sec">Filter jenis konten</label>
+            <select id="filter_cms_sec" name="cms_sec" class="input">
+              <option value="">Semua Jenis</option>
+              <?php foreach ($cmsSections as $sk => $sl): ?>
+                <option value="<?= e($sk) ?>"<?= $cmsFilterSection === $sk ? ' selected' : '' ?>><?= e($sl) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div>
+            <label class="sr-only" for="filter_cms_st">Filter status tayang</label>
+            <select id="filter_cms_st" name="cms_st" class="input">
+              <option value="">Semua Status</option>
+              <option value="published"<?= $cmsFilterStatus === 'published' ? ' selected' : '' ?>>Terbit</option>
+              <option value="draft"<?= $cmsFilterStatus === 'draft' ? ' selected' : '' ?>>Draf</option>
+            </select>
+          </div>
+          <div>
+            <label class="sr-only" for="filter_cms_q">Cari judul konten</label>
+            <input id="filter_cms_q" name="cms_q" type="search" class="input" value="<?= e($cmsFilterQ) ?>" placeholder="Cari judul atau slug...">
+          </div>
+          <button type="submit" class="btn btn-sm">Filter</button>
+          <?php if ($cmsFilterSection !== '' || $cmsFilterStatus !== '' || $cmsFilterQ !== ''): ?>
+            <a class="btn btn-sm" href="<?= e($adminPath) ?>?tab=konten">Reset</a>
+          <?php endif; ?>
+        </form>
+
+        <?php if (empty($cmsItems)): ?>
+          <p class="section-sub" style="margin:12px 0 4px;">Belum ada konten kustom. Halaman situs saat ini otomatis menampilkan konten bawaan VIST hingga Anda menambahkan konten baru di atas.</p>
+        <?php else: ?>
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Daftar konten situs VIST yang dapat dikelola</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Konten</th>
+                  <th scope="col">Jenis &amp; Tab</th>
+                  <th scope="col">Urutan</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Diperbarui</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($cmsItems as $ci): ?>
+                  <?php
+                    $ciId = (int)$ci['id'];
+                    $ciTs = strtotime((string)$ci['updated_at']) ?: time();
+                    $ciIso = date('c', $ciTs);
+                  ?>
+                  <tr>
+                    <td>
+                      <div class="cms-row-main">
+                        <?php if (!empty($ci['image_path'])): ?>
+                          <img src="<?= e((string)$ci['image_path']) ?>" alt="<?= e((string)($ci['image_alt'] ?: $ci['title'])) ?>" class="cms-thumb-sm" loading="lazy">
+                        <?php endif; ?>
+                        <div>
+                          <strong><?= e((string)$ci['title']) ?></strong>
+                          <div style="font-size:.82rem;color:var(--muted);">v<?= (int)$ci['version_no'] ?><?= !empty($ci['slug']) ? ' · ' . e((string)$ci['slug']) : '' ?></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="fac-tag"><?= e($cmsSections[(string)$ci['section_type']] ?? (string)$ci['section_type']) ?></span>
+                      <div style="font-size:.8rem;color:var(--muted);margin-top:4px;"><?= e($cmsScopes[(string)$ci['tab_scope']] ?? 'Semua Tab') ?></div>
+                    </td>
+                    <td><?= (int)$ci['sort_order'] ?></td>
+                    <td>
+                      <span class="pill <?= ($ci['status'] ?? '') === 'published' ? 'pill-ok' : 'pill-accent' ?>">
+                        <?= ($ci['status'] ?? '') === 'published' ? 'Terbit' : 'Draf' ?>
+                      </span>
+                    </td>
+                    <td><time datetime="<?= e($ciIso) ?>"><?= e(date('d/m/Y H:i', $ciTs)) ?></time></td>
+                    <td>
+                      <div class="cms-actions">
+                        <a class="btn btn-sm" href="<?= e($adminPath) ?>?tab=konten&edit_cms=<?= $ciId ?>">Ubah</a>
+                        <form method="post" action="<?= e($adminPath) ?>?tab=konten" style="margin:0;">
+                          <?= csrf_field() ?>
+                          <input type="hidden" name="act" value="cms_toggle_status">
+                          <input type="hidden" name="target_id" value="<?= $ciId ?>">
+                          <input type="hidden" name="sig" value="<?= e(sign_action('cms_toggle_status', (string)$ciId)) ?>">
+                          <button type="submit" class="btn btn-sm"><?= ($ci['status'] ?? '') === 'published' ? 'Jadikan Draf' : 'Terbitkan' ?></button>
+                        </form>
+                        <form method="post" action="<?= e($adminPath) ?>?tab=konten" style="margin:0;" data-confirm="Hapus konten ini secara permanen?">
+                          <?= csrf_field() ?>
+                          <input type="hidden" name="act" value="cms_delete">
+                          <input type="hidden" name="target_id" value="<?= $ciId ?>">
+                          <input type="hidden" name="sig" value="<?= e(sign_action('cms_delete', (string)$ciId)) ?>">
+                          <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </section>
+
+      <section class="panel" aria-labelledby="cmsAuditHeading">
+        <h2 id="cmsAuditHeading" class="section-title" style="font-size:1.05rem;margin-bottom:10px;">Riwayat Perubahan Konten (Audit Trail)</h2>
+        <?php if (empty($cmsAuditLogs)): ?>
+          <p class="section-sub">Belum ada catatan perubahan konten.</p>
+        <?php else: ?>
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Catatan riwayat perubahan konten CMS</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Waktu</th>
+                  <th scope="col">Aksi</th>
+                  <th scope="col">Jenis</th>
+                  <th scope="col">Judul</th>
+                  <th scope="col">Versi</th>
+                  <th scope="col">IP</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($cmsAuditLogs as $al): ?>
+                  <?php $alTs = strtotime((string)$al['created_at']) ?: time(); ?>
+                  <tr>
+                    <td><time datetime="<?= e(date('c', $alTs)) ?>"><?= e(date('d/m/Y H:i', $alTs)) ?></time></td>
+                    <td><span class="fac-tag"><?= e(strtoupper((string)$al['action_type'])) ?></span></td>
+                    <td><?= e((string)$al['section_type']) ?></td>
+                    <td><?= e((string)$al['item_title']) ?></td>
+                    <td>v<?= (int)$al['version_no'] ?></td>
+                    <td><?= e((string)$al['ip_address']) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
       </section>
 
     <?php elseif ($tab === 'analitik'): ?>
@@ -931,7 +1291,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                   <tr><td colspan="3" class="section-sub">Belum ada data kunjungan halaman.</td></tr>
                 <?php else: foreach ($ga['top_pages'] as $tp): ?>
                   <tr>
-                    <td><a href="<?= e((string)$tp['page_path']) ?>" target="_blank" style="color:var(--accent);font-weight:600;"><?= e((string)$tp['page_path']) ?></a></td>
+                    <td><a href="<?= e((string)$tp['page_path']) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600;"><?= e((string)$tp['page_path']) ?></a></td>
                     <td><strong><?= number_format((int)$tp['pv'], 0, ',', '.') ?></strong></td>
                     <td><?= number_format((int)$tp['uv'], 0, ',', '.') ?></td>
                   </tr>
@@ -1006,7 +1366,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                 <td><?= e($loc['province']) ?></td>
                 <td><strong><?= e($loc['city']) ?></strong></td>
                 <td><?= e($loc['landmark']) ?></td>
-                <td><a href="/lokasi/<?= e($loc['city_slug']) ?>" target="_blank" style="color:var(--accent);">/lokasi/<?= e($loc['city_slug']) ?></a></td>
+                <td><a href="/lokasi/<?= e($loc['city_slug']) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">/lokasi/<?= e($loc['city_slug']) ?></a></td>
               </tr>
               <?php endforeach; ?>
             </tbody>
@@ -1394,6 +1754,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=39" defer></script>
+<script src="/assets/app.js?v=40" defer></script>
 </body>
 </html>

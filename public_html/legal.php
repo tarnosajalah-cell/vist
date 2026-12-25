@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
+require_once dirname(__DIR__) . '/app_core/cms.php';
 boot_security();
 track_page_visit('legal');
 
@@ -15,22 +16,22 @@ $docs = [
     'syarat-ketentuan' => [
         'title' => 'Syarat & Ketentuan Layanan',
         'desc' => 'Ketentuan penggunaan platform direktori hunian dan penginapan VIST (vist.my.id), batasan tanggung jawab, kewajiban pemilik iklan, dan penyelesaian sengketa.',
-        'updated' => '25-12-2026',
+        'updated' => '26-12-2026',
     ],
     'kebijakan-privasi' => [
         'title' => 'Kebijakan Privasi & Perlindungan Data Pribadi',
         'desc' => 'Kebijakan pengelolaan data pribadi pengguna dan pemilik properti VIST (vist.my.id) selaras dengan UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.',
-        'updated' => '25-12-2026',
+        'updated' => '26-12-2026',
     ],
     'disclaimer' => [
         'title' => 'Disclaimer & Panduan Transaksi Aman',
         'desc' => 'Sangkalan tanggung jawab platform direktori VIST (vist.my.id) serta panduan verifikasi dan transaksi aman antara calon penyewa dan pemilik properti.',
-        'updated' => '25-12-2026',
+        'updated' => '26-12-2026',
     ],
     'laporkan' => [
         'title' => 'Laporan Pelanggaran & Keluhan Iklan',
         'desc' => 'Prosedur resmi pelaporan iklan palsu, indikasi penipuan, atau klaim pelanggaran hak cipta foto pada direktori VIST (vist.my.id).',
-        'updated' => '25-12-2026',
+        'updated' => '26-12-2026',
     ],
 ];
 
@@ -38,6 +39,11 @@ if (!isset($docs[$page])) {
     $page = 'syarat-ketentuan';
 }
 $meta = $docs[$page];
+$cmsLegalDoc = in_array($page, ['syarat-ketentuan', 'kebijakan-privasi', 'disclaimer'], true) ? cms_get_legal_doc(db(), $page) : null;
+if ($cmsLegalDoc) {
+    $meta['title'] = (string)$cmsLegalDoc['title'];
+    $meta['updated'] = date('d-m-Y', strtotime((string)$cmsLegalDoc['updated_at']) ?: time());
+}
 $reportSuccess = '';
 $reportError = '';
 
@@ -46,6 +52,8 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_honeypot('hp_website', true);
     if (!check_rate_limit('legal_report', client_ip(), 5, 1800)) {
         $reportError = 'Terlalu banyak pengiriman laporan. Coba lagi 30 menit mendatang.';
+    } elseif (function_exists('verify_turnstile') && !verify_turnstile()) {
+        $reportError = 'Verifikasi keamanan anti-bot belum selesai. Silakan ulangi kembali.';
     } else {
         $rTarget = sanitize_search_input((string)($_POST['target_url'] ?? ''));
         $rType = sanitize_url_slug((string)($_POST['report_type'] ?? 'lainnya'));
@@ -74,6 +82,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 ]) ?>
 </head>
 <body>
+<a class="skip-link" href="#legalMain">Lewati ke konten utama</a>
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="/">
@@ -93,7 +102,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </header>
 
-<main class="container section" style="max-width:860px;">
+<main id="legalMain" class="container section" style="max-width:860px;">
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a><span>/</span><span><?= e($meta['title']) ?></span>
   </nav>
@@ -110,7 +119,9 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($lang === 'en' && $page !== 'laporkan'): ?><div class="alert alert-ok" style="margin-top:10px;">This legal document is governed by Indonesian law and presented in its official Indonesian text below.</div><?php endif; ?>
     <h1 class="section-title" style="margin:8px 0 18px;font-size:clamp(1.5rem,3vw,2.1rem);"><?= e($meta['title']) ?></h1>
 
-    <?php if ($page === 'syarat-ketentuan'): ?>
+    <?php if ($cmsLegalDoc): ?>
+      <?= cms_render_safe_body((string)$cmsLegalDoc['body']) ?>
+    <?php elseif ($page === 'syarat-ketentuan'): ?>
       <h3>1. Kedudukan Platform & Ruang Lingkup</h3>
       <p>VIST (<strong>vist.my.id</strong>) adalah platform direktori informasi dan papan iklan daring untuk kos, homestay, apartemen, dan penginapan di Indonesia. VIST bertindak semata-mata sebagai penyedia ruang publikasi informasi (<em>user-generated content platform</em>) dan <strong>bukan</strong> agen properti, broker, pemilik unit, maupun pihak dalam perjanjian sewa-menyewa antara penyewa dan pengelola properti.</p>
       <p><?= $lang === 'en'
@@ -137,8 +148,11 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3>6. Kekayaan Intelektual Situs</h3>
       <p>Desain antarmuka, kode sumber, struktur basis data, merek nama VIST, serta aset visual orisinal pada situs vist.my.id dilindungi hukum hak cipta. Dilarang menyalin, melakukan <em>scraping</em> massal, atau memproduksi ulang konten situs tanpa izin tertulis dari pengelola.</p>
 
-      <h3>7. Hukum yang Berlaku & Penyelesaian Sengketa</h3>
-      <p>Syarat & Ketentuan ini diatur dan ditafsirkan berdasarkan hukum Negara Kesatuan Republik Indonesia. Setiap perselisihan yang timbul akan diupayakan terlebih dahulu melalui musyawarah mufakat dalam jangka waktu 30 (tiga puluh) hari kalender. Apabila tidak tercapai kesepakatan, para pihak sepakat menyelesaikannya melalui Pengadilan Negeri yang berwenang sesuai domisili pengelola.</p>
+      <h3>7. Batas Usia, Keadaan Kahar &amp; Perubahan Ketentuan</h3>
+      <p>Pendaftaran akun pemilik properti diperuntukkan bagi individu berusia minimal 18 (delapan belas) tahun atau badan usaha yang cakap hukum menurut hukum Indonesia. VIST tidak bertanggung jawab atas gangguan layanan akibat keadaan kahar (<em>force majeure</em>) seperti bencana alam, gangguan jaringan global, atau kebijakan otoritas. Pengelola dapat memperbarui ketentuan ini sewaktu-waktu dengan mencantumkan tanggal pembaruan terbaru di bagian atas halaman.</p>
+
+      <h3>8. Hukum yang Berlaku &amp; Penyelesaian Sengketa</h3>
+      <p>Syarat &amp; Ketentuan ini diatur dan ditafsirkan berdasarkan hukum Negara Kesatuan Republik Indonesia, termasuk UU ITE (UU No. 11/2008 jo. UU No. 1/2024) dan PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi Elektronik (PSE). Setiap perselisihan diupayakan terlebih dahulu melalui musyawarah mufakat dalam 30 (tiga puluh) hari kalender; apabila belum tercapai kesepakatan, diselesaikan melalui Pengadilan Negeri yang berwenang sesuai domisili pengelola.</p>
 
     <?php elseif ($page === 'kebijakan-privasi'): ?>
       <h3>1. Komitmen Pelindungan Data Pribadi</h3>
@@ -158,8 +172,14 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3>4. Penyimpanan & Perlindungan Data</h3>
       <p>Data disimpan selama akun aktif atau selama diperlukan untuk tujuan keamanan dan pembuktian log audit. Kami menerapkan enkripsi koneksi penuh, perlindungan akun berlapis, serta pembatasan akses ketat untuk melindungi seluruh data pengguna.</p>
 
-      <h3>5. Hak Subjek Data</h3>
-      <p>Pemilik akun berhak mengakses, memperbarui, atau menghapus iklan langsung melalui halaman <a href="/dashboard" style="color:var(--accent);text-decoration:underline;">Dashboard</a>. Untuk permintaan penghapusan akun permanen atau pencabutan persetujuan data pribadi, silakan hubungi pengelola melalui halaman <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Laporan & Kontak Resmi</a>.</p>
+      <h3>5. Minimisasi Data, Retensi &amp; Notifikasi Insiden (UU PDP)</h3>
+      <ul>
+        <li><strong>Tanpa Pengumpulan KTP/NIK</strong>: Proses verifikasi properti tidak meminta unggahan KTP atau nomor identitas kependudukan. Foto bukti lokasi/unit yang diunggah untuk peninjauan akan dihapus otomatis dari server segera setelah status verifikasi diputuskan.</li>
+        <li><strong>Pemberitahuan Insiden (Pasal 46 UU PDP)</strong>: Apabila terjadi kegagalan pelindungan data pribadi yang berdampak pada akun pengguna, pengelola menyampaikan pemberitahuan tertulis paling lambat 3×24 jam sejak insiden terverifikasi beserta langkah penanganannya.</li>
+      </ul>
+
+      <h3>6. Hak Subjek Data</h3>
+      <p>Pemilik akun berhak mengakses, memperbarui, mengoreksi, menarik persetujuan, atau meminta penghapusan permanen data pribadi sesuai UU PDP No. 27 Tahun 2022 melalui halaman <a href="/dashboard" style="color:var(--accent);text-decoration:underline;">Dashboard</a> atau formulir resmi <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Laporan &amp; Kontak Resmi</a>.</p>
 
     <?php elseif ($page === 'disclaimer'): ?>
       <h3>1. Sangkalan Tanggung Jawab (Safe Harbor)</h3>
@@ -176,8 +196,8 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3>3. Tautan Eksternal</h3>
       <p>Tombol WhatsApp pada halaman properti mengarahkan Anda ke layanan pesan pihak ketiga di luar kendali VIST. Segala percakapan dan kesepakatan di luar situs menjadi tanggung jawab masing-masing pihak.</p>
 
-      <h3>Keterbukaan Tautan Afiliasi Partner Perjalanan</h3>
-      <p>Sebagian tautan menuju layanan tiket pesawat, kereta api, atraksi wisata, atau akomodasi partner (seperti Blibli Tiket) yang diberi label <strong>Partner Perjalanan · Tautan Afiliasi</strong> merupakan tautan afiliasi resmi. VIST dapat menerima komisi dari transaksi yang terjadi melalui tautan tersebut tanpa menambah biaya apa pun bagi pengguna.</p>
+      <h3>4. Keterbukaan Tautan Afiliasi &amp; Perlindungan Konsumen</h3>
+      <p>Sebagian tautan menuju layanan tiket pesawat, kereta api, atraksi wisata, atau akomodasi partner (seperti Blibli Tiket) yang diberi label <strong>Partner Perjalanan · Tautan Afiliasi</strong> merupakan tautan afiliasi resmi. VIST dapat menerima komisi dari transaksi yang terjadi melalui tautan tersebut tanpa menambah biaya apa pun bagi pengguna. Seluruh pemesanan, pembayaran, pembatalan, pengembalian dana (<em>refund</em>), dan layanan pelanggan atas produk partner tunduk sepenuhnya pada syarat dan kebijakan privasi penyedia layanan partner terkait.</p>
       <h3><?= $lang === 'en' ? 'Open-Source Data & Media Attribution' : 'Atribusi Data & Foto Sumber Terbuka (Open Source)' ?></h3>
       <p><?= $lang === 'en'
         ? 'Destination, campus, business district, tourism village, and regional culinary photographs displayed on this directory are sourced from Wikimedia Commons under Creative Commons (CC BY-SA) or Public Domain licenses, with visual clarity enhancements where needed. Geographic coordinates and interactive map links use OpenStreetMap data under the Open Database License (ODbL), and Indonesia’s 38 provinces, 514 cities/regencies, and 7,265 districts via open-source Kepmendagri No. 300.2.2-2138 (2025, MIT License).'
@@ -187,10 +207,10 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <p>Apabila Anda menemukan iklan palsu, indikasi penipuan, pelanggaran hak cipta foto, atau ingin mengajukan permintaan penghapusan data pribadi (UU PDP), silakan kirimkan laporan resmi melalui formulir di bawah ini. Tim moderasi VIST akan memverifikasi dan menindaklanjuti dalam <strong>1×24 jam kerja</strong>.</p>
 
       <?php if ($reportSuccess !== ''): ?>
-        <div class="alert alert-ok"><?= e($reportSuccess) ?></div>
+        <div class="alert alert-ok" role="status" aria-live="polite"><?= e($reportSuccess) ?></div>
       <?php endif; ?>
       <?php if ($reportError !== ''): ?>
-        <div class="alert alert-err"><?= e($reportError) ?></div>
+        <div class="alert alert-err" role="alert" aria-live="assertive"><?= e($reportError) ?></div>
       <?php endif; ?>
 
       <form method="post" action="/laporkan" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
@@ -291,6 +311,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=39" defer></script>
+<script src="/assets/app.js?v=40" defer></script>
 </body>
 </html>

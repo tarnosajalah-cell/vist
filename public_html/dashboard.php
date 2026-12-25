@@ -158,6 +158,7 @@ $recentLogs = $logStmt->fetchAll();
 ]) ?>
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="/"><span class="brand-dot"></span><span>VIST</span></a>
@@ -179,7 +180,7 @@ $recentLogs = $logStmt->fetchAll();
   </div>
 </header>
 
-<main class="container section">
+<main id="mainContent" class="container section">
   <div class="section-head">
     <div>
       <h1 class="section-title"><?= $lang === 'en' ? 'Hello,' : 'Halo,' ?> <?= e($user['name']) ?></h1>
@@ -310,7 +311,7 @@ $recentLogs = $logStmt->fetchAll();
 
       <label class="consent-box">
         <input type="checkbox" name="listing_legal_ack" value="1" required>
-        <span>Saya menyatakan data properti ini akurat, saya berwenang menayangkannya, dan foto yang diunggah tidak melanggar hak cipta pihak lain sesuai <a href="/syarat-ketentuan" target="_blank">Syarat & Ketentuan</a>.</span>
+        <span>Saya menyatakan data properti ini akurat, saya berwenang menayangkannya, dan foto yang diunggah tidak melanggar hak cipta pihak lain sesuai <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat & Ketentuan</a>.</span>
       </label>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -337,7 +338,7 @@ $recentLogs = $logStmt->fetchAll();
               <span class="fac-tag"><?= e(seo_category_label((string)$p['category'])) ?></span>
               <span class="fac-tag"><?= e($p['status']) ?></span>
               <h3 style="margin:6px 0 4px;font-size:1.05rem;">
-                <a href="/properti/<?= e($p['slug']) ?>" target="_blank"><?= e($p['title']) ?></a>
+                <a href="/properti/<?= e($p['slug']) ?>" target="_blank" rel="noopener noreferrer"><?= e($p['title']) ?></a>
               </h3>
               <div class="card-loc"><?= e($p['city']) ?> · <?= e(format_rupiah((int)$p['price_amount'])) ?>/<?= e($p['price_unit']) ?></div>
               <div class="card-loc" style="margin-top:4px;">Dilihat <?= (int)$p['views_count'] ?>× · Klik WA <?= (int)$p['wa_clicks'] ?>× · <?= e(format_date_indo((string)$p['created_at'])) ?></div>
@@ -440,6 +441,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=39" defer></script>
+<script src="/assets/app.js?v=40" defer></script>
 </body>
 </html>

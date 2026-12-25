@@ -115,6 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ]) ?>
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="/"><span class="brand-dot"></span><span><?= e($cfg['app_name']) ?></span></a>
@@ -128,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </header>
 
-<main class="container section" style="max-width:460px;">
+<main id="mainContent" class="container section" style="max-width:460px;">
   <div class="panel">
     <div style="display:flex;gap:8px;margin-bottom:20px;">
       <a class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : '' ?>" style="flex:1;" href="/masuk"><?= $lang === 'en' ? 'Sign In' : 'Masuk' ?></a>
@@ -177,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php if ($mode === 'register'): ?>
       <label class="consent-box">
         <input type="checkbox" name="accept_terms" value="1" required>
-        <span>Saya menyetujui <a href="/syarat-ketentuan" target="_blank">Syarat & Ketentuan</a> serta <a href="/kebijakan-privasi" target="_blank">Kebijakan Privasi</a> VIST, dan menjamin data serta foto properti yang saya unggah adalah sah.</span>
+        <span>Saya menyetujui <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat & Ketentuan</a> serta <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> VIST, dan menjamin data serta foto properti yang saya unggah adalah sah.</span>
       </label>
       <?php endif; ?>
 
@@ -200,6 +201,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=39" defer></script>
+<script src="/assets/app.js?v=40" defer></script>
 </body>
 </html>
