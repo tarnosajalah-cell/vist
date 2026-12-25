@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VistOwner" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/vist_teal</item>
+        <item name="colorPrimaryVariant">@color/vist_teal_dark</item>
+        <item name="colorOnPrimary">@color/vist_surface</item>
+        <item name="colorSecondary">@color/vist_teal</item>
+        <item name="android:colorBackground">@color/vist_surface</item>
+        <item name="android:statusBarColor">@color/vist_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/vist_surface</item>
+    </style>
+</resources>

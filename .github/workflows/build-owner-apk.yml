@@ -1,0 +1,58 @@
+name: Build VIST Owner APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android_owner_app/**'
+      - '.github/workflows/build-owner-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate Release Keystore
+        working-directory: android_owner_app
+        run: |
+          if [ -n "${{ secrets.VIST_KEYSTORE_B64 }}" ]; then
+            echo "${{ secrets.VIST_KEYSTORE_B64 }}" | base64 -d > app/vist-owner.jks
+          else
+            keytool -genkeypair -v               -keystore app/vist-owner.jks               -alias vistowner               -keyalg RSA -keysize 2048 -validity 10000               -storepass vistOwner2026!               -keypass vistOwner2026!               -dname "CN=VIST Owner, OU=Operations, O=VIST Indonesia, L=Tangerang, ST=Banten, C=ID"
+          fi
+
+      - name: Build Signed Release APK
+        working-directory: android_owner_app
+        env:
+          VIST_STORE_PASS: ${{ secrets.VIST_STORE_PASS || 'vistOwner2026!' }}
+          VIST_KEY_ALIAS: ${{ secrets.VIST_KEY_ALIAS || 'vistowner' }}
+          VIST_KEY_PASS: ${{ secrets.VIST_KEY_PASS || 'vistOwner2026!' }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK Artifact
+        working-directory: android_owner_app
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/VIST-Owner-v1.0.0.apk
+          ls -lh dist/VIST-Owner-v1.0.0.apk
+
+      - name: Upload VIST Owner APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIST-Owner-v1.0.0-APK
+          path: android_owner_app/dist/VIST-Owner-v1.0.0.apk
+          retention-days: 90

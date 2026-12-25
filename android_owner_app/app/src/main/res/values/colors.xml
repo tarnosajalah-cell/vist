@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vist_teal">#0F766E</color>
+    <color name="vist_teal_dark">#0D5F59</color>
+    <color name="vist_teal_soft">#E6F4F2</color>
+    <color name="vist_surface">#FFFFFF</color>
+    <color name="vist_surface_alt">#F4F9F9</color>
+    <color name="vist_ink">#0B1F24</color>
+    <color name="vist_muted">#52676D</color>
+    <color name="vist_line">#E3EEEE</color>
+</resources>
