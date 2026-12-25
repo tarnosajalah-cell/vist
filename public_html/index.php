@@ -383,7 +383,7 @@ $schemas = [
     </div>
 
     <form class="search-panel" method="get" action="/">
-      <div class="search-tabs" role="tablist">
+      <div class="search-tabs" role="navigation" aria-label="Kategori hunian">
         <a class="search-tab <?= $cat === '' && $citySlug === '' ? 'active' : '' ?>" href="<?= $citySlug !== '' ? '/lokasi/' . e($citySlug) : '/' ?>"><?= e(t('btn_all')) ?></a>
         <?php foreach ($allowedCats as $c):
           $tabHref = $citySlug !== '' ? '/?cat=' . rawurlencode($c) . '&city_slug=' . rawurlencode($citySlug) : '/kategori/' . rawurlencode($c);
@@ -393,7 +393,7 @@ $schemas = [
       </div>
       <div class="search-grid">
         <div class="field-wrap suggest-wrap">
-          <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="<?= e($searchPlaceholder) ?>" autocomplete="off" aria-autocomplete="list" aria-controls="qSuggest" aria-expanded="false">
+          <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="<?= e($searchPlaceholder) ?>" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="qSuggest" aria-expanded="false">
           <button type="button" class="clear-btn hidden" data-clear-target="qInput" aria-label="Clear">×</button>
           <div id="qSuggest" class="suggest-menu hidden" role="listbox"></div>
         </div>
@@ -425,13 +425,13 @@ $schemas = [
       <a class="visual-tile" href="/kategori/homestay">
         <img src="/assets/hero-vist.webp" alt="Homestay dan Vila Tropis Indonesia" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('homestay')) ?> &amp; <?= e(seo_category_label('penginapan')) ?></span>
-        <h3><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
+        <h2 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
         <p><?= $lang === 'en' ? 'Warm local stays near beaches, highlands, and cultural heritage towns.' : 'Pilihan penginapan hangat dekat pantai, pegunungan, dan kawasan wisata favorit Nusantara.' ?></p>
       </a>
       <a class="visual-tile" href="/kategori/kos">
         <img src="/assets/studio-vist.webp" alt="Kos Eksklusif dan Apartemen Kota" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('kos')) ?> &amp; <?= e(seo_category_label('apartemen')) ?></span>
-        <h3><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
+        <h2 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
         <p><?= $lang === 'en' ? 'Monthly and daily rooms close to airports, train hubs, offices, and campuses.' : 'Hunian bulanan maupun harian dekat bandara, stasiun KRL/MRT, perkantoran, dan kampus.' ?></p>
       </a>
     </div>
@@ -711,7 +711,7 @@ $schemas = [
 <div id="compareModal" class="modal-backdrop hidden">
   <div class="modal-card">
     <div class="section-head">
-      <h3 class="section-title"><?= e(t('compare_title')) ?></h3>
+      <h2 class="section-title"><?= e(t('compare_title')) ?></h2>
       <button type="button" id="closeCompareModal" class="btn btn-sm"><?= e(t('close')) ?> ×</button>
     </div>
     <div id="compareModalBody"></div>
@@ -741,6 +741,6 @@ $schemas = [
 </footer>
 
 <script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
-<script src="/assets/app.js?v=24" defer></script>
+<script src="/assets/app.js?v=25" defer></script>
 </body>
 </html>

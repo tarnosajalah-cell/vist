@@ -9,11 +9,11 @@
   --line: #E3EEEE;
   --line-strong: #D1E3E3;
   --specular: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --accent: #0D9488;
+  --accent: #0F766E;
   --accent-hover: #0F766E;
   --accent-soft: rgba(13, 148, 136, 0.10);
   --gold: #0284C7;
-  --ok: #059669;
+  --ok: #047857;
   --ok-soft: rgba(5, 150, 105, 0.11);
   --radius: 22px;
   --radius-sm: 14px;
@@ -1685,7 +1685,7 @@ a, button, .btn, .pill, .chip, .search-tab, .adm-nav-item, .carousel-btn, .carou
   top: 10px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(13, 148, 136, 0.92);
+  background: rgba(15, 118, 110, 0.95);
   color: #FFFFFF;
   font-size: 0.68rem;
   font-weight: 700;
@@ -1805,7 +1805,7 @@ textarea:focus-visible {
   flex: 0 0 auto;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(13, 148, 136, 0.12);
+  background: rgba(15, 118, 110, 0.10);
   color: var(--accent);
   font-size: 0.7rem;
   font-weight: 700;
