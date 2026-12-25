@@ -180,8 +180,8 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <p>Sebagian tautan menuju layanan tiket pesawat, kereta api, atraksi wisata, atau akomodasi partner (seperti Blibli Tiket) yang diberi label <strong>Partner Perjalanan · Tautan Afiliasi</strong> merupakan tautan afiliasi resmi. VIST dapat menerima komisi dari transaksi yang terjadi melalui tautan tersebut tanpa menambah biaya apa pun bagi pengguna.</p>
       <h3><?= $lang === 'en' ? 'Open-Source Data & Media Attribution' : 'Atribusi Data & Foto Sumber Terbuka (Open Source)' ?></h3>
       <p><?= $lang === 'en'
-        ? 'Destination, campus, business district, tourism village, and regional culinary photographs displayed on this directory are sourced from Wikimedia Commons under Creative Commons (CC BY-SA) or Public Domain licenses, with visual clarity enhancements where needed. Geographic coordinates and interactive map links use OpenStreetMap data under the Open Database License (ODbL).'
-        : 'Foto destinasi wisata, kampus, kawasan industri, pusat bisnis, desa wisata, dan kuliner tradisional pada direktori ini bersumber dari Wikimedia Commons di bawah lisensi Creative Commons (CC BY-SA) atau Domain Publik, dengan peningkatan kejernihan visual seperlunya. Koordinat dan tautan peta interaktif menggunakan data OpenStreetMap (lisensi ODbL).' ?></p>
+        ? 'Destination, campus, business district, tourism village, and regional culinary photographs displayed on this directory are sourced from Wikimedia Commons under Creative Commons (CC BY-SA) or Public Domain licenses, with visual clarity enhancements where needed. Geographic coordinates and interactive map links use OpenStreetMap data under the Open Database License (ODbL), and Indonesia’s 38 provinces, 514 cities/regencies, and 7,265 districts via open-source Kepmendagri No. 300.2.2-2138 (2025, MIT License).'
+        : 'Foto destinasi wisata, kampus, kawasan industri, pusat bisnis, desa wisata, dan kuliner tradisional pada direktori ini bersumber dari Wikimedia Commons di bawah lisensi Creative Commons (CC BY-SA) atau Domain Publik, dengan peningkatan kejernihan visual seperlunya. Koordinat dan tautan peta interaktif menggunakan data OpenStreetMap (lisensi ODbL), serta daftar 38 provinsi, 514 kabupaten/kota, dan 7.265 kecamatan Indonesia dari data terbuka Kepmendagri No. 300.2.2-2138 Tahun 2025 (lisensi MIT).' ?></p>
     <?php else: ?>
       <h3>Prosedur Pelaporan &amp; Notice &amp; Takedown (UU ITE &amp; PP 71/2019 PSE)</h3>
       <p>Apabila Anda menemukan iklan palsu, indikasi penipuan, pelanggaran hak cipta foto, atau ingin mengajukan permintaan penghapusan data pribadi (UU PDP), silakan kirimkan laporan resmi melalui formulir di bawah ini. Tim moderasi VIST akan memverifikasi dan menindaklanjuti dalam <strong>1×24 jam kerja</strong>.</p>
@@ -246,6 +246,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=23" defer></script>
+<script src="/assets/app.js?v=24" defer></script>
 </body>
 </html>

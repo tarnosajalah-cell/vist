@@ -24,6 +24,7 @@ ServerSignature Off
   ExpiresByType image/webp "access plus 1 year"
   ExpiresByType text/css "access plus 1 month"
   ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType application/json "access plus 1 month"
 </IfModule>
 
 <FilesMatch "\.(phtml|php3|php4|php5|php7|php8|phar|pht|phps|pgif|shtml|suspected)$">
@@ -38,7 +39,7 @@ ServerSignature Off
   Require all denied
 </FilesMatch>
 
-<FilesMatch "\.(sql|env|ini|log|sh|bak|md|yml|yaml|json|lock)$">
+<FilesMatch "^(?!wilayah-id\.json$).*\.(sql|env|ini|log|sh|bak|md|yml|yaml|json|lock)$">
   Require all denied
 </FilesMatch>
 

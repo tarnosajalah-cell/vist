@@ -1810,3 +1810,12 @@ textarea:focus-visible {
   font-size: 0.7rem;
   font-weight: 700;
 }
+.section {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 460px;
+}
+
+.dest-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 340px;
+}

@@ -63,11 +63,25 @@
     let timer = null;
     let touchStartX = 0;
 
+    function loadSlideImg(idx) {
+      const s = slides[(idx + slides.length) % slides.length];
+      if (!s) return;
+      const img = s.querySelector('img[data-src]');
+      if (img && img.dataset.src && img.getAttribute('src') !== img.dataset.src) {
+        img.src = img.dataset.src;
+      }
+    }
+
     function goTo(idx) {
       current = (idx + slides.length) % slides.length;
+      loadSlideImg(current);
+      loadSlideImg(current + 1);
       slides.forEach((s, i) => s.classList.toggle('active', i === current));
       dots.forEach((d, i) => d.classList.toggle('active', i === current));
     }
+    window.addEventListener('load', () => {
+      setTimeout(() => loadSlideImg(current + 1), 1500);
+    }, { once: true });
     wrap._goToSlide = goTo;
 
     function startAuto() {
@@ -789,17 +803,17 @@
     const isEn = document.documentElement.lang === 'en';
     const slideMap = { '': 0, kos: 3, homestay: 5, apartemen: 6, penginapan: 7 };
     const phMap = isEn ? {
-      '': 'Search city, landmark, or facility (Bali, BSD, WiFi)...',
-      kos: 'Search campus, industrial park, or city (UI, Cikarang, UGM)...',
-      apartemen: 'Search CBD, MRT/LRT, or city (SCBD, BSD, Bandung)...',
-      homestay: 'Search tourism village or city (Ubud, Borobudur, Toba)...',
-      penginapan: 'Search destination, beach, or city (Bali, Lombok, Raja Ampat)...'
+      '': 'Search district, city, province, or landmark across Indonesia...',
+      kos: 'Search district, campus, factory, or city (Cikupa, UI, Cikarang)...',
+      apartemen: 'Search district, CBD, MRT/LRT, or city (SCBD, BSD, Setiabudi)...',
+      homestay: 'Search district, tourism village, or city (Ubud, Borobudur, Toba)...',
+      penginapan: 'Search district, beach, or destination (Kuta, Labuan Bajo, Waisai)...'
     } : {
-      '': 'Cari kota, patokan, atau fasilitas (Bali, BSD, WiFi)...',
-      kos: 'Cari kampus, kawasan pabrik, atau kota (UI, Cikarang, UGM)...',
-      apartemen: 'Cari pusat bisnis, MRT/LRT, atau kota (SCBD, BSD, Bandung)...',
-      homestay: 'Cari desa wisata atau kota (Ubud, Borobudur, Danau Toba)...',
-      penginapan: 'Cari destinasi wisata, pantai, atau kota (Bali, Lombok, Raja Ampat)...'
+      '': 'Cari kecamatan, kota, provinsi, atau patokan seluruh Indonesia...',
+      kos: 'Cari kecamatan, kampus, pabrik, atau kota (Cikupa, UI, Cikarang)...',
+      apartemen: 'Cari kecamatan, CBD, MRT/LRT, atau kota (SCBD, BSD, Setiabudi)...',
+      homestay: 'Cari kecamatan, desa wisata, atau kota (Ubud, Borobudur, Toba)...',
+      penginapan: 'Cari kecamatan, pantai, atau destinasi (Kuta, Labuan Bajo, Waisai)...'
     };
 
     if (catSel) {
@@ -818,41 +832,125 @@
     }
 
     if (!input || !menu || !dataEl) return;
-    let items = [];
-    try { items = JSON.parse(dataEl.textContent || '[]'); } catch (e) { items = []; }
-    if (!items.length) return;
+    let curated = [];
+    try { curated = JSON.parse(dataEl.textContent || '[]'); } catch (e) { curated = []; }
+
+    let wilayah = null;
+    let wilayahLoading = false;
+    function ensureWilayah() {
+      if (wilayah || wilayahLoading) return;
+      wilayahLoading = true;
+      fetch('/assets/wilayah-id.json', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && Array.isArray(d.p) && Array.isArray(d.k) && Array.isArray(d.c)) {
+            wilayah = d;
+            if (document.activeElement === input && input.value.trim().length >= 2) {
+              renderList(input.value);
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => { wilayahLoading = false; });
+    }
 
     const catLabel = (c) => {
       if (c === 'kos') return isEn ? 'Boarding' : 'Kos';
       if (c === 'apartemen') return isEn ? 'Apartment' : 'Apartemen';
       if (c === 'homestay') return 'Homestay';
       if (c === 'penginapan') return isEn ? 'Stay' : 'Wisata';
+      if (c === 'kec') return isEn ? 'District' : 'Kecamatan';
+      if (c === 'kab') return isEn ? 'City / Reg.' : 'Kab / Kota';
+      if (c === 'prov') return isEn ? 'Province' : 'Provinsi';
       return isEn ? 'City' : 'Kota';
     };
+
+    function buildQueryUrl(term, activeCat) {
+      let url = '/?q=' + encodeURIComponent(term);
+      if (activeCat) url += '&cat=' + encodeURIComponent(activeCat);
+      return url;
+    }
 
     function renderList(qRaw) {
       const q = (qRaw || '').trim().toLowerCase();
       const activeCat = catSel ? (catSel.value || '') : '';
-      let scored = [];
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
+      const results = [];
+      const seen = new Set();
+
+      for (let i = 0; i < curated.length; i++) {
+        const it = curated[i];
         const hay = (it.l + ' ' + it.s).toLowerCase();
         if (q !== '' && !hay.includes(q)) continue;
-        let score = 0;
-        if (activeCat !== '' && it.c === activeCat) score += 40;
-        if (q !== '' && it.l.toLowerCase().startsWith(q)) score += 30;
-        if (q === '' && activeCat === '' && (it.c === 'penginapan' || it.c === 'all')) score += 10;
-        scored.push({ it, score, idx: i });
+        let score = 50;
+        if (activeCat !== '' && it.c === activeCat) score += 45;
+        if (q !== '' && it.l.toLowerCase().startsWith(q)) score += 35;
+        const key = it.l.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          results.push({ l: it.l, s: it.s, c: it.c, u: it.u, score, idx: i });
+        }
       }
-      scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
-      const top = scored.slice(0, 7);
+
+      if (q.length >= 2 && wilayah) {
+        const provs = wilayah.p;
+        const kabs = wilayah.k;
+        const kecs = wilayah.c;
+        let natAdded = 0;
+
+        for (let i = 0; i < provs.length && natAdded < 12; i++) {
+          const pn = provs[i];
+          const pl = pn.toLowerCase();
+          if (pl.includes(q)) {
+            const key = 'p:' + pl;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({ l: pn, s: isEn ? 'Indonesia Province' : 'Provinsi di Indonesia', c: 'prov', u: buildQueryUrl(pn, activeCat), score: pl.startsWith(q) ? 88 : 55, idx: 1000 + i });
+              natAdded++;
+            }
+          }
+        }
+
+        for (let i = 0; i < kabs.length && natAdded < 18; i++) {
+          const kn = kabs[i][1];
+          const kl = kn.toLowerCase();
+          if (kl.includes(q)) {
+            const pn = provs[kabs[i][0]] || '';
+            const cleanCity = kn.replace(/^(Kab\.|Kota)\s+/i, '');
+            const key = 'k:' + kl;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({ l: kn, s: pn, c: 'kab', u: buildQueryUrl(cleanCity, activeCat), score: (kl.startsWith(q) || cleanCity.toLowerCase().startsWith(q)) ? 92 : 62, idx: 2000 + i });
+              natAdded++;
+            }
+          }
+        }
+
+        for (let i = 0; i < kecs.length && natAdded < 28; i++) {
+          const cn = kecs[i][1];
+          const cl = cn.toLowerCase();
+          if (cl.includes(q)) {
+            const kabObj = kabs[kecs[i][0]];
+            const kn = kabObj ? kabObj[1] : '';
+            const pn = kabObj ? (provs[kabObj[0]] || '') : '';
+            const key = 'c:' + cl + '|' + kn.toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({ l: (isEn ? 'Dist. ' : 'Kec. ') + cn, s: kn + (pn ? ', ' + pn : ''), c: 'kec', u: buildQueryUrl(cn, activeCat), score: cl.startsWith(q) ? 95 : 65, idx: 3000 + i });
+              natAdded++;
+            }
+          }
+        }
+      }
+
+      results.sort((a, b) => b.score - a.score || a.idx - b.idx);
+      const top = results.slice(0, 8);
       menu.textContent = '';
       if (!top.length) {
         menu.classList.add('hidden');
         input.setAttribute('aria-expanded', 'false');
         return;
       }
-      top.forEach(({ it }) => {
+      top.forEach((it) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'suggest-item';
@@ -880,13 +978,21 @@
       input.setAttribute('aria-expanded', 'true');
     }
 
-    input.addEventListener('focus', () => renderList(input.value));
-    input.addEventListener('input', () => renderList(input.value));
+    let debounceTimer = null;
+    input.addEventListener('focus', () => {
+      ensureWilayah();
+      renderList(input.value);
+    });
+    input.addEventListener('input', () => {
+      ensureWilayah();
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => renderList(input.value), 60);
+    });
     input.addEventListener('blur', () => {
       setTimeout(() => {
         menu.classList.add('hidden');
         input.setAttribute('aria-expanded', 'false');
-      }, 150);
+      }, 160);
     });
   }
 

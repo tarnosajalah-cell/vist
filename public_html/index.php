@@ -281,7 +281,7 @@ $schemas = [
   <section class="hero-wrap">
     <div id="heroCarousel" class="hero-carousel" aria-roledescription="carousel">
       <div class="hero-slide<?= $initialSlide === 0 ? ' active' : '' ?>">
-        <img src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku">
+        <img src="<?= $initialSlide === 0 ? '/assets/hero-beach.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Beachfront & Villas' : 'Pantai & Vila Tropis' ?></span>
@@ -297,7 +297,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 1 ? ' active' : '' ?>">
-        <img src="/assets/hero-bedroom.webp" alt="Kamar Tidur Penginapan & Homestay Modern Indonesia" loading="lazy" decoding="async">
+        <img src="<?= $initialSlide === 1 ? '/assets/hero-bedroom.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-bedroom.webp" alt="Kamar Tidur Penginapan & Homestay Modern Indonesia" <?= $initialSlide === 1 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Boutique Rooms' : 'Kamar Tidur Pilihan' ?></span>
           <span class="glass-pill"><?= e(t('hero_badge_1')) ?></span>
@@ -307,7 +307,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 2 ? ' active' : '' ?>">
-        <img src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" loading="lazy" decoding="async">
+        <img src="<?= $initialSlide === 2 ? '/assets/hero-indonesia.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" <?= $initialSlide === 2 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Archipelago Escapes' : 'Destinasi Nusantara' ?></span>
           <span class="glass-pill">Bali · Lombok · Jogja · Raja Ampat</span>
@@ -317,7 +317,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 3 ? ' active' : '' ?>">
-        <img src="/assets/studio-vist.webp" alt="Apartemen dan Kos Eksklusif Modern Perkotaan" loading="lazy" decoding="async">
+        <img src="<?= $initialSlide === 3 ? '/assets/studio-vist.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/studio-vist.webp" alt="Apartemen dan Kos Eksklusif Modern Perkotaan" <?= $initialSlide === 3 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'City Stays & Studios' : 'Kos & Apartemen Kota' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Daily · Monthly · Yearly' : 'Harian · Bulanan · Tahunan' ?></span>
@@ -327,7 +327,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 4 ? ' active' : '' ?>">
-        <img src="/assets/hero-ubud-villa.webp" alt="Vila Kolam Infinity Ubud Bali dan Panorama Sawah Terasering" loading="lazy" decoding="async">
+        <img src="<?= $initialSlide === 4 ? '/assets/hero-ubud-villa.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-ubud-villa.webp" alt="Vila Kolam Infinity Ubud Bali dan Panorama Sawah Terasering" <?= $initialSlide === 4 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Private Pool Villas' : 'Vila & Kolam Infinity' ?></span>
           <span class="glass-pill">Ubud · Canggu · Uluwatu</span>
@@ -337,7 +337,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 5 ? ' active' : '' ?>">
-        <img src="/assets/hero-homestay-terrace.webp" alt="Teras Homestay Tropis Modern dan Nyaman untuk Keluarga" loading="lazy" decoding="async">
+        <img src="<?= $initialSlide === 5 ? '/assets/hero-homestay-terrace.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-homestay-terrace.webp" alt="Teras Homestay Tropis Modern dan Nyaman untuk Keluarga" <?= $initialSlide === 5 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Warm Homestays' : 'Homestay Keluarga' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Tropical Garden Living' : 'Teras Asri & Nyaman' ?></span>
@@ -347,7 +347,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 6 ? ' active' : '' ?>">
-        <img src="/assets/hero-apartemen-skyline.webp" alt="Apartemen Modern Minimalis dengan Panorama Langit Kota" loading="lazy" decoding="async">
+        <img src="<?= $initialSlide === 6 ? '/assets/hero-apartemen-skyline.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-apartemen-skyline.webp" alt="Apartemen Modern Minimalis dengan Panorama Langit Kota" <?= $initialSlide === 6 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Executive Apartments' : 'Apartemen Eksekutif' ?></span>
           <span class="glass-pill">Jakarta · Surabaya · Bandung</span>
@@ -357,7 +357,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 7 ? ' active' : '' ?>">
-        <img src="/assets/hero-raja-ampat-resort.webp" alt="Resor Eco Atas Air Laguna Biru Raja Ampat Indonesia" loading="lazy" decoding="async">
+        <img src="<?= $initialSlide === 7 ? '/assets/hero-raja-ampat-resort.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-raja-ampat-resort.webp" alt="Resor Eco Atas Air Laguna Biru Raja Ampat Indonesia" <?= $initialSlide === 7 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Island Eco-Resorts' : 'Resor Pulau & Laguna' ?></span>
           <span class="glass-pill">Raja Ampat · Labuan Bajo · Belitung</span>
@@ -741,6 +741,6 @@ $schemas = [
 </footer>
 
 <script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
-<script src="/assets/app.js?v=23" defer></script>
+<script src="/assets/app.js?v=24" defer></script>
 </body>
 </html>
