@@ -6,6 +6,7 @@ boot_security();
 
 $user = require_auth();
 $cfg = app_config();
+$lang = current_lang();
 $pdo = db();
 $flashOk = '';
 $flashErr = '';
@@ -102,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $base . '/lokasi/' . $citySlug,
                 $base . '/kategori/' . $cat,
             ]);
-            $flashOk = 'Properti berhasil diterbitkan dan dikirim ke mesin pencari (IndexNow). Sekarang Anda bisa mengunggah foto dari HP.';
+            $flashOk = 'Properti berhasil diterbitkan. Sekarang Anda bisa mengunggah foto dari HP.';
         }
     } elseif ($act === 'delete_property') {
         $propId = (int)($_POST['property_id'] ?? 0);
@@ -134,11 +135,11 @@ $logStmt->execute([(int)$user['id']]);
 $recentLogs = $logStmt->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
     'title' => 'Dashboard Pemilik — VIST',
-    'description' => 'Kelola iklan hunian, edit properti, pantau klik WhatsApp, dan unggah foto WebP.',
+    'description' => 'Kelola iklan hunian, perbarui detail properti, pantau pesan WhatsApp, dan unggah foto.',
     'canonical' => seo_base_url() . '/dashboard.php',
     'robots' => 'noindex, nofollow',
 ]) ?>
@@ -151,11 +152,15 @@ $recentLogs = $logStmt->fetchAll();
       <?php if (($user['role'] ?? '') === 'admin'): ?>
         <a class="btn btn-primary btn-sm" href="/<?= e((string)($cfg['admin_secret_slug'] ?? 'v-ctrl-9x7k2m')) ?>">Panel Admin</a>
       <?php endif; ?>
+      <div class="lang-pill" aria-label="Language">
+        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
+        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
+      </div>
       <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
-      <a class="btn btn-sm" href="/">Direktori</a>
+      <a class="btn btn-sm" href="/"><?= $lang === 'en' ? 'Directory' : 'Direktori' ?></a>
       <form method="post" action="/keluar" style="margin:0;">
         <?= csrf_field() ?>
-        <button class="btn btn-sm" type="submit">Keluar</button>
+        <button class="btn btn-sm" type="submit"><?= $lang === 'en' ? 'Sign Out' : 'Keluar' ?></button>
       </form>
     </div>
   </div>
@@ -164,14 +169,14 @@ $recentLogs = $logStmt->fetchAll();
 <main class="container section">
   <div class="section-head">
     <div>
-      <h1 class="section-title">Halo, <?= e($user['name']) ?></h1>
-      <p class="section-sub">Kelola listing properti, optimasi skor SEO, dan pantau klik WhatsApp calon penyewa.</p>
+      <h1 class="section-title"><?= $lang === 'en' ? 'Hello,' : 'Halo,' ?> <?= e($user['name']) ?></h1>
+      <p class="section-sub"><?= $lang === 'en' ? 'Manage your listings, complete stay details, and track WhatsApp inquiries from guests.' : 'Kelola daftar properti, lengkapi informasi hunian, dan pantau pesan WhatsApp calon tamu.' ?></p>
     </div>
   </div>
 
   <div class="stat-row">
     <div class="stat-card">
-      <div class="stat-label">Total Properti Aktif</div>
+      <div class="stat-label"><?= $lang === 'en' ? 'Active Listings' : 'Total Properti Aktif' ?></div>
       <div class="stat-val"><?= count($myProps) ?></div>
     </div>
     <div class="stat-card">
@@ -193,11 +198,11 @@ $recentLogs = $logStmt->fetchAll();
         <h2 class="section-title" style="font-size:1.25rem;">
           <?= $editProp ? 'Edit Properti: ' . e($editProp['title']) : 'Pasang Iklan Hunian Baru' ?>
         </h2>
-        <p class="section-sub">Setiap iklan baru atau diperbarui otomatis dikirim ke sitemap, RSS feed, dan IndexNow.</p>
+        <p class="section-sub">Setiap iklan baru atau diperbarui langsung tampil di pencarian dan halaman destinasi.</p>
       </div>
       <div style="min-width:170px;">
         <div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;">
-          <span>Skor SEO</span><span id="seoScoreText">0%</span>
+          <span>Kelengkapan Info</span><span id="seoScoreText">0%</span>
         </div>
         <div class="seo-meter"><div id="seoScoreFill" class="seo-meter-fill"></div></div>
       </div>
@@ -244,7 +249,7 @@ $recentLogs = $logStmt->fetchAll();
           </div>
         </div>
         <div>
-          <label class="stat-label" for="f_landmark">Patokan Terdekat (Kunci SEO)</label>
+          <label class="stat-label" for="f_landmark">Patokan Terdekat (Stasiun, Wisata, atau Kampus)</label>
           <div class="field-wrap">
             <input id="f_landmark" class="input" type="text" name="landmark" required value="<?= e((string)($editProp['landmark'] ?? '')) ?>" placeholder="Contoh: 5 menit ke Pantai Batu Bolong">
             <button type="button" class="clear-btn hidden" data-clear-target="f_landmark">×</button>
@@ -284,7 +289,7 @@ $recentLogs = $logStmt->fetchAll();
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
           <label class="stat-label" for="f_description">Deskripsi Properti</label>
-          <button type="button" id="generateSeoBtn" class="btn btn-sm">Rapikan Deskripsi SEO Otomatis</button>
+          <button type="button" id="generateSeoBtn" class="btn btn-sm">Rapikan Deskripsi Otomatis</button>
         </div>
         <textarea id="f_description" class="textarea" name="description" required placeholder="Jelaskan keunggulan unit, akses transportasi, dan aturan hunian..."><?= e((string)($editProp['description'] ?? '')) ?></textarea>
         <div id="seoAssistantStatus" class="stat-label" style="margin-top:4px;"></div>
@@ -336,7 +341,7 @@ $recentLogs = $logStmt->fetchAll();
           </div>
 
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
-            <label class="stat-label" style="display:block;margin-bottom:6px;">Unggah Foto dari HP (Otomatis WebP · Maks <?= (int)$cfg['max_photos_per_property'] ?> foto)</label>
+            <label class="stat-label" style="display:block;margin-bottom:6px;">Unggah Foto dari HP (Otomatis Dioptimalkan · Maks <?= (int)$cfg['max_photos_per_property'] ?> foto)</label>
             <input class="photo-input input" type="file" accept="image/jpeg,image/png,image/webp" data-upload-prop="<?= (int)$p['id'] ?>">
             <div id="status_<?= (int)$p['id'] ?>" class="stat-label" style="margin-top:6px;"></div>
 
@@ -382,6 +387,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=14" defer></script>
+<script src="/assets/app.js?v=22" defer></script>
 </body>
 </html>

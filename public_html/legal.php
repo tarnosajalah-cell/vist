@@ -1,10 +1,13 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 boot_security();
+track_page_visit('legal');
 
 $cfg = app_config();
+$lang = current_lang();
 $page = sanitize_url_slug((string)($_GET['doc'] ?? 'syarat-ketentuan'));
 $refSlug = sanitize_url_slug((string)($_GET['ref'] ?? ''));
 
@@ -25,7 +28,7 @@ $docs = [
         'updated' => '25-12-2026',
     ],
     'laporkan' => [
-        'title' => 'Laporan Pelanggaran & Takedown Hak Cipta',
+        'title' => 'Laporan Pelanggaran & Keluhan Iklan',
         'desc' => 'Prosedur resmi pelaporan iklan palsu, indikasi penipuan, atau klaim pelanggaran hak cipta foto pada direktori VIST (vist.my.id).',
         'updated' => '25-12-2026',
     ],
@@ -62,7 +65,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
     'title' => $meta['title'] . ' — ' . $cfg['app_name'],
@@ -76,35 +79,43 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <a class="brand" href="/">
       <span class="brand-dot"></span>
       <span><?= e($cfg['app_name']) ?></span>
-      <span class="brand-sub">Kunjungi Indonesiaku</span>
+      <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
     </a>
     <div class="nav-actions">
-      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Ubah tema">☾</button>
-      <a class="btn btn-sm" href="/">Beranda</a>
-      <a class="btn btn-primary btn-sm" href="/masuk">Portal Pemilik</a>
+      <div class="lang-pill" aria-label="Language">
+        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
+        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
+      </div>
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
+      <a class="btn btn-sm" href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
+      <a class="btn btn-primary btn-sm" href="/masuk"><?= $lang === 'en' ? 'Host Portal' : 'Portal Pemilik' ?></a>
     </div>
   </div>
 </header>
 
 <main class="container section" style="max-width:860px;">
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Beranda</a><span>/</span><span><?= e($meta['title']) ?></span>
+    <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a><span>/</span><span><?= e($meta['title']) ?></span>
   </nav>
 
   <div class="chip-row" style="margin-bottom:18px;">
-    <a class="chip <?= $page === 'syarat-ketentuan' ? 'active' : '' ?>" href="/syarat-ketentuan">Syarat & Ketentuan</a>
-    <a class="chip <?= $page === 'kebijakan-privasi' ? 'active' : '' ?>" href="/kebijakan-privasi">Kebijakan Privasi (UU PDP)</a>
-    <a class="chip <?= $page === 'disclaimer' ? 'active' : '' ?>" href="/disclaimer">Disclaimer & Transaksi Aman</a>
-    <a class="chip <?= $page === 'laporkan' ? 'active' : '' ?>" href="/laporkan">Laporkan / Takedown</a>
+    <a class="chip <?= $page === 'syarat-ketentuan' ? 'active' : '' ?>" href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms & Conditions' : 'Syarat & Ketentuan' ?></a>
+    <a class="chip <?= $page === 'kebijakan-privasi' ? 'active' : '' ?>" href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi (UU PDP)' ?></a>
+    <a class="chip <?= $page === 'disclaimer' ? 'active' : '' ?>" href="/disclaimer"><?= $lang === 'en' ? 'Disclaimer & Safety' : 'Disclaimer & Transaksi Aman' ?></a>
+    <a class="chip <?= $page === 'laporkan' ? 'active' : '' ?>" href="/laporkan"><?= $lang === 'en' ? 'Report Listing' : 'Laporkan Iklan' ?></a>
   </div>
 
   <article class="panel legal-doc">
-    <div class="guide-meta">Dokumen Resmi · Pembaruan Terakhir <?= e($meta['updated']) ?></div>
+    <div class="guide-meta"><?= $lang === 'en' ? 'Official Document · Last Updated' : 'Dokumen Resmi · Pembaruan Terakhir' ?> <?= e($meta['updated']) ?></div>
+    <?php if ($lang === 'en' && $page !== 'laporkan'): ?><div class="alert alert-ok" style="margin-top:10px;">This legal document is governed by Indonesian law and presented in its official Indonesian text below.</div><?php endif; ?>
     <h1 class="section-title" style="margin:8px 0 18px;font-size:clamp(1.5rem,3vw,2.1rem);"><?= e($meta['title']) ?></h1>
 
     <?php if ($page === 'syarat-ketentuan'): ?>
       <h3>1. Kedudukan Platform & Ruang Lingkup</h3>
       <p>VIST (<strong>vist.my.id</strong>) adalah platform direktori informasi dan papan iklan daring untuk kos, homestay, apartemen, dan penginapan di Indonesia. VIST bertindak semata-mata sebagai penyedia ruang publikasi informasi (<em>user-generated content platform</em>) dan <strong>bukan</strong> agen properti, broker, pemilik unit, maupun pihak dalam perjanjian sewa-menyewa antara penyewa dan pengelola properti.</p>
+      <p><?= $lang === 'en'
+        ? 'In alignment with Indonesia Law No. 27 of 2022 (UU PDP) and ISO/IEC 27701 privacy principles, every user holds the right to access, correct, update, withdraw consent, or request permanent deletion of personal data (DSAR). Visitor analytics operate without third-party tracking cookies or cross-site profiling.'
+        : 'Selaras dengan UU PDP No. 27 Tahun 2022 dan prinsip privasi ISO/IEC 27701, setiap pengguna berhak mengakses, memperbaiki, memperbarui, menarik persetujuan, serta meminta penghapusan permanen data pribadi. Statistik kunjungan situs bekerja tanpa cookie pelacakan pihak ketiga.' ?></p>
 
       <h3>2. Transaksi Langsung & Pembatasan Tanggung Jawab</h3>
       <p>Seluruh komunikasi, negosiasi harga, survei lokasi, penandatanganan perjanjian sewa, serta pembayaran (uang muka, sewa bulanan, atau pelunasan) dilakukan secara langsung antara calon penyewa dan pemilik/pengelola properti melalui kontak yang tercantum. VIST tidak menerima, menampung, atau memproses dana sewa dan tidak bertanggung jawab atas kerugian langsung maupun tidak langsung yang timbul dari transaksi antar pengguna.</p>
@@ -135,17 +146,17 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <h3>2. Data yang Dikumpulkan</h3>
       <ul>
-        <li><strong>Data Akun Pemilik Properti</strong>: Nama pengelola, alamat email, nomor WhatsApp aktif, dan kata sandi terenkripsi (Argon2id/Bcrypt).</li>
-        <li><strong>Data Iklan Properti</strong>: Judul, kategori, lokasi, tarif, fasilitas, deskripsi, serta foto properti (seluruh metadata EXIF/GPS pada foto dihapus otomatis saat konversi ke WebP).</li>
-        <li><strong>Data Keamanan Sistem</strong>: Alamat IP dan log aktivitas keamanan untuk pencegahan serangan siber (WAF, rate-limiting, dan pencatatan persetujuan hukum).</li>
-        <li><strong>Penyimpanan Lokal Perangkat</strong>: Pengunjung umum tidak diwajibkan mendaftar. Fitur favorit, perbandingan, dan tema gelap/terang disimpan hanya di <code>localStorage</code> browser perangkat Anda tanpa cookie iklan pihak ketiga.</li>
+        <li><strong>Data Akun Pemilik Properti</strong>: Nama pengelola, alamat email, nomor WhatsApp aktif, dan kata sandi terenkripsi (terenkripsi aman).</li>
+        <li><strong>Data Iklan Properti</strong>: Judul, kategori, lokasi, tarif, fasilitas, deskripsi, serta foto properti (data lokasi kamera dihapus otomatis saat unggah).</li>
+        <li><strong>Data Keamanan Sistem</strong>: Alamat IP dan log aktivitas keamanan untuk menjaga keamanan situs dan mencegah penyalahgunaan.</li>
+        <li><strong>Penyimpanan Lokal Perangkat</strong>: Pengunjung umum tidak diwajibkan mendaftar. Fitur favorit, perbandingan, dan tema gelap/terang disimpan hanya di penyimpanan lokal browser perangkat Anda tanpa pelacak iklan pihak ketiga.</li>
       </ul>
 
       <h3>3. Dasar & Tujuan Pemrosesan Data</h3>
       <p>Data diproses berdasarkan persetujuan eksplisit saat pendaftaran akun serta kepentingan sah untuk menampilkan direktori hunian, menghubungkan calon penyewa ke WhatsApp pemilik, menjaga keamanan server dari penyalahgunaan, dan memenuhi kewajiban hukum yang berlaku.</p>
 
-      <h3>4. Retensi & Keamanan Teknis</h3>
-      <p>Data disimpan selama akun aktif atau selama diperlukan untuk tujuan keamanan dan pembuktian log audit. Kami menerapkan enkripsi transport HTTPS/HSTS, proteksi CSRF & Fetch Metadata, isolasi kredensial server di luar direktori publik, serta pembatasan akses berbasis peran.</p>
+      <h3>4. Penyimpanan & Perlindungan Data</h3>
+      <p>Data disimpan selama akun aktif atau selama diperlukan untuk tujuan keamanan dan pembuktian log audit. Kami menerapkan enkripsi koneksi penuh, perlindungan akun berlapis, serta pembatasan akses ketat untuk melindungi seluruh data pengguna.</p>
 
       <h3>5. Hak Subjek Data</h3>
       <p>Pemilik akun berhak mengakses, memperbarui, atau menghapus iklan langsung melalui halaman <a href="/dashboard" style="color:var(--accent);text-decoration:underline;">Dashboard</a>. Untuk permintaan penghapusan akun permanen atau pencabutan persetujuan data pribadi, silakan hubungi pengelola melalui halaman <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Laporan & Kontak Resmi</a>.</p>
@@ -165,8 +176,14 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3>3. Tautan Eksternal</h3>
       <p>Tombol WhatsApp pada halaman properti mengarahkan Anda ke layanan pesan pihak ketiga di luar kendali VIST. Segala percakapan dan kesepakatan di luar situs menjadi tanggung jawab masing-masing pihak.</p>
 
+      <h3>Keterbukaan Tautan Afiliasi Partner Perjalanan</h3>
+      <p>Sebagian tautan menuju layanan tiket pesawat, kereta api, atraksi wisata, atau akomodasi partner (seperti Blibli Tiket) yang diberi label <strong>Partner Perjalanan · Tautan Afiliasi</strong> merupakan tautan afiliasi resmi. VIST dapat menerima komisi dari transaksi yang terjadi melalui tautan tersebut tanpa menambah biaya apa pun bagi pengguna.</p>
+      <h3><?= $lang === 'en' ? 'Open-Source Data & Media Attribution' : 'Atribusi Data & Foto Sumber Terbuka (Open Source)' ?></h3>
+      <p><?= $lang === 'en'
+        ? 'Destination, campus, business district, tourism village, and regional culinary photographs displayed on this directory are sourced from Wikimedia Commons under Creative Commons (CC BY-SA) or Public Domain licenses, with visual clarity enhancements where needed. Geographic coordinates and interactive map links use OpenStreetMap data under the Open Database License (ODbL).'
+        : 'Foto destinasi wisata, kampus, kawasan industri, pusat bisnis, desa wisata, dan kuliner tradisional pada direktori ini bersumber dari Wikimedia Commons di bawah lisensi Creative Commons (CC BY-SA) atau Domain Publik, dengan peningkatan kejernihan visual seperlunya. Koordinat dan tautan peta interaktif menggunakan data OpenStreetMap (lisensi ODbL).' ?></p>
     <?php else: ?>
-      <h3>Mekanisme Notice & Takedown</h3>
+      <h3>Prosedur Pelaporan &amp; Notice &amp; Takedown (UU ITE &amp; PP 71/2019 PSE)</h3>
       <p>Apabila Anda menemukan iklan palsu, indikasi penipuan, pelanggaran hak cipta foto, atau ingin mengajukan permintaan penghapusan data pribadi (UU PDP), silakan kirimkan laporan resmi melalui formulir di bawah ini. Tim moderasi VIST akan memverifikasi dan menindaklanjuti dalam <strong>1×24 jam kerja</strong>.</p>
 
       <?php if ($reportSuccess !== ''): ?>
@@ -191,7 +208,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <div>
-          <label class="stat-label" for="repTarget">URL atau Nama Properti Terkait</label>
+          <label class="stat-label" for="repTarget">Tautan atau Nama Properti Terkait</label>
           <div class="field-wrap">
             <input id="repTarget" class="input" type="text" name="target_url" required value="<?= $refSlug !== '' ? e(seo_base_url() . '/properti/' . $refSlug) : '' ?>" placeholder="https://vist.my.id/properti/...">
             <button type="button" class="clear-btn hidden" data-clear-target="repTarget">×</button>
@@ -221,7 +238,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   <div class="container footer-grid">
     <div><strong>VIST — Kunjungi Indonesiaku</strong> · vist.my.id</div>
     <div>
-      <a href="/syarat-ketentuan">Syarat & Ketentuan</a> ·
+      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms & Conditions' : 'Syarat & Ketentuan' ?></a> ·
       <a href="/kebijakan-privasi">Privasi</a> ·
       <a href="/disclaimer">Disclaimer</a> ·
       <a href="/laporkan">Laporkan</a>
@@ -229,6 +246,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=14" defer></script>
+<script src="/assets/app.js?v=22" defer></script>
 </body>
 </html>

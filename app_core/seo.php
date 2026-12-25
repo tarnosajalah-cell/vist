@@ -55,15 +55,22 @@ function seo_render_head(array $meta): string {
     $html .= '<meta property="og:title" content="' . e($title) . '">' . "\n";
     $html .= '<meta property="og:description" content="' . e($desc) . '">' . "\n";
     $html .= '<meta property="og:url" content="' . e($canonical) . '">' . "\n";
+    $html .= '<meta property="og:locale" content="' . (current_lang() === 'en' ? 'en_US' : 'id_ID') . '">' . "\n";
     $html .= '<meta property="og:image" content="' . e($ogImage) . '">' . "\n";
+    $html .= '<meta property="og:image:secure_url" content="' . e($ogImage) . '">' . "\n";
+    $html .= '<meta property="og:image:type" content="image/webp">' . "\n";
+    $html .= '<meta property="og:image:width" content="1344">' . "\n";
+    $html .= '<meta property="og:image:height" content="756">' . "\n";
+    $html .= '<meta property="og:image:alt" content="' . e($title) . '">' . "\n";
     $html .= '<meta name="twitter:card" content="summary_large_image">' . "\n";
     $html .= '<meta name="twitter:title" content="' . e($title) . '">' . "\n";
     $html .= '<meta name="twitter:description" content="' . e($desc) . '">' . "\n";
     $html .= '<meta name="twitter:image" content="' . e($ogImage) . '">' . "\n";
+    $html .= '<meta name="twitter:image:alt" content="' . e($title) . '">' . "\n";
     $html .= '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
     $html .= '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
     $html .= '<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=14">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=22">' . "\n";
 
     if (!empty($meta['schemas']) && is_array($meta['schemas'])) {
         foreach ($meta['schemas'] as $schema) {
@@ -72,6 +79,11 @@ function seo_render_head(array $meta): string {
                 $html .= '<script type="application/ld+json" nonce="' . e(csp_nonce()) . '">' . $json . '</script>' . "\n";
             }
         }
+    }
+    $gaId = trim((string)($cfg['ga4_measurement_id'] ?? ''));
+    if ($gaId !== '' && preg_match('/^G-[A-Z0-9]+$/', $gaId)) {
+        $html .= '<script async src="https://www.googletagmanager.com/gtag/js?id=' . e($gaId) . '" nonce="' . e(csp_nonce()) . '"></script>' . "\n";
+        $html .= '<script nonce="' . e(csp_nonce()) . '">window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","' . e($gaId) . '",{anonymize_ip:true});</script>' . "\n";
     }
     return $html;
 }

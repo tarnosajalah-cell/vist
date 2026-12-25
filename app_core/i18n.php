@@ -7,9 +7,16 @@ function current_lang(): string {
         return $lang;
     }
 
+    if (!headers_sent()) {
+        header('Vary: Cookie, Accept-Language');
+    }
+
     $reqLang = strtolower(trim((string)($_GET['lang'] ?? '')));
     if (in_array($reqLang, ['id', 'en'], true)) {
         $lang = $reqLang;
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['_lang'] = $lang;
+        }
         if (!headers_sent()) {
             setcookie('__hn_lang', $lang, [
                 'expires' => time() + 86400 * 180,
@@ -22,9 +29,20 @@ function current_lang(): string {
         return $lang;
     }
 
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        $sessLang = strtolower(trim((string)($_SESSION['_lang'] ?? '')));
+        if (in_array($sessLang, ['id', 'en'], true)) {
+            $lang = $sessLang;
+            return $lang;
+        }
+    }
+
     $cookieLang = strtolower(trim((string)($_COOKIE['__hn_lang'] ?? '')));
     if (in_array($cookieLang, ['id', 'en'], true)) {
         $lang = $cookieLang;
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['_lang'] = $lang;
+        }
         return $lang;
     }
 
@@ -58,7 +76,7 @@ function t(string $key): string {
             'hero_title' => 'Temukan hunian tepat, langsung dari pemiliknya.',
             'hero_sub' => 'Jelajahi kos, homestay, apartemen, dan penginapan pilihan dekat kampus, bandara, kawasan bisnis, hingga destinasi wisata tanpa komisi perantara.',
             'hero_badge_1' => '0% Komisi · Langsung Pemilik',
-            'hero_badge_2' => 'Foto WebP Terverifikasi',
+            'hero_badge_2' => 'Foto Asli Terverifikasi',
             'search_placeholder' => 'Cari kota, patokan, atau fasilitas (BSD, Bali, AC)...',
             'all_categories' => 'Semua Kategori',
             'sort_latest' => 'Unggulan & Terbaru',
@@ -84,7 +102,7 @@ function t(string $key): string {
             'badge_verified' => 'Terverifikasi',
             'trust_1_title' => 'Kontak Pemilik Langsung',
             'trust_1_desc' => 'Terhubung ke WhatsApp pengelola tanpa potongan komisi atau biaya tersembunyi.',
-            'trust_2_title' => 'Foto Asli Ringan WebP',
+            'trust_2_title' => 'Foto Asli & Jernih',
             'trust_2_desc' => 'Setiap foto dioptimasi otomatis agar tajam namun tetap super cepat dibuka di HP.',
             'trust_3_title' => 'Simpan & Bandingkan',
             'trust_3_desc' => 'Tandai hunian favorit lalu bandingkan hingga 3 properti berdampingan dalam satu klik.',
@@ -118,7 +136,7 @@ function t(string $key): string {
             'hero_title' => 'Find the right stay, directly from the host.',
             'hero_sub' => 'Explore curated boarding rooms, homestays, apartments, and lodges near campuses, airports, business hubs, and travel spots with zero broker fees.',
             'hero_badge_1' => '0% Fee · Direct Host',
-            'hero_badge_2' => 'Verified WebP Photos',
+            'hero_badge_2' => 'Verified Real Photos',
             'search_placeholder' => 'Search city, landmark, or amenity (Bali, BSD, AC)...',
             'all_categories' => 'All Categories',
             'sort_latest' => 'Featured & Newest',
@@ -144,7 +162,7 @@ function t(string $key): string {
             'badge_verified' => 'Verified',
             'trust_1_title' => 'Direct Host Contact',
             'trust_1_desc' => 'Chat directly with property owners on WhatsApp with zero commission or hidden fees.',
-            'trust_2_title' => 'Crisp Fast WebP Photos',
+            'trust_2_title' => 'Crisp Real Photos',
             'trust_2_desc' => 'Every uploaded photo is auto-optimized for sharp mobile viewing and instant loading.',
             'trust_3_title' => 'Save & Compare',
             'trust_3_desc' => 'Bookmark your favorite stays and compare up to 3 properties side by side.',

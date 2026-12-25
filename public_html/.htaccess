@@ -11,6 +11,8 @@ ServerSignature Off
   Header always set Cross-Origin-Opener-Policy "same-origin"
   Header always set Cross-Origin-Resource-Policy "same-origin"
   Header always set Origin-Agent-Cluster "?1"
+  Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" env=HTTPS
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()"
 </IfModule>
 
 <IfModule mod_deflate.c>
@@ -28,7 +30,7 @@ ServerSignature Off
   Require all denied
 </FilesMatch>
 
-<FilesMatch "^(?!index\.php$|properti\.php$|auth\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$).*\.php$">
+<FilesMatch "^(?!index\.php$|properti\.php$|auth\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$|go\.php$).*\.php$">
   Require all denied
 </FilesMatch>
 
@@ -70,4 +72,5 @@ ServerSignature Off
   RewriteRule ^properti/([a-z0-9\-]+)/?$ properti.php?slug=$1 [L,QSA]
   RewriteRule ^lokasi/([a-z0-9\-]+)/?$ index.php?city_slug=$1 [L,QSA]
   RewriteRule ^kategori/(kos|homestay|apartemen|penginapan)/?$ index.php?cat=$1 [L,QSA]
+  RewriteRule ^partner/([0-9]+)/?$ go.php?id=$1 [L,QSA]
 </IfModule>

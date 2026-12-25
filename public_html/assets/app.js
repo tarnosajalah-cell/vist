@@ -559,7 +559,7 @@
       const rawDesc = (descEl.value || '').trim();
 
       if (!city || !landmark) {
-        if (noteEl) noteEl.textContent = 'Isi Kota dan Patokan Terdekat dulu agar deskripsi SEO akurat.';
+        if (noteEl) noteEl.textContent = 'Isi Kota dan Patokan Terdekat dulu agar deskripsi hunian lebih akurat.';
         return;
       }
 
@@ -578,7 +578,7 @@
         'Hubungi pengelola langsung via WhatsApp untuk cek kamar kosong hari ini, jadwal survei lokasi, dan penawaran sewa terbaru.';
 
       updateSeoScore();
-      if (noteEl) noteEl.textContent = 'Deskripsi SEO siap pakai berhasil disusun.';
+      if (noteEl) noteEl.textContent = 'Deskripsi hunian siap pakai berhasil disusun.';
     });
   }
 
@@ -620,7 +620,7 @@
         const propId = e.target.dataset.uploadProp;
         const statusEl = document.getElementById('status_' + propId);
         if (!file) return;
-        statusEl.textContent = 'Mengompresi WebP & mengunggah...';
+        statusEl.textContent = uiTxt('Memproses & mengunggah foto...', 'Optimizing & uploading photo...');
         try {
           const compressed = await compressToWebp(file, 1280, 0.82);
           const fd = new FormData();
@@ -633,7 +633,7 @@
             statusEl.textContent = data.error || 'Upload gagal.';
             return;
           }
-          statusEl.textContent = 'Foto berhasil diunggah!';
+          statusEl.textContent = uiTxt('Foto berhasil diunggah!', 'Photo uploaded!');
           window.location.reload();
         } catch (err) {
           statusEl.textContent = 'Gagal memproses foto.';
@@ -680,6 +680,122 @@
     document.querySelectorAll('.table-wrap').forEach(enhanceTableWrap);
   }
 
+
+  function initAdminGeminiAffiliate() {
+    const btn = document.getElementById('btnGeminiAffCopy');
+    const form = document.getElementById('affAdminForm');
+    if (!btn || !form) return;
+    const statusEl = document.getElementById('geminiAffStatus');
+    const urlEl = document.getElementById('affUrl');
+    const catEl = document.getElementById('affCat');
+    const partnerEl = document.getElementById('affPartner');
+    const hintEl = document.getElementById('affHint');
+    const titleEl = document.getElementById('affTitle');
+    const subEl = document.getElementById('affSubtitle');
+    const badgeEl = document.getElementById('affBadge');
+    const ctaEl = document.getElementById('affCta');
+    const csrfEl = form.querySelector('input[name="_csrf"]');
+
+    btn.addEventListener('click', async () => {
+      const urlVal = urlEl ? urlEl.value.trim() : '';
+      if (!urlVal || !urlVal.startsWith('https://')) {
+        if (statusEl) statusEl.textContent = 'Tempel tautan partner terlebih dahulu.';
+        if (urlEl) urlEl.focus();
+        return;
+      }
+      btn.disabled = true;
+      const origText = btn.textContent;
+      btn.textContent = 'Merangkai copywriting...';
+      if (statusEl) statusEl.textContent = 'Menyusun teks dengan Gemini AI...';
+      try {
+        const body = new URLSearchParams();
+        body.set('_csrf', csrfEl ? csrfEl.value : '');
+        body.set('act', 'ai_generate_affiliate');
+        body.set('affiliate_url', urlVal);
+        body.set('category', catEl ? catEl.value : 'pesawat');
+        body.set('partner_name', partnerEl ? partnerEl.value : 'Blibli Tiket');
+        body.set('hint', hintEl ? hintEl.value : '');
+        const res = await fetch(btn.dataset.endpoint || window.location.href, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: body.toString(),
+          credentials: 'same-origin'
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          if (statusEl) statusEl.textContent = data.error || 'Gagal membuat copywriting.';
+          return;
+        }
+        if (titleEl && data.title) titleEl.value = data.title;
+        if (subEl && data.subtitle) subEl.value = data.subtitle;
+        if (badgeEl && data.badge_text) badgeEl.value = data.badge_text;
+        if (ctaEl && data.cta_label) ctaEl.value = data.cta_label;
+        if (hintEl && data.target_city && !hintEl.value.trim()) hintEl.value = data.target_city;
+        if (statusEl) statusEl.textContent = data.notice || 'Copywriting siap ditinjau dan ditayangkan.';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Koneksi gagal. Silakan coba lagi.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    });
+  }
+
+
+  function initSocialShare() {
+    document.querySelectorAll('[data-copy-link]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const link = btn.dataset.copyLink || window.location.href;
+        const orig = btn.textContent;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(link);
+          }
+          btn.textContent = uiTxt('Tautan disalin!', 'Link copied!');
+          setTimeout(() => { btn.textContent = orig; }, 1800);
+        } catch (err) {
+          btn.textContent = orig;
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-native-share]').forEach((btn) => {
+      if (!navigator.share) {
+        btn.classList.add('hidden');
+        return;
+      }
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.share({
+            title: btn.dataset.shareTitle || document.title,
+            text: btn.dataset.shareText || document.title,
+            url: btn.dataset.shareUrl || window.location.href
+          });
+        } catch (err) {
+        }
+      });
+    });
+  }
+
+
+  function initDestinationRegionFilter() {
+    const tabWrap = document.getElementById('destRegionTabs');
+    const grid = document.getElementById('destGrid');
+    if (!tabWrap || !grid) return;
+    const btns = Array.from(tabWrap.querySelectorAll('[data-region-filter]'));
+    const cards = Array.from(grid.querySelectorAll('.dest-card'));
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.regionFilter || 'all';
+        btns.forEach((b) => b.classList.toggle('active', b === btn));
+        cards.forEach((card) => {
+          const match = target === 'all' || card.dataset.region === target;
+          card.classList.toggle('hidden', !match);
+        });
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const detailTrack = document.getElementById('detailTrackData');
     if (detailTrack) {
@@ -706,5 +822,8 @@
     initSeoMeterAndAssistant();
     initUploads();
     initResponsiveTables();
+    initAdminGeminiAffiliate();
+    initSocialShare();
+    initDestinationRegionFilter();
   });
 })();

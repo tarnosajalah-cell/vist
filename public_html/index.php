@@ -1,13 +1,20 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/app_core/analytics.php';
+require_once dirname(__DIR__) . '/app_core/affiliates.php';
+require_once dirname(__DIR__) . '/app_core/destinations.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 boot_security();
+track_page_visit('home');
 
 $cfg = app_config();
 $pdo = db();
 $user = current_user();
 $lang = current_lang();
+$affiliateOffers = active_affiliate_offers($pdo, 6);
+seed_nusantara_locations($pdo);
+$nusantaraSpots = nusantara_destinations();
 
 $q = sanitize_search_input((string)($_GET['q'] ?? ''));
 $cat = trim((string)($_GET['cat'] ?? ''));
@@ -19,6 +26,8 @@ $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan'];
 if (!in_array($cat, $allowedCats, true)) {
     $cat = '';
 }
+$recPack = contextual_recommendation_pack($cat, $citySlug, $lang);
+$souvenirList = nusantara_souvenirs($citySlug);
 
 $where = ["p.status = 'published'"];
 $params = [];
@@ -226,6 +235,7 @@ $schemas = [
 ]) ?>
 </head>
 <body>
+<a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Langsung ke konten utama' ?></a>
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="/">
@@ -253,7 +263,7 @@ $schemas = [
   </div>
 </header>
 
-<main class="container">
+<main id="mainContent" class="container">
   <section class="hero-wrap">
     <div id="heroCarousel" class="hero-carousel" aria-roledescription="carousel">
       <div class="hero-slide active">
@@ -360,9 +370,11 @@ $schemas = [
 
     <form class="search-panel" method="get" action="/">
       <div class="search-tabs" role="tablist">
-        <a class="search-tab <?= $cat === '' && $citySlug === '' ? 'active' : '' ?>" href="/"><?= e(t('btn_all')) ?></a>
-        <?php foreach ($allowedCats as $c): ?>
-          <a class="search-tab <?= $cat === $c ? 'active' : '' ?>" href="/kategori/<?= e($c) ?>"><?= e(seo_category_label($c)) ?></a>
+        <a class="search-tab <?= $cat === '' && $citySlug === '' ? 'active' : '' ?>" href="<?= $citySlug !== '' ? '/lokasi/' . e($citySlug) : '/' ?>"><?= e(t('btn_all')) ?></a>
+        <?php foreach ($allowedCats as $c):
+          $tabHref = $citySlug !== '' ? '/?cat=' . rawurlencode($c) . '&city_slug=' . rawurlencode($citySlug) : '/kategori/' . rawurlencode($c);
+        ?>
+          <a class="search-tab <?= $cat === $c ? 'active' : '' ?>" href="<?= e($tabHref) ?>"><?= e(seo_category_label($c)) ?></a>
         <?php endforeach; ?>
       </div>
       <div class="search-grid">
@@ -384,8 +396,10 @@ $schemas = [
         <button class="btn btn-primary" type="submit"><?= e(t('btn_search')) ?></button>
       </div>
       <div class="chip-row">
-        <?php foreach ($locations as $loc): ?>
-          <a class="chip <?= $citySlug === $loc['city_slug'] ? 'active' : '' ?>" href="/lokasi/<?= e($loc['city_slug']) ?>"><?= e($loc['city']) ?></a>
+        <?php foreach ($locations as $loc):
+          $chipHref = $cat !== '' ? '/?cat=' . rawurlencode($cat) . '&city_slug=' . rawurlencode($loc['city_slug']) : '/lokasi/' . rawurlencode($loc['city_slug']);
+        ?>
+          <a class="chip <?= $citySlug === $loc['city_slug'] ? 'active' : '' ?>" href="<?= e($chipHref) ?>"><?= e($loc['city']) ?></a>
         <?php endforeach; ?>
       </div>
     </form>
@@ -498,6 +512,123 @@ $schemas = [
     <?php endif; ?>
   </section>
 
+  <section class="section reveal" id="destinasiNusantara">
+    <div class="section-head">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($recPack['pill']) ?></span>
+        <h2 class="section-title"><?= e($recPack['title']) ?></h2>
+        <p class="section-sub"><?= e($recPack['sub']) ?></p>
+      </div>
+    </div>
+
+    <div class="chip-row" id="destRegionTabs" style="margin-bottom:18px;">
+      <?php foreach ($recPack['tabs'] as $ti => $tb): ?>
+        <button type="button" class="chip <?= $ti === 0 ? 'active' : '' ?>" data-region-filter="<?= e($tb['key']) ?>"><?= e($tb['label']) ?></button>
+      <?php endforeach; ?>
+    </div>
+
+    <div class="grid-3" id="destGrid">
+      <?php foreach ($recPack['items'] as $sp):
+        $osmUrl = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$sp['lat']) . '&mlon=' . rawurlencode((string)$sp['lon']) . '#map=13/' . rawurlencode((string)$sp['lat']) . '/' . rawurlencode((string)$sp['lon']);
+        $stayHref = '/?cat=' . rawurlencode((string)$recPack['target_cat']) . '&city_slug=' . rawurlencode((string)$sp['city_slug']);
+        $photoSlug = (string)($sp['photo'] ?? $sp['city_slug']);
+      ?>
+      <article class="guide-card dest-card" data-region="<?= e($sp['region']) ?>">
+        <div class="dest-media">
+          <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' — ' . $sp['province']) ?>" loading="lazy" width="768" height="432">
+          <span class="dest-credit">Wikimedia Commons · CC</span>
+          <?php if (!empty($sp['is_near_selected'])): ?>
+            <span class="dest-near-badge"><?= $lang === 'en' ? 'Near Selected Area' : 'Dekat Lokasi Pilihan' ?></span>
+          <?php endif; ?>
+        </div>
+        <span class="guide-meta"><?= e($lang === 'en' ? $sp['badge_en'] : $sp['badge_id']) ?></span>
+        <h3><?= e($sp['name']) ?></h3>
+        <div style="font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:6px;"><?= e($sp['province']) ?> · <?= e($sp['landmark']) ?></div>
+        <p><?= e($lang === 'en' ? $sp['desc_en'] : $sp['desc_id']) ?></p>
+        <div class="guide-foot" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+          <div style="font-size:.75rem;color:var(--muted);">
+            <?= e($lang === 'en' ? $sp['access_en'] : $sp['access_id']) ?> · <?= e($lang === 'en' ? $sp['season_en'] : $sp['season_id']) ?>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-sm btn-primary" href="<?= e($stayHref) ?>"><?= e($recPack['cta']) ?></a>
+            <a class="btn btn-sm" href="<?= e($osmUrl) ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
+          </div>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+    <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
+      <?= $lang === 'en'
+        ? 'Open-source attribution: Location photos via Wikimedia Commons (CC BY-SA / Public Domain, visually enhanced for clarity), map coordinates via OpenStreetMap (ODbL), and destination references via public tourism & UNESCO directories. '
+        : 'Keterangan sumber terbuka: Foto lokasi bersumber dari Wikimedia Commons (lisensi CC BY-SA / Domain Publik dengan peningkatan kejernihan gambar), peta & koordinat dari OpenStreetMap (ODbL), serta referensi wilayah dari data terbuka pariwisata & UNESCO. ' ?>
+      <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Attribution details' : 'Detail atribusi' ?></a>
+    </p>
+  </section>
+
+  <section class="section reveal" id="kulinerOlehOleh">
+    <div class="section-head">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Local Specialties · Official Partner Ready' : 'Oleh-Oleh & Kuliner Khas Daerah · Partner Resmi' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Traditional Food & Souvenirs Across Indonesia' : 'Rekomendasi Oleh-Oleh & Makanan Tradisional Nusantara' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Authentic regional treats curated from open cultural sources—available via transparent official affiliate partners without misleading claims.' : 'Buah tangan dan kuliner tradisional khas tiap daerah yang praktis dibawa pulang atau dipesan melalui tautan afiliasi partner resmi yang transparan.' ?></p>
+      </div>
+    </div>
+    <div class="grid-4">
+      <?php foreach ($souvenirList as $sv):
+        $matchedAff = match_souvenir_affiliate($sv, $affiliateOffers);
+      ?>
+      <article class="guide-card dest-card">
+        <div class="dest-media">
+          <img src="/assets/dest/<?= e($sv['photo']) ?>.webp" alt="<?= e($sv['name'] . ' — ' . $sv['province']) ?>" loading="lazy" width="768" height="432">
+          <span class="dest-credit">Wikimedia Commons · CC</span>
+          <?php if (!empty($sv['is_near_selected'])): ?>
+            <span class="dest-near-badge"><?= $lang === 'en' ? 'Local Match' : 'Khas Lokasi Ini' ?></span>
+          <?php endif; ?>
+        </div>
+        <span class="guide-meta"><?= e($lang === 'en' ? $sv['tag_en'] : $sv['tag_id']) ?></span>
+        <h3><?= e($sv['name']) ?></h3>
+        <div style="font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:6px;"><?= e($sv['city']) ?> · <?= e($sv['province']) ?></div>
+        <p><?= e($lang === 'en' ? $sv['desc_en'] : $sv['desc_id']) ?></p>
+        <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <?php if ($matchedAff !== null): ?>
+            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer"><?= $lang === 'en' ? 'Official Partner' : 'Cek Partner Resmi' ?> ↗</a>
+          <?php else: ?>
+            <a class="btn btn-sm" href="/lokasi/<?= e($sv['city_slug']) ?>"><?= $lang === 'en' ? 'Explore ' . $sv['city'] : 'Jelajahi ' . $sv['city'] ?></a>
+          <?php endif; ?>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+    <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
+      <?= $lang === 'en'
+        ? 'Open-source & affiliate notice: Regional culinary photos are sourced from Wikimedia Commons (CC BY-SA / Public Domain, visually enhanced for clarity). Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
+        : 'Keterangan sumber terbuka & afiliasi: Foto kuliner daerah bersumber dari Wikimedia Commons (CC BY-SA / Domain Publik dengan peningkatan kejernihan gambar). Tautan partner resmi ditandai transparan dan dapat memberikan komisi tanpa biaya tambahan bagi Anda. ' ?>
+      <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
+    </p>
+  </section>
+
+  <?php if (!empty($affiliateOffers)): ?>
+  <section class="section reveal">
+    <div class="section-head">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners · Affiliate Links' : 'Partner Perjalanan · Tautan Afiliasi' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Complete Your Indonesia Trip' : 'Lengkapi Perjalanan Anda' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, attractions, and travel essentials from our official partners.' : 'Tiket pesawat, kereta api, atraksi wisata, dan kebutuhan perjalanan dari partner resmi.' ?></p>
+      </div>
+    </div>
+    <div class="grid-3">
+      <?php foreach ($affiliateOffers as $ao): ?>
+      <a class="guide-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer">
+        <span class="guide-meta"><?= e((string)$ao['badge_text']) ?></span>
+        <h3><?= e((string)$ao['title']) ?></h3>
+        <p><?= e((string)$ao['subtitle']) ?></p>
+        <div class="guide-foot" style="color:var(--accent);font-weight:700;"><?= e((string)$ao['cta_label']) ?> →</div>
+      </a>
+      <?php endforeach; ?>
+    </div>
+  </section>
+  <?php endif; ?>
+
   <section class="section reveal">
     <div class="section-head">
       <div>
@@ -573,6 +704,17 @@ $schemas = [
 </div>
 
 <footer class="footer">
+  <div class="container" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+    <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode(($lang === 'en' ? 'Discover curated stays, homestays, and apartments across Indonesia — ' : 'Temukan kos, homestay, apartemen, dan penginapan pilihan di Indonesia — ') . $base . '/') ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?></a>
+    <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">Facebook</a>
+    <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= rawurlencode('VIST — Kunjungi Indonesiaku: Direktori Penginapan & Homestay Pilihan') ?>&amp;url=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">X</a>
+    <button type="button" class="social-pill" data-copy-link="<?= e($base . '/') ?>"><?= $lang === 'en' ? 'Copy Link' : 'Salin Tautan' ?></button>
+    <?php foreach (['social_instagram' => 'Instagram', 'social_tiktok' => 'TikTok', 'social_facebook' => ($lang === 'en' ? 'Facebook Page' : 'Halaman FB'), 'social_youtube' => 'YouTube'] as $sk => $sl):
+      $surl = trim((string)($cfg[$sk] ?? ''));
+      if ($surl !== '' && str_starts_with($surl, 'https://')): ?>
+        <a class="social-pill" href="<?= e($surl) ?>" target="_blank" rel="noopener noreferrer"><?= e($sl) ?></a>
+    <?php endif; endforeach; ?>
+  </div>
   <div class="container footer-grid">
     <div>
       <strong>VIST — <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></strong> · vist.my.id
@@ -583,6 +725,6 @@ $schemas = [
   </div>
 </footer>
 
-<script src="/assets/app.js?v=14" defer></script>
+<script src="/assets/app.js?v=22" defer></script>
 </body>
 </html>

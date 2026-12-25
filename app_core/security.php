@@ -57,7 +57,7 @@ function verify_entrypoint_integrity(): void {
     $allowedScripts = [
         'index.php', 'properti.php', 'auth.php', 'dashboard.php', 'admin.php',
         'logout.php', 'legal.php', 'upload_photo.php', 'delete_photo.php', 'track.php',
-        'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php',
+        'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php', 'go.php',
     ];
     if ($script !== '' && !in_array($script, $allowedScripts, true)) {
         http_response_code(403);
@@ -90,12 +90,15 @@ function boot_security(): void {
     header('Origin-Agent-Cluster: ?1');
     header('X-DNS-Prefetch-Control: off');
 
+    $gaId = trim((string)($cfg['ga4_measurement_id'] ?? ''));
+    $gaScript = $gaId !== '' ? ' https://www.googletagmanager.com' : '';
+    $gaConnect = $gaId !== '' ? ' https://www.google-analytics.com https://region1.google-analytics.com' : '';
     $csp = "default-src 'self'; " .
-        "script-src 'self' 'nonce-" . $nonce . "'; " .
+        "script-src 'self' 'nonce-" . $nonce . "'" . $gaScript . "; " .
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " .
         "font-src 'self' https://fonts.gstatic.com; " .
         "img-src 'self' data: blob:; " .
-        "connect-src 'self'; " .
+        "connect-src 'self'" . $gaConnect . "; " .
         "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     if ($isHttps) {
         $csp .= '; upgrade-insecure-requests';

@@ -3,10 +3,12 @@ deployment:
   tasks:
     - export APP_TARGET=/home/visp3535/app_core
     - export PUB_TARGET=/home/visp3535/public_html
-    - /bin/mkdir -p $APP_TARGET $PUB_TARGET/uploads/properti $PUB_TARGET/assets
+    - /bin/mkdir -p $APP_TARGET $PUB_TARGET/uploads/properti $PUB_TARGET/assets/dest $PUB_TARGET/.well-known
     - /bin/cp -Rf app_core/* $APP_TARGET/
     - /bin/cp -Rf public_html/.htaccess $PUB_TARGET/
+    - /bin/cp -Rf public_html/.well-known/security.txt $PUB_TARGET/.well-known/
     - /bin/cp -Rf public_html/assets/.htaccess $PUB_TARGET/assets/
+    - /bin/cp -Rf public_html/assets/dest/.htaccess $PUB_TARGET/assets/dest/
     - /bin/cp -Rf public_html/uploads/.htaccess $PUB_TARGET/uploads/
     - /bin/cp -Rf public_html/uploads/properti/.htaccess $PUB_TARGET/uploads/properti/
     - /bin/cp -Rf public_html/* $PUB_TARGET/

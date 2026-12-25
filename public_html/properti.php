@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 boot_security();
+track_page_visit('property');
 
 $cfg = app_config();
 $pdo = db();
@@ -165,14 +167,31 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
       <a class="btn btn-wa" style="width:100%;margin-bottom:10px;" href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer" data-wa-track="<?= (int)$prop['id'] ?>">
         <?= e(t('wa_cta')) ?>
       </a>
-      <button type="button" class="btn" style="width:100%;" data-fav-btn="<?= (int)$prop['id'] ?>"><?= e(t('save_fav')) ?></button>
+            <button type="button" class="btn" style="width:100%;" data-fav-btn="<?= (int)$prop['id'] ?>"><?= e(t('save_fav')) ?></button>
+
+      <?php
+        $shareText = $prop['title'] . ' di ' . $prop['city'] . ' — ' . format_rupiah((int)$prop['price_amount']) . ' / ' . $unitLabel;
+        $encUrl = rawurlencode($canonical);
+        $encText = rawurlencode($shareText);
+      ?>
+      <div class="social-share-box">
+        <div class="stat-label" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Share this stay' : 'Bagikan Hunian Ini' ?></div>
+        <div class="social-share-row">
+          <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode($shareText . ' ' . $canonical) ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke WhatsApp">WhatsApp</a>
+          <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= $encUrl ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke Facebook">Facebook</a>
+          <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= $encText ?>&amp;url=<?= $encUrl ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke X">X</a>
+          <a class="social-pill" href="https://t.me/share/url?url=<?= $encUrl ?>&amp;text=<?= $encText ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke Telegram">Telegram</a>
+          <button type="button" class="social-pill" data-copy-link="<?= e($canonical) ?>"><?= $lang === 'en' ? 'Copy Link' : 'Salin Tautan' ?></button>
+          <button type="button" class="social-pill" data-native-share data-share-title="<?= e($prop['title']) ?>" data-share-text="<?= e($shareText) ?>" data-share-url="<?= e($canonical) ?>"><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></button>
+        </div>
+      </div>
 
       <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:.84rem;color:var(--muted);">
         <div><?= e(t('host_label')) ?>: <strong style="color:var(--ink);"><?= e($prop['owner_name']) ?></strong></div>
         <div style="margin-top:4px;"><?= e(t('safety_tip')) ?></div>
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.76rem;">
-          <a href="/disclaimer" style="text-decoration:underline;">Panduan Aman</a>
-          <a href="/laporkan?ref=<?= e($prop['slug']) ?>" style="color:var(--accent);text-decoration:underline;">Laporkan Iklan Ini</a>
+          <a href="/disclaimer" style="text-decoration:underline;"><?= $lang === 'en' ? 'Safety Guide' : 'Panduan Aman' ?></a>
+          <a href="/laporkan?ref=<?= e($prop['slug']) ?>" style="color:var(--accent);text-decoration:underline;"><?= $lang === 'en' ? 'Report Listing' : 'Laporkan Iklan Ini' ?></a>
         </div>
       </div>
     </aside>
@@ -218,6 +237,6 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=14" defer></script>
+<script src="/assets/app.js?v=22" defer></script>
 </body>
 </html>

@@ -11,6 +11,7 @@ if (current_user()) {
 }
 
 $cfg = app_config();
+$lang = current_lang();
 $error = '';
 $mode = (string)($_GET['mode'] ?? 'login') === 'register' ? 'register' : 'login';
 $dummyHash = '$2y$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
@@ -87,10 +88,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
-    'title' => 'Portal Pemilik Properti — ' . $cfg['app_name'],
+    'title' => ($lang === 'en' ? 'Host Portal — ' : 'Portal Pemilik Properti — ') . $cfg['app_name'],
     'description' => 'Masuk atau daftar akun pemilik properti untuk memasang iklan kos, homestay, apartemen, dan penginapan.',
     'canonical' => seo_base_url() . ($mode === 'register' ? '/daftar' : '/masuk'),
     'robots' => 'noindex, nofollow',
@@ -100,15 +101,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="/"><span class="brand-dot"></span><span><?= e($cfg['app_name']) ?></span></a>
-    <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Ubah tema">☾</button>
+    <div class="nav-actions">
+      <div class="lang-pill" aria-label="Language">
+        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
+        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
+      </div>
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
+    </div>
   </div>
 </header>
 
 <main class="container section" style="max-width:460px;">
   <div class="panel">
     <div style="display:flex;gap:8px;margin-bottom:20px;">
-      <a class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : '' ?>" style="flex:1;" href="/masuk">Masuk</a>
-      <a class="btn btn-sm <?= $mode === 'register' ? 'btn-primary' : '' ?>" style="flex:1;" href="/daftar">Daftar Pemilik</a>
+      <a class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : '' ?>" style="flex:1;" href="/masuk"><?= $lang === 'en' ? 'Sign In' : 'Masuk' ?></a>
+      <a class="btn btn-sm <?= $mode === 'register' ? 'btn-primary' : '' ?>" style="flex:1;" href="/daftar"><?= $lang === 'en' ? 'Register Host' : 'Daftar Pemilik' ?></a>
     </div>
 
     <?php if ($error !== ''): ?>
@@ -122,14 +129,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <?php if ($mode === 'register'): ?>
       <div>
-        <label class="stat-label" for="authName">Nama Pemilik / Pengelola</label>
+        <label class="stat-label" for="authName"><?= $lang === 'en' ? 'Host / Property Name' : 'Nama Pemilik / Pengelola' ?></label>
         <div class="field-wrap">
-          <input id="authName" class="input" type="text" name="name" required placeholder="Contoh: Ibu Sari Kos">
+          <input id="authName" class="input" type="text" name="name" required placeholder="<?= $lang === 'en' ? 'Example: Villa Sari Ubud' : 'Contoh: Ibu Sari Kos' ?>">
           <button type="button" class="clear-btn hidden" data-clear-target="authName">×</button>
         </div>
       </div>
       <div>
-        <label class="stat-label" for="authWa">Nomor WhatsApp Aktif</label>
+        <label class="stat-label" for="authWa"><?= $lang === 'en' ? 'Active WhatsApp Number' : 'Nomor WhatsApp Aktif' ?></label>
         <div class="field-wrap">
           <input id="authWa" class="input" type="tel" name="whatsapp" required placeholder="0812xxxxxxxx">
           <button type="button" class="clear-btn hidden" data-clear-target="authWa">×</button>
@@ -146,8 +153,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </div>
 
       <div>
-        <label class="stat-label" for="authPass">Kata Sandi</label>
-        <input id="authPass" class="input" type="password" name="password" required minlength="8" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" placeholder="Minimal 8 karakter">
+        <label class="stat-label" for="authPass"><?= $lang === 'en' ? 'Password' : 'Kata Sandi' ?></label>
+        <input id="authPass" class="input" type="password" name="password" required minlength="8" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" placeholder="<?= $lang === 'en' ? 'Minimum 8 characters' : 'Minimal 8 karakter' ?>">
       </div>
 
       <?php if ($mode === 'register'): ?>
@@ -158,15 +165,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php endif; ?>
 
       <button class="btn btn-primary" type="submit" style="margin-top:6px;">
-        <?= $mode === 'register' ? 'Buat Akun & Pasang Iklan' : 'Masuk ke Dashboard' ?>
+        <?= $mode === 'register' ? ($lang === 'en' ? 'Create Account & List Stay' : 'Buat Akun & Pasang Iklan') : ($lang === 'en' ? 'Sign In to Dashboard' : 'Masuk ke Dashboard') ?>
       </button>
     </form>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);text-align:center;">
-      <a href="/syarat-ketentuan">Syarat & Ketentuan</a> · <a href="/kebijakan-privasi">Privasi</a> · <a href="/disclaimer">Disclaimer</a>
+      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat & Ketentuan' ?></a> · <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a> · <a href="/disclaimer">Disclaimer</a>
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=14" defer></script>
+<script src="/assets/app.js?v=22" defer></script>
 </body>
 </html>

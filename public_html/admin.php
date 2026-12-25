@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/app_core/analytics.php';
+require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 boot_security();
 send_no_cache_headers();
@@ -50,13 +52,13 @@ if (!$adminUser) {
         }
     }
     echo '<!DOCTYPE html><html lang="id"><head>' . seo_render_head([
-        'title' => 'Control Gate',
+        'title' => 'Akses Pemilik',
         'description' => 'Restricted',
         'canonical' => seo_base_url() . $adminPath,
         'robots' => 'noindex, nofollow',
     ]) . '</head><body><main class="container section" style="max-width:420px;margin-top:48px;"><div class="panel">';
-    echo '<div class="guide-meta" style="margin-bottom:6px;">VIST Executive Gate</div>';
-    echo '<h1 class="section-title" style="font-size:1.35rem;margin-bottom:16px;">Admin Sign-In</h1>';
+    echo '<div class="guide-meta" style="margin-bottom:6px;">Panel Pemilik VIST</div>';
+    echo '<h1 class="section-title" style="font-size:1.35rem;margin-bottom:16px;">Masuk Pemilik</h1>';
     if ($loginErr !== '') {
         echo '<div class="alert alert-err">' . e($loginErr) . '</div>';
     }
@@ -67,7 +69,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=14" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=22" defer></script></body></html>';
     exit;
 }
 
@@ -81,7 +83,7 @@ $admin = $adminUser;
 $pdo = db();
 $flashOk = '';
 $flashErr = '';
-$allowedTabs = ['overview', 'properti', 'analitik', 'pengguna', 'laporan', 'keamanan', 'sistem'];
+$allowedTabs = ['overview', 'properti', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
 $tab = sanitize_url_slug((string)($_GET['tab'] ?? 'overview'));
 if (!in_array($tab, $allowedTabs, true)) {
     $tab = 'overview';
@@ -90,6 +92,45 @@ if (!in_array($tab, $allowedTabs, true)) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $act = (string)($_POST['act'] ?? '');
+    ensure_affiliates_table($pdo);
+    if ($act === 'ai_generate_affiliate') {
+        header('Content-Type: application/json; charset=UTF-8');
+        $affUrl = (string)($_POST['affiliate_url'] ?? '');
+        $affCat = sanitize_url_slug((string)($_POST['category'] ?? 'pesawat'));
+        $affPartner = trim(strip_tags((string)($_POST['partner_name'] ?? 'Blibli Tiket')));
+        if ($affPartner === '') {
+            $affPartner = 'Blibli Tiket';
+        }
+        $affHint = trim(strip_tags((string)($_POST['hint'] ?? '')));
+        $aiRes = gemini_generate_affiliate_copy($affUrl, $affCat, $affPartner, $affHint);
+        log_security_event((int)$admin['id'], 'admin_gemini_copy', 'mode=' . ($aiRes['mode'] ?? 'err'));
+        echo json_encode($aiRes, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if ($act === 'add_affiliate') {
+        $validUrl = validate_affiliate_url((string)($_POST['affiliate_url'] ?? ''));
+        $partnerName = mb_substr(trim(strip_tags((string)($_POST['partner_name'] ?? 'Blibli Tiket'))), 0, 80);
+        $affCat = sanitize_url_slug((string)($_POST['category'] ?? 'pesawat'));
+        $affTitle = mb_substr(trim(strip_tags((string)($_POST['title'] ?? ''))), 0, 160);
+        $affSub = mb_substr(trim(strip_tags((string)($_POST['subtitle'] ?? ''))), 0, 260);
+        $affBadge = mb_substr(trim(strip_tags((string)($_POST['badge_text'] ?? 'Partner Perjalanan'))), 0, 60);
+        $affCta = mb_substr(trim(strip_tags((string)($_POST['cta_label'] ?? 'Cek Promo'))), 0, 60);
+        $affCity = mb_substr(trim(strip_tags((string)($_POST['target_city'] ?? ''))), 0, 80);
+        if ($validUrl === null || $affTitle === '' || $affSub === '') {
+            $flashErr = 'Tautan partner, judul, dan deskripsi wajib diisi.';
+        } else {
+            $stmt = $pdo->prepare('INSERT INTO affiliate_offers (partner_name, category, title, subtitle, badge_text, cta_label, affiliate_url, target_city) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([$partnerName !== '' ? $partnerName : 'Blibli Tiket', $affCat !== '' ? $affCat : 'pesawat', $affTitle, $affSub, $affBadge !== '' ? $affBadge : 'Partner Perjalanan', $affCta !== '' ? $affCta : 'Cek Promo', $validUrl, $affCity]);
+            log_security_event((int)$admin['id'], 'admin_add_affiliate', $affTitle);
+            $flashOk = 'Kartu afiliasi berhasil ditayangkan di beranda VIST.';
+        }
+    } elseif ($act === 'toggle_affiliate' && verify_signed_action('toggle_affiliate', $targetId, $sig)) {
+        $pdo->prepare('UPDATE affiliate_offers SET is_active = IF(is_active = 1, 0, 1) WHERE id = ?')->execute([(int)$targetId]);
+        $flashOk = 'Status kartu afiliasi diperbarui.';
+    } elseif ($act === 'delete_affiliate' && verify_signed_action('delete_affiliate', $targetId, $sig)) {
+        $pdo->prepare('DELETE FROM affiliate_offers WHERE id = ?')->execute([(int)$targetId]);
+        $flashOk = 'Kartu afiliasi dihapus.';
+    }
     $targetId = (string)($_POST['target_id'] ?? '');
     $sig = (string)($_POST['sig'] ?? '');
 
@@ -106,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ins->execute([$prov, $city, $citySlug, $land, $slug]);
             log_security_event((int)$admin['id'], 'admin_add_location', $citySlug);
             ping_indexnow_urls([seo_base_url() . '/lokasi/' . $citySlug]);
-            $flashOk = 'Lokasi SEO baru berhasil ditambahkan & di-ping ke IndexNow.';
+            $flashOk = 'Destinasi baru berhasil ditambahkan.';
         }
     } elseif ($act === 'ban_ip') {
         $ip = trim((string)($_POST['ip_address'] ?? ''));
@@ -134,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         ping_indexnow_urls($urls);
         log_security_event((int)$admin['id'], 'admin_ping_indexnow', 'count=' . count($urls));
-        $flashOk = count($urls) . ' URL aktif berhasil di-ping ke jaringan IndexNow.';
+        $flashOk = count($urls) . ' halaman aktif berhasil diperbarui ke indeks pencarian.';
     } elseif ($act === 'export_csv') {
         if (!verify_signed_action('export_csv', 'props', $sig)) {
             http_response_code(403);
@@ -221,6 +262,10 @@ $kpiFeatured = (int)$pdo->query('SELECT COUNT(*) FROM properties WHERE is_featur
 $kpiViews = (int)$pdo->query('SELECT COALESCE(SUM(views_count), 0) FROM properties')->fetchColumn();
 $kpiWa = (int)$pdo->query('SELECT COALESCE(SUM(wa_clicks), 0) FROM properties')->fetchColumn();
 $kpiCtr = $kpiViews > 0 ? round(($kpiWa / $kpiViews) * 100, 1) : 0.0;
+$ga = analytics_summary($pdo, $kpiPublished, $kpiWa, $kpiViews);
+ensure_affiliates_table($pdo);
+$allAffiliates = $pdo->query('SELECT * FROM affiliate_offers ORDER BY id DESC LIMIT 100')->fetchAll();
+$kpiAffiliates = count($allAffiliates);
 $kpiAvgViews = $kpiProps > 0 ? round($kpiViews / $kpiProps, 1) : 0.0;
 $kpiLocations = (int)$pdo->query('SELECT COUNT(*) FROM locations')->fetchColumn();
 $kpiPhotos = (int)$pdo->query('SELECT COUNT(*) FROM property_photos')->fetchColumn();
@@ -340,7 +385,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 <head>
 <?= seo_render_head([
     'title' => 'Executive Command Center — VIST',
-    'description' => 'Pusat kendali analitik, moderasi, monetisasi, legalitas, dan keamanan Red-Team VIST.',
+    'description' => 'Panel pemilik VIST untuk mengelola properti, destinasi, statistik pengunjung, dan partner perjalanan.',
     'canonical' => seo_base_url() . $adminPath,
     'robots' => 'noindex, nofollow',
 ]) ?>
@@ -354,11 +399,11 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       <span class="brand-sub">Executive Console</span>
     </a>
     <div class="nav-actions">
-      <span class="fac-tag desktop-only"><span class="adm-status-dot"></span> WAF & HTTPS Aktif</span>
+      <span class="fac-tag desktop-only"><span class="adm-status-dot"></span> Perlindungan Aktif</span>
       <form method="post" action="<?= e($adminPath . '?tab=' . $tab) ?>" style="margin:0;">
         <?= csrf_field() ?>
         <input type="hidden" name="act" value="ping_all_indexnow">
-        <button type="submit" class="btn btn-sm">Ping SEO</button>
+        <button type="submit" class="btn btn-sm">Perbarui Indeks</button>
       </form>
       <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
       <a class="btn btn-sm" href="/" target="_blank">Situs</a>
@@ -374,11 +419,12 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
   <aside class="adm-sidebar" aria-label="Navigasi Admin">
     <a class="adm-nav-item <?= $tab === 'overview' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=overview"><span>Ringkasan</span></a>
     <a class="adm-nav-item <?= $tab === 'properti' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=properti"><span>Properti</span><span class="adm-nav-badge"><?= $kpiProps ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'analitik' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=analitik"><span>Analitik & SEO</span><span class="adm-nav-badge"><?= $kpiLocations ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'analitik' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=analitik"><span>Statistik & Destinasi</span><span class="adm-nav-badge"><?= $kpiLocations ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'partner' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=partner"><span>Partner & AI</span><span class="adm-nav-badge"><?= $kpiAffiliates ?></span></a>
     <a class="adm-nav-item <?= $tab === 'pengguna' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=pengguna"><span>Pemilik</span><span class="adm-nav-badge"><?= $kpiUsers ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'laporan' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=laporan"><span>Legal & Takedown</span><span class="adm-nav-badge"><?= $kpiReports ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'keamanan' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=keamanan"><span>Keamanan WAF</span><span class="adm-nav-badge"><?= count($blockedIps) ?></span></a>
-    <a class="adm-nav-item <?= $tab === 'sistem' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=sistem"><span>Status Sistem</span></a>
+    <a class="adm-nav-item <?= $tab === 'laporan' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=laporan"><span>Laporan & Legal</span><span class="adm-nav-badge"><?= $kpiReports ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'keamanan' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=keamanan"><span>Keamanan</span><span class="adm-nav-badge"><?= count($blockedIps) ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'sistem' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=sistem"><span>Info Situs</span></a>
   </aside>
 
   <div>
@@ -389,18 +435,33 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       <div class="section-head" style="margin-bottom:16px;">
         <div>
           <h1 class="section-title">Ringkasan Eksekutif</h1>
-          <p class="section-sub">Pantauan real-time kinerja direktori, konversi WhatsApp, kepatuhan legal, dan firewall Red-Team.</p>
+          <p class="section-sub">Pantauan ringkas kinerja hunian, kunjungan wisatawan, pesan WhatsApp, dan perlindungan situs.</p>
         </div>
         <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
           <?= csrf_field() ?>
           <input type="hidden" name="act" value="export_csv">
           <input type="hidden" name="target_id" value="props">
           <input type="hidden" name="sig" value="<?= e(sign_action('export_csv', 'props')) ?>">
-          <button type="submit" class="btn btn-sm">Unduh Laporan CSV</button>
+          <button type="submit" class="btn btn-sm">Unduh Laporan</button>
         </form>
       </div>
 
       <div class="adm-kpi-grid">
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Pengunjung Aktif (Live)</span><span class="adm-status-dot"></span></div>
+          <div class="adm-kpi-val" style="color:var(--ok);"><?= number_format((int)$ga['online_now'], 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">5 menit terakhir · Hari ini: <strong><?= number_format((int)$ga['today_uv'], 0, ',', '.') ?></strong> unik</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Pengunjung Situs (30 Hari)</span></div>
+          <div class="adm-kpi-val"><?= number_format((int)$ga['uv_30d'], 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub"><?= number_format((int)$ga['pv_30d'], 0, ',', '.') ?> tayangan · <?= number_format((int)$ga['sources']['organic'], 0, ',', '.') ?> organik</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Skor Popularitas</span></div>
+          <div class="adm-kpi-val" style="color:var(--accent);"><?= (int)$ga['popularity_score'] ?> <small style="font-size:.82rem;color:var(--muted);font-weight:600;">/ 100</small></div>
+          <div class="adm-kpi-sub"><?= number_format((int)$ga['crawler_30d'], 0, ',', '.') ?> kunjungan mesin pencari · <a href="<?= e($adminPath) ?>?tab=analitik" style="color:var(--accent);text-decoration:underline;">Lihat Statistik</a></div>
+        </div>
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Properti Tayang</span><span class="adm-status-dot"></span></div>
           <div class="adm-kpi-val"><?= $kpiPublished ?> <small style="font-size:.82rem;color:var(--muted);font-weight:600;">/ <?= $kpiProps ?></small></div>
@@ -414,7 +475,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Konversi Klik WhatsApp</span></div>
           <div class="adm-kpi-val" style="color:var(--ok);"><?= number_format($kpiWa, 0, ',', '.') ?></div>
-          <div class="adm-kpi-sub">Conversion Rate (CTR): <strong><?= $kpiCtr ?>%</strong></div>
+          <div class="adm-kpi-sub">Tingkat Klik WA: <strong><?= $kpiCtr ?>%</strong></div>
         </div>
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Pemilik Terdaftar</span></div>
@@ -422,12 +483,12 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <div class="adm-kpi-sub">+<?= $kpiUsers7d ?> baru dalam 7 hari · <?= $kpiConsents ?> setuju legal</div>
         </div>
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>Pertahanan WAF</span><span class="adm-status-dot <?= count($blockedIps) > 0 ? 'adm-status-dot-err' : '' ?>"></span></div>
+          <div class="adm-kpi-head"><span>Perlindungan Situs</span><span class="adm-status-dot <?= count($blockedIps) > 0 ? 'adm-status-dot-err' : '' ?>"></span></div>
           <div class="adm-kpi-val" style="color:var(--accent);"><?= $kpiWafHits ?></div>
           <div class="adm-kpi-sub"><?= count($blockedIps) ?> IP sedang diblokir aktif</div>
         </div>
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>Laporan Notice & Takedown</span></div>
+          <div class="adm-kpi-head"><span>Laporan Pengguna</span></div>
           <div class="adm-kpi-val"><?= $kpiReports ?></div>
           <div class="adm-kpi-sub"><a href="<?= e($adminPath) ?>?tab=laporan" style="color:var(--accent);text-decoration:underline;">Buka antrean moderasi legal</a></div>
         </div>
@@ -490,7 +551,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         <section class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
             <h2 class="section-title" style="font-size:1.1rem;">Komposisi Kategori & Konversi</h2>
-            <span class="fac-tag">CTR <?= $kpiCtr ?>%</span>
+            <span class="fac-tag">Klik WA <?= $kpiCtr ?>%</span>
           </div>
           <div class="adm-donut-wrap">
             <svg class="adm-donut-svg" viewBox="0 0 120 120" role="img" aria-label="Donut chart kategori properti">
@@ -530,7 +591,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Top 5 Properti Konversi Tertinggi</h2>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th>Properti</th><th>Views</th><th>WA</th><th>CTR</th></tr></thead>
+              <thead><tr><th>Properti</th><th>Tayangan</th><th>WA</th><th>Rasio</th></tr></thead>
               <tbody>
                 <?php foreach ($topProps as $tp):
                   $ctr = (int)$tp['views_count'] > 0 ? round(((int)$tp['wa_clicks'] / (int)$tp['views_count']) * 100, 1) : 0;
@@ -548,7 +609,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </section>
 
         <section class="panel">
-          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Log Aktivitas Terbaru</h2>
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Aktivitas Terbaru</h2>
           <div class="table-wrap">
             <table class="table">
               <thead><tr><th>Tanggal</th><th>Event</th><th>IP</th></tr></thead>
@@ -660,11 +721,196 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       </section>
 
     <?php elseif ($tab === 'analitik'): ?>
+      <?php
+        $siteHost = (string)(parse_url(seo_base_url(), PHP_URL_HOST) ?? 'vist.my.id');
+        $gaDays = $ga['daily_14d'];
+        $maxGaPv = max(1, ...array_map(static fn($d) => (int)$d['pv'], $gaDays ?: [['pv' => 1]]));
+        $gaPvPts = [];
+        $gaUvPts = [];
+        $gaDots = [];
+        $gaStep = count($gaDays) > 1 ? (340 / (count($gaDays) - 1)) : 340;
+        foreach ($gaDays as $gi => $gd) {
+            $gx = round(30 + ($gi * $gaStep), 1);
+            $gyPv = round(118 - (((int)$gd['pv'] / $maxGaPv) * 88), 1);
+            $gyUv = round(118 - (((int)$gd['uv'] / $maxGaPv) * 88), 1);
+            $gaPvPts[] = $gx . ',' . $gyPv;
+            $gaUvPts[] = $gx . ',' . $gyUv;
+            $gaDots[] = ['x' => $gx, 'y' => $gyPv, 'pv' => (int)$gd['pv'], 'uv' => (int)$gd['uv'], 'lbl' => $gd['label']];
+        }
+        $gaPvLine = implode(' ', $gaPvPts);
+        $gaPvPoly = '30,118 ' . $gaPvLine . ' 370,118';
+        $gaUvLine = implode(' ', $gaUvPts);
+        $srcTotal = max(1, array_sum($ga['sources']));
+        $devTotal = max(1, array_sum($ga['devices']));
+        $hasGsc = trim((string)($cfg['google_site_verification'] ?? '')) !== '';
+        $hasGa4 = trim((string)($cfg['ga4_measurement_id'] ?? '')) !== '';
+      ?>
       <div class="section-head" style="margin-bottom:16px;">
         <div>
-          <h1 class="section-title">Analitik Destinasi & Mesin SEO</h1>
-          <p class="section-sub">Pantauan performa kota, rata-rata tarif pasar, dan ekspansi landing page SEO nasional.</p>
+          <h1 class="section-title">Statistik Pengunjung, Popularitas & Destinasi</h1>
+          <p class="section-sub">Pantauan jumlah pengunjung, asal kunjungan, popularitas halaman, serta kehadiran situs di mesin pencari.</p>
         </div>
+      </div>
+
+      <div class="adm-kpi-grid" style="margin-bottom:20px;">
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Pengunjung Live (5 mnt)</span><span class="adm-status-dot"></span></div>
+          <div class="adm-kpi-val" style="color:var(--ok);"><?= number_format((int)$ga['online_now'], 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">Hari ini: <?= number_format((int)$ga['today_uv'], 0, ',', '.') ?> unik · <?= number_format((int)$ga['today_pv'], 0, ',', '.') ?> views</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Pengunjung Unik (30h)</span></div>
+          <div class="adm-kpi-val"><?= number_format((int)$ga['uv_30d'], 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">Total Tayangan Halaman: <strong><?= number_format((int)$ga['pv_30d'], 0, ',', '.') ?></strong></div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Skor Popularitas Web</span></div>
+          <div class="adm-kpi-val" style="color:var(--accent);"><?= (int)$ga['popularity_score'] ?> <small style="font-size:.82rem;color:var(--muted);font-weight:600;">/ 100</small></div>
+          <div class="adm-kpi-sub">Kunjungan + Pencarian + Indeks + Pesan WA</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Indeks Mesin Pencari (30h)</span></div>
+          <div class="adm-kpi-val" style="color:var(--gold);"><?= number_format((int)$ga['crawler_30d'], 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">Kunjungan mesin pencari otomatis</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <h2 class="section-title" style="font-size:1.1rem;">Tren Pengunjung 14 Hari</h2>
+            <span class="pill pill-ok">Tayangan vs Pengunjung</span>
+          </div>
+          <svg class="adm-svg-chart" viewBox="0 0 400 155" role="img" aria-label="Grafik pengunjung 14 hari">
+            <defs>
+              <linearGradient id="vistGaArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0D9488" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#0D9488" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            <line x1="30" y1="30" x2="370" y2="30" stroke="var(--line)" stroke-dasharray="3 3"/>
+            <line x1="30" y1="74" x2="370" y2="74" stroke="var(--line)" stroke-dasharray="3 3"/>
+            <line x1="30" y1="118" x2="370" y2="118" stroke="var(--line)"/>
+            <polygon points="<?= e($gaPvPoly) ?>" fill="url(#vistGaArea)"/>
+            <polyline points="<?= e($gaPvLine) ?>" fill="none" stroke="#0D9488" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="<?= e($gaUvLine) ?>" fill="none" stroke="#0284C7" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round"/>
+            <?php foreach ($gaDots as $idxDot => $gd): ?>
+              <circle cx="<?= $gd['x'] ?>" cy="<?= $gd['y'] ?>" r="3" fill="var(--surface)" stroke="#0D9488" stroke-width="2"/>
+              <?php if ($idxDot % 3 === 0 || $idxDot === count($gaDots) - 1): ?>
+                <text x="<?= $gd['x'] ?>" y="140" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-weight="600"><?= e($gd['lbl']) ?></text>
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </svg>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:.76rem;color:var(--muted);font-weight:600;">
+            <span><span class="adm-dot" style="background:#0D9488;display:inline-block;margin-right:5px;"></span>Tayangan Halaman</span>
+            <span><span class="adm-dot" style="background:#0284C7;display:inline-block;margin-right:5px;"></span>Pengunjung Unik</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:14px;">Asal Kunjungan & Perangkat (30 Hari)</h2>
+          <?php
+            $srcLabels = ['organic' => 'Pencarian Google & Bing', 'direct' => 'Kunjungan Langsung', 'social' => 'Media Sosial & WA', 'referral' => 'Tautan Situs Lain'];
+            foreach ($srcLabels as $sk => $sl):
+              $sv = (int)($ga['sources'][$sk] ?? 0);
+              $sp = $ga['pv_30d'] > 0 ? (int)round(($sv / $srcTotal) * 100) : 0;
+          ?>
+            <div class="adm-bar-row">
+              <div class="adm-bar-meta">
+                <span><?= e($sl) ?></span>
+                <span><strong><?= number_format($sv, 0, ',', '.') ?></strong> (<?= $sp ?>%)</span>
+              </div>
+              <div class="adm-bar-track"><div class="adm-bar-fill <?= $sk === 'organic' ? 'adm-bar-fill-ok' : '' ?>" style="width:<?= $sp ?>%;"></div></div>
+            </div>
+          <?php endforeach; ?>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
+            <?php foreach (['mobile' => 'Ponsel', 'desktop' => 'Desktop', 'tablet' => 'Tablet'] as $dk => $dl):
+              $dv = (int)($ga['devices'][$dk] ?? 0);
+              $dp = $ga['pv_30d'] > 0 ? (int)round(($dv / $devTotal) * 100) : 0;
+            ?>
+              <span class="fac-tag"><?= e($dl) ?>: <strong><?= $dp ?>%</strong> (<?= $dv ?>)</span>
+            <?php endforeach; ?>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-bottom:20px;">
+        <div class="section-head" style="margin-bottom:12px;">
+          <div>
+            <h2 class="section-title" style="font-size:1.1rem;">Kehadiran Situs di Mesin Pencari</h2>
+            <p class="section-sub">Pantau halaman yang sudah muncul di pencarian Google & Bing serta kecepatan muat situs Anda.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-sm" href="https://www.google.com/search?q=site%3A<?= rawurlencode($siteHost) ?>" target="_blank" rel="noopener noreferrer">Cek Indeks Google</a>
+            <a class="btn btn-sm" href="https://www.bing.com/search?q=site%3A<?= rawurlencode($siteHost) ?>" target="_blank" rel="noopener noreferrer">Cek Indeks Bing</a>
+            <a class="btn btn-sm" href="https://search.google.com/search-console?resource_id=https%3A%2F%2F<?= rawurlencode($siteHost) ?>%2F" target="_blank" rel="noopener noreferrer">Google Search Console</a>
+            <a class="btn btn-sm" href="https://pagespeed.web.dev/analysis?url=https%3A%2F%2F<?= rawurlencode($siteHost) ?>" target="_blank" rel="noopener noreferrer">PageSpeed Skor</a>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <span class="pill <?= $hasGsc ? 'pill-ok' : '' ?>">Verifikasi Google: <?= $hasGsc ? 'Terverifikasi' : 'Belum terhubung' ?></span>
+          <span class="pill <?= $hasGa4 ? 'pill-ok' : '' ?>">Analitik Eksternal: <?= $hasGa4 ? e((string)$cfg['ga4_measurement_id']) : 'Analitik Internal Aktif' ?></span>
+          <span class="pill pill-ok">Indeks Pencarian: Aktif</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Mesin Pencari</th><th>Total Kunjungan (30 Hari)</th><th>Terakhir Tercatat</th><th>Status</th></tr></thead>
+            <tbody>
+              <?php if (empty($ga['crawlers'])): ?>
+                <tr><td colspan="4" class="section-sub">Belum ada kunjungan mesin pencari tercatat. Klik tombol Perbarui Indeks di kanan atas untuk mengundang pembaruan.</td></tr>
+              <?php else: foreach ($ga['crawlers'] as $cr): ?>
+                <tr>
+                  <td><strong><?= e((string)$cr['bot_name']) ?></strong></td>
+                  <td><?= number_format((int)$cr['hits'], 0, ',', '.') ?>×</td>
+                  <td><?= e(format_date_indo((string)$cr['last_seen'])) ?></td>
+                  <td><span class="pill pill-ok">Terpantau</span></td>
+                </tr>
+              <?php endforeach; endif; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Halaman Terpopuler (30 Hari)</h2>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Halaman</th><th>Tayangan</th><th>Pengunjung Unik</th></tr></thead>
+              <tbody>
+                <?php if (empty($ga['top_pages'])): ?>
+                  <tr><td colspan="3" class="section-sub">Belum ada data kunjungan halaman.</td></tr>
+                <?php else: foreach ($ga['top_pages'] as $tp): ?>
+                  <tr>
+                    <td><a href="<?= e((string)$tp['page_path']) ?>" target="_blank" style="color:var(--accent);font-weight:600;"><?= e((string)$tp['page_path']) ?></a></td>
+                    <td><strong><?= number_format((int)$tp['pv'], 0, ',', '.') ?></strong></td>
+                    <td><?= number_format((int)$tp['uv'], 0, ',', '.') ?></td>
+                  </tr>
+                <?php endforeach; endif; ?>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Asal Kunjungan Teratas</h2>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Domain Asal</th><th>Kanal</th><th>Kunjungan</th></tr></thead>
+              <tbody>
+                <?php if (empty($ga['top_referrers'])): ?>
+                  <tr><td colspan="3" class="section-sub">Belum ada rujukan eksternal tercatat.</td></tr>
+                <?php else: foreach ($ga['top_referrers'] as $rf): ?>
+                  <tr>
+                    <td><strong><?= e((string)$rf['referrer_domain']) ?></strong></td>
+                    <td><span class="fac-tag"><?= e(ucfirst((string)$rf['traffic_source'])) ?></span></td>
+                    <td><?= number_format((int)$rf['hits'], 0, ',', '.') ?>×</td>
+                  </tr>
+                <?php endforeach; endif; ?>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <div class="grid-2" style="margin-bottom:20px;">
@@ -688,23 +934,23 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </section>
 
         <section class="panel">
-          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Tambah Destinasi SEO Baru</h2>
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Tambah Destinasi Baru</h2>
           <form method="post" action="<?= e($adminPath) ?>?tab=analitik" style="display:flex;flex-direction:column;gap:10px;">
             <?= csrf_field() ?>
             <input type="hidden" name="act" value="add_location">
             <input class="input" type="text" name="province" required placeholder="Provinsi (contoh: NTT)">
             <input class="input" type="text" name="city" required placeholder="Kota / Kabupaten (contoh: Labuan Bajo)">
             <input class="input" type="text" name="landmark" required placeholder="Patokan Wisata (contoh: Dekat Pelabuhan Komodo)">
-            <button class="btn btn-primary btn-sm" type="submit">Simpan & Ping IndexNow</button>
+            <button class="btn btn-primary btn-sm" type="submit">Simpan Destinasi</button>
           </form>
         </section>
       </div>
 
       <section class="panel">
-        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Daftar Lokasi SEO Terdaftar (<?= count($allLocations) ?>)</h2>
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Daftar Destinasi Terdaftar (<?= count($allLocations) ?>)</h2>
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Provinsi</th><th>Kota</th><th>Patokan</th><th>URL SEO</th></tr></thead>
+            <thead><tr><th>Provinsi</th><th>Kota</th><th>Patokan</th><th>Halaman Destinasi</th></tr></thead>
             <tbody>
               <?php foreach ($allLocations as $loc): ?>
               <tr>
@@ -719,10 +965,116 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
       </section>
 
+    <?php elseif ($tab === 'partner'): ?>
+      <?php $hasGeminiKey = trim((string)($cfg['gemini_api_key'] ?? '')) !== ''; ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Partner Perjalanan & Asisten Penulisan</h1>
+          <p class="section-sub">Kelola kartu partner perjalanan seperti Blibli Tiket. Asisten Gemini AI khusus pemilik membantu menyusun teks yang selaras dengan tema situs secara otomatis.</p>
+        </div>
+        <span class="pill <?= $hasGeminiKey ? 'pill-ok' : '' ?>">Gemini AI: <?= $hasGeminiKey ? 'Aktif' : 'Draft Otomatis Aktif' ?></span>
+      </div>
+
+      <section class="panel" style="margin-bottom:20px;">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Tambah Kartu Partner + Teks Otomatis Gemini AI</h2>
+        <form id="affAdminForm" method="post" action="<?= e($adminPath) ?>?tab=partner" style="display:flex;flex-direction:column;gap:12px;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="add_affiliate">
+          <div class="grid-2">
+            <div>
+              <label class="stat-label" for="affPartner">Nama Partner</label>
+              <input class="input" id="affPartner" type="text" name="partner_name" value="Blibli Tiket" required placeholder="Blibli Tiket">
+            </div>
+            <div>
+              <label class="stat-label" for="affCat">Kategori Perjalanan</label>
+              <select class="select" id="affCat" name="category">
+                <option value="pesawat">Tiket Pesawat</option>
+                <option value="kereta">Tiket Kereta Api</option>
+                <option value="hotel">Hotel & Vila</option>
+                <option value="atraksi">Atraksi & Wisata</option>
+                <option value="sewa-mobil">Sewa Mobil & Transfer</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="stat-label" for="affUrl">Tempel Tautan Partner</label>
+            <input class="input" id="affUrl" type="url" name="affiliate_url" required placeholder="Tempel tautan resmi Blibli Tiket di sini">
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="stat-label" for="affHint">Catatan / Kota Tujuan (Opsional untuk Gemini AI)</label>
+              <input class="input" id="affHint" type="text" name="target_city" placeholder="Contoh: Bali, Yogyakarta, promo akhir pekan">
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" id="btnGeminiAffCopy" class="btn btn-primary" data-endpoint="<?= e($adminPath) ?>?tab=partner" style="width:100%;">Lengkapi Teks Otomatis (Gemini AI)</button>
+            </div>
+          </div>
+          <div id="geminiAffStatus" class="section-sub" style="min-height:18px;font-weight:600;color:var(--accent);"></div>
+          <div>
+            <label class="stat-label" for="affTitle">Judul Promo (Selaras Tema VIST)</label>
+            <input class="input" id="affTitle" type="text" name="title" required placeholder="Akan terisi otomatis oleh Gemini AI...">
+          </div>
+          <div>
+            <label class="stat-label" for="affSubtitle">Deskripsi Singkat Editorial</label>
+            <textarea class="textarea" id="affSubtitle" name="subtitle" rows="3" required placeholder="Akan terisi otomatis oleh Gemini AI..."></textarea>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="stat-label" for="affBadge">Label Badge</label>
+              <input class="input" id="affBadge" type="text" name="badge_text" value="Blibli Tiket · Partner" required>
+            </div>
+            <div>
+              <label class="stat-label" for="affCta">Teks Tombol</label>
+              <input class="input" id="affCta" type="text" name="cta_label" value="Cek Tiket & Promo" required>
+            </div>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">Simpan & Tayangkan di Situs</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Daftar Kartu Partner & Jumlah Klik (<?= count($allAffiliates) ?>)</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Partner & Judul</th><th>Kategori</th><th>Klik</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <?php if (empty($allAffiliates)): ?>
+                <tr><td colspan="5" class="section-sub">Belum ada kartu partner. Tempel tautan Blibli Tiket di atas lalu klik Lengkapi Teks Otomatis (Gemini AI).</td></tr>
+              <?php else: foreach ($allAffiliates as $af): ?>
+                <tr>
+                  <td><strong><?= e((string)$af['title']) ?></strong><br><small style="color:var(--muted);"><?= e((string)$af['partner_name']) ?> · <?= e((string)$af['badge_text']) ?></small></td>
+                  <td><span class="fac-tag"><?= e(affiliate_category_label((string)$af['category'])) ?></span></td>
+                  <td><strong style="color:var(--ok);"><?= number_format((int)$af['clicks_count'], 0, ',', '.') ?>×</strong></td>
+                  <td><?= (int)$af['is_active'] === 1 ? '<span class="pill pill-ok">Tayang</span>' : '<span class="fac-tag">Jeda</span>' ?></td>
+                  <td>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=partner">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="toggle_affiliate">
+                      <input type="hidden" name="target_id" value="<?= (int)$af['id'] ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('toggle_affiliate', (string)$af['id'])) ?>">
+                      <button type="submit" class="btn btn-sm"><?= (int)$af['is_active'] === 1 ? 'Jeda' : 'Aktifkan' ?></button>
+                    </form>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=partner">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="delete_affiliate">
+                      <input type="hidden" name="target_id" value="<?= (int)$af['id'] ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('delete_affiliate', (string)$af['id'])) ?>">
+                      <button type="submit" class="btn btn-sm">Hapus</button>
+                    </form>
+                  </td>
+                </tr>
+              <?php endforeach; endif; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
     <?php elseif ($tab === 'pengguna'): ?>
       <div class="section-head" style="margin-bottom:16px;">
         <div>
-          <h1 class="section-title">Manajemen Pemilik & RBAC</h1>
+          <h1 class="section-title">Daftar Pemilik Properti</h1>
           <p class="section-sub">Pantau pemilik properti, performa iklan, dan verifikasi persetujuan legal.</p>
         </div>
       </div>
@@ -739,7 +1091,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                 <td><span class="fac-tag"><?= e($u['role']) ?></span></td>
                 <td><?= (int)$u['total_props'] ?></td>
                 <td><?= (int)$u['total_views'] ?> / <strong style="color:var(--ok);"><?= (int)$u['total_wa'] ?></strong></td>
-                <td><?= (int)$u['has_consent'] > 0 ? '<span class="pill pill-ok">Tercatat</span>' : '<span class="fac-tag">Legacy</span>' ?></td>
+                <td><?= (int)$u['has_consent'] > 0 ? '<span class="pill pill-ok">Tercatat</span>' : '<span class="fac-tag">Akun Lama</span>' ?></td>
                 <td><?= e(format_date_indo((string)$u['created_at'])) ?></td>
               </tr>
               <?php endforeach; ?>
@@ -751,13 +1103,13 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php elseif ($tab === 'laporan'): ?>
       <div class="section-head" style="margin-bottom:16px;">
         <div>
-          <h1 class="section-title">Pusat Legalitas & Notice-and-Takedown</h1>
+          <h1 class="section-title">Laporan Pengguna & Kepatuhan</h1>
           <p class="section-sub">Antrean laporan pelanggaran publik dan arsip bukti persetujuan Syarat & Ketentuan (UU PDP).</p>
         </div>
       </div>
 
       <section class="panel" style="margin-bottom:20px;">
-        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Laporan Masuk dari /laporkan (<?= count($legalReports) ?>)</h2>
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Laporan Masuk Pengguna (<?= count($legalReports) ?>)</h2>
         <?php if (empty($legalReports)): ?>
           <p class="section-sub">Belum ada laporan pelanggaran masuk.</p>
         <?php else: ?>
@@ -779,7 +1131,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       </section>
 
       <section class="panel">
-        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Arsip Bukti Persetujuan Hukum (Audit Trail)</h2>
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Riwayat Persetujuan Pengguna</h2>
         <div class="table-wrap">
           <table class="table">
             <thead><tr><th>Tanggal</th><th>Pengguna</th><th>IP</th><th>Versi Ketentuan</th></tr></thead>
@@ -800,14 +1152,14 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php elseif ($tab === 'keamanan'): ?>
       <div class="section-head" style="margin-bottom:16px;">
         <div>
-          <h1 class="section-title">Pusat Keamanan Red-Team & WAF</h1>
+          <h1 class="section-title">Keamanan & Perlindungan Situs</h1>
           <p class="section-sub">Pemantauan serangan siber, blokir IP manual/otomatis, dan audit log global.</p>
         </div>
       </div>
 
       <div class="grid-2" style="margin-bottom:20px;">
         <section class="panel">
-          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Blokir IP Manual</h2>
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Batasi Akses Alamat IP</h2>
           <form method="post" action="<?= e($adminPath) ?>?tab=keamanan" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
             <?= csrf_field() ?>
             <input type="hidden" name="act" value="ban_ip">
@@ -844,7 +1196,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </section>
 
         <section class="panel">
-          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Ringkasan Event Keamanan</h2>
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Ringkasan Aktivitas Keamanan</h2>
           <?php
             $maxEv = !empty($secSummary) ? max(1, ...array_map(static fn($s) => (int)$s['total'], $secSummary)) : 1;
             foreach ($secSummary as $sm):
@@ -859,7 +1211,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       </div>
 
       <section class="panel">
-        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Audit Log Keamanan Global (50 Terbaru)</h2>
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Riwayat Aktivitas Keamanan (50 Terbaru)</h2>
         <div class="table-wrap">
           <table class="table">
             <thead><tr><th>Tanggal</th><th>Event</th><th>IP</th><th>Detail</th></tr></thead>
@@ -881,7 +1233,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       <div class="section-head" style="margin-bottom:16px;">
         <div>
           <h1 class="section-title">Status Kesehatan Sistem & Server</h1>
-          <p class="section-sub">Diagnostik lingkungan PHP, ekstensi keamanan, kapasitas foto WebP, dan kesiapan SEO.</p>
+          <p class="section-sub">Ringkasan kesehatan layanan situs, keamanan koneksi, penyimpanan foto, dan kesiapan pencarian.</p>
         </div>
       </div>
 
@@ -889,14 +1241,14 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         <div class="table-wrap">
           <table class="table">
             <tbody>
-              <tr><td><strong>Versi PHP Server</strong></td><td><?= e(PHP_VERSION) ?></td><td><span class="pill pill-ok">Aktif</span></td></tr>
-              <tr><td><strong>Protokol HTTPS / HSTS</strong></td><td><?= is_https_request() ? 'HTTPS Terenkripsi' : 'HTTP Lokal' ?></td><td><span class="pill <?= is_https_request() ? 'pill-ok' : 'pill-accent' ?>"><?= is_https_request() ? 'Aman' : 'Perlu SSL' ?></span></td></tr>
-              <tr><td><strong>Konfigurasi Produksi (`config.local.php`)</strong></td><td><?= $hasLocalCfg ? 'Terpasang di luar public_html' : 'Menggunakan default' ?></td><td><span class="pill <?= $hasLocalCfg ? 'pill-ok' : 'pill-accent' ?>"><?= $hasLocalCfg ? 'Terkonfigurasi' : 'Cek' ?></span></td></tr>
-              <tr><td><strong>Modul GD WebP & Fileinfo</strong></td><td>GD: <?= extension_loaded('gd') ? 'Ya' : 'Tidak' ?> · Fileinfo: <?= extension_loaded('fileinfo') ? 'Ya' : 'Tidak' ?> · cURL: <?= extension_loaded('curl') ? 'Ya' : 'Tidak' ?></td><td><span class="pill pill-ok">Siap</span></td></tr>
-              <tr><td><strong>Penyimpanan Foto WebP</strong></td><td><?= $diskFiles ?> file di disk (<?= $diskMb ?> MB) · <?= $kpiPhotos ?> tercatat di DB</td><td><span class="pill pill-ok">Optimal</span></td></tr>
-              <tr><td><strong>IndexNow Key</strong></td><td><?= !empty($cfg['indexnow_key']) ? 'Aktif (/indexnow-key.txt)' : 'Belum diisi' ?></td><td><span class="pill <?= !empty($cfg['indexnow_key']) ? 'pill-ok' : 'pill-accent' ?>"><?= !empty($cfg['indexnow_key']) ? 'Aktif' : 'Kosong' ?></span></td></tr>
-              <tr><td><strong>Google & Bing Site Verification</strong></td><td>Google: <?= !empty($cfg['google_site_verification']) ? 'Terisi' : 'Belum diisi' ?> · Bing: <?= !empty($cfg['bing_site_verification']) ? 'Terisi' : 'Belum diisi' ?></td><td><span class="fac-tag">Opsional di config.local.php</span></td></tr>
-              <tr><td><strong>Stealth Admin Gate</strong></td><td>Tersembunyi (404 cloaking pada /admin.php & /panel-admin)</td><td><span class="pill pill-ok">Stealth</span></td></tr>
+              <tr><td><strong>Layanan Server</strong></td><td><?= e(PHP_VERSION) ?></td><td><span class="pill pill-ok">Aktif</span></td></tr>
+              <tr><td><strong>Koneksi Aman</strong></td><td><?= is_https_request() ? 'Terenkripsi Aktif' : 'HTTP Lokal' ?></td><td><span class="pill <?= is_https_request() ? 'pill-ok' : 'pill-accent' ?>"><?= is_https_request() ? 'Aman' : 'Perlu SSL' ?></span></td></tr>
+              <tr><td><strong>Pengaturan Situs</strong></td><td><?= $hasLocalCfg ? 'Terpasang Aman' : 'Menggunakan default' ?></td><td><span class="pill <?= $hasLocalCfg ? 'pill-ok' : 'pill-accent' ?>"><?= $hasLocalCfg ? 'Terkonfigurasi' : 'Cek' ?></span></td></tr>
+              <tr><td><strong>Pengolah Foto Otomatis</strong></td><td>GD: <?= extension_loaded('gd') ? 'Ya' : 'Tidak' ?> · Fileinfo: <?= extension_loaded('fileinfo') ? 'Ya' : 'Tidak' ?> · cURL: <?= extension_loaded('curl') ? 'Ya' : 'Tidak' ?></td><td><span class="pill pill-ok">Siap</span></td></tr>
+              <tr><td><strong>Penyimpanan Foto</strong></td><td><?= $diskFiles ?> file di disk (<?= $diskMb ?> MB) · <?= $kpiPhotos ?> tercatat</td><td><span class="pill pill-ok">Optimal</span></td></tr>
+              <tr><td><strong>Pembaruan Indeks Otomatis</strong></td><td><?= !empty($cfg['indexnow_key']) ? 'Aktif' : 'Belum diisi' ?></td><td><span class="pill <?= !empty($cfg['indexnow_key']) ? 'pill-ok' : 'pill-accent' ?>"><?= !empty($cfg['indexnow_key']) ? 'Aktif' : 'Kosong' ?></span></td></tr>
+              <tr><td><strong>Verifikasi Mesin Pencari</strong></td><td>Google: <?= !empty($cfg['google_site_verification']) ? 'Terisi' : 'Belum diisi' ?> · Bing: <?= !empty($cfg['bing_site_verification']) ? 'Terisi' : 'Belum diisi' ?></td><td><span class="fac-tag">Opsional</span></td></tr>
+              <tr><td><strong>Akses Panel Pemilik</strong></td><td>Tersembunyi & Terlindungi</td><td><span class="pill pill-ok">Aman</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -904,6 +1256,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=14" defer></script>
+<script src="/assets/app.js?v=22" defer></script>
 </body>
 </html>
