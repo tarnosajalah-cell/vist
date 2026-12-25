@@ -94,11 +94,12 @@ function boot_security(): void {
     $gaScript = $gaId !== '' ? ' https://www.googletagmanager.com' : '';
     $gaConnect = $gaId !== '' ? ' https://www.google-analytics.com https://region1.google-analytics.com' : '';
     $csp = "default-src 'self'; " .
-        "script-src 'self' 'nonce-" . $nonce . "'" . $gaScript . "; " .
+        "script-src 'self' 'nonce-" . $nonce . "' https://challenges.cloudflare.com" . $gaScript . "; " .
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " .
         "font-src 'self' https://fonts.gstatic.com; " .
         "img-src 'self' data: blob:; " .
-        "connect-src 'self'" . $gaConnect . "; " .
+        "connect-src 'self' https://challenges.cloudflare.com" . $gaConnect . "; " .
+        "frame-src 'self' https://challenges.cloudflare.com; " .
         "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     if ($isHttps) {
         $csp .= '; upgrade-insecure-requests';
@@ -210,11 +211,87 @@ function verify_signed_action(string $action, string $targetId, string $sig): bo
     return $sig !== '' && hash_equals($expected, $sig);
 }
 
-function verify_honeypot(string $field = 'hp_website'): void {
+function turnstile_enabled(): bool {
+    $cfg = app_config();
+    return trim((string)($cfg['turnstile_site_key'] ?? '')) !== ''
+        && trim((string)($cfg['turnstile_secret_key'] ?? '')) !== '';
+}
+
+function honeypot_field(): string {
+    $ts = (string)time();
+    $sig = hash_hmac('sha256', 'ts|' . $ts, (string)(app_config()['app_key'] ?? 'vist-key'));
+    return '<input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">'
+        . '<input type="hidden" name="_vist_ts" value="' . e($ts) . '">'
+        . '<input type="hidden" name="_vist_ts_sig" value="' . e($sig) . '">';
+}
+
+function turnstile_widget(): string {
+    if (!turnstile_enabled()) {
+        return '';
+    }
+    $siteKey = trim((string)(app_config()['turnstile_site_key'] ?? ''));
+    return '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
+        . '<div class="cf-turnstile" data-sitekey="' . e($siteKey) . '" data-theme="auto" style="margin:10px 0;"></div>';
+}
+
+function verify_turnstile_challenge(): void {
+    if (!turnstile_enabled()) {
+        return;
+    }
+    $token = trim((string)($_POST['cf-turnstile-response'] ?? ''));
+    if ($token === '') {
+        http_response_code(403);
+        exit('Verifikasi keamanan anti-bot belum selesai. Silakan muat ulang halaman dan coba lagi.');
+    }
+    $secret = trim((string)(app_config()['turnstile_secret_key'] ?? ''));
+    $payload = http_build_query([
+        'secret' => $secret,
+        'response' => $token,
+        'remoteip' => client_ip(),
+    ]);
+    $verified = false;
+    if (function_exists('curl_init')) {
+        $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 5,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $resp = curl_exec($ch);
+        curl_close($ch);
+        if (is_string($resp)) {
+            $json = json_decode($resp, true);
+            $verified = is_array($json) && !empty($json['success']);
+        }
+    }
+    if (!$verified) {
+        log_security_event(null, 'bot_turnstile_failed', client_ip());
+        http_response_code(403);
+        exit('Tantangan keamanan anti-bot tidak valid. Silakan coba kembali.');
+    }
+}
+
+function verify_honeypot(string $field = 'hp_website', bool $enforceTurnstile = false): void {
     if (!empty($_POST[$field])) {
         waf_ban_ip(client_ip(), 'Honeypot bot trap', 24);
         http_response_code(400);
         exit('Permintaan ditolak.');
+    }
+    $ts = (string)($_POST['_vist_ts'] ?? '');
+    $sig = (string)($_POST['_vist_ts_sig'] ?? '');
+    if ($ts !== '' || $sig !== '') {
+        $expected = hash_hmac('sha256', 'ts|' . $ts, (string)(app_config()['app_key'] ?? 'vist-key'));
+        $elapsed = time() - (int)$ts;
+        if (!hash_equals($expected, $sig) || $elapsed < 1 || $elapsed > 7200) {
+            log_security_event(null, 'bot_timing_blocked', 'elapsed=' . $elapsed);
+            http_response_code(400);
+            exit('Sesi formulir tidak valid atau terlalu cepat. Silakan muat ulang halaman.');
+        }
+    }
+    if ($enforceTurnstile) {
+        verify_turnstile_challenge();
     }
 }
 
@@ -241,8 +318,57 @@ function maybe_rehash_password(int $userId, string $plain, string $currentHash):
     }
 }
 
+function ip_in_cidr(string $ip, string $cidr): bool {
+    if (strpos($cidr, '/') === false) {
+        return false;
+    }
+    [$subnet, $bitsRaw] = explode('/', $cidr, 2);
+    $ipBin = @inet_pton($ip);
+    $subBin = @inet_pton($subnet);
+    if ($ipBin === false || $subBin === false || strlen($ipBin) !== strlen($subBin)) {
+        return false;
+    }
+    $bits = (int)$bitsRaw;
+    $bytes = intdiv($bits, 8);
+    $rem = $bits % 8;
+    if ($bytes > 0 && substr($ipBin, 0, $bytes) !== substr($subBin, 0, $bytes)) {
+        return false;
+    }
+    if ($rem > 0) {
+        $mask = (0xFF << (8 - $rem)) & 0xFF;
+        if ((ord($ipBin[$bytes]) & $mask) !== (ord($subBin[$bytes]) & $mask)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function is_cloudflare_proxy_ip(string $ip): bool {
+    $cidrs = [
+        '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22',
+        '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
+        '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+        '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+        '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32',
+        '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+    ];
+    foreach ($cidrs as $c) {
+        if (ip_in_cidr($ip, $c)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 function client_ip(): string {
-    return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
+    $remote = substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
+    $cfIp = trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
+    if ($cfIp !== '' && !empty($_SERVER['HTTP_CF_RAY']) && is_cloudflare_proxy_ip($remote)) {
+        if (filter_var($cfIp, FILTER_VALIDATE_IP)) {
+            return substr($cfIp, 0, 45);
+        }
+    }
+    return $remote;
 }
 
 function check_rate_limit(string $action, string $key, int $maxAttempts, int $windowSeconds): bool {
@@ -306,6 +432,20 @@ function require_auth(): array {
     $user = current_user();
     if (!$user) {
         header('Location: /masuk');
+        exit;
+    }
+    if (empty($_SESSION['2fa_verified'])) {
+        $reqUri = (string)($_SERVER['REQUEST_URI'] ?? '/dashboard');
+        if (str_starts_with($reqUri, '/') && !str_starts_with($reqUri, '//')) {
+            $_SESSION['2fa_next'] = $reqUri;
+        }
+        $accept = (string)($_SERVER['HTTP_ACCEPT'] ?? '');
+        if (str_contains($accept, 'application/json') || !empty($_SERVER['HTTP_X_REQUESTED_WITH'])) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            exit(json_encode(['ok' => false, 'error' => 'Verifikasi 2FA wajib diselesaikan.']));
+        }
+        header('Location: /2fa');
         exit;
     }
     return $user;

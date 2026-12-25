@@ -37,7 +37,7 @@ ServerSignature Off
   Require all denied
 </FilesMatch>
 
-<FilesMatch "^(?!index\.php$|properti\.php$|auth\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$|go\.php$).*\.php$">
+<FilesMatch "^(?!index\.php$|properti\.php$|auth\.php$|2fa\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$|go\.php$).*\.php$">
   Require all denied
 </FilesMatch>
 
@@ -67,6 +67,7 @@ ServerSignature Off
   RewriteRule ^indexnow-key\.txt$ indexnow_key.php [L]
   RewriteRule ^masuk/?$ auth.php [L,QSA]
   RewriteRule ^daftar/?$ auth.php?mode=register [L,QSA]
+  RewriteRule ^2fa/?$ 2fa.php [L,QSA]
   RewriteRule ^dashboard/?$ dashboard.php [L,QSA]
   RewriteCond %{THE_REQUEST} \s/(admin\.php|panel-admin)(/|\?|\s) [NC]
   RewriteRule ^ - [R=404,L]

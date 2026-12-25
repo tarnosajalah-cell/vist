@@ -6,7 +6,7 @@ boot_security();
 send_no_cache_headers();
 
 if (current_user()) {
-    header('Location: /dashboard');
+    header('Location: /2fa');
     exit;
 }
 
@@ -18,7 +18,7 @@ $dummyHash = '$2y$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    verify_honeypot();
+    verify_honeypot('hp_website', true);
     $action = (string)($_POST['action'] ?? 'login');
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
@@ -49,12 +49,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $now = time();
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = $newId;
+                $_SESSION['2fa_verified'] = false;
+                $_SESSION['2fa_next'] = '/dashboard';
                 $_SESSION['_last_seen'] = $now;
                 $_SESSION['_created_at'] = $now;
                 $_SESSION['_rotated_at'] = $now;
                 log_security_event($newId, 'register_success', $email);
                 log_security_event($newId, 'legal_consent', 'terms_v2026-12-25|email=' . $email);
-                header('Location: /dashboard');
+                header('Location: /2fa');
                 exit;
             }
         }
@@ -76,11 +78,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $now = time();
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = (int)$row['id'];
+                    $_SESSION['2fa_verified'] = false;
+                    $_SESSION['2fa_next'] = '/dashboard';
                 $_SESSION['_last_seen'] = $now;
                 $_SESSION['_created_at'] = $now;
                 $_SESSION['_rotated_at'] = $now;
                 log_security_event((int)$row['id'], 'login_success', $email);
-                header('Location: /dashboard');
+                header('Location: /2fa');
                 exit;
             }
         }
@@ -125,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <form method="post" action="<?= $mode === 'register' ? '/daftar' : '/masuk' ?>" style="display:flex;flex-direction:column;gap:14px;">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="<?= e($mode) ?>">
-      <input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">
+      <?= honeypot_field() ?><?= turnstile_widget() ?>
 
       <?php if ($mode === 'register'): ?>
       <div>
@@ -174,6 +178,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=28" defer></script>
+<script src="/assets/app.js?v=31" defer></script>
 </body>
 </html>

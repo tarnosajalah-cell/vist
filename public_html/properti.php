@@ -120,7 +120,9 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <span class="pill"><?= e($catLabel) ?></span>
           <?php if ((int)$prop['is_verified'] === 1): ?>
-            <span class="pill pill-ok"><?= e(t('badge_verified')) ?></span>
+            <span class="pill pill-ok">✓ <?= e(t('badge_verified')) ?></span>
+          <?php else: ?>
+            <span class="pill">Belum Terverifikasi</span>
           <?php endif; ?>
           <span class="fac-tag"><?= e(t('views_label')) ?> <?= (int)$prop['views_count'] ?>×</span>
           <span class="fac-tag"><?= e(t('updated_label')) ?> <?= e(format_date_indo((string)$prop['updated_at'])) ?></span>
@@ -237,6 +239,6 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=28" defer></script>
+<script src="/assets/app.js?v=31" defer></script>
 </body>
 </html>

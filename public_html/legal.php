@@ -43,7 +43,7 @@ $reportError = '';
 
 if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    verify_honeypot();
+    verify_honeypot('hp_website', true);
     if (!check_rate_limit('legal_report', client_ip(), 5, 1800)) {
         $reportError = 'Terlalu banyak pengiriman laporan. Coba lagi 30 menit mendatang.';
     } else {
@@ -195,7 +195,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <form method="post" action="/laporkan" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
         <?= csrf_field() ?>
-        <input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">
+        <?= honeypot_field() ?><?= turnstile_widget() ?>
 
         <div>
           <label class="stat-label" for="repType">Jenis Laporan</label>
@@ -246,6 +246,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=28" defer></script>
+<script src="/assets/app.js?v=31" defer></script>
 </body>
 </html>

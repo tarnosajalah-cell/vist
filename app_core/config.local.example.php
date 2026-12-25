@@ -10,4 +10,6 @@ return [
     'db_name' => 'u123456_hunian',
     'db_user' => 'u123456_admin',
     'db_pass' => 'GANTI_PASSWORD_DATABASE_CPANEL',
+    'turnstile_site_key' => '',
+    'turnstile_secret_key' => '',
 ];

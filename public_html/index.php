@@ -535,7 +535,22 @@ $schemas = [
     <?php endif; ?>
   </section>
 
-  <section class="section reveal" id="destinasiNusantara">
+  <?php
+$destPartnerOffer = null;
+if (!empty($activeAffiliates)) {
+    foreach ($activeAffiliates as $candAff) {
+        $candCat = strtolower((string)($candAff['category'] ?? ''));
+        if (in_array($candCat, ['attractions', 'wisata', 'hotel', 'flight', 'train', 'transport'], true)) {
+            $destPartnerOffer = $candAff;
+            break;
+        }
+    }
+    if (!$destPartnerOffer) {
+        $destPartnerOffer = $activeAffiliates[0];
+    }
+}
+?>
+<section class="section reveal" id="destinasiNusantara">
     <div class="section-head">
       <div>
         <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($recPack['pill']) ?></span>
@@ -575,6 +590,9 @@ $schemas = [
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a class="btn btn-sm btn-primary" href="<?= e($stayHref) ?>"><?= e($recPack['cta']) ?></a>
             <a class="btn btn-sm" href="<?= e($osmUrl) ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
+            <?php if ($destPartnerOffer): ?>
+            <a class="btn btn-sm" href="/partner/<?= (int)$destPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$destPartnerOffer['partner_name']) ?>"><?= $lang === 'en' ? 'Partner Tickets ↗' : 'Tiket &amp; Promo Partner ↗' ?></a>
+            <?php endif; ?>
           </div>
         </div>
       </article>
@@ -614,7 +632,7 @@ $schemas = [
         <p><?= e($lang === 'en' ? $sv['desc_en'] : $sv['desc_id']) ?></p>
         <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
           <?php if ($matchedAff !== null): ?>
-            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer"><?= $lang === 'en' ? 'Official Partner' : 'Cek Partner Resmi' ?> ↗</a>
+            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= $lang === 'en' ? 'Official Partner' : 'Cek Partner Resmi' ?> ↗</a>
           <?php else: ?>
             <a class="btn btn-sm" href="/lokasi/<?= e($sv['city_slug']) ?>"><?= $lang === 'en' ? 'Explore ' . $sv['city'] : 'Jelajahi ' . $sv['city'] ?></a>
           <?php endif; ?>
@@ -641,7 +659,7 @@ $schemas = [
     </div>
     <div class="grid-3">
       <?php foreach ($affiliateOffers as $ao): ?>
-      <a class="guide-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer">
+      <a class="guide-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
         <span class="guide-meta"><?= e((string)$ao['badge_text']) ?></span>
         <h3><?= e((string)$ao['title']) ?></h3>
         <p><?= e((string)$ao['subtitle']) ?></p>
@@ -749,6 +767,41 @@ $schemas = [
 </footer>
 
 <script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
-<script src="/assets/app.js?v=28" defer></script>
+
+<div id="partnerConsentModal" class="consent-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="partnerConsentTitle">
+  <div class="consent-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'Partner Link Disclosure' : 'Pemberitahuan Tautan Partner' ?></span>
+        <h2 id="partnerConsentTitle" style="font-size:1.12rem;margin:0;"><?= $lang === 'en' ? 'Confirm External Partner Redirect' : 'Persetujuan Menuju Situs Partner' ?></h2>
+      </div>
+      <button type="button" id="partnerConsentClose" class="btn btn-sm" aria-label="Tutup">×</button>
+    </div>
+    <p id="partnerConsentTarget" style="font-size:.86rem;color:var(--muted);margin:10px 0 8px;"></p>
+    <div class="consent-box">
+      <?php if ($lang === 'en'): ?>
+      <p><strong>1. Platform Role (Affiliate Disclosure):</strong> VIST operates solely as an information directory and partner referral link provider. VIST may earn a referral commission at no extra cost to you.</p>
+      <p><strong>2. Third-Party Transactions:</strong> All bookings, payments, cancellations, refunds, and customer services are conducted directly on the third-party partner platform under their own terms and privacy policy.</p>
+      <p><strong>3. Limitation of Liability:</strong> VIST does not process payments or store transaction data and is not liable for service disruptions, pricing changes, or transaction disputes on third-party platforms, except where caused by VIST's willful misconduct or gross negligence, without limiting your statutory rights against the third-party service provider.</p>
+      <?php else: ?>
+      <p><strong>1. Peran Platform (Transparansi Afiliasi):</strong> VIST bertindak semata-mata sebagai direktori informasi dan penyedia tautan rujukan partner (<em>affiliate link</em>) yang dapat menghasilkan komisi rujukan tanpa biaya tambahan bagi Anda.</p>
+      <p><strong>2. Transaksi di Pihak Ketiga:</strong> Seluruh proses pemesanan, pembayaran, perubahan jadwal, pengembalian dana, dan layanan purnajual berlangsung langsung pada situs mitra pihak ketiga sesuai syarat, ketentuan, serta kebijakan privasi mitra tersebut.</p>
+      <p><strong>3. Batasan Tanggung Jawab (UU ITE, PP 71/2019, UUPK &amp; UU PDP):</strong> VIST tidak memproses pembayaran maupun menyimpan data transaksi Anda, dan dibebaskan dari tanggung jawab atas ketersediaan, perubahan harga, gangguan teknis, atau sengketa transaksi yang timbul di platform pihak ketiga—sepanjang bukan akibat kesengajaan atau kelalaian berat VIST, serta tanpa mengurangi hak hukum Anda terhadap penyedia layanan pihak ketiga.</p>
+      <?php endif; ?>
+      <p style="margin-bottom:0;font-size:.78rem;"><a href="/disclaimer" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Read Full Disclaimer' : 'Baca Disclaimer Lengkap' ?></a> · <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi' ?></a></p>
+    </div>
+    <label class="consent-check">
+      <input type="checkbox" id="partnerConsentAgree">
+      <span><?= $lang === 'en'
+        ? 'I have read and understood the notice above, am clicking this partner link voluntarily and without coercion, and agree that any transaction is governed by the third-party partner\'s terms.'
+        : 'Saya telah membaca dan memahami pemberitahuan di atas, mengklik tautan partner ini secara sadar dan sukarela tanpa paksaan dari pihak mana pun, serta menyetujui bahwa transaksi sepenuhnya tunduk pada ketentuan mitra pihak ketiga.' ?></span>
+    </label>
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px;">
+      <button type="button" id="partnerConsentCancel" class="btn btn-sm"><?= $lang === 'en' ? 'Cancel' : 'Batal' ?></button>
+      <button type="button" id="partnerConsentProceed" class="btn btn-primary btn-sm" disabled><?= $lang === 'en' ? 'Continue to Partner ↗' : 'Lanjutkan ke Situs Partner ↗' ?></button>
+    </div>
+  </div>
+</div>
+<script src="/assets/app.js?v=31" defer></script>
 </body>
 </html>

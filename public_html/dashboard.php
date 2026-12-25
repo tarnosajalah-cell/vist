@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
+require_once dirname(__DIR__) . '/app_core/verification.php';
 boot_security();
 
 $user = require_auth();
@@ -112,6 +113,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $del->execute([$propId, (int)$user['id']]);
         log_security_event((int)$user['id'], 'property_deleted', 'id=' . $propId);
         $flashOk = 'Listing properti berhasil dihapus.';
+    } elseif ($act === 'submit_verification') {
+        $propId = (int)($_POST['property_id'] ?? 0);
+        $gpsCoords = trim((string)($_POST['gps_coords'] ?? ''));
+        $mapsUrl = trim((string)($_POST['maps_url'] ?? ''));
+        $res = submit_property_verification($propId, (int)$user['id'], $_FILES['verify_photo'] ?? [], $gpsCoords, $mapsUrl);
+        if (!empty($res['ok'])) {
+            $flashOk = 'Bukti verifikasi terkirim (kode ' . $res['code'] . '). Menunggu peninjauan admin tanpa perlu KTP atau video call.';
+        } else {
+            $flashErr = (string)($res['error'] ?? 'Gagal mengirim bukti verifikasi.');
+        }
     }
 }
 
@@ -122,15 +133,17 @@ $myProps = $stmt->fetchAll();
 $totalViews = 0;
 $totalWa = 0;
 $photosByProp = [];
+$verifyByProp = [];
 foreach ($myProps as $mp) {
     $totalViews += (int)$mp['views_count'];
     $totalWa += (int)$mp['wa_clicks'];
     $ps = $pdo->prepare('SELECT id, file_path, is_cover FROM property_photos WHERE property_id = ? ORDER BY is_cover DESC, id ASC');
     $ps->execute([(int)$mp['id']]);
     $photosByProp[(int)$mp['id']] = $ps->fetchAll();
+    $verifyByProp[(int)$mp['id']] = get_or_create_property_verification((int)$mp['id'], (int)$user['id']);
 }
 
-$logStmt = $pdo->prepare('SELECT event_type, ip_address, detail, created_at FROM security_logs WHERE user_id = ? ORDER BY id DESC LIMIT 8');
+$logStmt = $pdo->prepare('SELECT event_type, ip_address, detail, created_at FROM security_logs WHERE user_id = ? AND event_type NOT LIKE "admin_%" ORDER BY id DESC LIMIT 8');
 $logStmt->execute([(int)$user['id']]);
 $recentLogs = $logStmt->fetchAll();
 ?>
@@ -359,6 +372,46 @@ $recentLogs = $logStmt->fetchAll();
               <?php endforeach; ?>
             </div>
             <?php endif; ?>
+
+            <?php $pv = $verifyByProp[(int)$p['id']] ?? null; ?>
+            <div style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-soft);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <strong style="font-size:.88rem;">Verifikasi Properti Tanpa KTP</strong>
+                <?php if ((int)$p['is_verified'] === 1 || ($pv && $pv['status'] === 'verified')): ?>
+                  <span class="pill pill-ok">✓ Terverifikasi</span>
+                <?php elseif ($pv && $pv['status'] === 'pending'): ?>
+                  <span class="pill">Menunggu Peninjauan</span>
+                <?php elseif ($pv && $pv['status'] === 'rejected'): ?>
+                  <span class="pill pill-warn">Perlu Foto Ulang</span>
+                <?php else: ?>
+                  <span class="pill">Opsional · Lencana Kepercayaan</span>
+                <?php endif; ?>
+              </div>
+              <?php if ((int)$p['is_verified'] === 1 || ($pv && $pv['status'] === 'verified')): ?>
+                <p class="stat-label" style="margin:0;">Lencana Terverifikasi aktif di halaman publik. Foto bukti sementara telah dihapus otomatis demi privasi Anda.</p>
+              <?php elseif ($pv && $pv['status'] === 'pending'): ?>
+                <p class="stat-label" style="margin:0;">Bukti berkode <strong><?= e((string)$pv['challenge_code']) ?></strong> sedang ditinjau admin. Tidak perlu KTP atau video call.</p>
+              <?php else: ?>
+                <?php if ($pv && !empty($pv['admin_note'])): ?>
+                  <p class="stat-label" style="margin:0 0 8px;color:var(--danger);"><?= e((string)$pv['admin_note']) ?></p>
+                <?php endif; ?>
+                <p class="stat-label" style="margin:0 0 8px;">Tulis kode <strong style="color:var(--accent);font-size:.95rem;"><?= e((string)($pv['challenge_code'] ?? 'VIST-CODE')) ?></strong> di kertas, lalu foto langsung depan bangunan/kamar bersama kertas kode tersebut.</p>
+                <form method="post" enctype="multipart/form-data" style="display:grid;gap:8px;margin:0;">
+                  <?= csrf_field() ?>
+                  <?= honeypot_field() ?>
+                  <input type="hidden" name="act" value="submit_verification">
+                  <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
+                  <input type="hidden" name="gps_coords" id="gps_<?= (int)$p['id'] ?>" value="">
+                  <input class="input" type="file" name="verify_photo" accept="image/*" capture="environment" required style="padding:8px;">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input class="input" type="url" name="maps_url" placeholder="Tautan Google Maps properti (opsional)" style="flex:1;min-width:180px;">
+                    <button type="button" class="btn btn-sm" data-gps-btn="<?= (int)$p['id'] ?>">Ambil GPS</button>
+                  </div>
+                  <div id="gps_status_<?= (int)$p['id'] ?>" class="stat-label" style="margin:0;"></div>
+                  <button type="submit" class="btn btn-primary btn-sm" style="justify-self:start;">Kirim Bukti Verifikasi</button>
+                </form>
+              <?php endif; ?>
+            </div>
           </div>
         </div>
         <?php endforeach; ?>
@@ -387,6 +440,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=28" defer></script>
+<script src="/assets/app.js?v=31" defer></script>
 </body>
 </html>

@@ -928,6 +928,9 @@ recordInterest(card.dataset.cat, card.dataset.city, card.dataset.price);
 initAntiInspect();
 initHeroCarousel();
 initReveal();
+initVerifyGps();
+initPartnerConsent();
+initCopySecret();
 initTheme();
 initPwa();
 initRecommendations();
@@ -944,3 +947,98 @@ initDestinationRegionFilter();
 initSmartAutocompleteAndTabSync();
 });
 })();
+
+function initVerifyGps() {
+const btns = document.querySelectorAll('[data-gps-btn]');
+if (!btns.length) return;
+btns.forEach((btn) => {
+btn.addEventListener('click', () => {
+const pid = btn.getAttribute('data-gps-btn');
+const inp = document.getElementById('gps_' + pid);
+const st = document.getElementById('gps_status_' + pid);
+if (!navigator.geolocation) {
+if (st) st.textContent = 'Browser tidak mendukung GPS.';
+return;
+}
+if (st) st.textContent = 'Mengambil titik lokasi...';
+navigator.geolocation.getCurrentPosition(
+(pos) => {
+const val = pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6);
+if (inp) inp.value = val;
+if (st) st.textContent = 'Titik lokasi tercatat: ' + val;
+},
+() => {
+if (st) st.textContent = 'Izin lokasi ditolak. Anda tetap bisa mengisi tautan Google Maps.';
+},
+{ enableHighAccuracy: true, timeout: 10000 }
+);
+});
+});
+}
+
+function initPartnerConsent() {
+const modal = document.getElementById('partnerConsentModal');
+if (!modal) return;
+const agree = document.getElementById('partnerConsentAgree');
+const proceed = document.getElementById('partnerConsentProceed');
+const cancel = document.getElementById('partnerConsentCancel');
+const closeBtn = document.getElementById('partnerConsentClose');
+const targetTxt = document.getElementById('partnerConsentTarget');
+let pendingHref = '';
+function closeModal() {
+modal.classList.add('hidden');
+if (agree) agree.checked = false;
+if (proceed) proceed.disabled = true;
+pendingHref = '';
+}
+document.addEventListener('click', (ev) => {
+const link = ev.target && ev.target.closest ? ev.target.closest('a[data-partner-consent="1"]') : null;
+if (!link) return;
+ev.preventDefault();
+pendingHref = link.getAttribute('href') || '';
+const pName = link.getAttribute('data-partner-name') || 'Mitra Partner';
+if (targetTxt) {
+targetTxt.textContent = 'Anda akan diarahkan ke layanan mitra eksternal: ' + pName + '.';
+}
+if (agree) agree.checked = false;
+if (proceed) proceed.disabled = true;
+modal.classList.remove('hidden');
+});
+if (agree && proceed) {
+agree.addEventListener('change', () => {
+proceed.disabled = !agree.checked;
+});
+}
+if (proceed) {
+proceed.addEventListener('click', () => {
+if (!agree || !agree.checked || !pendingHref) return;
+const url = pendingHref;
+closeModal();
+window.open(url, '_blank', 'noopener,noreferrer');
+});
+}
+if (cancel) cancel.addEventListener('click', closeModal);
+if (closeBtn) closeBtn.addEventListener('click', closeModal);
+modal.addEventListener('click', (ev) => {
+if (ev.target === modal) closeModal();
+});
+document.addEventListener('keydown', (ev) => {
+if (ev.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+});
+}
+
+function initCopySecret() {
+const btns = document.querySelectorAll('[data-copy-secret]');
+if (!btns.length) return;
+btns.forEach((btn) => {
+btn.addEventListener('click', () => {
+const id = btn.getAttribute('data-copy-secret');
+const el = id ? document.getElementById(id) : null;
+const st = document.getElementById('copySecretStatus');
+if (!el || !navigator.clipboard) return;
+navigator.clipboard.writeText(el.textContent.trim()).then(() => {
+if (st) st.textContent = 'Kunci rahasia berhasil disalin.';
+}).catch(() => {});
+});
+});
+}

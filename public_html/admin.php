@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
+require_once dirname(__DIR__) . '/app_core/verification.php';
 boot_security();
 send_no_cache_headers();
 header('X-Robots-Tag: noindex, nofollow, noarchive');
@@ -23,7 +24,7 @@ if (!$adminUser) {
     $dummyHash = '$2y$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['act'] ?? '') === 'admin_login') {
         verify_csrf();
-        verify_honeypot();
+        verify_honeypot('hp_website', true);
         $email = strtolower(trim((string)($_POST['email'] ?? '')));
         $password = (string)($_POST['password'] ?? '');
         if (!check_rate_limit('admin_login', client_ip() . '|' . $email, 5, 900)) {
@@ -42,11 +43,13 @@ if (!$adminUser) {
                 $now = time();
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = (int)$row['id'];
+                $_SESSION['2fa_verified'] = false;
+                $_SESSION['2fa_next'] = $adminPath;
                 $_SESSION['_last_seen'] = $now;
                 $_SESSION['_created_at'] = $now;
                 $_SESSION['_rotated_at'] = $now;
                 log_security_event((int)$row['id'], 'admin_login_success', $email);
-                header('Location: ' . $adminPath);
+                header('Location: /2fa');
                 exit;
             }
         }
@@ -65,11 +68,11 @@ if (!$adminUser) {
     echo '<form method="post" action="' . e($adminPath) . '" style="display:flex;flex-direction:column;gap:12px;">';
     echo csrf_field();
     echo '<input type="hidden" name="act" value="admin_login">';
-    echo '<input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">';
+    echo honeypot_field() . turnstile_widget();
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=28" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=31" defer></script></body></html>';
     exit;
 }
 
@@ -80,6 +83,11 @@ if (($adminUser['role'] ?? '') !== 'admin') {
 }
 
 $admin = $adminUser;
+if (empty($_SESSION['2fa_verified'])) {
+    $_SESSION['2fa_next'] = $adminPath;
+    header('Location: /2fa');
+    exit;
+}
 $pdo = db();
 $flashOk = '';
 $flashErr = '';
@@ -132,6 +140,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($act === 'delete_affiliate' && verify_signed_action('delete_affiliate', $targetId, $sig)) {
         $pdo->prepare('DELETE FROM affiliate_offers WHERE id = ?')->execute([(int)$targetId]);
         $flashOk = 'Kartu afiliasi dihapus.';
+    } elseif ($act === 'approve_verify' && verify_signed_action('approve_verify', $targetId, $sig)) {
+        $vres = admin_review_verification((int)$targetId, true);
+        if (!empty($vres['ok'])) {
+            $flashOk = (string)$vres['msg'];
+            log_security_event((int)$admin['id'], 'admin_approve_verify', 'prop=' . (int)$targetId);
+        } else {
+            $flashErr = (string)($vres['error'] ?? 'Gagal memverifikasi.');
+        }
+    } elseif ($act === 'reject_verify' && verify_signed_action('reject_verify', $targetId, $sig)) {
+        $vnote = trim((string)($_POST['admin_note'] ?? ''));
+        $vres = admin_review_verification((int)$targetId, false, $vnote);
+        if (!empty($vres['ok'])) {
+            $flashOk = (string)$vres['msg'];
+            log_security_event((int)$admin['id'], 'admin_reject_verify', 'prop=' . (int)$targetId);
+        } else {
+            $flashErr = (string)($vres['error'] ?? 'Gagal menolak verifikasi.');
+        }
     } elseif ($act === 'add_location') {
         $prov = trim((string)($_POST['province'] ?? ''));
         $city = trim((string)($_POST['city'] ?? ''));
@@ -264,6 +289,7 @@ $ga = analytics_summary($pdo, $kpiPublished, $kpiWa, $kpiViews);
 ensure_affiliates_table($pdo);
 $allAffiliates = $pdo->query('SELECT * FROM affiliate_offers ORDER BY id DESC LIMIT 100')->fetchAll();
 $kpiAffiliates = count($allAffiliates);
+$pendingVerifications = get_pending_verifications();
 $kpiAvgViews = $kpiProps > 0 ? round($kpiViews / $kpiProps, 1) : 0.0;
 $kpiLocations = (int)$pdo->query('SELECT COUNT(*) FROM locations')->fetchColumn();
 $kpiPhotos = (int)$pdo->query('SELECT COUNT(*) FROM property_photos')->fetchColumn();
@@ -1107,6 +1133,68 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       </div>
 
       <section class="panel" style="margin-bottom:20px;">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Antrean Verifikasi Properti Tanpa KTP (<?= count($pendingVerifications) ?>)</h2>
+        <?php if (empty($pendingVerifications)): ?>
+          <p class="section-sub">Tidak ada pengajuan verifikasi properti yang menunggu peninjauan.</p>
+        <?php else: ?>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Properti & Pemilik</th><th>Kode & Bukti Kamera</th><th>Lokasi GPS / Peta</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <?php foreach ($pendingVerifications as $pv): ?>
+              <tr>
+                <td>
+                  <strong><?= e((string)$pv['title']) ?></strong><br>
+                  <span class="stat-label"><?= e((string)$pv['city']) ?>, <?= e((string)$pv['province']) ?> · <?= e((string)$pv['owner_name']) ?></span>
+                </td>
+                <td>
+                  <span class="pill pill-ok"><?= e((string)$pv['challenge_code']) ?></span>
+                  <?php if (!empty($pv['proof_path'])): ?>
+                    <div style="margin-top:6px;">
+                      <a href="/<?= e((string)$pv['proof_path']) ?>" target="_blank" rel="noopener noreferrer">
+                        <img src="/<?= e((string)$pv['proof_path']) ?>" alt="Bukti verifikasi" style="width:110px;height:78px;object-fit:cover;border-radius:8px;border:1px solid var(--line);">
+                      </a>
+                    </div>
+                  <?php endif; ?>
+                </td>
+                <td>
+                  <?php if (!empty($pv['gps_coords'])): ?>
+                    <a class="btn btn-sm" href="https://www.openstreetmap.org/?mlat=<?= e(explode(',', (string)$pv['gps_coords'])[0]) ?>&amp;mlon=<?= e(explode(',', (string)$pv['gps_coords'])[1] ?? '') ?>#map=16/<?= e(str_replace(',', '/', (string)$pv['gps_coords'])) ?>" target="_blank" rel="noopener noreferrer">Cek GPS</a>
+                  <?php endif; ?>
+                  <?php if (!empty($pv['maps_url'])): ?>
+                    <a class="btn btn-sm" href="<?= e((string)$pv['maps_url']) ?>" target="_blank" rel="noopener noreferrer" style="margin-top:4px;">Google Maps</a>
+                  <?php endif; ?>
+                  <?php if (empty($pv['gps_coords']) && empty($pv['maps_url'])): ?>
+                    <span class="stat-label">Tanpa titik GPS</span>
+                  <?php endif; ?>
+                </td>
+                <td>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <form method="post" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="approve_verify">
+                      <input type="hidden" name="target_id" value="<?= (int)$pv['property_id'] ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('approve_verify', (string)$pv['property_id'])) ?>">
+                      <button type="submit" class="btn btn-primary btn-sm">Setujui</button>
+                    </form>
+                    <form method="post" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="reject_verify">
+                      <input type="hidden" name="target_id" value="<?= (int)$pv['property_id'] ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('reject_verify', (string)$pv['property_id'])) ?>">
+                      <button type="submit" class="btn btn-sm">Tolak</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php endif; ?>
+      </section>
+
+      <section class="panel" style="margin-bottom:20px;">
         <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Laporan Masuk Pengguna (<?= count($legalReports) ?>)</h2>
         <?php if (empty($legalReports)): ?>
           <p class="section-sub">Belum ada laporan pelanggaran masuk.</p>
@@ -1254,6 +1342,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=28" defer></script>
+<script src="/assets/app.js?v=31" defer></script>
 </body>
 </html>

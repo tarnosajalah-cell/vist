@@ -28,6 +28,8 @@ $base = [
     'max_upload_bytes' => 5 * 1024 * 1024,
     'session_idle_seconds' => 7200,
     'upload_dir' => dirname(__DIR__) . '/public_html/uploads/properti',
+    'turnstile_site_key' => '',
+    'turnstile_secret_key' => '',
 ];
 
 $localPath = __DIR__ . '/config.local.php';
