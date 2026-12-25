@@ -1,9 +1,10 @@
 ---
 deployment:
   tasks:
-    - export APP_TARGET=$HOME/app_core
-    - export PUB_TARGET=$HOME/public_html
+    - export APP_TARGET=/home/visp3535/app_core
+    - export PUB_TARGET=/home/visp3535/public_html
     - /bin/mkdir -p $APP_TARGET $PUB_TARGET/uploads/properti
-    - /usr/bin/rsync -av --delete --exclude='config.local.php' app_core/ $APP_TARGET/
-    - /usr/bin/rsync -av --delete --exclude='uploads/properti/' --exclude='.well-known/' --exclude='cgi-bin/' public_html/ $PUB_TARGET/
+    - /bin/cp -Rf app_core/* $APP_TARGET/
+    - /bin/cp -Rf public_html/.htaccess $PUB_TARGET/
+    - /bin/cp -Rf public_html/* $PUB_TARGET/
     - /bin/chmod 755 $PUB_TARGET/uploads/properti
