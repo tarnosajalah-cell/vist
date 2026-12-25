@@ -325,6 +325,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $flashErr = 'Konten tidak ditemukan.';
         }
+    } elseif ($act === 'cms_sync_defaults' && verify_signed_action('cms_sync_defaults', 'all', $sig)) {
+        $synced = cms_seed_defaults($pdo, true);
+        cms_record_audit($pdo, null, (int)$admin['id'], 'create', 'all', 'Sinkronisasi konten bawaan (' . $synced . ' item)', 1);
+        log_security_event((int)$admin['id'], 'admin_cms_sync', 'added=' . $synced);
+        $flashOk = $synced > 0
+            ? $synced . ' konten bawaan VIST berhasil dimuat ke CMS.'
+            : 'Seluruh konten bawaan VIST sudah tersedia di CMS.';
     } elseif ($act === 'cms_export_json' && verify_signed_action('cms_export_json', 'all', $sig)) {
         $allCms = cms_list_items($pdo);
         cms_record_audit($pdo, null, (int)$admin['id'], 'export', 'all', 'Ekspor JSON CMS (' . count($allCms) . ' item)', 1);
@@ -355,6 +362,7 @@ $kpiWa = (int)$pdo->query('SELECT COALESCE(SUM(wa_clicks), 0) FROM properties')-
 $kpiCtr = $kpiViews > 0 ? round(($kpiWa / $kpiViews) * 100, 1) : 0.0;
 $ga = analytics_summary($pdo, $kpiPublished, $kpiWa, $kpiViews);
 ensure_cms_table($pdo);
+cms_seed_defaults($pdo);
 $kpiCms = (int)$pdo->query('SELECT COUNT(*) FROM cms_items')->fetchColumn();
 $cmsFilterSection = sanitize_url_slug((string)($_GET['cms_sec'] ?? ''));
 $cmsFilterStatus = sanitize_url_slug((string)($_GET['cms_st'] ?? ''));
@@ -843,13 +851,22 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <h1 class="section-title">Kelola Konten Situs (CMS)</h1>
           <p class="section-sub">Tambah, ubah, arsipkan, atau hapus slide beranda, destinasi, wastra, perlengkapan hunian, pengumuman, dan dokumen legal langsung dari VIST Owner.</p>
         </div>
-        <form method="post" action="<?= e($adminPath) ?>?tab=konten" style="margin:0;">
-          <?= csrf_field() ?>
-          <input type="hidden" name="act" value="cms_export_json">
-          <input type="hidden" name="target_id" value="all">
-          <input type="hidden" name="sig" value="<?= e(sign_action('cms_export_json', 'all')) ?>">
-          <button type="submit" class="btn btn-sm">Ekspor Cadangan JSON</button>
-        </form>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <form method="post" action="<?= e($adminPath) ?>?tab=konten" style="margin:0;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="cms_sync_defaults">
+            <input type="hidden" name="target_id" value="all">
+            <input type="hidden" name="sig" value="<?= e(sign_action('cms_sync_defaults', 'all')) ?>">
+            <button type="submit" class="btn btn-sm">Sinkronkan Konten Bawaan</button>
+          </form>
+          <form method="post" action="<?= e($adminPath) ?>?tab=konten" style="margin:0;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="cms_export_json">
+            <input type="hidden" name="target_id" value="all">
+            <input type="hidden" name="sig" value="<?= e(sign_action('cms_export_json', 'all')) ?>">
+            <button type="submit" class="btn btn-sm">Ekspor Cadangan JSON</button>
+          </form>
+        </div>
       </div>
 
       <section class="panel" style="margin-bottom:18px;" aria-labelledby="cmsFormHeading">

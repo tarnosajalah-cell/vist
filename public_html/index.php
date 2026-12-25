@@ -20,12 +20,43 @@ $nusantaraSpots = nusantara_destinations();
 $q = sanitize_search_input((string)($_GET['q'] ?? ''));
 $cat = trim((string)($_GET['cat'] ?? ''));
 $cmsAnnouncements = cms_get_published($pdo, 'pengumuman', $cat, 3);
-$cmsHeroes = cms_get_published($pdo, 'hero', $cat, 6);
-$cmsCurated = array_merge(
-    cms_get_published($pdo, 'destinasi', $cat, 8),
-    cms_get_published($pdo, 'wastra', $cat, 6),
-    cms_get_published($pdo, 'perlengkapan', $cat, 6)
+$cmsHeroes = cms_get_published($pdo, 'hero', $cat, 12);
+$cmsBuiltinSlugs = [];
+foreach ($nusantaraSpots as $sp) {
+    $cmsBuiltinSlugs[(string)($sp['photo'] ?? '')] = true;
+}
+foreach (nusantara_souvenirs() as $sv) {
+    $cmsBuiltinSlugs[(string)($sv['photo'] ?? '')] = true;
+}
+foreach (kos_apartemen_essentials() as $le) {
+    $cmsBuiltinSlugs[(string)($le['photo'] ?? '')] = true;
+}
+$cmsAllCurated = array_merge(
+    cms_get_published($pdo, 'destinasi', $cat, 16),
+    cms_get_published($pdo, 'wastra', $cat, 12),
+    cms_get_published($pdo, 'perlengkapan', $cat, 12)
 );
+$cmsCurated = array_values(array_filter(
+    $cmsAllCurated,
+    static fn(array $row): bool => !isset($cmsBuiltinSlugs[(string)($row['slug'] ?? '')])
+));
+$cmsDestOverrides = cms_override_map($pdo, 'destinasi');
+$cmsWastraOverrides = cms_override_map($pdo, 'wastra');
+$cmsLivingOverrides = cms_override_map($pdo, 'perlengkapan');
+$nusantaraSpots = array_values(array_filter(array_map(static function (array $sp) use ($cmsDestOverrides): ?array {
+    $sl = (string)($sp['photo'] ?? '');
+    if ($sl !== '' && isset($cmsDestOverrides[$sl])) {
+        $ov = $cmsDestOverrides[$sl];
+        if (($ov['status'] ?? '') !== 'published') {
+            return null;
+        }
+        if (!empty($ov['title'])) { $sp['name'] = (string)$ov['title']; }
+        if (!empty($ov['subtitle'])) { $sp['desc_id'] = (string)$ov['subtitle']; }
+        if (!empty($ov['badge_text'])) { $sp['badge_id'] = (string)$ov['badge_text']; }
+        if (!empty($ov['image_path'])) { $sp['cms_image'] = (string)$ov['image_path']; }
+    }
+    return $sp;
+}, $nusantaraSpots)));
 $citySlug = sanitize_url_slug((string)($_GET['city_slug'] ?? ''));
 $sort = trim((string)($_GET['sort'] ?? 'terbaru'));
 $maxPrice = (int)($_GET['max_price'] ?? 0);
@@ -315,6 +346,40 @@ $schemas = [
   <?php endif; ?>
   <section class="hero-wrap">
     <div id="heroCarousel" class="hero-carousel" aria-roledescription="carousel">
+      <?php if (!empty($cmsHeroes)): ?>
+        <?php $cmsSlideIdx = min($initialSlide, max(0, count($cmsHeroes) - 1)); ?>
+        <?php foreach ($cmsHeroes as $chi => $ch): ?>
+          <?php $chImg = !empty($ch['image_path']) ? (string)$ch['image_path'] : '/assets/hero-beach.webp'; ?>
+          <div class="hero-slide<?= $chi === $cmsSlideIdx ? ' active' : '' ?>">
+            <img src="<?= $chi === $cmsSlideIdx ? e($chImg) : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="<?= e($chImg) ?>" alt="<?= e((string)($ch['image_alt'] ?: $ch['title'])) ?>"<?= $chi === $cmsSlideIdx ? ' fetchpriority="high"' : '' ?> decoding="async">
+            <div class="hero-badges">
+              <?php if ($chi === 0): ?>
+                <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
+              <?php endif; ?>
+              <?php if (!empty($ch['badge_text'])): ?>
+                <span class="glass-pill"><?= e((string)$ch['badge_text']) ?></span>
+              <?php endif; ?>
+            </div>
+            <?php if ($chi === 0): ?>
+              <?php if ($activeCityName !== ''): ?>
+                <h1><?= $lang === 'en' ? 'Curated stays in ' . e($activeCityName) . '.' : 'Hunian pilihan di ' . e($activeCityName) . '.' ?></h1>
+              <?php elseif ($cat !== ''): ?>
+                <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
+              <?php else: ?>
+                <h1><?= e((string)$ch['title']) ?></h1>
+              <?php endif; ?>
+            <?php else: ?>
+              <h2><?= e((string)$ch['title']) ?></h2>
+            <?php endif; ?>
+            <?php if (!empty($ch['subtitle'])): ?><p><?= e((string)$ch['subtitle']) ?></p><?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+        <div class="carousel-dots" id="heroDots">
+          <?php foreach ($cmsHeroes as $chi => $ch): ?>
+            <button type="button" class="carousel-dot<?= $chi === $cmsSlideIdx ? ' active' : '' ?>" data-slide-to="<?= $chi ?>" aria-label="Slide <?= $chi + 1 ?>"></button>
+          <?php endforeach; ?>
+        </div>
+      <?php else: ?>
       <div class="hero-slide<?= $initialSlide === 0 ? ' active' : '' ?>">
         <img src="<?= $initialSlide === 0 ? '/assets/hero-beach.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
@@ -401,18 +466,6 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Unforgettable overwater bungalows and island retreats across Indonesia’s marine paradises.' : 'Penginapan tepi laut dan resor atas air terbaik di surga bahari timur hingga barat Indonesia.' ?></p>
       </div>
 
-      <?php foreach ($cmsHeroes as $ch): ?>
-        <?php $chImg = !empty($ch['image_path']) ? (string)$ch['image_path'] : '/assets/hero-beach.webp'; ?>
-        <div class="hero-slide">
-          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="<?= e($chImg) ?>" alt="<?= e((string)($ch['image_alt'] ?: $ch['title'])) ?>" decoding="async">
-          <div class="hero-badges">
-            <span class="glass-pill"><?= e((string)($ch['badge_text'] ?: 'VIST Pilihan')) ?></span>
-          </div>
-          <h2><?= e((string)$ch['title']) ?></h2>
-          <?php if (!empty($ch['subtitle'])): ?><p><?= e((string)$ch['subtitle']) ?></p><?php endif; ?>
-        </div>
-      <?php endforeach; ?>
-
       <div class="carousel-dots" id="heroDots">
         <button type="button" class="carousel-dot<?= $initialSlide === 0 ? ' active' : '' ?>" data-slide-to="0" aria-label="Slide 1"></button>
         <button type="button" class="carousel-dot<?= $initialSlide === 1 ? ' active' : '' ?>" data-slide-to="1" aria-label="Slide 2"></button>
@@ -422,10 +475,8 @@ $schemas = [
         <button type="button" class="carousel-dot<?= $initialSlide === 5 ? ' active' : '' ?>" data-slide-to="5" aria-label="Slide 6"></button>
         <button type="button" class="carousel-dot<?= $initialSlide === 6 ? ' active' : '' ?>" data-slide-to="6" aria-label="Slide 7"></button>
         <button type="button" class="carousel-dot<?= $initialSlide === 7 ? ' active' : '' ?>" data-slide-to="7" aria-label="Slide 8"></button>
-        <?php foreach ($cmsHeroes as $chi => $ch): ?>
-          <button type="button" class="carousel-dot" data-slide-to="<?= 8 + $chi ?>" aria-label="Slide <?= 9 + $chi ?>"></button>
-        <?php endforeach; ?>
       </div>
+            <?php endif; ?>
       <div class="carousel-controls">
         <button type="button" class="carousel-btn" id="heroPrev" aria-label="Sebelumnya">‹</button>
         <button type="button" class="carousel-btn" id="heroNext" aria-label="Berikutnya">›</button>

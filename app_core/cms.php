@@ -514,3 +514,299 @@ function cms_render_safe_body(string $body): string {
     }
     return implode("\n", $out);
 }
+function cms_default_seeds(): array {
+    $seeds = [
+        [
+            'section_type' => 'hero',
+            'slug' => 'hero-beach',
+            'title' => 'Temukan hunian nyaman di seluruh Indonesia.',
+            'subtitle' => 'Jelajahi kos, homestay, apartemen, dan penginapan pilihan dekat kampus, bandara, kawasan bisnis, hingga destinasi wisata tanpa komisi perantara.',
+            'badge_text' => 'Pantai & Vila Tropis',
+            'body' => '',
+            'image_path' => '/assets/hero-beach.webp',
+            'image_alt' => 'Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku',
+            'cta_label' => '',
+            'cta_url' => '',
+            'tab_scope' => 'semua',
+            'sort_order' => 1,
+        ],
+        [
+            'section_type' => 'hero',
+            'slug' => 'hero-bedroom',
+            'title' => 'Istirahat nyaman di kamar pilihan.',
+            'subtitle' => 'Kamar bersih bergaya modern, balkon tropis, dan fasilitas lengkap—hubungi pemilik langsung tanpa biaya perantara.',
+            'badge_text' => 'Kamar Tidur Pilihan',
+            'body' => '',
+            'image_path' => '/assets/hero-bedroom.webp',
+            'image_alt' => 'Kamar Tidur Penginapan & Homestay Modern Indonesia',
+            'cta_label' => '',
+            'cta_url' => '',
+            'tab_scope' => 'semua',
+            'sort_order' => 2,
+        ],
+        [
+            'section_type' => 'hero',
+            'slug' => 'hero-indonesia',
+            'title' => 'Menginap dekat ikon wisata Nusantara.',
+            'subtitle' => 'Temukan homestay dan penginapan strategis dekat pantai, pegunungan, candi, hingga pusat kuliner di 38 provinsi.',
+            'badge_text' => 'Destinasi Nusantara',
+            'body' => '',
+            'image_path' => '/assets/hero-indonesia.webp',
+            'image_alt' => 'Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo',
+            'cta_label' => '',
+            'cta_url' => '',
+            'tab_scope' => 'semua',
+            'sort_order' => 3,
+        ],
+        [
+            'section_type' => 'hero',
+            'slug' => 'studio-vist',
+            'title' => 'Hunian praktis dekat kampus & pusat bisnis.',
+            'subtitle' => 'Pilihan kos eksklusif dan apartemen strategis dekat stasiun KRL/MRT, bandara, perkantoran, dan kampus favorit.',
+            'badge_text' => 'Kos & Apartemen Kota',
+            'body' => '',
+            'image_path' => '/assets/studio-vist.webp',
+            'image_alt' => 'Apartemen dan Kos Eksklusif Modern Perkotaan',
+            'cta_label' => '',
+            'cta_url' => '',
+            'tab_scope' => 'semua',
+            'sort_order' => 4,
+        ],
+        [
+            'section_type' => 'hero',
+            'slug' => 'hero-ubud-villa',
+            'title' => 'Bangun pagi di tepi sawah & kolam tropis.',
+            'subtitle' => 'Koleksi vila privat bernuansa kayu jati dengan panorama hijau menenangkan, langsung terhubung ke pemilik.',
+            'badge_text' => 'Vila & Kolam Infinity',
+            'body' => '',
+            'image_path' => '/assets/hero-ubud-villa.webp',
+            'image_alt' => 'Vila Kolam Infinity Ubud Bali dan Panorama Sawah Terasering',
+            'cta_label' => '',
+            'cta_url' => '',
+            'tab_scope' => 'semua',
+            'sort_order' => 5,
+        ],
+        [
+            'section_type' => 'hero',
+            'slug' => 'hero-homestay-terrace',
+            'title' => 'Hangatnya homestay serasa di rumah sendiri.',
+            'subtitle' => 'Teras sejuk penuh tanaman tropis, ruang bersih estetik, dan keramahan tuan rumah lokal di seluruh Nusantara.',
+            'badge_text' => 'Homestay Keluarga',
+            'body' => '',
+            'image_path' => '/assets/hero-homestay-terrace.webp',
+            'image_alt' => 'Teras Homestay Tropis Modern dan Nyaman untuk Keluarga',
+            'cta_label' => '',
+            'cta_url' => '',
+            'tab_scope' => 'semua',
+            'sort_order' => 6,
+        ],
+        [
+            'section_type' => 'hero',
+            'slug' => 'hero-apartemen-skyline',
+            'title' => 'Apartemen modern berpanorama langit kota.',
+            'subtitle' => 'Unit siap huni dengan jendela panoramik, interior terang minimalis, dan akses cepat ke pusat bisnis.',
+            'badge_text' => 'Apartemen Eksekutif',
+            'body' => '',
+            'image_path' => '/assets/hero-apartemen-skyline.webp',
+            'image_alt' => 'Apartemen Modern Minimalis dengan Panorama Langit Kota',
+            'cta_label' => '',
+            'cta_url' => '',
+            'tab_scope' => 'semua',
+            'sort_order' => 7,
+        ],
+        [
+            'section_type' => 'hero',
+            'slug' => 'hero-raja-ampat-resort',
+            'title' => 'Menepi di atas laguna biru sejernih kristal.',
+            'subtitle' => 'Penginapan tepi laut dan resor atas air terbaik di surga bahari timur hingga barat Indonesia.',
+            'badge_text' => 'Resor Pulau & Laguna',
+            'body' => '',
+            'image_path' => '/assets/hero-raja-ampat-resort.webp',
+            'image_alt' => 'Resor Eco Atas Air Laguna Biru Raja Ampat Indonesia',
+            'cta_label' => '',
+            'cta_url' => '',
+            'tab_scope' => 'semua',
+            'sort_order' => 8,
+        ],
+    ];
+
+    $destFile = __DIR__ . '/destinations.php';
+    if (is_file($destFile)) {
+        require_once $destFile;
+    }
+
+    if (function_exists('nusantara_destinations')) {
+        $ord = 1;
+        foreach (nusantara_destinations() as $d) {
+            $slug = sanitize_url_slug((string)($d['photo'] ?? $d['city_slug'] ?? ''));
+            if ($slug === '') {
+                continue;
+            }
+            $seeds[] = [
+                'section_type' => 'destinasi',
+                'slug' => $slug,
+                'title' => mb_substr((string)($d['name'] ?? ''), 0, 180),
+                'subtitle' => mb_substr((string)($d['desc_id'] ?? ''), 0, 260),
+                'badge_text' => mb_substr((string)($d['badge_id'] ?? ($d['province'] ?? '')), 0, 80),
+                'body' => (string)($d['landmark'] ?? ''),
+                'image_path' => '/assets/dest/' . $slug . '.webp',
+                'image_alt' => mb_substr((string)($d['name'] ?? ''), 0, 180),
+                'cta_label' => 'Lihat Hunian',
+                'cta_url' => '/lokasi/' . sanitize_url_slug((string)($d['city_slug'] ?? '')),
+                'tab_scope' => 'semua',
+                'sort_order' => $ord++,
+            ];
+        }
+    }
+
+    if (function_exists('nusantara_souvenirs')) {
+        $ord = 1;
+        foreach (nusantara_souvenirs() as $sv) {
+            $slug = sanitize_url_slug((string)($sv['photo'] ?? ''));
+            if ($slug === '') {
+                continue;
+            }
+            $seeds[] = [
+                'section_type' => 'wastra',
+                'slug' => $slug,
+                'title' => mb_substr((string)($sv['name'] ?? ''), 0, 180),
+                'subtitle' => mb_substr((string)($sv['desc_id'] ?? ''), 0, 260),
+                'badge_text' => mb_substr((string)($sv['tag_id'] ?? ''), 0, 80),
+                'body' => (string)($sv['city'] ?? ''),
+                'image_path' => '/assets/dest/' . $slug . '.webp',
+                'image_alt' => mb_substr((string)($sv['name'] ?? ''), 0, 180),
+                'cta_label' => '',
+                'cta_url' => '',
+                'tab_scope' => 'semua',
+                'sort_order' => $ord++,
+            ];
+        }
+    }
+
+    if (function_exists('kos_apartemen_essentials')) {
+        $ord = 1;
+        foreach (kos_apartemen_essentials() as $le) {
+            $slug = sanitize_url_slug((string)($le['photo'] ?? ''));
+            if ($slug === '') {
+                continue;
+            }
+            $seeds[] = [
+                'section_type' => 'perlengkapan',
+                'slug' => $slug,
+                'title' => mb_substr((string)($le['name_id'] ?? ''), 0, 180),
+                'subtitle' => mb_substr((string)($le['desc_id'] ?? ''), 0, 260),
+                'badge_text' => mb_substr((string)($le['tag_id'] ?? ''), 0, 80),
+                'body' => '',
+                'image_path' => '/assets/dest/' . $slug . '.webp',
+                'image_alt' => mb_substr((string)($le['name_id'] ?? ''), 0, 180),
+                'cta_label' => '',
+                'cta_url' => '',
+                'tab_scope' => 'kos',
+                'sort_order' => $ord++,
+            ];
+        }
+    }
+
+    $seeds[] = [
+        'section_type' => 'legal',
+        'slug' => 'syarat-ketentuan',
+        'title' => 'Syarat & Ketentuan Layanan',
+        'subtitle' => 'Ketentuan penggunaan platform direktori hunian dan penginapan VIST (vist.my.id).',
+        'badge_text' => 'Dokumen Resmi',
+        'body' => "## 1. Kedudukan Platform & Ruang Lingkup\nVIST (vist.my.id) adalah platform direktori informasi dan papan iklan daring untuk kos, homestay, apartemen, dan penginapan di Indonesia. VIST bertindak sebagai penyedia ruang publikasi informasi dan bukan agen properti, broker, maupun pihak dalam perjanjian sewa-menyewa.\n\n## 2. Transaksi Langsung & Pembatasan Tanggung Jawab\nSeluruh komunikasi, survei lokasi, kesepakatan sewa, serta pembayaran dilakukan langsung antara calon penyewa dan pemilik/pengelola properti. VIST tidak menerima atau menampung dana sewa.\n\n## 3. Kewajiban Pemilik Properti\n- Memiliki hak hukum yang sah untuk menyewakan dan mempublikasikan properti.\n- Seluruh data, tarif, dan foto adalah benar dan tidak melanggar hak cipta pihak lain (UU Hak Cipta No. 28 Tahun 2014).\n- Tidak mengunggah konten penipuan atau yang melanggar UU ITE dan peraturan Republik Indonesia.\n\n## 4. Batas Usia, Keadaan Kahar & Hukum yang Berlaku\nPendaftaran akun pemilik diperuntukkan bagi individu berusia minimal 18 tahun atau badan usaha yang cakap hukum. Ketentuan ini tunduk pada hukum Republik Indonesia termasuk UU ITE (UU No. 11/2008 jo. UU No. 1/2024) dan PP No. 71 Tahun 2019 (PSE).",
+        'image_path' => '',
+        'image_alt' => '',
+        'cta_label' => '',
+        'cta_url' => '',
+        'tab_scope' => 'semua',
+        'sort_order' => 1,
+    ];
+    $seeds[] = [
+        'section_type' => 'legal',
+        'slug' => 'kebijakan-privasi',
+        'title' => 'Kebijakan Privasi & Perlindungan Data Pribadi',
+        'subtitle' => 'Pengelolaan data pribadi pengguna dan pemilik properti selaras dengan UU PDP No. 27 Tahun 2022.',
+        'badge_text' => 'UU PDP 2022',
+        'body' => "## 1. Komitmen Pelindungan Data Pribadi\nVIST (vist.my.id) mengelola data pribadi pengguna sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) dan prinsip ISO/IEC 27701.\n\n## 2. Data yang Dikumpulkan & Minimisasi\n- Data Akun Pemilik: nama pengelola, email, nomor WhatsApp, dan kata sandi terenkripsi.\n- Tanpa Pengumpulan KTP/NIK: verifikasi properti tidak meminta KTP/NIK, dan foto bukti verifikasi lokasi dihapus otomatis setelah peninjauan.\n- Pengunjung umum tidak wajib mendaftar dan tidak dilacak cookie iklan pihak ketiga.\n\n## 3. Notifikasi Insiden & Hak Subjek Data\nApabila terjadi kegagalan pelindungan data pribadi yang berdampak pada akun pengguna, pengelola menyampaikan pemberitahuan tertulis paling lambat 3x24 jam (Pasal 46 UU PDP). Pemilik akun berhak mengakses, memperbarui, menarik persetujuan, atau meminta penghapusan akun melalui Dashboard maupun halaman /laporkan.",
+        'image_path' => '',
+        'image_alt' => '',
+        'cta_label' => '',
+        'cta_url' => '',
+        'tab_scope' => 'semua',
+        'sort_order' => 2,
+    ];
+    $seeds[] = [
+        'section_type' => 'legal',
+        'slug' => 'disclaimer',
+        'title' => 'Disclaimer & Panduan Transaksi Aman',
+        'subtitle' => 'Sangkalan tanggung jawab platform direktori serta panduan transaksi aman dan keterbukaan afiliasi.',
+        'badge_text' => 'Safe Harbor',
+        'body' => "## 1. Sangkalan Tanggung Jawab (Safe Harbor)\nSeluruh informasi hunian di vist.my.id diunggah langsung oleh pemilik atau pengelola properti. VIST tidak menjamin ketersediaan kamar secara real-time maupun kondisi fisik di lapangan.\n\n## 2. Panduan Transaksi Aman\n- Selalu survei lokasi langsung sebelum menyerahkan uang muka (DP) atau pembayaran sewa.\n- VIST tidak pernah meminta kode OTP, komisi, atau transfer dana ke rekening pribadi atas nama VIST.\n- Buat perjanjian sewa tertulis mengenai tarif, listrik/air, dan deposit.\n\n## 3. Keterbukaan Tautan Afiliasi Partner\nTautan berlabel Partner Perjalanan merupakan tautan afiliasi resmi. VIST dapat menerima komisi tanpa menambah biaya bagi pengguna. Seluruh transaksi, pembatalan, refund, dan layanan pelanggan pada situs partner tunduk pada kebijakan partner terkait.",
+        'image_path' => '',
+        'image_alt' => '',
+        'cta_label' => '',
+        'cta_url' => '',
+        'tab_scope' => 'semua',
+        'sort_order' => 3,
+    ];
+
+    return $seeds;
+}
+
+function cms_seed_defaults(PDO $pdo, bool $forceMissing = false): int {
+    ensure_cms_table($pdo);
+    if (!$forceMissing) {
+        $existingCount = (int)$pdo->query('SELECT COUNT(*) FROM cms_items')->fetchColumn();
+        if ($existingCount > 0) {
+            return 0;
+        }
+    }
+    $seeds = cms_default_seeds();
+    $check = $pdo->prepare('SELECT id FROM cms_items WHERE section_type = ? AND slug = ? LIMIT 1');
+    $ins = $pdo->prepare(
+        'INSERT INTO cms_items (section_type, slug, title, subtitle, badge_text, body, image_path, image_alt, cta_label, cta_url, tab_scope, sort_order, status, version_no)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)'
+    );
+    $added = 0;
+    foreach ($seeds as $s) {
+        $check->execute([$s['section_type'], $s['slug']]);
+        if ($check->fetchColumn()) {
+            continue;
+        }
+        $ins->execute([
+            $s['section_type'],
+            $s['slug'],
+            $s['title'],
+            $s['subtitle'],
+            $s['badge_text'],
+            $s['body'],
+            $s['image_path'],
+            $s['image_alt'],
+            $s['cta_label'],
+            $s['cta_url'],
+            $s['tab_scope'],
+            (int)$s['sort_order'],
+            'published',
+        ]);
+        $added++;
+    }
+    return $added;
+}
+
+function cms_override_map(PDO $pdo, string $section): array {
+    try {
+        ensure_cms_table($pdo);
+        $stmt = $pdo->prepare('SELECT * FROM cms_items WHERE section_type = ? ORDER BY sort_order ASC, id DESC');
+        $stmt->execute([$section]);
+        $map = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $slug = (string)($row['slug'] ?? '');
+            if ($slug !== '' && !isset($map[$slug])) {
+                $map[$slug] = $row;
+            }
+        }
+        return $map;
+    } catch (Throwable $e) {
+        return [];
+    }
+}
