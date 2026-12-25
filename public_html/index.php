@@ -749,6 +749,6 @@ $schemas = [
 </footer>
 
 <script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
-<script src="/assets/app.js?v=27" defer></script>
+<script src="/assets/app.js?v=28" defer></script>
 </body>
 </html>
