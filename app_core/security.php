@@ -55,7 +55,7 @@ function send_no_cache_headers(): void {
 function verify_entrypoint_integrity(): void {
     $script = basename((string)($_SERVER['SCRIPT_FILENAME'] ?? ''));
     $allowedScripts = [
-        'index.php', 'properti.php', 'auth.php', 'dashboard.php', 'admin.php',
+        'index.php', 'properti.php', 'auth.php', '2fa.php', 'dashboard.php', 'admin.php',
         'logout.php', 'legal.php', 'upload_photo.php', 'delete_photo.php', 'track.php',
         'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php', 'go.php',
     ];
