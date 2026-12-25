@@ -68,7 +68,11 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
 <div id="detailTrackData" class="hidden"
   data-cat="<?= e($prop['category']) ?>"
   data-city="<?= e($prop['city']) ?>"
-  data-price="<?= (int)$prop['price_amount'] ?>"></div>
+  data-price="<?= (int)$prop['price_amount'] ?>"
+  data-title="<?= e($prop['title']) ?>"
+  data-url="/properti/<?= e($prop['slug']) ?>"
+  data-photo="<?= e($mainPhoto) ?>"
+  data-price-text="<?= e(format_rupiah((int)$prop['price_amount']) . '/' . $unitLabel) ?>"></div>
 
 <header class="topbar">
   <div class="container topbar-inner">
@@ -296,6 +300,6 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=37" defer></script>
+<script src="/assets/app.js?v=39" defer></script>
 </body>
 </html>

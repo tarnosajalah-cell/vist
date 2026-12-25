@@ -1,7 +1,7 @@
-const CACHE_NAME = 'vist-shell-v40';
+const CACHE_NAME = 'vist-shell-v42';
 const SHELL_ASSETS = [
-  '/assets/style.css?v=35',
-  '/assets/app.js?v=37',
+  '/assets/style.css?v=37',
+  '/assets/app.js?v=39',
   '/assets/icon.svg',
   '/assets/icon-192.png',
   '/assets/hero-beach.webp',

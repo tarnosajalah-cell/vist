@@ -30,6 +30,8 @@ $isAllTab = ($cat === '');
 $isLivingTab = in_array($cat, ['kos', 'apartemen'], true);
 $isTravelTab = in_array($cat, ['homestay', 'penginapan'], true);
 $recPack = contextual_recommendation_pack($cat, $citySlug, $lang);
+$storyItems = array_slice($recPack['items'], 0, 10);
+$dailyPickIdx = !empty($recPack['items']) ? (abs(crc32(date('Y-m-d') . '|' . $cat)) % count($recPack['items'])) : -1;
 $souvenirList = nusantara_souvenirs($citySlug);
 $initialSlide = match ($cat) {
     'kos' => 3,
@@ -259,7 +261,7 @@ $schemas = [
     'schemas' => $schemas,
 ]) ?>
 </head>
-<body>
+<body class="has-bottom-nav">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Langsung ke konten utama' ?></a>
 <header class="topbar">
   <div class="container topbar-inner">
@@ -429,6 +431,47 @@ $schemas = [
         <?php endforeach; ?>
       </div>
     </form>
+    <nav id="quickJumpDock" class="quick-jump-dock" aria-label="<?= $lang === 'en' ? 'Quick section navigation' : 'Navigasi cepat bagian halaman' ?>">
+      <a class="qj-pill active" href="#katalogHunian" data-qj-target="katalogHunian"><?= $lang === 'en' ? 'Listings' : 'Katalog Hunian' ?></a>
+      <a class="qj-pill" href="#destinasiNusantara" data-qj-target="destinasiNusantara"><?= $isLivingTab ? ($lang === 'en' ? 'Top Areas' : 'Kawasan Pilihan') : ($lang === 'en' ? 'Destinations' : 'Destinasi') ?></a>
+      <?php if ($isLivingTab || $isAllTab): ?>
+      <a class="qj-pill" href="#keperluanHunian" data-qj-target="keperluanHunian"><?= $lang === 'en' ? 'Room Essentials' : 'Perlengkapan Kamar' ?></a>
+      <?php endif; ?>
+      <?php if ($isTravelTab || $isAllTab): ?>
+      <a class="qj-pill" href="#kulinerOlehOleh" data-qj-target="kulinerOlehOleh"><?= $lang === 'en' ? 'Specialties & Crafts' : 'Oleh-Oleh & Wastra' ?></a>
+      <?php endif; ?>
+      <a class="qj-pill" href="#panduanKawasan" data-qj-target="panduanKawasan"><?= $lang === 'en' ? 'Area Guide' : 'Panduan Kawasan' ?></a>
+      <a class="qj-pill" href="#faqVist" data-qj-target="faqVist">FAQ</a>
+    </nav>
+    <div id="storyRail" class="story-rail" aria-label="<?= $lang === 'en' ? 'Daily highlights' : 'Sorotan hari ini' ?>">
+      <?php foreach ($storyItems as $sIdx => $st):
+        $stPhoto = '/assets/dest/' . (string)($st['photo'] ?? $st['city_slug']) . '.webp';
+        $stHref = '/?cat=' . rawurlencode((string)$recPack['target_cat']) . '&city_slug=' . rawurlencode((string)$st['city_slug']);
+        $stMap = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$st['lat']) . '&mlon=' . rawurlencode((string)$st['lon']) . '#map=13/' . rawurlencode((string)$st['lat']) . '/' . rawurlencode((string)$st['lon']);
+        $stKey = ($cat !== '' ? $cat : 'all') . ':' . (string)$st['city_slug'] . ':' . $sIdx;
+        $stShort = mb_strlen((string)$st['city']) > 12 ? mb_substr((string)$st['city'], 0, 11) . '…' : (string)$st['city'];
+      ?>
+      <button type="button" class="story-item"
+        data-story-idx="<?= $sIdx ?>"
+        data-story-key="<?= e($stKey) ?>"
+        data-story-img="<?= e($stPhoto) ?>"
+        data-story-title="<?= e((string)$st['name']) ?>"
+        data-story-sub="<?= e((string)$st['province'] . ' · ' . (string)$st['landmark']) ?>"
+        data-story-desc="<?= e($lang === 'en' ? (string)$st['desc_en'] : (string)$st['desc_id']) ?>"
+        data-story-badge="<?= e($lang === 'en' ? (string)$st['badge_en'] : (string)$st['badge_id']) ?>"
+        data-story-href="<?= e($stHref) ?>"
+        data-story-cta="<?= e((string)$recPack['cta']) ?>"
+        data-story-map="<?= e($stMap) ?>">
+        <span class="story-ring">
+          <img src="<?= e($stPhoto) ?>" alt="<?= e((string)$st['name']) ?>" width="64" height="64" loading="lazy" decoding="async">
+          <?php if ($sIdx === ($dailyPickIdx % max(1, count($storyItems)))): ?>
+            <span class="story-live-dot" aria-hidden="true">✦</span>
+          <?php endif; ?>
+        </span>
+        <span class="story-lbl"><?= e($stShort) ?></span>
+      </button>
+      <?php endforeach; ?>
+    </div>
   </section>
 
   <?php if ($isAllTab): ?>
@@ -460,7 +503,18 @@ $schemas = [
     <div id="recGrid" class="grid-3"></div>
   </section>
 
-  <section class="section reveal">
+  <section id="recentShelf" class="rec-shelf hidden" aria-label="<?= $lang === 'en' ? 'Recently viewed stays' : 'Terakhir Anda lihat' ?>">
+    <div class="section-head" style="margin-bottom:14px;">
+      <div>
+        <h2 class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Recently Viewed' : 'Terakhir Anda Lihat' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Continue exploring stays you opened earlier.' : 'Lanjutkan melihat hunian yang baru saja Anda buka.' ?></p>
+      </div>
+      <button type="button" id="clearRecentBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Clear' : 'Bersihkan' ?></button>
+    </div>
+    <div id="recentStrip" class="recent-strip"></div>
+  </section>
+
+  <section class="section reveal" id="katalogHunian">
     <div class="section-head">
       <div>
         <h2 class="section-title"><?= e(t('catalog_title')) ?></h2>
@@ -580,6 +634,7 @@ $destShowAllLabel = match ($cat) {
         <h2 class="section-title"><?= e($recPack['title']) ?></h2>
         <p class="section-sub"><?= e($recPack['sub']) ?></p>
       </div>
+      <button type="button" id="destShuffleBtn" class="btn btn-sm btn-surprise"><?= $isLivingTab ? ($lang === 'en' ? 'Random Area ✦' : 'Acak Kawasan ✦') : ($lang === 'en' ? 'Surprise Destination ✦' : 'Acak Destinasi ✦') ?></button>
     </div>
 
     <div class="chip-row" id="destRegionTabs" style="margin-bottom:18px;">
@@ -589,18 +644,22 @@ $destShowAllLabel = match ($cat) {
     </div>
 
     <div class="grid-3" id="destGrid">
-      <?php foreach ($recPack['items'] as $sp):
+      <?php foreach ($recPack['items'] as $dIdx => $sp):
         $osmUrl = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$sp['lat']) . '&mlon=' . rawurlencode((string)$sp['lon']) . '#map=13/' . rawurlencode((string)$sp['lat']) . '/' . rawurlencode((string)$sp['lon']);
         $stayHref = '/?cat=' . rawurlencode((string)$recPack['target_cat']) . '&city_slug=' . rawurlencode((string)$sp['city_slug']);
         $photoSlug = (string)($sp['photo'] ?? $sp['city_slug']);
+        $spotSaveId = 'spot:' . ($cat !== '' ? $cat : 'all') . ':' . (string)$sp['city_slug'] . ':' . $dIdx;
       ?>
       <article class="guide-card dest-card" data-region="<?= e($sp['region']) ?>">
         <div class="dest-media">
           <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' — ' . $sp['province']) ?>" loading="lazy" width="768" height="432">
           <span class="dest-credit"><?= e((string)($sp['credit'] ?? 'Wikimedia Commons · CC')) ?></span>
-          <?php if (!empty($sp['is_near_selected'])): ?>
+          <?php if ($dIdx === $dailyPickIdx): ?>
+            <span class="dest-near-badge"><?= $lang === 'en' ? 'Today’s Pick ✦' : 'Pilihan Hari Ini ✦' ?></span>
+          <?php elseif (!empty($sp['is_near_selected'])): ?>
             <span class="dest-near-badge"><?= $lang === 'en' ? 'Near Selected Area' : 'Dekat Lokasi Pilihan' ?></span>
           <?php endif; ?>
+          <button type="button" class="spot-save-btn" data-spot-save="<?= e($spotSaveId) ?>" data-spot-title="<?= e((string)$sp['name']) ?>" data-spot-city="<?= e((string)$sp['city']) ?>" data-spot-img="/assets/dest/<?= e($photoSlug) ?>.webp" data-spot-url="<?= e($stayHref) ?>" aria-label="<?= $lang === 'en' ? 'Save place' : 'Simpan tempat' ?>">♡</button>
         </div>
         <span class="guide-meta"><?= e($lang === 'en' ? $sp['badge_en'] : $sp['badge_id']) ?></span>
         <h3><?= e($sp['name']) ?></h3>
@@ -777,7 +836,7 @@ $destShowAllLabel = match ($cat) {
   </section>
   <?php endif; ?>
 
-  <section class="section reveal">
+  <section class="section reveal" id="panduanKawasan">
     <div class="section-head">
       <div>
         <h2 class="section-title"><?= $lang === 'en' ? 'Indonesia Travel & Stay Regional Guide' : 'Panduan Kawasan & Destinasi Indonesia' ?></h2>
@@ -822,7 +881,7 @@ $destShowAllLabel = match ($cat) {
     </div>
   </section>
 
-  <section class="section reveal">
+  <section class="section reveal" id="faqVist">
     <div class="panel">
       <h2 class="section-title" style="font-size:1.25rem;margin-bottom:10px;"><?= e(t('faq_title')) ?></h2>
       <?php foreach ($homeFaqs as $idx => $fq): ?>
@@ -959,6 +1018,64 @@ $destShowAllLabel = match ($cat) {
     </div>
   </div>
 </div>
-<script src="/assets/app.js?v=37" defer></script>
+
+<div id="storyViewer" class="story-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="storyViewerTitle">
+  <div class="story-sheet">
+    <div id="storyProgressTrack" class="story-progress-track"></div>
+    <div class="story-top">
+      <span id="storyViewerBadge" class="glass-pill"></span>
+      <button type="button" id="storyCloseBtn" class="story-close-btn" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">×</button>
+    </div>
+    <img id="storyViewerImg" class="story-bg-img" src="" alt="VIST Highlight">
+    <button type="button" id="storyPrevZone" class="story-tap-zone story-tap-prev" aria-label="<?= $lang === 'en' ? 'Previous' : 'Sebelumnya' ?>"></button>
+    <button type="button" id="storyNextZone" class="story-tap-zone story-tap-next" aria-label="<?= $lang === 'en' ? 'Next' : 'Berikutnya' ?>"></button>
+    <div class="story-body">
+      <div id="storyViewerSub" class="story-sub"></div>
+      <h2 id="storyViewerTitle" class="story-title"></h2>
+      <p id="storyViewerDesc" class="story-desc"></p>
+      <div class="story-actions">
+        <a id="storyViewerCta" class="btn btn-primary btn-sm" href="/"></a>
+        <a id="storyViewerMap" class="btn btn-sm story-map-btn" href="#" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="savedSpotsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="savedSpotsTitle">
+  <div class="modal-card" style="max-width:620px;">
+    <div class="section-head" style="margin-bottom:14px;">
+      <div>
+        <h2 id="savedSpotsTitle" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Saved Wishlist' : 'Daftar Impian Saya' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Destinations & areas you saved for later.' : 'Destinasi & kawasan yang Anda simpan untuk nanti.' ?></p>
+      </div>
+      <button type="button" id="closeSavedSpotsModal" class="btn btn-sm"><?= e(t('close')) ?> ×</button>
+    </div>
+    <div id="savedSpotsBody"></div>
+  </div>
+</div>
+
+<nav id="mobileAppNav" class="mobile-app-nav" aria-label="<?= $lang === 'en' ? 'Bottom navigation' : 'Navigasi bawah' ?>">
+  <a class="mnav-item active" href="/" data-mnav="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+    <span><?= $lang === 'en' ? 'Home' : 'Beranda' ?></span>
+  </a>
+  <button type="button" class="mnav-item" id="mnavExploreBtn" data-mnav="explore">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10 10 16 8 14 14 8 16 10 10"/></svg>
+    <span><?= $lang === 'en' ? 'Explore' : 'Jelajah' ?></span>
+  </button>
+  <button type="button" class="mnav-item" id="mnavSavedBtn" data-mnav="saved">
+    <span class="mnav-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5 4.8 13.7a4.8 4.8 0 0 1 6.8-6.8L12 7.3l.4-.4a4.8 4.8 0 0 1 6.8 6.8L12 20.5Z"/></svg>
+      <span id="mnavSavedBadge" class="mnav-badge hidden">0</span>
+    </span>
+    <span><?= $lang === 'en' ? 'Saved' : 'Tersimpan' ?></span>
+  </button>
+  <a class="mnav-item" href="<?= $user ? '/dashboard' : '/masuk' ?>" data-mnav="host">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+    <span><?= $user ? e(t('btn_dashboard')) : ($lang === 'en' ? 'Post' : 'Pasang') ?></span>
+  </a>
+</nav>
+
+<script src="/assets/app.js?v=39" defer></script>
 </body>
 </html>

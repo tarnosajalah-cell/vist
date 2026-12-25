@@ -981,6 +981,12 @@ initAdminGeminiAffiliate();
 initSocialShare();
 initDestinationRegionFilter();
 initSouvenirFilter();
+initScrollProgressAndTopBtn();
+initHeroParallax();
+initSmoothScrollFade();
+initQuickJumpAndSurprise();
+initRecentlyViewed();
+initStoryViewerAndWishlist();
 initSmartAutocompleteAndTabSync();
 });
 })();
@@ -1121,4 +1127,402 @@ renderSouvenir();
 });
 }
 renderSouvenir();
+}
+function initScrollProgressAndTopBtn() {
+const bar = document.createElement('div');
+bar.id = 'scrollProgressBar';
+bar.className = 'scroll-progress';
+bar.setAttribute('aria-hidden', 'true');
+document.body.appendChild(bar);
+const btn = document.createElement('button');
+btn.id = 'backToTopBtn';
+btn.type = 'button';
+btn.className = 'back-to-top';
+btn.setAttribute('aria-label', 'Kembali ke atas');
+btn.textContent = '↑';
+document.body.appendChild(btn);
+let ticking = false;
+function updateScrollUi() {
+ticking = false;
+const scrollY = window.scrollY || window.pageYOffset || 0;
+const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+const ratio = Math.min(1, Math.max(0, scrollY / maxScroll));
+bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+btn.classList.toggle('show', scrollY > 420);
+}
+window.addEventListener('scroll', () => {
+if (!ticking) {
+ticking = true;
+window.requestAnimationFrame(updateScrollUi);
+}
+}, { passive: true });
+btn.addEventListener('click', () => {
+window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+updateScrollUi();
+}
+function initHeroParallax() {
+const carousel = document.getElementById('heroCarousel');
+if (!carousel) return;
+if (!window.matchMedia('(min-width: 960px) and (hover: hover)').matches) return;
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+let ticking = false;
+function applyParallax() {
+ticking = false;
+const y = window.scrollY || 0;
+if (y > 680) return;
+const activeImg = carousel.querySelector('.hero-slide.active img');
+if (!activeImg) return;
+const offset = Math.round(y * 0.16);
+activeImg.style.transform = 'translate3d(0,' + offset + 'px,0) scale(1.06)';
+}
+window.addEventListener('scroll', () => {
+if (!ticking) {
+ticking = true;
+window.requestAnimationFrame(applyParallax);
+}
+}, { passive: true });
+}
+function initSmoothScrollFade() {
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+if (!('IntersectionObserver' in window)) return;
+const targets = Array.from(document.querySelectorAll('main > section.reveal'));
+const foldY = window.innerHeight * 0.92;
+const queued = [];
+targets.forEach((el) => {
+const rect = el.getBoundingClientRect();
+if (rect.top > foldY) {
+el.classList.add('fx-pre');
+queued.push(el);
+}
+});
+if (!queued.length) return;
+const io = new IntersectionObserver((entries) => {
+entries.forEach((entry) => {
+if (entry.isIntersecting) {
+entry.target.classList.add('fx-in');
+io.unobserve(entry.target);
+}
+});
+}, { rootMargin: '0px 0px -36px 0px', threshold: 0.04 });
+queued.forEach((el) => io.observe(el));
+setTimeout(() => {
+queued.forEach((el) => {
+if (el.getBoundingClientRect().top < window.innerHeight * 1.15) {
+el.classList.add('fx-in');
+}
+});
+}, 900);
+}
+function initQuickJumpAndSurprise() {
+const dock = document.getElementById('quickJumpDock');
+if (dock) {
+const links = Array.from(dock.querySelectorAll('[data-qj-target]'));
+const sections = links.map((a) => ({ a, el: document.getElementById(a.dataset.qjTarget) })).filter((x) => x.el);
+if (sections.length && 'IntersectionObserver' in window) {
+const io = new IntersectionObserver((entries) => {
+entries.forEach((entry) => {
+if (entry.isIntersecting) {
+links.forEach((l) => l.classList.toggle('active', l.dataset.qjTarget === entry.target.id));
+}
+});
+}, { rootMargin: '-25% 0px -60% 0px', threshold: 0.01 });
+sections.forEach((s) => io.observe(s.el));
+}
+}
+const shuffleBtn = document.getElementById('destShuffleBtn');
+const destGrid = document.getElementById('destGrid');
+if (shuffleBtn && destGrid) {
+shuffleBtn.addEventListener('click', () => {
+const showAllBtn = document.getElementById('destShowAllBtn');
+if (showAllBtn) showAllBtn.click();
+const allCards = Array.from(destGrid.querySelectorAll('.dest-card:not(.hidden)'));
+if (!allCards.length) return;
+allCards.forEach((c) => c.classList.remove('is-picked'));
+const pick = allCards[Math.floor(Math.random() * allCards.length)];
+pick.classList.add('is-picked');
+pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+setTimeout(() => pick.classList.remove('is-picked'), 3600);
+});
+}
+}
+function initRecentlyViewed() {
+const RECENT_KEY = 'vist_recent_v1';
+const track = document.getElementById('detailTrackData');
+if (track && track.dataset.title && track.dataset.url) {
+try {
+const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').filter((x) => x && x.u !== track.dataset.url);
+list.unshift({
+t: track.dataset.title,
+c: track.dataset.city || '',
+p: track.dataset.priceText || '',
+i: track.dataset.photo || '/assets/studio-vist.webp',
+u: track.dataset.url
+});
+localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6)));
+} catch (e) {}
+}
+const shelf = document.getElementById('recentShelf');
+const strip = document.getElementById('recentStrip');
+const clearBtn = document.getElementById('clearRecentBtn');
+if (!shelf || !strip) return;
+let items = [];
+try {
+items = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+} catch (e) {
+items = [];
+}
+if (!Array.isArray(items) || !items.length) return;
+strip.textContent = '';
+items.forEach((it) => {
+const a = document.createElement('a');
+a.className = 'recent-card';
+a.href = it.u;
+const img = document.createElement('img');
+img.src = it.i || '/assets/studio-vist.webp';
+img.alt = it.t || 'VIST';
+img.loading = 'lazy';
+const body = document.createElement('div');
+body.className = 'recent-card-body';
+const city = document.createElement('span');
+city.className = 'recent-card-city';
+city.textContent = it.c || '';
+const title = document.createElement('span');
+title.className = 'recent-card-title';
+title.textContent = it.t || '';
+const price = document.createElement('span');
+price.className = 'recent-card-price';
+price.textContent = it.p || '';
+body.appendChild(city);
+body.appendChild(title);
+body.appendChild(price);
+a.appendChild(img);
+a.appendChild(body);
+strip.appendChild(a);
+});
+shelf.classList.remove('hidden');
+if (clearBtn) {
+clearBtn.addEventListener('click', () => {
+try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+shelf.classList.add('hidden');
+});
+}
+}
+function initStoryViewerAndWishlist() {
+const SEEN_KEY = 'vist_seen_stories_v1';
+const SAVED_KEY = 'vist_saved_spots_v1';
+const rail = document.getElementById('storyRail');
+const viewer = document.getElementById('storyViewer');
+let seen = [];
+try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch (e) { seen = []; }
+if (!Array.isArray(seen)) seen = [];
+
+if (rail && viewer) {
+const items = Array.from(rail.querySelectorAll('.story-item'));
+const track = document.getElementById('storyProgressTrack');
+const imgEl = document.getElementById('storyViewerImg');
+const badgeEl = document.getElementById('storyViewerBadge');
+const subEl = document.getElementById('storyViewerSub');
+const titleEl = document.getElementById('storyViewerTitle');
+const descEl = document.getElementById('storyViewerDesc');
+const ctaEl = document.getElementById('storyViewerCta');
+const mapEl = document.getElementById('storyViewerMap');
+const closeBtn = document.getElementById('storyCloseBtn');
+const prevBtn = document.getElementById('storyPrevZone');
+const nextBtn = document.getElementById('storyNextZone');
+let curIdx = 0;
+let timer = null;
+
+function syncSeen() {
+items.forEach((btn) => {
+btn.classList.toggle('is-seen', seen.includes(btn.dataset.storyKey));
+});
+}
+function markSeen(key) {
+if (key && !seen.includes(key)) {
+seen.push(key);
+try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-40))); } catch (e) {}
+syncSeen();
+}
+}
+function stopTimer() {
+if (timer) { clearTimeout(timer); timer = null; }
+}
+function closeStory() {
+stopTimer();
+viewer.classList.add('hidden');
+document.body.style.overflow = '';
+}
+function renderProgress(idx) {
+track.textContent = '';
+items.forEach((_, i) => {
+const seg = document.createElement('div');
+seg.className = 'story-seg' + (i < idx ? ' done' : '');
+const fill = document.createElement('div');
+fill.className = 'story-seg-fill';
+if (i === idx) {
+fill.style.transition = 'width 5s linear';
+requestAnimationFrame(() => { fill.style.width = '100%'; });
+}
+seg.appendChild(fill);
+track.appendChild(seg);
+});
+}
+function openStory(idx) {
+if (idx < 0 || idx >= items.length) {
+closeStory();
+return;
+}
+curIdx = idx;
+const el = items[idx];
+imgEl.src = el.dataset.storyImg || '';
+imgEl.alt = el.dataset.storyTitle || 'VIST';
+badgeEl.textContent = el.dataset.storyBadge || '';
+subEl.textContent = el.dataset.storySub || '';
+titleEl.textContent = el.dataset.storyTitle || '';
+descEl.textContent = el.dataset.storyDesc || '';
+ctaEl.textContent = (el.dataset.storyCta || 'Lihat') + ' →';
+ctaEl.href = el.dataset.storyHref || '/';
+mapEl.href = el.dataset.storyMap || '#';
+viewer.classList.remove('hidden');
+document.body.style.overflow = 'hidden';
+markSeen(el.dataset.storyKey);
+renderProgress(idx);
+stopTimer();
+timer = setTimeout(() => openStory(curIdx + 1), 5000);
+}
+
+items.forEach((btn, i) => {
+btn.addEventListener('click', () => openStory(i));
+});
+if (closeBtn) closeBtn.addEventListener('click', closeStory);
+if (prevBtn) prevBtn.addEventListener('click', () => openStory(Math.max(0, curIdx - 1)));
+if (nextBtn) nextBtn.addEventListener('click', () => openStory(curIdx + 1));
+viewer.addEventListener('click', (e) => {
+if (e.target === viewer) closeStory();
+});
+document.addEventListener('keydown', (e) => {
+if (viewer.classList.contains('hidden')) return;
+if (e.key === 'Escape') closeStory();
+if (e.key === 'ArrowRight') openStory(curIdx + 1);
+if (e.key === 'ArrowLeft') openStory(Math.max(0, curIdx - 1));
+});
+syncSeen();
+}
+
+let savedSpots = [];
+try { savedSpots = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch (e) { savedSpots = []; }
+if (!Array.isArray(savedSpots)) savedSpots = [];
+
+const saveBtns = Array.from(document.querySelectorAll('[data-spot-save]'));
+const mnavBadge = document.getElementById('mnavSavedBadge');
+const savedModal = document.getElementById('savedSpotsModal');
+const savedBody = document.getElementById('savedSpotsBody');
+const closeSavedBtn = document.getElementById('closeSavedSpotsModal');
+const mnavSavedBtn = document.getElementById('mnavSavedBtn');
+const mnavExploreBtn = document.getElementById('mnavExploreBtn');
+
+function syncSavedSpots() {
+const ids = new Set(savedSpots.map((s) => s.id));
+saveBtns.forEach((b) => {
+const isSaved = ids.has(b.dataset.spotSave);
+b.classList.toggle('saved', isSaved);
+b.textContent = isSaved ? '♥' : '♡';
+});
+if (mnavBadge) {
+mnavBadge.textContent = String(savedSpots.length);
+mnavBadge.classList.toggle('hidden', savedSpots.length === 0);
+}
+}
+function renderSavedModal() {
+if (!savedBody) return;
+savedBody.textContent = '';
+if (!savedSpots.length) {
+const p = document.createElement('p');
+p.style.cssText = 'color:var(--muted);font-size:0.88rem;margin:4px 0;';
+p.textContent = 'Belum ada tempat tersimpan. Ketuk ikon ♡ pada destinasi atau kawasan untuk menyimpan daftar impian Anda.';
+savedBody.appendChild(p);
+return;
+}
+const list = document.createElement('div');
+list.className = 'saved-spot-list';
+savedSpots.forEach((sp) => {
+const row = document.createElement('div');
+row.className = 'saved-spot-row';
+const img = document.createElement('img');
+img.src = sp.img || '/assets/studio-vist.webp';
+img.alt = sp.title || 'VIST';
+const info = document.createElement('div');
+info.className = 'saved-spot-info';
+const st = document.createElement('strong');
+st.textContent = sp.title || '';
+const sm = document.createElement('small');
+sm.textContent = sp.city || '';
+info.appendChild(st);
+info.appendChild(sm);
+const go = document.createElement('a');
+go.className = 'btn btn-sm btn-primary';
+go.href = sp.url || '/';
+go.textContent = 'Lihat';
+const del = document.createElement('button');
+del.type = 'button';
+del.className = 'btn btn-sm';
+del.textContent = '×';
+del.addEventListener('click', () => {
+savedSpots = savedSpots.filter((x) => x.id !== sp.id);
+try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedSpots)); } catch (e) {}
+syncSavedSpots();
+renderSavedModal();
+});
+row.appendChild(img);
+row.appendChild(info);
+row.appendChild(go);
+row.appendChild(del);
+list.appendChild(row);
+});
+savedBody.appendChild(list);
+}
+
+saveBtns.forEach((btn) => {
+btn.addEventListener('click', (e) => {
+e.preventDefault();
+e.stopPropagation();
+const id = btn.dataset.spotSave;
+const exists = savedSpots.some((x) => x.id === id);
+if (exists) {
+savedSpots = savedSpots.filter((x) => x.id !== id);
+} else {
+savedSpots.unshift({
+id,
+title: btn.dataset.spotTitle || '',
+city: btn.dataset.spotCity || '',
+img: btn.dataset.spotImg || '',
+url: btn.dataset.spotUrl || '/'
+});
+savedSpots = savedSpots.slice(0, 20);
+}
+try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedSpots)); } catch (err) {}
+syncSavedSpots();
+});
+});
+
+if (mnavSavedBtn && savedModal) {
+mnavSavedBtn.addEventListener('click', () => {
+renderSavedModal();
+savedModal.classList.remove('hidden');
+});
+}
+if (closeSavedBtn && savedModal) {
+closeSavedBtn.addEventListener('click', () => savedModal.classList.add('hidden'));
+savedModal.addEventListener('click', (e) => {
+if (e.target === savedModal) savedModal.classList.add('hidden');
+});
+}
+if (mnavExploreBtn) {
+mnavExploreBtn.addEventListener('click', () => {
+const el = document.getElementById('destinasiNusantara');
+if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+}
+syncSavedSpots();
 }
