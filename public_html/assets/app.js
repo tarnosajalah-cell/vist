@@ -49,6 +49,62 @@
     });
   }
 
+
+  function initHeroCarousel() {
+    const wrap = document.getElementById('heroCarousel');
+    if (!wrap) return;
+    const slides = Array.from(wrap.querySelectorAll('.hero-slide'));
+    const dots = Array.from(wrap.querySelectorAll('.carousel-dot'));
+    const prevBtn = document.getElementById('heroPrev');
+    const nextBtn = document.getElementById('heroNext');
+    if (slides.length < 2) return;
+
+    let current = 0;
+    let timer = null;
+    let touchStartX = 0;
+
+    function goTo(idx) {
+      current = (idx + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      dots.forEach((d, i) => d.classList.toggle('active', i === current));
+    }
+
+    function startAuto() {
+      stopAuto();
+      timer = setInterval(() => goTo(current + 1), 5500);
+    }
+
+    function stopAuto() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); startAuto(); });
+    if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); startAuto(); });
+    dots.forEach((d) => {
+      d.addEventListener('click', () => {
+        goTo(Number(d.dataset.slideTo || 0));
+        startAuto();
+      });
+    });
+
+    wrap.addEventListener('mouseenter', stopAuto);
+    wrap.addEventListener('mouseleave', startAuto);
+    wrap.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+      stopAuto();
+    }, { passive: true });
+    wrap.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 40) {
+        goTo(dx < 0 ? current + 1 : current - 1);
+      }
+      startAuto();
+    }, { passive: true });
+
+    startAuto();
+  }
+
   function initReveal() {
     const items = document.querySelectorAll('.reveal');
     if (!items.length) return;
@@ -599,6 +655,7 @@
     });
 
     initAntiInspect();
+    initHeroCarousel();
     initReveal();
     initTheme();
     initPwa();

@@ -27,7 +27,7 @@ if (!$adminUser) {
         if (!check_rate_limit('admin_login', client_ip() . '|' . $email, 5, 900)) {
             $loginErr = 'Terlalu banyak percobaan. Coba 15 menit lagi.';
         } else {
-            $stmt = db()->prepare("SELECT id, password_hash, role FROM users WHERE email = ? LIMIT 1");
+            $stmt = db()->prepare('SELECT id, password_hash, role FROM users WHERE email = ? LIMIT 1');
             $stmt->execute([$email]);
             $row = $stmt->fetch();
             $targetHash = $row ? (string)$row['password_hash'] : $dummyHash;
@@ -55,7 +55,8 @@ if (!$adminUser) {
         'canonical' => seo_base_url() . $adminPath,
         'robots' => 'noindex, nofollow',
     ]) . '</head><body><main class="container section" style="max-width:420px;margin-top:48px;"><div class="panel">';
-    echo '<h1 class="section-title" style="font-size:1.3rem;margin-bottom:14px;">Admin Sign-In</h1>';
+    echo '<div class="guide-meta" style="margin-bottom:6px;">VIST Executive Gate</div>';
+    echo '<h1 class="section-title" style="font-size:1.35rem;margin-bottom:16px;">Admin Sign-In</h1>';
     if ($loginErr !== '') {
         echo '<div class="alert alert-err">' . e($loginErr) . '</div>';
     }
@@ -65,8 +66,8 @@ if (!$adminUser) {
     echo '<input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">';
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
-    echo '<button class="btn btn-primary" type="submit">Masuk</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=7" defer></script></body></html>';
+    echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
+    echo '</form></div></main><script src="/assets/app.js?v=10" defer></script></body></html>';
     exit;
 }
 
@@ -75,10 +76,16 @@ if (($adminUser['role'] ?? '') !== 'admin') {
     http_response_code(404);
     exit('404 Not Found');
 }
+
 $admin = $adminUser;
 $pdo = db();
 $flashOk = '';
 $flashErr = '';
+$allowedTabs = ['overview', 'properti', 'analitik', 'pengguna', 'laporan', 'keamanan', 'sistem'];
+$tab = sanitize_url_slug((string)($_GET['tab'] ?? 'overview'));
+if (!in_array($tab, $allowedTabs, true)) {
+    $tab = 'overview';
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -99,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ins->execute([$prov, $city, $citySlug, $land, $slug]);
             log_security_event((int)$admin['id'], 'admin_add_location', $citySlug);
             ping_indexnow_urls([seo_base_url() . '/lokasi/' . $citySlug]);
-            $flashOk = 'Lokasi SEO baru berhasil ditambahkan.';
+            $flashOk = 'Lokasi SEO baru berhasil ditambahkan & di-ping ke IndexNow.';
         }
     } elseif ($act === 'ban_ip') {
         $ip = trim((string)($_POST['ip_address'] ?? ''));
@@ -111,8 +118,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             waf_ban_ip($ip, $reason, 0);
             log_security_event((int)$admin['id'], 'admin_ban_ip', $ip);
-            $flashOk = 'IP ' . $ip . ' berhasil diblokir.';
+            $flashOk = 'IP ' . $ip . ' berhasil diblokir permanen.';
         }
+    } elseif ($act === 'ping_all_indexnow') {
+        $urls = [
+            seo_base_url() . '/',
+            seo_base_url() . '/kategori/kos',
+            seo_base_url() . '/kategori/homestay',
+            seo_base_url() . '/kategori/apartemen',
+            seo_base_url() . '/kategori/penginapan',
+        ];
+        $slugs = $pdo->query("SELECT slug FROM properties WHERE status = 'published' ORDER BY updated_at DESC LIMIT 40")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($slugs as $sl) {
+            $urls[] = seo_base_url() . '/properti/' . $sl;
+        }
+        ping_indexnow_urls($urls);
+        log_security_event((int)$admin['id'], 'admin_ping_indexnow', 'count=' . count($urls));
+        $flashOk = count($urls) . ' URL aktif berhasil di-ping ke jaringan IndexNow.';
+    } elseif ($act === 'export_csv') {
+        if (!verify_signed_action('export_csv', 'props', $sig)) {
+            http_response_code(403);
+            exit('Tanda tangan aksi tidak valid.');
+        }
+        $rows = $pdo->query(
+            'SELECT p.id, p.title, p.category, p.city, p.province, p.price_amount, p.price_unit, p.status, p.is_verified, p.is_featured, p.views_count, p.wa_clicks, u.name AS owner_name, u.whatsapp, p.created_at
+             FROM properties p JOIN users u ON u.id = p.owner_id ORDER BY p.id DESC'
+        )->fetchAll();
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="vist-laporan-properti-' . date('d-m-Y') . '.csv"');
+        $out = fopen('php://output', 'w');
+        if ($out) {
+            fputcsv($out, ['ID', 'Judul', 'Kategori', 'Kota', 'Provinsi', 'Tarif', 'Satuan', 'Status', 'Verified', 'Unggulan', 'Views', 'Klik WA', 'Pemilik', 'WhatsApp', 'Tanggal']);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r['id'], $r['title'], $r['category'], $r['city'], $r['province'],
+                    $r['price_amount'], $r['price_unit'], $r['status'], $r['is_verified'],
+                    $r['is_featured'], $r['views_count'], $r['wa_clicks'],
+                    $r['owner_name'], $r['whatsapp'], format_date_indo((string)$r['created_at']),
+                ]);
+            }
+            fclose($out);
+        }
+        exit;
     } elseif (!verify_signed_action($act, $targetId, $sig)) {
         http_response_code(403);
         exit('Tanda tangan aksi keamanan tidak valid.');
@@ -155,7 +202,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $pdo->prepare('DELETE FROM properties WHERE id = ?')->execute([$pid]);
         log_security_event((int)$admin['id'], 'admin_delete_prop', 'prop=' . $pid);
-        $flashOk = 'Properti dan fotonya berhasil dihapus permanen.';
+        $flashOk = 'Properti dan seluruh fotonya berhasil dihapus permanen.';
     } elseif ($act === 'unban_ip') {
         $bid = (int)$targetId;
         $pdo->prepare('DELETE FROM blocked_ips WHERE id = ?')->execute([$bid]);
@@ -165,39 +212,135 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $kpiUsers = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+$kpiUsers7d = (int)$pdo->query('SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)')->fetchColumn();
 $kpiProps = (int)$pdo->query('SELECT COUNT(*) FROM properties')->fetchColumn();
+$kpiPublished = (int)$pdo->query("SELECT COUNT(*) FROM properties WHERE status = 'published'")->fetchColumn();
+$kpiPending = (int)$pdo->query("SELECT COUNT(*) FROM properties WHERE status = 'pending'")->fetchColumn();
+$kpiVerified = (int)$pdo->query('SELECT COUNT(*) FROM properties WHERE is_verified = 1')->fetchColumn();
+$kpiFeatured = (int)$pdo->query('SELECT COUNT(*) FROM properties WHERE is_featured = 1')->fetchColumn();
 $kpiViews = (int)$pdo->query('SELECT COALESCE(SUM(views_count), 0) FROM properties')->fetchColumn();
 $kpiWa = (int)$pdo->query('SELECT COALESCE(SUM(wa_clicks), 0) FROM properties')->fetchColumn();
+$kpiCtr = $kpiViews > 0 ? round(($kpiWa / $kpiViews) * 100, 1) : 0.0;
+$kpiAvgViews = $kpiProps > 0 ? round($kpiViews / $kpiProps, 1) : 0.0;
+$kpiLocations = (int)$pdo->query('SELECT COUNT(*) FROM locations')->fetchColumn();
+$kpiPhotos = (int)$pdo->query('SELECT COUNT(*) FROM property_photos')->fetchColumn();
 
 $blockedIps = [];
 try {
-    $blockedIps = $pdo->query('SELECT * FROM blocked_ips ORDER BY id DESC LIMIT 20')->fetchAll();
+    $blockedIps = $pdo->query('SELECT * FROM blocked_ips ORDER BY id DESC LIMIT 30')->fetchAll();
 } catch (Throwable $e) {
 }
 
-$allProps = $pdo->query(
-    'SELECT p.*, u.name AS owner_name, u.email AS owner_email
-     FROM properties p JOIN users u ON u.id = p.owner_id
-     ORDER BY p.created_at DESC LIMIT 60'
+$kpiWafHits = (int)$pdo->query("SELECT COUNT(*) FROM security_logs WHERE event_type LIKE 'waf_%' OR event_type IN ('polyglot_upload_blocked','fetch_metadata_blocked','admin_access_denied')")->fetchColumn();
+$kpiReports = (int)$pdo->query("SELECT COUNT(*) FROM security_logs WHERE event_type = 'legal_takedown_report'")->fetchColumn();
+$kpiConsents = (int)$pdo->query("SELECT COUNT(*) FROM security_logs WHERE event_type = 'legal_consent'")->fetchColumn();
+
+$catStats = $pdo->query(
+    'SELECT category, COUNT(*) AS total, COALESCE(SUM(views_count),0) AS views, COALESCE(SUM(wa_clicks),0) AS wa, COALESCE(ROUND(AVG(price_amount)),0) AS avg_price
+     FROM properties GROUP BY category ORDER BY total DESC'
 )->fetchAll();
 
+$cityStats = $pdo->query(
+    'SELECT city, province, COUNT(*) AS total, COALESCE(SUM(views_count),0) AS views, COALESCE(SUM(wa_clicks),0) AS wa
+     FROM properties GROUP BY city, province ORDER BY views DESC, total DESC LIMIT 6'
+)->fetchAll();
+
+$topProps = $pdo->query(
+    'SELECT id, title, slug, city, category, views_count, wa_clicks, price_amount, price_unit
+     FROM properties ORDER BY wa_clicks DESC, views_count DESC LIMIT 5'
+)->fetchAll();
+
+$dailyMap = [];
+for ($i = 6; $i >= 0; $i--) {
+    $dKey = date('Y-m-d', strtotime("-{$i} days"));
+    $dailyMap[$dKey] = ['label' => date('d/m', strtotime($dKey)), 'count' => 0];
+}
+$dailyRows = $pdo->query(
+    'SELECT DATE(created_at) AS d, COUNT(*) AS c FROM security_logs WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) GROUP BY DATE(created_at)'
+)->fetchAll();
+foreach ($dailyRows as $dr) {
+    $dk = (string)$dr['d'];
+    if (isset($dailyMap[$dk])) {
+        $dailyMap[$dk]['count'] = (int)$dr['c'];
+    }
+}
+$maxDaily = max(1, ...array_map(static fn($x) => (int)$x['count'], array_values($dailyMap)));
+
+$propFilter = sanitize_url_slug((string)($_GET['status'] ?? 'all'));
+$propQuery = sanitize_search_input((string)($_GET['q'] ?? ''));
+$propWhere = [];
+$propParams = [];
+if (in_array($propFilter, ['published', 'pending', 'rejected'], true)) {
+    $propWhere[] = 'p.status = ?';
+    $propParams[] = $propFilter;
+} elseif ($propFilter === 'featured') {
+    $propWhere[] = 'p.is_featured = 1';
+} elseif ($propFilter === 'verified') {
+    $propWhere[] = 'p.is_verified = 1';
+}
+if ($propQuery !== '') {
+    $propWhere[] = '(p.title LIKE ? OR p.city LIKE ? OR u.name LIKE ?)';
+    $like = '%' . $propQuery . '%';
+    array_push($propParams, $like, $like, $like);
+}
+$propSql = 'SELECT p.*, u.name AS owner_name, u.email AS owner_email,
+    (SELECT file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
+    FROM properties p JOIN users u ON u.id = p.owner_id';
+if (!empty($propWhere)) {
+    $propSql .= ' WHERE ' . implode(' AND ', $propWhere);
+}
+$propSql .= ' ORDER BY p.created_at DESC LIMIT 80';
+$pStmt = $pdo->prepare($propSql);
+$pStmt->execute($propParams);
+$allProps = $pStmt->fetchAll();
+
 $allUsers = $pdo->query(
-    'SELECT u.id, u.name, u.email, u.whatsapp, u.role, u.created_at,
-     (SELECT COUNT(*) FROM properties p WHERE p.owner_id = u.id) AS total_props
-     FROM users u ORDER BY u.id DESC LIMIT 40'
+    "SELECT u.id, u.name, u.email, u.whatsapp, u.role, u.created_at,
+     (SELECT COUNT(*) FROM properties p WHERE p.owner_id = u.id) AS total_props,
+     (SELECT COALESCE(SUM(p.views_count),0) FROM properties p WHERE p.owner_id = u.id) AS total_views,
+     (SELECT COALESCE(SUM(p.wa_clicks),0) FROM properties p WHERE p.owner_id = u.id) AS total_wa,
+     (SELECT COUNT(*) FROM security_logs sl WHERE sl.user_id = u.id AND sl.event_type = 'legal_consent') AS has_consent
+     FROM users u ORDER BY u.id DESC LIMIT 60"
+)->fetchAll();
+
+$legalReports = $pdo->query(
+    "SELECT id, ip_address, detail, created_at FROM security_logs WHERE event_type = 'legal_takedown_report' ORDER BY id DESC LIMIT 40"
+)->fetchAll();
+
+$legalConsents = $pdo->query(
+    "SELECT sl.id, sl.user_id, sl.ip_address, sl.detail, sl.created_at, u.name
+     FROM security_logs sl LEFT JOIN users u ON u.id = sl.user_id
+     WHERE sl.event_type = 'legal_consent' ORDER BY sl.id DESC LIMIT 30"
 )->fetchAll();
 
 $secLogs = $pdo->query(
-    'SELECT id, user_id, event_type, ip_address, detail, created_at
-     FROM security_logs ORDER BY id DESC LIMIT 30'
+    'SELECT id, user_id, event_type, ip_address, detail, created_at FROM security_logs ORDER BY id DESC LIMIT 50'
 )->fetchAll();
+
+$secSummary = $pdo->query(
+    'SELECT event_type, COUNT(*) AS total FROM security_logs GROUP BY event_type ORDER BY total DESC LIMIT 8'
+)->fetchAll();
+
+$allLocations = $pdo->query('SELECT * FROM locations ORDER BY id DESC LIMIT 40')->fetchAll();
+
+$uploadDir = (string)$cfg['upload_dir'];
+$diskBytes = 0;
+$diskFiles = 0;
+if (is_dir($uploadDir)) {
+    foreach (glob($uploadDir . '/*.webp') ?: [] as $wf) {
+        $diskFiles++;
+        $diskBytes += (int)@filesize($wf);
+    }
+}
+$diskMb = round($diskBytes / (1024 * 1024), 2);
+$hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <?= seo_render_head([
-    'title' => 'Panel Super Admin — VIST',
-    'description' => 'Pusat kendali moderasi properti, monetisasi unggulan, dan firewall keamanan VIST.',
+    'title' => 'Executive Command Center — VIST',
+    'description' => 'Pusat kendali analitik, moderasi, monetisasi, legalitas, dan keamanan Red-Team VIST.',
     'canonical' => seo_base_url() . $adminPath,
     'robots' => 'noindex, nofollow',
 ]) ?>
@@ -205,185 +348,562 @@ $secLogs = $pdo->query(
 <body>
 <header class="topbar">
   <div class="container topbar-inner">
-    <a class="brand" href="/"><span class="brand-dot"></span><span>VIST</span><span class="brand-sub">Super Admin</span></a>
+    <a class="brand" href="<?= e($adminPath) ?>">
+      <span class="brand-dot"></span>
+      <span>VIST</span>
+      <span class="brand-sub">Executive Console</span>
+    </a>
     <div class="nav-actions">
+      <span class="fac-tag desktop-only"><span class="adm-status-dot"></span> WAF & HTTPS Aktif</span>
+      <form method="post" action="<?= e($adminPath . '?tab=' . $tab) ?>" style="margin:0;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="act" value="ping_all_indexnow">
+        <button type="submit" class="btn btn-sm">Ping SEO</button>
+      </form>
       <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
-      <a class="btn btn-sm" href="/dashboard">Dashboard</a>
-      <a class="btn btn-sm" href="/">Situs</a>
+      <a class="btn btn-sm" href="/" target="_blank">Situs</a>
+      <form method="post" action="/keluar" style="margin:0;">
+        <?= csrf_field() ?>
+        <button class="btn btn-sm" type="submit">Keluar</button>
+      </form>
     </div>
   </div>
 </header>
 
-<main class="container section">
-  <div class="section-head">
-    <div>
-      <h1 class="section-title">Pusat Kendali Super Admin</h1>
-      <p class="section-sub">Moderasi properti, aktivasi slot unggulan & verifikasi, lokasi SEO, dan firewall WAF.</p>
-    </div>
-  </div>
+<main class="container adm-shell">
+  <aside class="adm-sidebar" aria-label="Navigasi Admin">
+    <a class="adm-nav-item <?= $tab === 'overview' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=overview"><span>Ringkasan</span></a>
+    <a class="adm-nav-item <?= $tab === 'properti' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=properti"><span>Properti</span><span class="adm-nav-badge"><?= $kpiProps ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'analitik' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=analitik"><span>Analitik & SEO</span><span class="adm-nav-badge"><?= $kpiLocations ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'pengguna' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=pengguna"><span>Pemilik</span><span class="adm-nav-badge"><?= $kpiUsers ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'laporan' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=laporan"><span>Legal & Takedown</span><span class="adm-nav-badge"><?= $kpiReports ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'keamanan' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=keamanan"><span>Keamanan WAF</span><span class="adm-nav-badge"><?= count($blockedIps) ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'sistem' ? 'active' : '' ?>" href="<?= e($adminPath) ?>?tab=sistem"><span>Status Sistem</span></a>
+  </aside>
 
-  <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?= e($flashOk) ?></div><?php endif; ?>
-  <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?= e($flashErr) ?></div><?php endif; ?>
+  <div>
+    <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?= e($flashOk) ?></div><?php endif; ?>
+    <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?= e($flashErr) ?></div><?php endif; ?>
 
-  <div class="stat-row" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
-    <div class="stat-card"><div class="stat-label">Total Pengguna</div><div class="stat-val"><?= $kpiUsers ?></div></div>
-    <div class="stat-card"><div class="stat-label">Total Properti</div><div class="stat-val"><?= $kpiProps ?></div></div>
-    <div class="stat-card"><div class="stat-label">Total Dilihat</div><div class="stat-val"><?= $kpiViews ?></div></div>
-    <div class="stat-card"><div class="stat-label">Total Klik WA</div><div class="stat-val" style="color:var(--ok);"><?= $kpiWa ?></div></div>
-    <div class="stat-card"><div class="stat-label">IP Diblokir WAF</div><div class="stat-val" style="color:var(--accent);"><?= count($blockedIps) ?></div></div>
-  </div>
-
-  <section class="panel" style="margin-bottom:24px;">
-    <h2 class="section-title" style="font-size:1.2rem;margin-bottom:12px;">Moderasi & Monetisasi Properti</h2>
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr><th>Properti</th><th>Pemilik</th><th>Status</th><th>Badge</th><th>Aksi</th></tr>
-        </thead>
-        <tbody>
-          <?php foreach ($allProps as $p):
-            $pid = (string)$p['id'];
-          ?>
-          <tr>
-            <td>
-              <a href="/properti/<?= e($p['slug']) ?>" target="_blank"><strong><?= e($p['title']) ?></strong></a><br>
-              <span class="card-loc"><?= e($p['city']) ?> · <?= e(format_rupiah((int)$p['price_amount'])) ?>/<?= e($p['price_unit']) ?> · <?= (int)$p['views_count'] ?>× view · <?= (int)$p['wa_clicks'] ?>× WA</span>
-            </td>
-            <td><?= e($p['owner_name']) ?><br><span class="card-loc"><?= e($p['owner_email']) ?></span></td>
-            <td><span class="fac-tag"><?= e($p['status']) ?></span></td>
-            <td>
-              <?php if ((int)$p['is_verified'] === 1): ?><span class="pill pill-ok">Verified</span><?php endif; ?>
-              <?php if ((int)$p['is_featured'] === 1): ?><span class="pill pill-accent">Unggulan</span><?php endif; ?>
-            </td>
-            <td>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="act" value="toggle_verified">
-                  <input type="hidden" name="target_id" value="<?= e($pid) ?>">
-                  <input type="hidden" name="sig" value="<?= e(sign_action('toggle_verified', $pid)) ?>">
-                  <button class="btn btn-sm" type="submit"><?= (int)$p['is_verified'] === 1 ? 'Cabut Verified' : 'Verifikasi' ?></button>
-                </form>
-                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="act" value="toggle_featured">
-                  <input type="hidden" name="target_id" value="<?= e($pid) ?>">
-                  <input type="hidden" name="sig" value="<?= e(sign_action('toggle_featured', $pid)) ?>">
-                  <button class="btn btn-sm" type="submit"><?= (int)$p['is_featured'] === 1 ? 'Turunkan' : 'Unggulkan' ?></button>
-                </form>
-                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="act" value="set_status">
-                  <input type="hidden" name="target_id" value="<?= e($pid) ?>">
-                  <input type="hidden" name="sig" value="<?= e(sign_action('set_status', $pid)) ?>">
-                  <input type="hidden" name="status" value="<?= $p['status'] === 'published' ? 'rejected' : 'published' ?>">
-                  <button class="btn btn-sm" type="submit"><?= $p['status'] === 'published' ? 'Nonaktifkan' : 'Tayangkan' ?></button>
-                </form>
-                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="act" value="admin_delete_prop">
-                  <input type="hidden" name="target_id" value="<?= e($pid) ?>">
-                  <input type="hidden" name="sig" value="<?= e(sign_action('admin_delete_prop', $pid)) ?>">
-                  <button class="btn btn-sm" type="submit">Hapus</button>
-                </form>
-              </div>
-            </td>
-          </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <div class="grid-2" style="margin-bottom:24px;">
-    <section class="panel">
-      <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Tambah Destinasi SEO Baru</h2>
-      <form method="post" action="<?= e($adminPath) ?>" style="display:flex;flex-direction:column;gap:10px;">
-        <?= csrf_field() ?>
-        <input type="hidden" name="act" value="add_location">
-        <input class="input" type="text" name="province" required placeholder="Provinsi (contoh: NTT)">
-        <input class="input" type="text" name="city" required placeholder="Kota / Kabupaten (contoh: Labuan Bajo)">
-        <input class="input" type="text" name="landmark" required placeholder="Patokan Wisata (contoh: Dekat Pelabuhan Komodo)">
-        <button class="btn btn-primary btn-sm" type="submit">Simpan & Ping IndexNow</button>
-      </form>
-    </section>
-
-    <section class="panel">
-      <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Firewall Blokir IP Manual</h2>
-      <form method="post" action="<?= e($adminPath) ?>" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
-        <?= csrf_field() ?>
-        <input type="hidden" name="act" value="ban_ip">
-        <input class="input" type="text" name="ip_address" required placeholder="Alamat IP penyerang (contoh: 103.x.x.x)">
-        <input class="input" type="text" name="reason" placeholder="Alasan blokir (contoh: Spam iklan)">
-        <button class="btn btn-primary btn-sm" type="submit">Blokir IP Permanen</button>
-      </form>
-      <?php if (!empty($blockedIps)): ?>
-      <div class="table-wrap">
-        <table class="table">
-          <thead><tr><th>IP</th><th>Alasan</th><th>Aksi</th></tr></thead>
-          <tbody>
-            <?php foreach ($blockedIps as $b): $bid = (string)$b['id']; ?>
-            <tr>
-              <td><?= e($b['ip_address']) ?></td>
-              <td><?= e($b['reason']) ?></td>
-              <td>
-                <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="act" value="unban_ip">
-                  <input type="hidden" name="target_id" value="<?= e($bid) ?>">
-                  <input type="hidden" name="sig" value="<?= e(sign_action('unban_ip', $bid)) ?>">
-                  <button class="btn btn-sm" type="submit">Buka</button>
-                </form>
-              </td>
-            </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
+    <?php if ($tab === 'overview'): ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Ringkasan Eksekutif</h1>
+          <p class="section-sub">Pantauan real-time kinerja direktori, konversi WhatsApp, kepatuhan legal, dan firewall Red-Team.</p>
+        </div>
+        <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="export_csv">
+          <input type="hidden" name="target_id" value="props">
+          <input type="hidden" name="sig" value="<?= e(sign_action('export_csv', 'props')) ?>">
+          <button type="submit" class="btn btn-sm">Unduh Laporan CSV</button>
+        </form>
       </div>
-      <?php endif; ?>
-    </section>
+
+      <div class="adm-kpi-grid">
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Properti Tayang</span><span class="adm-status-dot"></span></div>
+          <div class="adm-kpi-val"><?= $kpiPublished ?> <small style="font-size:.82rem;color:var(--muted);font-weight:600;">/ <?= $kpiProps ?></small></div>
+          <div class="adm-kpi-sub"><?= $kpiVerified ?> Verified · <?= $kpiFeatured ?> Unggulan · <?= $kpiPending ?> Pending</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Total Tayangan (Views)</span></div>
+          <div class="adm-kpi-val"><?= number_format($kpiViews, 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">Rata-rata <?= $kpiAvgViews ?> views per properti</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Konversi Klik WhatsApp</span></div>
+          <div class="adm-kpi-val" style="color:var(--ok);"><?= number_format($kpiWa, 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">Conversion Rate (CTR): <strong><?= $kpiCtr ?>%</strong></div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Pemilik Terdaftar</span></div>
+          <div class="adm-kpi-val"><?= $kpiUsers ?></div>
+          <div class="adm-kpi-sub">+<?= $kpiUsers7d ?> baru dalam 7 hari · <?= $kpiConsents ?> setuju legal</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Pertahanan WAF</span><span class="adm-status-dot <?= count($blockedIps) > 0 ? 'adm-status-dot-err' : '' ?>"></span></div>
+          <div class="adm-kpi-val" style="color:var(--accent);"><?= $kpiWafHits ?></div>
+          <div class="adm-kpi-sub"><?= count($blockedIps) ?> IP sedang diblokir aktif</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Laporan Notice & Takedown</span></div>
+          <div class="adm-kpi-val"><?= $kpiReports ?></div>
+          <div class="adm-kpi-sub"><a href="<?= e($adminPath) ?>?tab=laporan" style="color:var(--accent);text-decoration:underline;">Buka antrean moderasi legal</a></div>
+        </div>
+      </div>
+
+      <?php
+        $pts = [];
+        $areaPts = [];
+        $vals = array_values($dailyMap);
+        $xStep = 340 / 6;
+        foreach ($vals as $idx => $dm) {
+            $cx = round(30 + ($idx * $xStep), 1);
+            $ratio = $maxDaily > 0 ? ($dm['count'] / $maxDaily) : 0;
+            $cy = round(118 - ($ratio * 88), 1);
+            $pts[] = ['x' => $cx, 'y' => $cy, 'val' => (int)$dm['count'], 'lbl' => $dm['label']];
+            $areaPts[] = $cx . ',' . $cy;
+        }
+        $linePath = implode(' ', $areaPts);
+        $polyPath = '30,118 ' . $linePath . ' 370,118';
+
+        $catColors = ['kos' => '#C84B31', 'homestay' => '#15803D', 'apartemen' => '#2563EB', 'penginapan' => '#B7791F'];
+        $catLookup = ['kos' => 0, 'homestay' => 0, 'apartemen' => 0, 'penginapan' => 0];
+        foreach ($catStats as $cs) {
+            $k = (string)$cs['category'];
+            if (isset($catLookup[$k])) {
+                $catLookup[$k] = (int)$cs['total'];
+            }
+        }
+        $catSum = max(1, array_sum($catLookup));
+        $circ = 2 * M_PI * 48;
+      ?>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <h2 class="section-title" style="font-size:1.1rem;">Tren Aktivitas & Keamanan (7 Hari)</h2>
+            <span class="fac-tag">Live Telemetry</span>
+          </div>
+          <div class="adm-chart-box">
+            <svg class="adm-svg-chart" viewBox="0 0 400 148" role="img" aria-label="Grafik tren aktivitas 7 hari">
+              <defs>
+                <linearGradient id="vistAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#C84B31" stop-opacity="0.34"/>
+                  <stop offset="100%" stop-color="#C84B31" stop-opacity="0.02"/>
+                </linearGradient>
+              </defs>
+              <line x1="24" y1="30" x2="376" y2="30" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+              <line x1="24" y1="74" x2="376" y2="74" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+              <line x1="24" y1="118" x2="376" y2="118" stroke="currentColor" stroke-opacity="0.14"/>
+              <polygon points="<?= e($polyPath) ?>" fill="url(#vistAreaGrad)"/>
+              <polyline points="<?= e($linePath) ?>" fill="none" stroke="#C84B31" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <?php foreach ($pts as $pt): ?>
+                <circle cx="<?= $pt['x'] ?>" cy="<?= $pt['y'] ?>" r="4.2" fill="#FFFFFF" stroke="#C84B31" stroke-width="2.4"/>
+                <text x="<?= $pt['x'] ?>" y="<?= max(14, $pt['y'] - 9) ?>" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" fill-opacity="0.72"><?= $pt['val'] ?></text>
+                <text x="<?= $pt['x'] ?>" y="138" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor" fill-opacity="0.55"><?= e($pt['lbl']) ?></text>
+              <?php endforeach; ?>
+            </svg>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
+            <h2 class="section-title" style="font-size:1.1rem;">Komposisi Kategori & Konversi</h2>
+            <span class="fac-tag">CTR <?= $kpiCtr ?>%</span>
+          </div>
+          <div class="adm-donut-wrap">
+            <svg class="adm-donut-svg" viewBox="0 0 120 120" role="img" aria-label="Donut chart kategori properti">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="currentColor" stroke-opacity="0.09" stroke-width="14"/>
+              <?php
+                $offset = 0.0;
+                if ($kpiProps > 0) {
+                    foreach ($catLookup as $ck => $cv) {
+                        if ($cv <= 0) {
+                            continue;
+                        }
+                        $seg = ($cv / $catSum) * $circ;
+                        echo '<circle cx="60" cy="60" r="48" fill="none" stroke="' . e($catColors[$ck]) . '" stroke-width="14" stroke-dasharray="' . round($seg, 2) . ' ' . round($circ, 2) . '" stroke-dashoffset="' . round(-$offset, 2) . '" transform="rotate(-90 60 60)"/>';
+                        $offset += $seg;
+                    }
+                }
+              ?>
+              <text x="60" y="57" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor"><?= $kpiProps ?></text>
+              <text x="60" y="72" text-anchor="middle" font-size="8.5" font-weight="600" fill="currentColor" fill-opacity="0.55">UNIT</text>
+            </svg>
+            <div class="adm-legend">
+              <?php foreach ($catLookup as $ck => $cv):
+                $cpct = $kpiProps > 0 ? round(($cv / $catSum) * 100) : 0;
+              ?>
+              <div class="adm-legend-item">
+                <span class="adm-legend-left"><span class="adm-dot" style="background:<?= e($catColors[$ck]) ?>;"></span><?= e(ucfirst($ck)) ?></span>
+                <span><strong><?= $cv ?></strong> <small style="color:var(--muted);">(<?= $cpct ?>%)</small></span>
+              </div>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Top 5 Properti Konversi Tertinggi</h2>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Properti</th><th>Views</th><th>WA</th><th>CTR</th></tr></thead>
+              <tbody>
+                <?php foreach ($topProps as $tp):
+                  $ctr = (int)$tp['views_count'] > 0 ? round(((int)$tp['wa_clicks'] / (int)$tp['views_count']) * 100, 1) : 0;
+                ?>
+                <tr>
+                  <td><a href="/properti/<?= e($tp['slug']) ?>" target="_blank"><strong><?= e($tp['title']) ?></strong></a><br><span class="card-loc"><?= e($tp['city']) ?></span></td>
+                  <td><?= (int)$tp['views_count'] ?></td>
+                  <td style="color:var(--ok);font-weight:700;"><?= (int)$tp['wa_clicks'] ?></td>
+                  <td><?= $ctr ?>%</td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Log Aktivitas Terbaru</h2>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Tanggal</th><th>Event</th><th>IP</th></tr></thead>
+              <tbody>
+                <?php foreach (array_slice($secLogs, 0, 7) as $lg): ?>
+                <tr>
+                  <td><?= e(format_date_indo((string)$lg['created_at'])) ?></td>
+                  <td><span class="fac-tag"><?= e($lg['event_type']) ?></span></td>
+                  <td><?= e($lg['ip_address']) ?></td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+    <?php elseif ($tab === 'properti'): ?>
+      <div class="section-head" style="margin-bottom:14px;">
+        <div>
+          <h1 class="section-title">Moderasi & Monetisasi Properti</h1>
+          <p class="section-sub">Kelola status tayang, lencana Verified, slot Unggulan, dan penghapusan iklan.</p>
+        </div>
+      </div>
+
+      <section class="panel" style="margin-bottom:18px;padding:14px;">
+        <form method="get" action="<?= e($adminPath) ?>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="hidden" name="tab" value="properti">
+          <input class="input" style="max-width:260px;" type="text" name="q" value="<?= e($propQuery) ?>" placeholder="Cari judul, kota, atau pemilik...">
+          <select class="select" style="max-width:170px;" name="status">
+            <option value="all" <?= $propFilter === 'all' ? 'selected' : '' ?>>Semua Status</option>
+            <option value="published" <?= $propFilter === 'published' ? 'selected' : '' ?>>Published</option>
+            <option value="pending" <?= $propFilter === 'pending' ? 'selected' : '' ?>>Pending</option>
+            <option value="rejected" <?= $propFilter === 'rejected' ? 'selected' : '' ?>>Rejected</option>
+            <option value="featured" <?= $propFilter === 'featured' ? 'selected' : '' ?>>Unggulan</option>
+            <option value="verified" <?= $propFilter === 'verified' ? 'selected' : '' ?>>Verified</option>
+          </select>
+          <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+          <a class="btn btn-sm" href="<?= e($adminPath) ?>?tab=properti">Reset</a>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Properti</th><th>Pemilik</th><th>Performa</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody>
+              <?php foreach ($allProps as $p):
+                $pid = (string)$p['id'];
+                $thumb = !empty($p['cover_photo']) ? '/' . ltrim((string)$p['cover_photo'], '/') : '/assets/studio-vist.webp';
+              ?>
+              <tr>
+                <td>
+                  <div style="display:flex;gap:10px;align-items:center;">
+                    <img class="adm-thumb" src="<?= e($thumb) ?>" alt="Thumb" loading="lazy">
+                    <div>
+                      <a href="/properti/<?= e($p['slug']) ?>" target="_blank"><strong><?= e($p['title']) ?></strong></a><br>
+                      <span class="card-loc"><?= e($p['city']) ?> · <?= e(format_rupiah((int)$p['price_amount'])) ?>/<?= e($p['price_unit']) ?></span>
+                    </div>
+                  </div>
+                </td>
+                <td><?= e($p['owner_name']) ?><br><span class="card-loc"><?= e($p['owner_email']) ?></span></td>
+                <td><?= (int)$p['views_count'] ?>× view<br><strong style="color:var(--ok);"><?= (int)$p['wa_clicks'] ?>× WA</strong></td>
+                <td>
+                  <span class="fac-tag"><?= e($p['status']) ?></span>
+                  <?php if ((int)$p['is_verified'] === 1): ?><span class="pill pill-ok">Verified</span><?php endif; ?>
+                  <?php if ((int)$p['is_featured'] === 1): ?><span class="pill pill-accent">Unggulan</span><?php endif; ?>
+                </td>
+                <td>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <form method="post" action="<?= e($adminPath) ?>?tab=properti" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="toggle_verified">
+                      <input type="hidden" name="target_id" value="<?= e($pid) ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('toggle_verified', $pid)) ?>">
+                      <button class="btn btn-sm" type="submit"><?= (int)$p['is_verified'] === 1 ? 'Cabut Verified' : 'Verifikasi' ?></button>
+                    </form>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=properti" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="toggle_featured">
+                      <input type="hidden" name="target_id" value="<?= e($pid) ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('toggle_featured', $pid)) ?>">
+                      <button class="btn btn-sm" type="submit"><?= (int)$p['is_featured'] === 1 ? 'Turunkan' : 'Unggulkan' ?></button>
+                    </form>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=properti" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="set_status">
+                      <input type="hidden" name="target_id" value="<?= e($pid) ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('set_status', $pid)) ?>">
+                      <input type="hidden" name="status" value="<?= $p['status'] === 'published' ? 'rejected' : 'published' ?>">
+                      <button class="btn btn-sm" type="submit"><?= $p['status'] === 'published' ? 'Nonaktifkan' : 'Tayangkan' ?></button>
+                    </form>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=properti" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="admin_delete_prop">
+                      <input type="hidden" name="target_id" value="<?= e($pid) ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('admin_delete_prop', $pid)) ?>">
+                      <button class="btn btn-sm" type="submit">Hapus</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    <?php elseif ($tab === 'analitik'): ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Analitik Destinasi & Mesin SEO</h1>
+          <p class="section-sub">Pantauan performa kota, rata-rata tarif pasar, dan ekspansi landing page SEO nasional.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:14px;">Top 6 Kota Berdasarkan Tayangan</h2>
+          <?php if (empty($cityStats)): ?>
+            <p class="section-sub">Belum ada data kota.</p>
+          <?php else:
+            $maxCityV = max(1, ...array_map(static fn($c) => max(1, (int)$c['views']), $cityStats));
+            foreach ($cityStats as $ct):
+              $w = (int)round((max(1, (int)$ct['views']) / $maxCityV) * 100);
+          ?>
+            <div class="adm-bar-row">
+              <div class="adm-bar-meta">
+                <span><?= e($ct['city']) ?>, <?= e($ct['province']) ?></span>
+                <span><?= (int)$ct['views'] ?> views · <?= (int)$ct['wa'] ?> WA</span>
+              </div>
+              <div class="adm-bar-track"><div class="adm-bar-fill adm-bar-fill-ok" style="width:<?= $w ?>%;"></div></div>
+            </div>
+          <?php endforeach; endif; ?>
+        </section>
+
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Tambah Destinasi SEO Baru</h2>
+          <form method="post" action="<?= e($adminPath) ?>?tab=analitik" style="display:flex;flex-direction:column;gap:10px;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="add_location">
+            <input class="input" type="text" name="province" required placeholder="Provinsi (contoh: NTT)">
+            <input class="input" type="text" name="city" required placeholder="Kota / Kabupaten (contoh: Labuan Bajo)">
+            <input class="input" type="text" name="landmark" required placeholder="Patokan Wisata (contoh: Dekat Pelabuhan Komodo)">
+            <button class="btn btn-primary btn-sm" type="submit">Simpan & Ping IndexNow</button>
+          </form>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Daftar Lokasi SEO Terdaftar (<?= count($allLocations) ?>)</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Provinsi</th><th>Kota</th><th>Patokan</th><th>URL SEO</th></tr></thead>
+            <tbody>
+              <?php foreach ($allLocations as $loc): ?>
+              <tr>
+                <td><?= e($loc['province']) ?></td>
+                <td><strong><?= e($loc['city']) ?></strong></td>
+                <td><?= e($loc['landmark']) ?></td>
+                <td><a href="/lokasi/<?= e($loc['city_slug']) ?>" target="_blank" style="color:var(--accent);">/lokasi/<?= e($loc['city_slug']) ?></a></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    <?php elseif ($tab === 'pengguna'): ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Manajemen Pemilik & RBAC</h1>
+          <p class="section-sub">Pantau pemilik properti, performa iklan, dan verifikasi persetujuan legal.</p>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Nama</th><th>Kontak</th><th>Role</th><th>Iklan</th><th>Views / WA</th><th>Persetujuan Legal</th><th>Daftar</th></tr></thead>
+            <tbody>
+              <?php foreach ($allUsers as $u): ?>
+              <tr>
+                <td><strong><?= e($u['name']) ?></strong></td>
+                <td><?= e($u['email']) ?><br><a href="https://wa.me/<?= e($u['whatsapp']) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--ok);font-size:.78rem;">WA <?= e($u['whatsapp']) ?></a></td>
+                <td><span class="fac-tag"><?= e($u['role']) ?></span></td>
+                <td><?= (int)$u['total_props'] ?></td>
+                <td><?= (int)$u['total_views'] ?> / <strong style="color:var(--ok);"><?= (int)$u['total_wa'] ?></strong></td>
+                <td><?= (int)$u['has_consent'] > 0 ? '<span class="pill pill-ok">Tercatat</span>' : '<span class="fac-tag">Legacy</span>' ?></td>
+                <td><?= e(format_date_indo((string)$u['created_at'])) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    <?php elseif ($tab === 'laporan'): ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Pusat Legalitas & Notice-and-Takedown</h1>
+          <p class="section-sub">Antrean laporan pelanggaran publik dan arsip bukti persetujuan Syarat & Ketentuan (UU PDP).</p>
+        </div>
+      </div>
+
+      <section class="panel" style="margin-bottom:20px;">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Laporan Masuk dari /laporkan (<?= count($legalReports) ?>)</h2>
+        <?php if (empty($legalReports)): ?>
+          <p class="section-sub">Belum ada laporan pelanggaran masuk.</p>
+        <?php else: ?>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Tanggal</th><th>IP Pelapor</th><th>Rincian Laporan (Tipe | Target | Kontak | Uraian)</th></tr></thead>
+            <tbody>
+              <?php foreach ($legalReports as $rep): ?>
+              <tr>
+                <td><?= e(format_date_indo((string)$rep['created_at'])) ?></td>
+                <td><?= e($rep['ip_address']) ?></td>
+                <td><?= e($rep['detail']) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php endif; ?>
+      </section>
+
+      <section class="panel">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Arsip Bukti Persetujuan Hukum (Audit Trail)</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Tanggal</th><th>Pengguna</th><th>IP</th><th>Versi Ketentuan</th></tr></thead>
+            <tbody>
+              <?php foreach ($legalConsents as $lc): ?>
+              <tr>
+                <td><?= e(format_date_indo((string)$lc['created_at'])) ?></td>
+                <td><?= e((string)($lc['name'] ?? 'User #' . $lc['user_id'])) ?></td>
+                <td><?= e($lc['ip_address']) ?></td>
+                <td><?= e($lc['detail']) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    <?php elseif ($tab === 'keamanan'): ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Pusat Keamanan Red-Team & WAF</h1>
+          <p class="section-sub">Pemantauan serangan siber, blokir IP manual/otomatis, dan audit log global.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Blokir IP Manual</h2>
+          <form method="post" action="<?= e($adminPath) ?>?tab=keamanan" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="ban_ip">
+            <input class="input" type="text" name="ip_address" required placeholder="Alamat IP penyerang (contoh: 103.x.x.x)">
+            <input class="input" type="text" name="reason" placeholder="Alasan blokir (contoh: Spam / SQLi)">
+            <button class="btn btn-primary btn-sm" type="submit">Blokir IP Permanen</button>
+          </form>
+          <?php if (!empty($blockedIps)): ?>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>IP</th><th>Alasan</th><th>Aksi</th></tr></thead>
+              <tbody>
+                <?php foreach ($blockedIps as $b): $bid = (string)$b['id']; ?>
+                <tr>
+                  <td><strong><?= e($b['ip_address']) ?></strong></td>
+                  <td><?= e($b['reason']) ?></td>
+                  <td>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=keamanan" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="unban_ip">
+                      <input type="hidden" name="target_id" value="<?= e($bid) ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('unban_ip', $bid)) ?>">
+                      <button class="btn btn-sm" type="submit">Buka</button>
+                    </form>
+                  </td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <?php else: ?>
+            <p class="section-sub">Tidak ada IP yang sedang diblokir.</p>
+          <?php endif; ?>
+        </section>
+
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Ringkasan Event Keamanan</h2>
+          <?php
+            $maxEv = !empty($secSummary) ? max(1, ...array_map(static fn($s) => (int)$s['total'], $secSummary)) : 1;
+            foreach ($secSummary as $sm):
+              $w = (int)round(((int)$sm['total'] / $maxEv) * 100);
+          ?>
+            <div class="adm-bar-row">
+              <div class="adm-bar-meta"><span><?= e($sm['event_type']) ?></span><span><?= (int)$sm['total'] ?>×</span></div>
+              <div class="adm-bar-track"><div class="adm-bar-fill adm-bar-fill-ink" style="width:<?= $w ?>%;"></div></div>
+            </div>
+          <?php endforeach; ?>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Audit Log Keamanan Global (50 Terbaru)</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Tanggal</th><th>Event</th><th>IP</th><th>Detail</th></tr></thead>
+            <tbody>
+              <?php foreach ($secLogs as $lg): ?>
+              <tr>
+                <td><?= e(format_date_indo((string)$lg['created_at'])) ?></td>
+                <td><span class="fac-tag"><?= e($lg['event_type']) ?></span></td>
+                <td><?= e($lg['ip_address']) ?></td>
+                <td><?= e($lg['detail']) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    <?php else: ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Status Kesehatan Sistem & Server</h1>
+          <p class="section-sub">Diagnostik lingkungan PHP, ekstensi keamanan, kapasitas foto WebP, dan kesiapan SEO.</p>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <tbody>
+              <tr><td><strong>Versi PHP Server</strong></td><td><?= e(PHP_VERSION) ?></td><td><span class="pill pill-ok">Aktif</span></td></tr>
+              <tr><td><strong>Protokol HTTPS / HSTS</strong></td><td><?= is_https_request() ? 'HTTPS Terenkripsi' : 'HTTP Lokal' ?></td><td><span class="pill <?= is_https_request() ? 'pill-ok' : 'pill-accent' ?>"><?= is_https_request() ? 'Aman' : 'Perlu SSL' ?></span></td></tr>
+              <tr><td><strong>Konfigurasi Produksi (`config.local.php`)</strong></td><td><?= $hasLocalCfg ? 'Terpasang di luar public_html' : 'Menggunakan default' ?></td><td><span class="pill <?= $hasLocalCfg ? 'pill-ok' : 'pill-accent' ?>"><?= $hasLocalCfg ? 'Terkonfigurasi' : 'Cek' ?></span></td></tr>
+              <tr><td><strong>Modul GD WebP & Fileinfo</strong></td><td>GD: <?= extension_loaded('gd') ? 'Ya' : 'Tidak' ?> · Fileinfo: <?= extension_loaded('fileinfo') ? 'Ya' : 'Tidak' ?> · cURL: <?= extension_loaded('curl') ? 'Ya' : 'Tidak' ?></td><td><span class="pill pill-ok">Siap</span></td></tr>
+              <tr><td><strong>Penyimpanan Foto WebP</strong></td><td><?= $diskFiles ?> file di disk (<?= $diskMb ?> MB) · <?= $kpiPhotos ?> tercatat di DB</td><td><span class="pill pill-ok">Optimal</span></td></tr>
+              <tr><td><strong>IndexNow Key</strong></td><td><?= !empty($cfg['indexnow_key']) ? 'Aktif (/indexnow-key.txt)' : 'Belum diisi' ?></td><td><span class="pill <?= !empty($cfg['indexnow_key']) ? 'pill-ok' : 'pill-accent' ?>"><?= !empty($cfg['indexnow_key']) ? 'Aktif' : 'Kosong' ?></span></td></tr>
+              <tr><td><strong>Google & Bing Site Verification</strong></td><td>Google: <?= !empty($cfg['google_site_verification']) ? 'Terisi' : 'Belum diisi' ?> · Bing: <?= !empty($cfg['bing_site_verification']) ? 'Terisi' : 'Belum diisi' ?></td><td><span class="fac-tag">Opsional di config.local.php</span></td></tr>
+              <tr><td><strong>Stealth Admin Gate</strong></td><td>Tersembunyi (404 cloaking pada /admin.php & /panel-admin)</td><td><span class="pill pill-ok">Stealth</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    <?php endif; ?>
   </div>
-
-  <section class="panel" style="margin-bottom:24px;">
-    <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Daftar Pemilik Properti</h2>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Nama</th><th>Email</th><th>WhatsApp</th><th>Role</th><th>Iklan</th><th>Daftar</th></tr></thead>
-        <tbody>
-          <?php foreach ($allUsers as $u): ?>
-          <tr>
-            <td><?= e($u['name']) ?></td>
-            <td><?= e($u['email']) ?></td>
-            <td><?= e($u['whatsapp']) ?></td>
-            <td><span class="fac-tag"><?= e($u['role']) ?></span></td>
-            <td><?= (int)$u['total_props'] ?></td>
-            <td><?= e(format_date_indo((string)$u['created_at'])) ?></td>
-          </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Audit Log Keamanan Global (30 Terbaru)</h2>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Tanggal</th><th>Event</th><th>IP</th><th>Detail</th></tr></thead>
-        <tbody>
-          <?php foreach ($secLogs as $lg): ?>
-          <tr>
-            <td><?= e(format_date_indo((string)$lg['created_at'])) ?></td>
-            <td><span class="fac-tag"><?= e($lg['event_type']) ?></span></td>
-            <td><?= e($lg['ip_address']) ?></td>
-            <td><?= e($lg['detail']) ?></td>
-          </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </section>
 </main>
-<script src="/assets/app.js?v=7" defer></script>
+<script src="/assets/app.js?v=10" defer></script>
 </body>
 </html>

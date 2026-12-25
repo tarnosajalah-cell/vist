@@ -218,6 +218,6 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=7" defer></script>
+<script src="/assets/app.js?v=10" defer></script>
 </body>
 </html>

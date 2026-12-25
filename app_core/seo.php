@@ -33,7 +33,7 @@ function seo_render_head(array $meta): string {
 
     $html = '<meta charset="UTF-8">' . "\n";
     $html .= '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">' . "\n";
-    $html .= '<meta name="theme-color" content="#C84B31">' . "\n";
+    $html .= '<meta name="theme-color" content="#FFFFFF">' . "\n";
     $html .= '<meta name="robots" content="' . e($robots) . '">' . "\n";
     $html .= '<meta name="csrf-token" content="' . e(csrf_token()) . '">' . "\n";
     if (!empty($cfg['google_site_verification'])) {
@@ -62,8 +62,8 @@ function seo_render_head(array $meta): string {
     $html .= '<meta name="twitter:image" content="' . e($ogImage) . '">' . "\n";
     $html .= '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
     $html .= '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
-    $html .= '<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=7">' . "\n";
+    $html .= '<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=10">' . "\n";
 
     if (!empty($meta['schemas']) && is_array($meta['schemas'])) {
         foreach ($meta['schemas'] as $schema) {

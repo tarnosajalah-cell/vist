@@ -255,23 +255,72 @@ $schemas = [
 
 <main class="container">
   <section class="hero-wrap">
-    <div class="hero-banner">
-      <img class="hero-banner-bg" src="/assets/hero-indonesia.webp" alt="VIST Kunjungi Indonesiaku — Destinasi Wisata dan Penginapan Nusantara">
-      <div class="hero-badges">
-        <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
-        <span class="glass-pill"><?= e(t('hero_badge_1')) ?></span>
+    <div id="heroCarousel" class="hero-carousel" aria-roledescription="carousel">
+      <div class="hero-slide active">
+        <img src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku">
+        <div class="hero-badges">
+          <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
+          <span class="glass-pill"><?= $lang === 'en' ? 'Beachfront & Villas' : 'Pantai & Vila Tropis' ?></span>
+        </div>
+        <?php if ($activeCityName !== ''): ?>
+          <h1><?= $lang === 'en' ? 'Curated stays in ' . e($activeCityName) . '.' : 'Hunian pilihan di ' . e($activeCityName) . '.' ?></h1>
+        <?php elseif ($cat !== ''): ?>
+          <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
+        <?php else: ?>
+          <h1><?= e(t('hero_title')) ?></h1>
+        <?php endif; ?>
+        <p><?= e(t('hero_sub')) ?></p>
       </div>
-      <?php if ($activeCityName !== ''): ?>
-        <h1><?= $lang === 'en' ? 'Curated stays in ' . e($activeCityName) . '.' : 'Hunian pilihan di ' . e($activeCityName) . '.' ?></h1>
-      <?php elseif ($cat !== ''): ?>
-        <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
-      <?php else: ?>
-        <h1><?= e(t('hero_title')) ?></h1>
-      <?php endif; ?>
-      <p><?= e(t('hero_sub')) ?></p>
+
+      <div class="hero-slide">
+        <img src="/assets/hero-bedroom.webp" alt="Kamar Tidur Penginapan & Homestay Modern Indonesia" loading="lazy">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'Boutique Rooms' : 'Kamar Tidur Pilihan' ?></span>
+          <span class="glass-pill"><?= e(t('hero_badge_1')) ?></span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Rest in sunlit, curated rooms.' : 'Istirahat nyaman di kamar pilihan.' ?></h2>
+        <p><?= $lang === 'en' ? 'Clean modern bedrooms, private balconies, and warm Indonesian hospitality—book directly with verified hosts.' : 'Kamar bersih bergaya modern, balkon tropis, dan fasilitas lengkap—hubungi pemilik langsung tanpa biaya perantara.' ?></p>
+      </div>
+
+      <div class="hero-slide">
+        <img src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" loading="lazy">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'Archipelago Escapes' : 'Destinasi Nusantara' ?></span>
+          <span class="glass-pill">Bali · Lombok · Jogja · Raja Ampat</span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Stay close to every iconic landmark.' : 'Menginap dekat ikon wisata Nusantara.' ?></h2>
+        <p><?= $lang === 'en' ? 'Discover homestays and resorts near beaches, volcanoes, temples, and highland escapes across 38 provinces.' : 'Temukan homestay dan penginapan strategis dekat pantai, pegunungan, candi, hingga pusat kuliner di 38 provinsi.' ?></p>
+      </div>
+
+      <div class="hero-slide">
+        <img src="/assets/studio-vist.webp" alt="Apartemen dan Kos Eksklusif Modern Perkotaan" loading="lazy">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'City Stays & Studios' : 'Kos & Apartemen Kota' ?></span>
+          <span class="glass-pill"><?= $lang === 'en' ? 'Daily · Monthly · Yearly' : 'Harian · Bulanan · Tahunan' ?></span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Smart stays near campuses & hubs.' : 'Hunian praktis dekat kampus & pusat bisnis.' ?></h2>
+        <p><?= $lang === 'en' ? 'Flexible boarding rooms and city apartments close to MRT/KRL stations, airports, and business districts.' : 'Pilihan kos eksklusif dan apartemen strategis dekat stasiun KRL/MRT, bandara, perkantoran, dan kampus favorit.' ?></p>
+      </div>
+
+      <div class="carousel-dots" id="heroDots">
+        <button type="button" class="carousel-dot active" data-slide-to="0" aria-label="Slide 1"></button>
+        <button type="button" class="carousel-dot" data-slide-to="1" aria-label="Slide 2"></button>
+        <button type="button" class="carousel-dot" data-slide-to="2" aria-label="Slide 3"></button>
+        <button type="button" class="carousel-dot" data-slide-to="3" aria-label="Slide 4"></button>
+      </div>
+      <div class="carousel-controls">
+        <button type="button" class="carousel-btn" id="heroPrev" aria-label="Sebelumnya">‹</button>
+        <button type="button" class="carousel-btn" id="heroNext" aria-label="Berikutnya">›</button>
+      </div>
     </div>
 
     <form class="search-panel" method="get" action="/">
+      <div class="search-tabs" role="tablist">
+        <a class="search-tab <?= $cat === '' && $citySlug === '' ? 'active' : '' ?>" href="/"><?= e(t('btn_all')) ?></a>
+        <?php foreach ($allowedCats as $c): ?>
+          <a class="search-tab <?= $cat === $c ? 'active' : '' ?>" href="/kategori/<?= e($c) ?>"><?= e(seo_category_label($c)) ?></a>
+        <?php endforeach; ?>
+      </div>
       <div class="search-grid">
         <div class="field-wrap">
           <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('search_placeholder')) ?>">
@@ -291,10 +340,6 @@ $schemas = [
         <button class="btn btn-primary" type="submit"><?= e(t('btn_search')) ?></button>
       </div>
       <div class="chip-row">
-        <a class="chip <?= $cat === '' && $citySlug === '' ? 'active' : '' ?>" href="/"><?= e(t('btn_all')) ?></a>
-        <?php foreach ($allowedCats as $c): ?>
-          <a class="chip <?= $cat === $c ? 'active' : '' ?>" href="/kategori/<?= e($c) ?>"><?= e(seo_category_label($c)) ?></a>
-        <?php endforeach; ?>
         <?php foreach ($locations as $loc): ?>
           <a class="chip <?= $citySlug === $loc['city_slug'] ? 'active' : '' ?>" href="/lokasi/<?= e($loc['city_slug']) ?>"><?= e($loc['city']) ?></a>
         <?php endforeach; ?>
@@ -494,6 +539,6 @@ $schemas = [
   </div>
 </footer>
 
-<script src="/assets/app.js?v=7" defer></script>
+<script src="/assets/app.js?v=10" defer></script>
 </body>
 </html>

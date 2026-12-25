@@ -18,6 +18,8 @@ echo '    <loc>' . e($base . '/') . "</loc>\n";
 echo '    <lastmod>' . $today . "</lastmod>\n";
 echo "    <changefreq>daily</changefreq>\n";
 echo "    <priority>1.0</priority>\n";
+echo "    <image:image><image:loc>" . e($base . '/assets/hero-beach.webp') . "</image:loc></image:image>\n";
+echo "    <image:image><image:loc>" . e($base . '/assets/hero-bedroom.webp') . "</image:loc></image:image>\n";
 echo "    <image:image><image:loc>" . e($base . '/assets/hero-indonesia.webp') . "</image:loc></image:image>\n";
 echo "  </url>\n";
 
