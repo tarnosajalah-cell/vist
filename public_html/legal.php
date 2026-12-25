@@ -1,0 +1,234 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/app_core/seo.php';
+boot_security();
+
+$cfg = app_config();
+$page = sanitize_url_slug((string)($_GET['doc'] ?? 'syarat-ketentuan'));
+$refSlug = sanitize_url_slug((string)($_GET['ref'] ?? ''));
+
+$docs = [
+    'syarat-ketentuan' => [
+        'title' => 'Syarat & Ketentuan Layanan',
+        'desc' => 'Ketentuan penggunaan platform direktori hunian dan penginapan VIST (vist.my.id), batasan tanggung jawab, kewajiban pemilik iklan, dan penyelesaian sengketa.',
+        'updated' => '25-12-2026',
+    ],
+    'kebijakan-privasi' => [
+        'title' => 'Kebijakan Privasi & Perlindungan Data Pribadi',
+        'desc' => 'Kebijakan pengelolaan data pribadi pengguna dan pemilik properti VIST (vist.my.id) selaras dengan UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.',
+        'updated' => '25-12-2026',
+    ],
+    'disclaimer' => [
+        'title' => 'Disclaimer & Panduan Transaksi Aman',
+        'desc' => 'Sangkalan tanggung jawab platform direktori VIST (vist.my.id) serta panduan verifikasi dan transaksi aman antara calon penyewa dan pemilik properti.',
+        'updated' => '25-12-2026',
+    ],
+    'laporkan' => [
+        'title' => 'Laporan Pelanggaran & Takedown Hak Cipta',
+        'desc' => 'Prosedur resmi pelaporan iklan palsu, indikasi penipuan, atau klaim pelanggaran hak cipta foto pada direktori VIST (vist.my.id).',
+        'updated' => '25-12-2026',
+    ],
+];
+
+if (!isset($docs[$page])) {
+    $page = 'syarat-ketentuan';
+}
+$meta = $docs[$page];
+$reportSuccess = '';
+$reportError = '';
+
+if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    verify_honeypot();
+    if (!check_rate_limit('legal_report', client_ip(), 5, 1800)) {
+        $reportError = 'Terlalu banyak pengiriman laporan. Coba lagi 30 menit mendatang.';
+    } else {
+        $rTarget = sanitize_search_input((string)($_POST['target_url'] ?? ''));
+        $rType = sanitize_url_slug((string)($_POST['report_type'] ?? 'lainnya'));
+        $rContact = sanitize_search_input((string)($_POST['reporter_contact'] ?? ''));
+        $rDetail = sanitize_search_input((string)($_POST['report_detail'] ?? ''));
+        if (mb_strlen($rTarget) < 3 || mb_strlen($rDetail) < 15 || mb_strlen($rContact) < 5) {
+            $reportError = 'Lengkapi tautan/nama properti, kontak pelapor, dan uraian laporan minimal 15 karakter.';
+        } else {
+            log_security_event(
+                null,
+                'legal_takedown_report',
+                substr($rType . '|' . $rTarget . '|' . $rContact . '|' . $rDetail, 0, 250)
+            );
+            $reportSuccess = 'Laporan Anda telah tercatat dalam log moderasi resmi VIST untuk ditinjau dalam 1x24 jam kerja.';
+        }
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<?= seo_render_head([
+    'title' => $meta['title'] . ' — ' . $cfg['app_name'],
+    'description' => $meta['desc'],
+    'canonical' => seo_base_url() . '/' . $page,
+]) ?>
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-dot"></span>
+      <span><?= e($cfg['app_name']) ?></span>
+      <span class="brand-sub">Kunjungi Indonesiaku</span>
+    </a>
+    <div class="nav-actions">
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Ubah tema">☾</button>
+      <a class="btn btn-sm" href="/">Beranda</a>
+      <a class="btn btn-primary btn-sm" href="/masuk">Portal Pemilik</a>
+    </div>
+  </div>
+</header>
+
+<main class="container section" style="max-width:860px;">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Beranda</a><span>/</span><span><?= e($meta['title']) ?></span>
+  </nav>
+
+  <div class="chip-row" style="margin-bottom:18px;">
+    <a class="chip <?= $page === 'syarat-ketentuan' ? 'active' : '' ?>" href="/syarat-ketentuan">Syarat & Ketentuan</a>
+    <a class="chip <?= $page === 'kebijakan-privasi' ? 'active' : '' ?>" href="/kebijakan-privasi">Kebijakan Privasi (UU PDP)</a>
+    <a class="chip <?= $page === 'disclaimer' ? 'active' : '' ?>" href="/disclaimer">Disclaimer & Transaksi Aman</a>
+    <a class="chip <?= $page === 'laporkan' ? 'active' : '' ?>" href="/laporkan">Laporkan / Takedown</a>
+  </div>
+
+  <article class="panel legal-doc">
+    <div class="guide-meta">Dokumen Resmi · Pembaruan Terakhir <?= e($meta['updated']) ?></div>
+    <h1 class="section-title" style="margin:8px 0 18px;font-size:clamp(1.5rem,3vw,2.1rem);"><?= e($meta['title']) ?></h1>
+
+    <?php if ($page === 'syarat-ketentuan'): ?>
+      <h3>1. Kedudukan Platform & Ruang Lingkup</h3>
+      <p>VIST (<strong>vist.my.id</strong>) adalah platform direktori informasi dan papan iklan daring untuk kos, homestay, apartemen, dan penginapan di Indonesia. VIST bertindak semata-mata sebagai penyedia ruang publikasi informasi (<em>user-generated content platform</em>) dan <strong>bukan</strong> agen properti, broker, pemilik unit, maupun pihak dalam perjanjian sewa-menyewa antara penyewa dan pengelola properti.</p>
+
+      <h3>2. Transaksi Langsung & Pembatasan Tanggung Jawab</h3>
+      <p>Seluruh komunikasi, negosiasi harga, survei lokasi, penandatanganan perjanjian sewa, serta pembayaran (uang muka, sewa bulanan, atau pelunasan) dilakukan secara langsung antara calon penyewa dan pemilik/pengelola properti melalui kontak yang tercantum. VIST tidak menerima, menampung, atau memproses dana sewa dan tidak bertanggung jawab atas kerugian langsung maupun tidak langsung yang timbul dari transaksi antar pengguna.</p>
+
+      <h3>3. Pernyataan & Kewajiban Pemilik Properti</h3>
+      <p>Dengan mendaftarkan akun dan menayangkan iklan di vist.my.id, pemilik/pengelola menyatakan dan menjamin bahwa:</p>
+      <ul>
+        <li>Memiliki hak hukum yang sah untuk menyewakan dan mempublikasikan properti yang diiklankan.</li>
+        <li>Seluruh teks, harga, alamat, fasilitas, serta foto yang diunggah adalah benar, akurat, dan merupakan karya milik sendiri atau memiliki izin sah sesuai UU Hak Cipta No. 28 Tahun 2014.</li>
+        <li>Tidak mengunggah konten penipuan, menyesatkan, melanggar kesusilaan, SARA, perjudian, narkotika, atau melanggar UU ITE dan peraturan perundang-undangan Republik Indonesia.</li>
+      </ul>
+
+      <h3>4. Ganti Rugi & Pembebasan Tuntutan (Indemnifikasi)</h3>
+      <p>Pemilik iklan sepakat untuk membebaskan dan melindungi pengelola VIST dari segala klaim, gugatan, tuntutan ganti rugi, atau biaya hukum dari pihak ketiga yang timbul akibat ketidakbenaran data iklan, pelanggaran hak cipta foto, maupun sengketa sewa-menyewa yang berkaitan dengan iklan yang ditayangkan.</p>
+
+      <h3>5. Hak Moderasi, Penurunan Iklan & Keamanan</h3>
+      <p>Pengelola VIST berhak menolak, menyembunyikan, atau menghapus iklan serta membekukan akun dan memblokir alamat IP secara sepihak tanpa pemberitahuan sebelumnya apabila ditemukan indikasi penipuan, laporan pelanggaran yang valid, percobaan peretasan, atau pelanggaran Syarat & Ketentuan ini.</p>
+
+      <h3>6. Kekayaan Intelektual Situs</h3>
+      <p>Desain antarmuka, kode sumber, struktur basis data, merek nama VIST, serta aset visual orisinal pada situs vist.my.id dilindungi hukum hak cipta. Dilarang menyalin, melakukan <em>scraping</em> massal, atau memproduksi ulang konten situs tanpa izin tertulis dari pengelola.</p>
+
+      <h3>7. Hukum yang Berlaku & Penyelesaian Sengketa</h3>
+      <p>Syarat & Ketentuan ini diatur dan ditafsirkan berdasarkan hukum Negara Kesatuan Republik Indonesia. Setiap perselisihan yang timbul akan diupayakan terlebih dahulu melalui musyawarah mufakat dalam jangka waktu 30 (tiga puluh) hari kalender. Apabila tidak tercapai kesepakatan, para pihak sepakat menyelesaikannya melalui Pengadilan Negeri yang berwenang sesuai domisili pengelola.</p>
+
+    <?php elseif ($page === 'kebijakan-privasi'): ?>
+      <h3>1. Komitmen Pelindungan Data Pribadi</h3>
+      <p>VIST (<strong>vist.my.id</strong>) menghormati privasi setiap pengunjung dan pemilik properti serta mengelola data pribadi sesuai prinsip transparansi dan keamanan dalam Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).</p>
+
+      <h3>2. Data yang Dikumpulkan</h3>
+      <ul>
+        <li><strong>Data Akun Pemilik Properti</strong>: Nama pengelola, alamat email, nomor WhatsApp aktif, dan kata sandi terenkripsi (Argon2id/Bcrypt).</li>
+        <li><strong>Data Iklan Properti</strong>: Judul, kategori, lokasi, tarif, fasilitas, deskripsi, serta foto properti (seluruh metadata EXIF/GPS pada foto dihapus otomatis saat konversi ke WebP).</li>
+        <li><strong>Data Keamanan Sistem</strong>: Alamat IP dan log aktivitas keamanan untuk pencegahan serangan siber (WAF, rate-limiting, dan pencatatan persetujuan hukum).</li>
+        <li><strong>Penyimpanan Lokal Perangkat</strong>: Pengunjung umum tidak diwajibkan mendaftar. Fitur favorit, perbandingan, dan tema gelap/terang disimpan hanya di <code>localStorage</code> browser perangkat Anda tanpa cookie iklan pihak ketiga.</li>
+      </ul>
+
+      <h3>3. Dasar & Tujuan Pemrosesan Data</h3>
+      <p>Data diproses berdasarkan persetujuan eksplisit saat pendaftaran akun serta kepentingan sah untuk menampilkan direktori hunian, menghubungkan calon penyewa ke WhatsApp pemilik, menjaga keamanan server dari penyalahgunaan, dan memenuhi kewajiban hukum yang berlaku.</p>
+
+      <h3>4. Retensi & Keamanan Teknis</h3>
+      <p>Data disimpan selama akun aktif atau selama diperlukan untuk tujuan keamanan dan pembuktian log audit. Kami menerapkan enkripsi transport HTTPS/HSTS, proteksi CSRF & Fetch Metadata, isolasi kredensial server di luar direktori publik, serta pembatasan akses berbasis peran.</p>
+
+      <h3>5. Hak Subjek Data</h3>
+      <p>Pemilik akun berhak mengakses, memperbarui, atau menghapus iklan langsung melalui halaman <a href="/dashboard" style="color:var(--accent);text-decoration:underline;">Dashboard</a>. Untuk permintaan penghapusan akun permanen atau pencabutan persetujuan data pribadi, silakan hubungi pengelola melalui halaman <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Laporan & Kontak Resmi</a>.</p>
+
+    <?php elseif ($page === 'disclaimer'): ?>
+      <h3>1. Sangkalan Tanggung Jawab (Safe Harbor)</h3>
+      <p>Seluruh informasi hunian (harga, ketersediaan kamar, fasilitas, foto, dan deskripsi) pada <strong>vist.my.id</strong> diunggah dan diperbarui langsung oleh masing-masing pemilik atau pengelola properti. Meskipun kami melakukan moderasi dan penyaringan keamanan, VIST tidak menjamin keakuratan absolut atas ketersediaan kamar secara <em>real-time</em> atau kondisi fisik properti di lapangan.</p>
+
+      <h3>2. Panduan Transaksi Aman bagi Calon Penyewa</h3>
+      <ul>
+        <li><strong>Survei Lokasi Langsung</strong>: Selalu cek kondisi kamar, lingkungan sekitar, dan kecocokan foto sebelum menyerahkan uang muka (DP) atau pembayaran sewa.</li>
+        <li><strong>Verifikasi Identitas & Kepemilikan</strong>: Pastikan Anda bertransaksi langsung dengan pemilik atau pengelola resmi di lokasi properti, dan simpan bukti pembayaran yang sah.</li>
+        <li><strong>Waspada Penipuan</strong>: VIST <strong>tidak pernah</strong> meminta kode OTP, biaya komisi, atau transfer pembayaran ke rekening pribadi atas nama VIST.</li>
+        <li><strong>Perjanjian Sewa Tertulis</strong>: Disarankan membuat kesepakatan tertulis mengenai biaya listrik/air, deposit jaminan, dan aturan tata tertib hunian.</li>
+      </ul>
+
+      <h3>3. Tautan Eksternal</h3>
+      <p>Tombol WhatsApp pada halaman properti mengarahkan Anda ke layanan pesan pihak ketiga di luar kendali VIST. Segala percakapan dan kesepakatan di luar situs menjadi tanggung jawab masing-masing pihak.</p>
+
+    <?php else: ?>
+      <h3>Mekanisme Notice & Takedown</h3>
+      <p>Apabila Anda menemukan iklan palsu, indikasi penipuan, pelanggaran hak cipta foto, atau ingin mengajukan permintaan penghapusan data pribadi (UU PDP), silakan kirimkan laporan resmi melalui formulir di bawah ini. Tim moderasi VIST akan memverifikasi dan menindaklanjuti dalam <strong>1×24 jam kerja</strong>.</p>
+
+      <?php if ($reportSuccess !== ''): ?>
+        <div class="alert alert-ok"><?= e($reportSuccess) ?></div>
+      <?php endif; ?>
+      <?php if ($reportError !== ''): ?>
+        <div class="alert alert-err"><?= e($reportError) ?></div>
+      <?php endif; ?>
+
+      <form method="post" action="/laporkan" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
+        <?= csrf_field() ?>
+        <input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">
+
+        <div>
+          <label class="stat-label" for="repType">Jenis Laporan</label>
+          <select id="repType" class="select" name="report_type">
+            <option value="penipuan">Indikasi Penipuan / Iklan Palsu</option>
+            <option value="hak-cipta">Pelanggaran Hak Cipta Foto / Konten</option>
+            <option value="privasi-pdp">Permintaan Penghapusan Data Pribadi (UU PDP)</option>
+            <option value="konten-terlarang">Konten Melanggar Hukum / Tidak Pantas</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="stat-label" for="repTarget">URL atau Nama Properti Terkait</label>
+          <div class="field-wrap">
+            <input id="repTarget" class="input" type="text" name="target_url" required value="<?= $refSlug !== '' ? e(seo_base_url() . '/properti/' . $refSlug) : '' ?>" placeholder="https://vist.my.id/properti/...">
+            <button type="button" class="clear-btn hidden" data-clear-target="repTarget">×</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="stat-label" for="repContact">Email atau WhatsApp Pelapor</label>
+          <div class="field-wrap">
+            <input id="repContact" class="input" type="text" name="reporter_contact" required placeholder="nama@email.com atau 0812xxxxxxxx">
+            <button type="button" class="clear-btn hidden" data-clear-target="repContact">×</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="stat-label" for="repDetail">Uraian Bukti & Alasan Laporan</label>
+          <textarea id="repDetail" class="textarea" name="report_detail" required placeholder="Jelaskan kronologi, bukti kepemilikan hak cipta, atau detail pelanggaran..."></textarea>
+        </div>
+
+        <button class="btn btn-primary" type="submit" style="align-self:flex-start;">Kirim Laporan Resmi</button>
+      </form>
+    <?php endif; ?>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="container footer-grid">
+    <div><strong>VIST — Kunjungi Indonesiaku</strong> · vist.my.id</div>
+    <div>
+      <a href="/syarat-ketentuan">Syarat & Ketentuan</a> ·
+      <a href="/kebijakan-privasi">Privasi</a> ·
+      <a href="/disclaimer">Disclaimer</a> ·
+      <a href="/laporkan">Laporkan</a>
+    </div>
+  </div>
+</footer>
+
+<script src="/assets/app.js?v=7" defer></script>
+</body>
+</html>

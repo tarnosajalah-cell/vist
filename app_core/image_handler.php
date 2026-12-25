@@ -3,6 +3,33 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/security.php';
 
+function verify_image_magic_bytes(string $path, string $mime): bool {
+    $fh = @fopen($path, 'rb');
+    if (!$fh) {
+        return false;
+    }
+    $head = (string)fread($fh, 16);
+    fclose($fh);
+    if ($mime === 'image/jpeg') {
+        return str_starts_with($head, "\xFF\xD8\xFF");
+    }
+    if ($mime === 'image/png') {
+        return str_starts_with($head, "\x89PNG\r\n\x1A\n");
+    }
+    if ($mime === 'image/webp') {
+        return strlen($head) >= 12 && substr($head, 0, 4) === 'RIFF' && substr($head, 8, 4) === 'WEBP';
+    }
+    return false;
+}
+
+function contains_polyglot_payload(string $path): bool {
+    $raw = @file_get_contents($path, false, null, 0, 524288);
+    if (!is_string($raw) || $raw === '') {
+        return true;
+    }
+    return (bool)preg_match('/(<\?php|<\?=|__HALT_COMPILER|<script\b|shell_exec\s*\(|eval\s*\()/i', $raw);
+}
+
 function handle_property_photo_upload(int $propertyId, int $ownerId, array $file): array {
     require_owned_property($propertyId, $ownerId);
 
@@ -20,6 +47,10 @@ function handle_property_photo_upload(int $propertyId, int $ownerId, array $file
     }
 
     $tmpPath = (string)($file['tmp_name'] ?? '');
+    if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+        return ['ok' => false, 'error' => 'Sumber upload tidak sah.'];
+    }
+
     $size = (int)($file['size'] ?? 0);
     if ($size <= 0 || $size > (int)$cfg['max_upload_bytes']) {
         return ['ok' => false, 'error' => 'Ukuran file melebihi batas 5 MB.'];
@@ -32,8 +63,14 @@ function handle_property_photo_upload(int $propertyId, int $ownerId, array $file
     }
 
     $allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!in_array($mime, $allowed, true)) {
-        return ['ok' => false, 'error' => 'Format file harus JPG, PNG, atau WebP.'];
+    if (!in_array($mime, $allowed, true) || !verify_image_magic_bytes($tmpPath, $mime)) {
+        return ['ok' => false, 'error' => 'Format file harus JPG, PNG, atau WebP asli.'];
+    }
+
+    if (contains_polyglot_payload($tmpPath)) {
+        log_security_event($ownerId, 'polyglot_upload_blocked', 'property_id=' . $propertyId);
+        waf_ban_ip(client_ip(), 'Polyglot PHP shell upload attempt', 24);
+        return ['ok' => false, 'error' => 'File ditolak oleh pemeriksaan keamanan.'];
     }
 
     $imgInfo = @getimagesize($tmpPath);
@@ -43,8 +80,8 @@ function handle_property_photo_upload(int $propertyId, int $ownerId, array $file
 
     $srcW = (int)$imgInfo[0];
     $srcH = (int)$imgInfo[1];
-    if ($srcW <= 0 || $srcH <= 0 || $srcW > 8000 || $srcH > 8000) {
-        return ['ok' => false, 'error' => 'Dimensi gambar tidak diizinkan.'];
+    if ($srcW <= 0 || $srcH <= 0 || $srcW > 6000 || $srcH > 6000 || ($srcW * $srcH) > 25000000) {
+        return ['ok' => false, 'error' => 'Dimensi gambar melebihi batas aman.'];
     }
 
     $srcImg = match ($mime) {
@@ -86,6 +123,7 @@ function handle_property_photo_upload(int $propertyId, int $ownerId, array $file
     if (!$saved || !is_file($destPath)) {
         return ['ok' => false, 'error' => 'Gagal menyimpan gambar terkompresi.'];
     }
+    @chmod($destPath, 0644);
 
     $publicRelPath = 'uploads/properti/' . $fileName;
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM property_photos WHERE property_id = ?');

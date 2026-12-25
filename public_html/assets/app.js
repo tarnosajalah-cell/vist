@@ -32,6 +32,23 @@
     el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
+  function initAntiInspect() {
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+    });
+    document.addEventListener('dragstart', (e) => {
+      if (e.target && e.target.tagName === 'IMG') e.preventDefault();
+    });
+    document.addEventListener('keydown', (e) => {
+      const k = (e.key || '').toLowerCase();
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (e.key === 'F12') { e.preventDefault(); return; }
+      if (ctrl && e.shiftKey && (k === 'i' || k === 'j' || k === 'c')) { e.preventDefault(); return; }
+      if (ctrl && (k === 'u' || k === 's')) { e.preventDefault(); }
+    });
+  }
+
   function initReveal() {
     const items = document.querySelectorAll('.reveal');
     if (!items.length) return;
@@ -139,7 +156,7 @@
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
 
     if (scored.length === 0) return;
-    grid.innerHTML = '';
+    grid.textContent = '';
     scored.forEach((item) => {
       const clone = item.card.cloneNode(true);
       clone.removeAttribute('data-prop-card');
@@ -266,11 +283,28 @@
       openCmp.addEventListener('click', () => {
         const cmps = readJson(CMP_KEY, []);
         if (cmps.length === 0) return;
-        let html = '<div class="table-wrap"><table class="table"><thead><tr><th>Aspek</th>';
+        bodyEl.textContent = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrap';
+        const table = document.createElement('table');
+        table.className = 'table';
+        const thead = document.createElement('thead');
+        const headTr = document.createElement('tr');
+        const th0 = document.createElement('th');
+        th0.textContent = 'Aspek';
+        headTr.appendChild(th0);
         cmps.forEach((c) => {
-          html += '<th><a href="' + c.url + '">' + c.title + '</a></th>';
+          const th = document.createElement('th');
+          const a = document.createElement('a');
+          const safeUrl = (typeof c.url === 'string' && c.url.startsWith('/')) ? c.url : '#';
+          a.setAttribute('href', safeUrl);
+          a.textContent = String(c.title || '');
+          th.appendChild(a);
+          headTr.appendChild(th);
         });
-        html += '</tr></thead><tbody>';
+        thead.appendChild(headTr);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
         const rows = [
           ['Kategori', (c) => c.cat],
           ['Tarif', (c) => c.price],
@@ -279,14 +313,22 @@
           ['Fasilitas', (c) => c.facilities],
         ];
         rows.forEach(([label, fn]) => {
-          html += '<tr><td><strong>' + label + '</strong></td>';
+          const tr = document.createElement('tr');
+          const td0 = document.createElement('td');
+          const st = document.createElement('strong');
+          st.textContent = label;
+          td0.appendChild(st);
+          tr.appendChild(td0);
           cmps.forEach((c) => {
-            html += '<td>' + fn(c) + '</td>';
+            const td = document.createElement('td');
+            td.textContent = String(fn(c) || '-');
+            tr.appendChild(td);
           });
-          html += '</tr>';
+          tbody.appendChild(tr);
         });
-        html += '</tbody></table></div>';
-        bodyEl.innerHTML = html;
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        bodyEl.appendChild(wrap);
         modal.classList.remove('hidden');
       });
     }
@@ -556,6 +598,7 @@
       }
     });
 
+    initAntiInspect();
     initReveal();
     initTheme();
     initPwa();

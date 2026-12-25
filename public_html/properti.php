@@ -7,7 +7,7 @@ boot_security();
 $cfg = app_config();
 $pdo = db();
 $lang = current_lang();
-$slug = trim((string)($_GET['slug'] ?? ''));
+$slug = sanitize_url_slug((string)($_GET['slug'] ?? ''));
 
 $stmt = $pdo->prepare("SELECT p.*, u.name AS owner_name FROM properties p JOIN users u ON u.id = p.owner_id WHERE p.slug = ? AND p.status = 'published' LIMIT 1");
 $stmt->execute([$slug]);
@@ -170,6 +170,10 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
       <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:.84rem;color:var(--muted);">
         <div><?= e(t('host_label')) ?>: <strong style="color:var(--ink);"><?= e($prop['owner_name']) ?></strong></div>
         <div style="margin-top:4px;"><?= e(t('safety_tip')) ?></div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.76rem;">
+          <a href="/disclaimer" style="text-decoration:underline;">Panduan Aman</a>
+          <a href="/laporkan?ref=<?= e($prop['slug']) ?>" style="color:var(--accent);text-decoration:underline;">Laporkan Iklan Ini</a>
+        </div>
       </div>
     </aside>
   </div>
@@ -214,6 +218,6 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=5" defer></script>
+<script src="/assets/app.js?v=7" defer></script>
 </body>
 </html>

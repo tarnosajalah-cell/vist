@@ -1,12 +1,16 @@
-Options -Indexes
+Options -Indexes -MultiViews
 ServerSignature Off
 
 <IfModule mod_headers.c>
+  Header always unset X-Powered-By
+  Header always unset Server
   Header always set X-Content-Type-Options "nosniff"
-  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Permitted-Cross-Domain-Policies "none"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Cross-Origin-Opener-Policy "same-origin"
   Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header always set Origin-Agent-Cluster "?1"
 </IfModule>
 
 <IfModule mod_deflate.c>
@@ -20,22 +24,40 @@ ServerSignature Off
   ExpiresByType application/javascript "access plus 1 month"
 </IfModule>
 
-<FilesMatch "^\.">
+<FilesMatch "^\.(?!well-known)">
   Require all denied
 </FilesMatch>
 
-<FilesMatch "\.(sql|env|ini|log|sh|bak|md)$">
+<FilesMatch "\.(sql|env|ini|log|sh|bak|md|yml|yaml|json|lock)$">
   Require all denied
 </FilesMatch>
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK|DELETE|PUT|CONNECT|OPTIONS)$ [NC]
+  RewriteRule .* - [F,L]
+
+  RewriteCond %{THE_REQUEST} (%00|\.\./|\.\.\\|php://|phar://|data://|expect://|file://|etc/passwd|\$\{jndi:) [NC,OR]
+  RewriteCond %{QUERY_STRING} (union.*select|information_schema|concat\(|base64_|eval\(|sleep\(|benchmark\(|into\+outfile|load_file|<script|GLOBALS\[|_REQUEST\[) [NC,OR]
+  RewriteCond %{REQUEST_URI} (wp-login|wp-admin|xmlrpc|phpinfo|c99|r57|alfa\.php|shell\.php|wso\.php) [NC]
+  RewriteRule .* - [F,L]
+
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
   RewriteRule ^robots\.txt$ robots.php [L]
   RewriteRule ^manifest\.json$ manifest.php [L]
   RewriteRule ^feed\.xml$ feed.php [L]
   RewriteRule ^indexnow-key\.txt$ indexnow_key.php [L]
-  RewriteRule ^properti/([a-zA-Z0-9\-]+)$ properti.php?slug=$1 [L,QSA]
-  RewriteRule ^lokasi/([a-zA-Z0-9\-]+)$ index.php?city_slug=$1 [L,QSA]
-  RewriteRule ^kategori/(kos|homestay|apartemen|penginapan)$ index.php?cat=$1 [L,QSA]
+  RewriteRule ^masuk/?$ auth.php [L,QSA]
+  RewriteRule ^daftar/?$ auth.php?mode=register [L,QSA]
+  RewriteRule ^dashboard/?$ dashboard.php [L,QSA]
+  RewriteRule ^panel-admin/?$ admin.php [L,QSA]
+  RewriteRule ^keluar/?$ logout.php [L]
+  RewriteRule ^syarat-ketentuan/?$ legal.php?doc=syarat-ketentuan [L,QSA]
+  RewriteRule ^kebijakan-privasi/?$ legal.php?doc=kebijakan-privasi [L,QSA]
+  RewriteRule ^disclaimer/?$ legal.php?doc=disclaimer [L,QSA]
+  RewriteRule ^laporkan/?$ legal.php?doc=laporkan [L,QSA]
+  RewriteRule ^properti/([a-z0-9\-]+)/?$ properti.php?slug=$1 [L,QSA]
+  RewriteRule ^lokasi/([a-z0-9\-]+)/?$ index.php?city_slug=$1 [L,QSA]
+  RewriteRule ^kategori/(kos|homestay|apartemen|penginapan)/?$ index.php?cat=$1 [L,QSA]
 </IfModule>

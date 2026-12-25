@@ -21,6 +21,15 @@ echo "    <priority>1.0</priority>\n";
 echo "    <image:image><image:loc>" . e($base . '/assets/hero-indonesia.webp') . "</image:loc></image:image>\n";
 echo "  </url>\n";
 
+foreach (['syarat-ketentuan', 'kebijakan-privasi', 'disclaimer', 'laporkan'] as $legalSlug) {
+    echo "  <url>\n";
+    echo '    <loc>' . e($base . '/' . $legalSlug) . "</loc>\n";
+    echo '    <lastmod>' . $today . "</lastmod>\n";
+    echo "    <changefreq>monthly</changefreq>\n";
+    echo "    <priority>0.4</priority>\n";
+    echo "  </url>\n";
+}
+
 foreach (['kos', 'homestay', 'apartemen', 'penginapan'] as $cat) {
     echo "  <url>\n";
     echo '    <loc>' . e($base . '/kategori/' . $cat) . "</loc>\n";

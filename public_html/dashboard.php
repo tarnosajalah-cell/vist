@@ -9,13 +9,21 @@ $cfg = app_config();
 $pdo = db();
 $flashOk = '';
 $flashErr = '';
+$editProp = null;
+
+if (!empty($_GET['edit'])) {
+    $editId = (int)$_GET['edit'];
+    $eStmt = $pdo->prepare('SELECT * FROM properties WHERE id = ? AND owner_id = ? LIMIT 1');
+    $eStmt->execute([$editId, (int)$user['id']]);
+    $editProp = $eStmt->fetch() ?: null;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     verify_honeypot();
     $act = (string)($_POST['act'] ?? '');
 
-    if ($act === 'create_property') {
+    if ($act === 'create_property' || $act === 'update_property') {
         $cat = (string)($_POST['category'] ?? 'kos');
         $title = trim((string)($_POST['title'] ?? ''));
         $province = trim((string)($_POST['province'] ?? ''));
@@ -30,14 +38,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan'];
         $allowedUnits = ['malam', 'bulan', 'tahun'];
 
-        if (!in_array($cat, $allowedCats, true) || !in_array($unit, $allowedUnits, true)) {
+        $legalAck = (string)($_POST['listing_legal_ack'] ?? '') === '1';
+        if (!$legalAck) {
+            $flashErr = 'Centang pernyataan keabsahan data dan hak cipta foto terlebih dahulu.';
+        } elseif (!in_array($cat, $allowedCats, true) || !in_array($unit, $allowedUnits, true)) {
             $flashErr = 'Kategori atau satuan harga tidak valid.';
         } elseif (mb_strlen($title) < 6 || $city === '' || $province === '' || $landmark === '' || $price < 10000) {
             $flashErr = 'Lengkapi judul, provinsi, kota, patokan terdekat, dan harga yang valid.';
+        } elseif ($act === 'update_property') {
+            $propId = (int)($_POST['property_id'] ?? 0);
+            $owned = require_owned_property($propId, (int)$user['id']);
+            $citySlug = make_slug($city);
+            $upd = $pdo->prepare(
+                'UPDATE properties SET category = ?, title = ?, province = ?, city = ?, city_slug = ?, landmark = ?, price_amount = ?, price_unit = ?, whatsapp = ?, facilities = ?, description = ?
+                 WHERE id = ? AND owner_id = ?'
+            );
+            $upd->execute([
+                $cat,
+                $title,
+                $province,
+                $city,
+                $citySlug,
+                $landmark,
+                $price,
+                $unit,
+                $wa,
+                mb_substr($facilities, 0, 255),
+                $desc,
+                $propId,
+                (int)$user['id'],
+            ]);
+            log_security_event((int)$user['id'], 'property_updated', (string)$owned['slug']);
+            $base = seo_base_url();
+            ping_indexnow_urls([$base . '/properti/' . $owned['slug']]);
+            $editProp = null;
+            $flashOk = 'Perubahan properti berhasil disimpan.';
         } else {
             $citySlug = make_slug($city);
             $slug = make_slug($title . '-' . $city) . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
-
             $ins = $pdo->prepare(
                 'INSERT INTO properties (owner_id, category, title, slug, province, city, city_slug, landmark, price_amount, price_unit, whatsapp, facilities, description)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -100,7 +138,7 @@ $recentLogs = $logStmt->fetchAll();
 <head>
 <?= seo_render_head([
     'title' => 'Dashboard Pemilik — VIST',
-    'description' => 'Kelola iklan hunian, pantau performa klik WhatsApp, dan unggah foto WebP.',
+    'description' => 'Kelola iklan hunian, edit properti, pantau klik WhatsApp, dan unggah foto WebP.',
     'canonical' => seo_base_url() . '/dashboard.php',
     'robots' => 'noindex, nofollow',
 ]) ?>
@@ -110,9 +148,12 @@ $recentLogs = $logStmt->fetchAll();
   <div class="container topbar-inner">
     <a class="brand" href="/"><span class="brand-dot"></span><span>VIST</span></a>
     <div class="nav-actions">
+      <?php if (($user['role'] ?? '') === 'admin'): ?>
+        <a class="btn btn-primary btn-sm" href="/panel-admin">Panel Admin</a>
+      <?php endif; ?>
       <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
       <a class="btn btn-sm" href="/">Direktori</a>
-      <form method="post" action="/logout.php" style="margin:0;">
+      <form method="post" action="/keluar" style="margin:0;">
         <?= csrf_field() ?>
         <button class="btn btn-sm" type="submit">Keluar</button>
       </form>
@@ -149,8 +190,10 @@ $recentLogs = $logStmt->fetchAll();
   <div class="panel" style="margin-bottom:26px;">
     <div class="section-head" style="margin-bottom:14px;">
       <div>
-        <h2 class="section-title" style="font-size:1.25rem;">Pasang Iklan Hunian Baru</h2>
-        <p class="section-sub">Setiap iklan baru otomatis diindeks ke sitemap, RSS feed, dan IndexNow.</p>
+        <h2 class="section-title" style="font-size:1.25rem;">
+          <?= $editProp ? 'Edit Properti: ' . e($editProp['title']) : 'Pasang Iklan Hunian Baru' ?>
+        </h2>
+        <p class="section-sub">Setiap iklan baru atau diperbarui otomatis dikirim ke sitemap, RSS feed, dan IndexNow.</p>
       </div>
       <div style="min-width:170px;">
         <div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;">
@@ -160,74 +203,79 @@ $recentLogs = $logStmt->fetchAll();
       </div>
     </div>
 
-    <form method="post" action="/dashboard.php" style="display:flex;flex-direction:column;gap:12px;">
+    <form method="post" action="/dashboard" style="display:flex;flex-direction:column;gap:12px;">
       <?= csrf_field() ?>
-      <input type="hidden" name="act" value="create_property">
+      <input type="hidden" name="act" value="<?= $editProp ? 'update_property' : 'create_property' ?>">
+      <?php if ($editProp): ?>
+        <input type="hidden" name="property_id" value="<?= (int)$editProp['id'] ?>">
+      <?php endif; ?>
       <input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">
 
       <div class="grid-2">
         <div>
           <label class="stat-label" for="f_category">Kategori</label>
           <select id="f_category" class="select" name="category">
-            <option value="kos">Kos</option>
-            <option value="homestay">Homestay</option>
-            <option value="apartemen">Apartemen</option>
-            <option value="penginapan">Penginapan</option>
+            <?php $curCat = (string)($editProp['category'] ?? 'kos'); ?>
+            <option value="kos" <?= $curCat === 'kos' ? 'selected' : '' ?>>Kos</option>
+            <option value="homestay" <?= $curCat === 'homestay' ? 'selected' : '' ?>>Homestay</option>
+            <option value="apartemen" <?= $curCat === 'apartemen' ? 'selected' : '' ?>>Apartemen</option>
+            <option value="penginapan" <?= $curCat === 'penginapan' ? 'selected' : '' ?>>Penginapan</option>
           </select>
         </div>
         <div>
           <label class="stat-label" for="f_title">Judul Properti</label>
           <div class="field-wrap">
-            <input id="f_title" class="input" type="text" name="title" required placeholder="Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong">
+            <input id="f_title" class="input" type="text" name="title" required value="<?= e((string)($editProp['title'] ?? '')) ?>" placeholder="Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong">
             <button type="button" class="clear-btn hidden" data-clear-target="f_title">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_province">Provinsi</label>
           <div class="field-wrap">
-            <input id="f_province" class="input" type="text" name="province" required placeholder="Contoh: Bali">
+            <input id="f_province" class="input" type="text" name="province" required value="<?= e((string)($editProp['province'] ?? '')) ?>" placeholder="Contoh: Bali">
             <button type="button" class="clear-btn hidden" data-clear-target="f_province">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_city">Kota / Kabupaten</label>
           <div class="field-wrap">
-            <input id="f_city" class="input" type="text" name="city" required placeholder="Contoh: Badung">
+            <input id="f_city" class="input" type="text" name="city" required value="<?= e((string)($editProp['city'] ?? '')) ?>" placeholder="Contoh: Badung">
             <button type="button" class="clear-btn hidden" data-clear-target="f_city">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_landmark">Patokan Terdekat (Kunci SEO)</label>
           <div class="field-wrap">
-            <input id="f_landmark" class="input" type="text" name="landmark" required placeholder="Contoh: 5 menit ke Pantai Batu Bolong">
+            <input id="f_landmark" class="input" type="text" name="landmark" required value="<?= e((string)($editProp['landmark'] ?? '')) ?>" placeholder="Contoh: 5 menit ke Pantai Batu Bolong">
             <button type="button" class="clear-btn hidden" data-clear-target="f_landmark">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_facilities">Fasilitas (pisahkan dengan koma)</label>
           <div class="field-wrap">
-            <input id="f_facilities" class="input" type="text" name="facilities" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir">
+            <input id="f_facilities" class="input" type="text" name="facilities" value="<?= e((string)($editProp['facilities'] ?? '')) ?>" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir">
             <button type="button" class="clear-btn hidden" data-clear-target="f_facilities">×</button>
           </div>
         </div>
         <div class="grid-2" style="gap:10px;">
           <div>
             <label class="stat-label" for="f_price">Tarif (Rp)</label>
-            <input id="f_price" class="input" type="number" name="price_amount" min="10000" required placeholder="450000">
+            <input id="f_price" class="input" type="number" name="price_amount" min="10000" required value="<?= e((string)($editProp['price_amount'] ?? '')) ?>" placeholder="450000">
           </div>
           <div>
             <label class="stat-label" for="f_unit">Per Satuan</label>
+            <?php $curUnit = (string)($editProp['price_unit'] ?? 'malam'); ?>
             <select id="f_unit" class="select" name="price_unit">
-              <option value="malam">Malam</option>
-              <option value="bulan">Bulan</option>
-              <option value="tahun">Tahun</option>
+              <option value="malam" <?= $curUnit === 'malam' ? 'selected' : '' ?>>Malam</option>
+              <option value="bulan" <?= $curUnit === 'bulan' ? 'selected' : '' ?>>Bulan</option>
+              <option value="tahun" <?= $curUnit === 'tahun' ? 'selected' : '' ?>>Tahun</option>
             </select>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_wa">Nomor WhatsApp</label>
           <div class="field-wrap">
-            <input id="f_wa" class="input" type="tel" name="whatsapp" value="<?= e($user['whatsapp']) ?>" required>
+            <input id="f_wa" class="input" type="tel" name="whatsapp" value="<?= e((string)($editProp['whatsapp'] ?? $user['whatsapp'])) ?>" required>
             <button type="button" class="clear-btn hidden" data-clear-target="f_wa">×</button>
           </div>
         </div>
@@ -238,12 +286,20 @@ $recentLogs = $logStmt->fetchAll();
           <label class="stat-label" for="f_description">Deskripsi Properti</label>
           <button type="button" id="generateSeoBtn" class="btn btn-sm">Rapikan Deskripsi SEO Otomatis</button>
         </div>
-        <textarea id="f_description" class="textarea" name="description" required placeholder="Jelaskan keunggulan unit, akses transportasi, dan aturan hunian..."></textarea>
+        <textarea id="f_description" class="textarea" name="description" required placeholder="Jelaskan keunggulan unit, akses transportasi, dan aturan hunian..."><?= e((string)($editProp['description'] ?? '')) ?></textarea>
         <div id="seoAssistantStatus" class="stat-label" style="margin-top:4px;"></div>
       </div>
 
-      <div>
-        <button class="btn btn-primary" type="submit">Terbitkan Properti</button>
+      <label class="consent-box">
+        <input type="checkbox" name="listing_legal_ack" value="1" required>
+        <span>Saya menyatakan data properti ini akurat, saya berwenang menayangkannya, dan foto yang diunggah tidak melanggar hak cipta pihak lain sesuai <a href="/syarat-ketentuan" target="_blank">Syarat & Ketentuan</a>.</span>
+      </label>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-primary" type="submit"><?= $editProp ? 'Simpan Perubahan' : 'Terbitkan Properti' ?></button>
+        <?php if ($editProp): ?>
+          <a class="btn" href="/dashboard">Batal Edit</a>
+        <?php endif; ?>
       </div>
     </form>
   </div>
@@ -261,18 +317,22 @@ $recentLogs = $logStmt->fetchAll();
           <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
             <div>
               <span class="fac-tag"><?= e(seo_category_label((string)$p['category'])) ?></span>
+              <span class="fac-tag"><?= e($p['status']) ?></span>
               <h3 style="margin:6px 0 4px;font-size:1.05rem;">
                 <a href="/properti/<?= e($p['slug']) ?>" target="_blank"><?= e($p['title']) ?></a>
               </h3>
               <div class="card-loc"><?= e($p['city']) ?> · <?= e(format_rupiah((int)$p['price_amount'])) ?>/<?= e($p['price_unit']) ?></div>
               <div class="card-loc" style="margin-top:4px;">Dilihat <?= (int)$p['views_count'] ?>× · Klik WA <?= (int)$p['wa_clicks'] ?>× · <?= e(format_date_indo((string)$p['created_at'])) ?></div>
             </div>
-            <form method="post" action="/dashboard.php" style="margin:0;">
-              <?= csrf_field() ?>
-              <input type="hidden" name="act" value="delete_property">
-              <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
-              <button class="btn btn-sm" type="submit">Hapus</button>
-            </form>
+            <div style="display:flex;gap:6px;">
+              <a class="btn btn-sm" href="/dashboard?edit=<?= (int)$p['id'] ?>">Edit</a>
+              <form method="post" action="/dashboard" style="margin:0;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="act" value="delete_property">
+                <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
+                <button class="btn btn-sm" type="submit">Hapus</button>
+              </form>
+            </div>
           </div>
 
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
@@ -322,6 +382,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=5" defer></script>
+<script src="/assets/app.js?v=7" defer></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/waf.php';
 
 function csp_nonce(): string {
     static $nonce = null;
@@ -16,6 +17,32 @@ function is_https_request(): bool {
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 }
 
+function verify_host_header(array $cfg): void {
+    $rawHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
+    if ($rawHost === '') {
+        return;
+    }
+    $hostOnly = explode(':', $rawHost)[0];
+    if (!preg_match('/^[a-z0-9.-]+$/', $hostOnly)) {
+        http_response_code(400);
+        exit('Host tidak valid.');
+    }
+    $appHost = strtolower((string)(parse_url((string)($cfg['app_url'] ?? ''), PHP_URL_HOST) ?? ''));
+    if ($appHost !== '' && ($cfg['env'] ?? 'production') === 'production') {
+        $allowedHosts = [$appHost, 'www.' . ltrim($appHost, 'www.'), 'localhost', '127.0.0.1'];
+        if (!in_array($hostOnly, $allowedHosts, true)) {
+            http_response_code(400);
+            exit('Host tidak diizinkan.');
+        }
+    }
+}
+
+function send_no_cache_headers(): void {
+    header('Cache-Control: no-store, no-cache, must-revalidate, private');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+}
+
 function boot_security(): void {
     $cfg = app_config();
     if ($cfg['env'] === 'production') {
@@ -23,30 +50,37 @@ function boot_security(): void {
         ini_set('log_errors', '1');
     }
 
+    verify_host_header($cfg);
+
     $nonce = csp_nonce();
+    $isHttps = is_https_request();
+    header_remove('X-Powered-By');
     header('X-Content-Type-Options: nosniff');
-    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Frame-Options: DENY');
+    header('X-Permitted-Cross-Domain-Policies: none');
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Cross-Origin-Resource-Policy: same-origin');
-    header(
-        "Content-Security-Policy: default-src 'self'; " .
+    header('Origin-Agent-Cluster: ?1');
+
+    $csp = "default-src 'self'; " .
         "script-src 'self' 'nonce-" . $nonce . "'; " .
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " .
         "font-src 'self' https://fonts.gstatic.com; " .
         "img-src 'self' data: blob:; " .
         "connect-src 'self'; " .
-        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
-    );
-
-    $isHttps = is_https_request();
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     if ($isHttps) {
-        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+        $csp .= '; upgrade-insecure-requests';
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains; preload');
     }
+    header('Content-Security-Policy: ' . $csp);
+
+    waf_inspect_request();
 
     if (session_status() === PHP_SESSION_NONE) {
-        session_name('__hn_sid');
+        session_name($isHttps ? '__Host-vist_sid' : 'vist_sid');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
@@ -57,21 +91,31 @@ function boot_security(): void {
         ]);
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        ini_set('session.sid_length', '48');
+        ini_set('session.sid_bits_per_character', '6');
         session_start();
     }
 
     $uaHash = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? 'unknown'));
     $now = time();
     $idleMax = (int)($cfg['session_idle_seconds'] ?? 7200);
+    $absMax = 43200;
 
     if (!empty($_SESSION['user_id'])) {
         $prevUa = (string)($_SESSION['_ua_hash'] ?? '');
         $lastSeen = (int)($_SESSION['_last_seen'] ?? $now);
-        if (($prevUa !== '' && !hash_equals($prevUa, $uaHash)) || ($now - $lastSeen) > $idleMax) {
+        $createdAt = (int)($_SESSION['_created_at'] ?? $now);
+        $rotatedAt = (int)($_SESSION['_rotated_at'] ?? $now);
+
+        if (($prevUa !== '' && !hash_equals($prevUa, $uaHash)) || ($now - $lastSeen) > $idleMax || ($now - $createdAt) > $absMax) {
             $_SESSION = [];
             session_regenerate_id(true);
         } else {
             $_SESSION['_last_seen'] = $now;
+            if (($now - $rotatedAt) > 900) {
+                session_regenerate_id(true);
+                $_SESSION['_rotated_at'] = $now;
+            }
         }
     }
     $_SESSION['_ua_hash'] = $uaHash;
@@ -92,7 +136,33 @@ function csrf_field(): string {
     return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
 }
 
+function verify_fetch_metadata(): void {
+    $fetchSite = strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+    if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'none'], true)) {
+        log_security_event(null, 'fetch_metadata_blocked', $fetchSite);
+        http_response_code(403);
+        exit('Permintaan lintas-situs ditolak.');
+    }
+}
+
+function verify_same_origin(): void {
+    verify_fetch_metadata();
+    $host = strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0]);
+    if ($host === '') {
+        return;
+    }
+    $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+    if ($origin !== '') {
+        $originHost = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
+        if ($originHost !== '' && $originHost !== $host) {
+            http_response_code(403);
+            exit('Origin permintaan tidak sah.');
+        }
+    }
+}
+
 function verify_csrf(): void {
+    verify_same_origin();
     $token = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     $sessionToken = $_SESSION['_csrf'] ?? '';
     if (!is_string($token) || !is_string($sessionToken) || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
@@ -101,8 +171,19 @@ function verify_csrf(): void {
     }
 }
 
+function sign_action(string $action, string $targetId): string {
+    $key = (string)(app_config()['app_key'] ?? 'vist_default_key');
+    return hash_hmac('sha256', $action . '|' . $targetId . '|' . session_id(), $key);
+}
+
+function verify_signed_action(string $action, string $targetId, string $sig): bool {
+    $expected = sign_action($action, $targetId);
+    return $sig !== '' && hash_equals($expected, $sig);
+}
+
 function verify_honeypot(string $field = 'hp_website'): void {
     if (!empty($_POST[$field])) {
+        waf_ban_ip(client_ip(), 'Honeypot bot trap', 24);
         http_response_code(400);
         exit('Permintaan ditolak.');
     }
@@ -192,10 +273,21 @@ function current_user(): ?array {
 }
 
 function require_auth(): array {
+    send_no_cache_headers();
     $user = current_user();
     if (!$user) {
-        header('Location: /auth.php');
+        header('Location: /masuk');
         exit;
+    }
+    return $user;
+}
+
+function require_admin(): array {
+    $user = require_auth();
+    if (($user['role'] ?? '') !== 'admin') {
+        log_security_event((int)$user['id'], 'admin_access_denied', (string)($_SERVER['REQUEST_URI'] ?? ''));
+        http_response_code(403);
+        exit('Akses khusus Super Admin.');
     }
     return $user;
 }

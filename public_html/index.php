@@ -9,9 +9,9 @@ $pdo = db();
 $user = current_user();
 $lang = current_lang();
 
-$q = trim((string)($_GET['q'] ?? ''));
+$q = sanitize_search_input((string)($_GET['q'] ?? ''));
 $cat = trim((string)($_GET['cat'] ?? ''));
-$citySlug = trim((string)($_GET['city_slug'] ?? ''));
+$citySlug = sanitize_url_slug((string)($_GET['city_slug'] ?? ''));
 $sort = trim((string)($_GET['sort'] ?? 'terbaru'));
 $maxPrice = (int)($_GET['max_price'] ?? 0);
 
@@ -242,9 +242,9 @@ $schemas = [
       <button type="button" id="favFilterBtn" class="btn btn-sm" aria-label="Favorit">♡ <span id="favCountBadge" class="badge-count">0</span></button>
       <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
       <?php if ($user): ?>
-        <a class="btn btn-primary btn-sm" href="/dashboard.php"><?= e(t('btn_dashboard')) ?></a>
+        <a class="btn btn-primary btn-sm" href="/dashboard"><?= e(t('btn_dashboard')) ?></a>
       <?php else: ?>
-        <a class="btn btn-primary btn-sm" href="/auth.php">
+        <a class="btn btn-primary btn-sm" href="/masuk">
           <span class="desktop-only"><?= e(t('btn_post_full')) ?></span>
           <span class="mobile-only"><?= e(t('btn_post_short')) ?></span>
         </a>
@@ -343,7 +343,7 @@ $schemas = [
     <?php if (empty($properties)): ?>
       <div class="panel">
         <p style="margin-top:0;"><?= e(t('empty_state')) ?></p>
-        <a class="btn btn-primary btn-sm" href="/auth.php?mode=register"><?= e(t('btn_first_post')) ?></a>
+        <a class="btn btn-primary btn-sm" href="/daftar"><?= e(t('btn_first_post')) ?></a>
       </div>
     <?php else: ?>
       <div class="grid-3">
@@ -489,11 +489,11 @@ $schemas = [
       <strong>VIST — <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></strong> · vist.my.id
     </div>
     <div>
-      <a href="/sitemap.xml">Sitemap XML</a> · <a href="/feed.xml">RSS Feed</a> · <a href="/auth.php"><?= $lang === 'en' ? 'Host Portal' : 'Portal Pemilik' ?></a>
+      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat & Ketentuan' ?></a> · <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a> · <a href="/disclaimer">Disclaimer</a> · <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a> · <a href="/sitemap.xml">Sitemap</a>
     </div>
   </div>
 </footer>
 
-<script src="/assets/app.js?v=5" defer></script>
+<script src="/assets/app.js?v=7" defer></script>
 </body>
 </html>

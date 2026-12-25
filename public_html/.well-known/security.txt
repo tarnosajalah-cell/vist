@@ -1,0 +1,4 @@
+Contact: mailto:security@vist.my.id
+Canonical: https://vist.my.id/.well-known/security.txt
+Preferred-Languages: id, en
+Expires: 2027-12-31T23:59:59.000Z

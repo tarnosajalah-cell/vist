@@ -3,15 +3,17 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/seo.php';
 boot_security();
+send_no_cache_headers();
 
 if (current_user()) {
-    header('Location: /dashboard.php');
+    header('Location: /dashboard');
     exit;
 }
 
 $cfg = app_config();
 $error = '';
-$mode = (string)($_GET['mode'] ?? 'login');
+$mode = (string)($_GET['mode'] ?? 'login') === 'register' ? 'register' : 'login';
+$dummyHash = '$2y$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -24,9 +26,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mode = 'register';
         $name = trim((string)($_POST['name'] ?? ''));
         $wa = sanitize_whatsapp((string)($_POST['whatsapp'] ?? ''));
+        $acceptTerms = (string)($_POST['accept_terms'] ?? '') === '1';
 
         if (!check_rate_limit('register', client_ip(), 5, 900)) {
             $error = 'Terlalu banyak percobaan pendaftaran. Coba 15 menit lagi.';
+        } elseif (!$acceptTerms) {
+            $error = 'Anda wajib menyetujui Syarat & Ketentuan serta Kebijakan Privasi untuk mendaftar.';
         } elseif (mb_strlen($name) < 2 || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($password) < 8 || strlen($wa) < 10) {
             $error = 'Lengkapi nama, email valid, nomor WhatsApp aktif, dan kata sandi minimal 8 karakter.';
         } else {
@@ -40,11 +45,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $ins = $pdo->prepare('INSERT INTO users (name, email, whatsapp, password_hash) VALUES (?, ?, ?, ?)');
                 $ins->execute([$name, $email, $wa, $hash]);
                 $newId = (int)$pdo->lastInsertId();
+                $now = time();
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = $newId;
-                $_SESSION['_last_seen'] = time();
+                $_SESSION['_last_seen'] = $now;
+                $_SESSION['_created_at'] = $now;
+                $_SESSION['_rotated_at'] = $now;
                 log_security_event($newId, 'register_success', $email);
-                header('Location: /dashboard.php');
+                log_security_event($newId, 'legal_consent', 'terms_v2026-12-25|email=' . $email);
+                header('Location: /dashboard');
                 exit;
             }
         }
@@ -56,16 +65,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE email = ? LIMIT 1');
             $stmt->execute([$email]);
             $row = $stmt->fetch();
-            if (!$row || !password_verify($password, (string)$row['password_hash'])) {
+            $targetHash = $row ? (string)$row['password_hash'] : $dummyHash;
+            $valid = password_verify($password, $targetHash);
+            if (!$row || !$valid) {
                 log_security_event($row ? (int)$row['id'] : null, 'login_failed', $email);
                 $error = 'Email atau kata sandi tidak sesuai.';
             } else {
                 maybe_rehash_password((int)$row['id'], $password, (string)$row['password_hash']);
+                $now = time();
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = (int)$row['id'];
-                $_SESSION['_last_seen'] = time();
+                $_SESSION['_last_seen'] = $now;
+                $_SESSION['_created_at'] = $now;
+                $_SESSION['_rotated_at'] = $now;
                 log_security_event((int)$row['id'], 'login_success', $email);
-                header('Location: /dashboard.php');
+                header('Location: /dashboard');
                 exit;
             }
         }
@@ -78,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?= seo_render_head([
     'title' => 'Portal Pemilik Properti — ' . $cfg['app_name'],
     'description' => 'Masuk atau daftar akun pemilik properti untuk memasang iklan kos, homestay, apartemen, dan penginapan.',
-    'canonical' => seo_base_url() . '/auth.php',
+    'canonical' => seo_base_url() . ($mode === 'register' ? '/daftar' : '/masuk'),
     'robots' => 'noindex, nofollow',
 ]) ?>
 </head>
@@ -90,18 +104,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </header>
 
-<main class="container section" style="max-width:480px;">
+<main class="container section" style="max-width:460px;">
   <div class="panel">
-    <div style="display:flex;gap:8px;margin-bottom:18px;">
-      <a class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : '' ?>" style="flex:1;" href="/auth.php?mode=login">Masuk</a>
-      <a class="btn btn-sm <?= $mode === 'register' ? 'btn-primary' : '' ?>" style="flex:1;" href="/auth.php?mode=register">Daftar Pemilik</a>
+    <div style="display:flex;gap:8px;margin-bottom:20px;">
+      <a class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : '' ?>" style="flex:1;" href="/masuk">Masuk</a>
+      <a class="btn btn-sm <?= $mode === 'register' ? 'btn-primary' : '' ?>" style="flex:1;" href="/daftar">Daftar Pemilik</a>
     </div>
 
     <?php if ($error !== ''): ?>
       <div class="alert alert-err"><?= e($error) ?></div>
     <?php endif; ?>
 
-    <form method="post" action="/auth.php?mode=<?= e($mode) ?>" style="display:flex;flex-direction:column;gap:12px;">
+    <form method="post" action="<?= $mode === 'register' ? '/daftar' : '/masuk' ?>" style="display:flex;flex-direction:column;gap:14px;">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="<?= e($mode) ?>">
       <input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">
@@ -126,22 +140,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div>
         <label class="stat-label" for="authEmail">Email</label>
         <div class="field-wrap">
-          <input id="authEmail" class="input" type="email" name="email" required placeholder="nama@email.com">
+          <input id="authEmail" class="input" type="email" name="email" required autocomplete="email" placeholder="nama@email.com">
           <button type="button" class="clear-btn hidden" data-clear-target="authEmail">×</button>
         </div>
       </div>
 
       <div>
         <label class="stat-label" for="authPass">Kata Sandi</label>
-        <input id="authPass" class="input" type="password" name="password" required minlength="8" placeholder="Minimal 8 karakter">
+        <input id="authPass" class="input" type="password" name="password" required minlength="8" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" placeholder="Minimal 8 karakter">
       </div>
+
+      <?php if ($mode === 'register'): ?>
+      <label class="consent-box">
+        <input type="checkbox" name="accept_terms" value="1" required>
+        <span>Saya menyetujui <a href="/syarat-ketentuan" target="_blank">Syarat & Ketentuan</a> serta <a href="/kebijakan-privasi" target="_blank">Kebijakan Privasi</a> VIST, dan menjamin data serta foto properti yang saya unggah adalah sah.</span>
+      </label>
+      <?php endif; ?>
 
       <button class="btn btn-primary" type="submit" style="margin-top:6px;">
         <?= $mode === 'register' ? 'Buat Akun & Pasang Iklan' : 'Masuk ke Dashboard' ?>
       </button>
     </form>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);text-align:center;">
+      <a href="/syarat-ketentuan">Syarat & Ketentuan</a> · <a href="/kebijakan-privasi">Privasi</a> · <a href="/disclaimer">Disclaimer</a>
+    </div>
   </div>
 </main>
-<script src="/assets/app.js?v=3" defer></script>
+<script src="/assets/app.js?v=7" defer></script>
 </body>
 </html>
