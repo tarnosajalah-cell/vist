@@ -108,12 +108,135 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
     ];
 }
 
+function is_public_external_url(string $url): bool {
+    $parts = parse_url($url);
+    if (!is_array($parts)) {
+        return false;
+    }
+    $scheme = strtolower((string)($parts['scheme'] ?? ''));
+    $host = strtolower((string)($parts['host'] ?? ''));
+    if ($scheme !== 'https' || $host === '' || $host === 'localhost' || str_ends_with($host, '.local')) {
+        return false;
+    }
+    $ips = @gethostbynamel($host);
+    if (!is_array($ips) || empty($ips)) {
+        return false;
+    }
+    foreach ($ips as $ip) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function fetch_affiliate_page_context(string $url): array {
+    $ctx = [
+        'fetched' => false,
+        'final_url' => $url,
+        'title' => '',
+        'description' => '',
+        'headings' => '',
+        'structured' => '',
+        'snippet' => '',
+    ];
+    if (!function_exists('curl_init') || !is_public_external_url($url)) {
+        return $ctx;
+    }
+    $ch = curl_init($url);
+    $maxBytes = 262144;
+    $buf = '';
+    curl_setopt_array($ch, [
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_TIMEOUT => 7,
+        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_ENCODING => '',
+        CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+        CURLOPT_HTTPHEADER => ['Accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', 'Accept-Language: id-ID,id;q=0.9,en;q=0.8'],
+        CURLOPT_WRITEFUNCTION => static function ($chHandle, string $chunk) use (&$buf, $maxBytes): int {
+            $rem = $maxBytes - strlen($buf);
+            if ($rem <= 0) {
+                return 0;
+            }
+            $buf .= substr($chunk, 0, $rem);
+            return strlen($chunk);
+        },
+    ]);
+    curl_exec($ch);
+    $finalUrl = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($finalUrl !== '' && is_public_external_url($finalUrl)) {
+        $ctx['final_url'] = $finalUrl;
+    }
+    if ($buf === '' || $httpCode >= 500) {
+        return $ctx;
+    }
+
+    $html = $buf;
+    $title = '';
+    if (preg_match('/<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {
+        $title = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    } elseif (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $m)) {
+        $title = html_entity_decode(trim(preg_replace('/\s+/', ' ', strip_tags($m[1])) ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    $desc = '';
+    if (preg_match('/<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {
+        $desc = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    } elseif (preg_match('/<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {
+        $desc = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    $heads = [];
+    if (preg_match_all('/<h[12][^>]*>(.*?)<\/h[12]>/is', $html, $hm)) {
+        foreach (array_slice($hm[1], 0, 4) as $hRaw) {
+            $cleanH = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($hRaw), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+            if (mb_strlen($cleanH) >= 4) {
+                $heads[] = mb_substr($cleanH, 0, 120);
+            }
+        }
+    }
+
+    $ldNotes = [];
+    if (preg_match_all('/<script[^>]+type=["\']application\/ld\+json["\'][^>]*>(.*?)<\/script>/is', $html, $lm)) {
+        foreach (array_slice($lm[1], 0, 3) as $ldRaw) {
+            $ld = json_decode(trim($ldRaw), true);
+            if (is_array($ld)) {
+                $ldName = trim((string)($ld['name'] ?? ''));
+                $ldDesc = trim((string)($ld['description'] ?? ''));
+                $ldType = is_string($ld['@type'] ?? null) ? $ld['@type'] : '';
+                if ($ldName !== '') {
+                    $ldNotes[] = trim($ldType . ': ' . $ldName . ($ldDesc !== '' ? ' - ' . mb_substr($ldDesc, 0, 140) : ''));
+                }
+            }
+        }
+    }
+
+    $bodyOnly = preg_replace('/<(script|style|noscript|svg|nav|footer|header)\b[^>]*>.*?<\/\1>/is', ' ', $html) ?? $html;
+    $plain = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($bodyOnly), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+
+    $ctx['title'] = mb_substr($title, 0, 180);
+    $ctx['description'] = mb_substr($desc, 0, 320);
+    $ctx['headings'] = implode(' | ', $heads);
+    $ctx['structured'] = mb_substr(implode(' ; ', $ldNotes), 0, 360);
+    $ctx['snippet'] = mb_substr($plain, 0, 900);
+    $ctx['fetched'] = ($ctx['title'] !== '' || $ctx['description'] !== '' || mb_strlen($ctx['snippet']) > 80);
+    return $ctx;
+}
+
 function gemini_generate_affiliate_copy(string $url, string $category, string $partnerName, string $hint = ''): array {
     $validUrl = validate_affiliate_url($url);
     if ($validUrl === null) {
         return ['ok' => false, 'error' => 'Pastikan tautan partner valid dan diawali https://'];
     }
 
+    $pageCtx = fetch_affiliate_page_context($validUrl);
     $cfg = app_config();
     $apiKey = trim((string)($cfg['gemini_api_key'] ?? ''));
     $model = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash'));
@@ -126,21 +249,30 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     }
 
     $catLabel = affiliate_category_label($category);
-    $prompt = "Kamu adalah copywriter editorial premium untuk VIST (Kunjungi Indonesiaku / vist.my.id), direktori penginapan, homestay, vila, dan wisata Indonesia bertema bersih dan tropis.\n" .
-        "Buatkan copywriting promosi afiliasi berbahasa Indonesia yang natural, elegan, tidak clickbait, dan selaras dengan tema VIST berdasarkan data berikut:\n" .
-        "- Partner: {$partnerName}\n" .
-        "- Kategori: {$catLabel}\n" .
-        "- URL Afiliasi: {$validUrl}\n" .
-        "- Catatan / Kota tujuan: " . ($hint !== '' ? $hint : 'Umum Nusantara') . "\n\n" .
-        "Balas HANYA dalam JSON valid dengan tepat 5 kunci string:\n" .
-        "{\"title\": \"maksimal 75 karakter, menarik & elegan\", \"subtitle\": \"maksimal 180 karakter, informatif dan membantu traveler\", \"badge_text\": \"maksimal 32 karakter, contoh: Blibli Tiket · Pesawat\", \"cta_label\": \"maksimal 24 karakter, contoh: Cek Tiket Pesawat\", \"target_city\": \"nama kota jika relevan atau string kosong\"}";
+    $contextBlock = "- URL Awal: {$validUrl}\n"
+        . "- URL Tujuan Akhir: {$pageCtx['final_url']}\n"
+        . ($pageCtx['title'] !== '' ? "- Judul Halaman Asli: {$pageCtx['title']}\n" : '')
+        . ($pageCtx['description'] !== '' ? "- Deskripsi Meta Halaman: {$pageCtx['description']}\n" : '')
+        . ($pageCtx['headings'] !== '' ? "- Tajuk Utama Halaman: {$pageCtx['headings']}\n" : '')
+        . ($pageCtx['structured'] !== '' ? "- Data Produk/Layanan Terstruktur: {$pageCtx['structured']}\n" : '')
+        . ($pageCtx['snippet'] !== '' ? "- Cuplikan Isi Halaman: {$pageCtx['snippet']}\n" : '');
+
+    $prompt = "Kamu adalah senior editorial copywriter untuk VIST (Kunjungi Indonesiaku / vist.my.id), direktori penginapan, vila, homestay, dan wisata Nusantara.\n"
+        . "TUGAS UTAMA: Pelajari isi halaman tautan partner di bawah ini secara cermat (nama produk, destinasi, atraksi, paket, rute, atau keunggulan nyata yang tertulis pada halaman tersebut), lalu susun copywriting berbahasa Indonesia yang SANGAT MENARIK, spesifik, hangat, persuasif, elegan, dan jujur (DILARANG mengarang harga/diskon fiktif yang tidak tertulis di halaman).\n\n"
+        . "Data Partner:\n"
+        . "- Nama Partner: {$partnerName}\n"
+        . "- Kategori: {$catLabel}\n"
+        . "- Catatan/Kota dari Pemilik: " . ($hint !== '' ? $hint : 'Deteksi otomatis dari isi halaman') . "\n"
+        . $contextBlock . "\n"
+        . "Balas HANYA JSON valid dengan tepat 5 kunci string:\n"
+        . "{\"title\": \"maksimal 75 karakter, spesifik menyebut keunggulan/nama nyata dari link, memikat untuk diklik\", \"subtitle\": \"maksimal 185 karakter, jelaskan manfaat nyata dari isi halaman tersebut bagi traveler secara natural & menggugah\", \"badge_text\": \"maksimal 32 karakter, contoh: Blibli Tiket · Wisata Jogja\", \"cta_label\": \"maksimal 24 karakter, kata ajakan spesifik & kuat\", \"target_city\": \"nama kota Indonesia yang terdeteksi dari halaman atau string kosong\"}";
 
     $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent?key=' . rawurlencode($apiKey);
     $payload = json_encode([
         'contents' => [['parts' => [['text' => $prompt]]]],
         'generationConfig' => [
-            'temperature' => 0.55,
-            'maxOutputTokens' => 400,
+            'temperature' => 0.65,
+            'maxOutputTokens' => 500,
             'responseMimeType' => 'application/json',
         ],
     ], JSON_UNESCAPED_UNICODE);
@@ -151,7 +283,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         CURLOPT_POSTFIELDS => $payload,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 12,
+        CURLOPT_TIMEOUT => 14,
         CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
@@ -175,10 +307,14 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         return $fb;
     }
 
+    $notice = !empty($pageCtx['fetched'])
+        ? 'Gemini AI berhasil membaca isi halaman tujuan dan menyusun copywriting spesifik.'
+        : 'Teks promosi berhasil disusun Gemini AI dari struktur URL tujuan.';
+
     return [
         'ok' => true,
-        'mode' => 'gemini',
-        'notice' => 'Teks promosi berhasil disusun otomatis oleh Gemini AI.',
+        'mode' => !empty($pageCtx['fetched']) ? 'gemini_link_aware' : 'gemini',
+        'notice' => $notice,
         'title' => mb_substr(strip_tags(trim((string)$parsed['title'])), 0, 150),
         'subtitle' => mb_substr(strip_tags(trim((string)$parsed['subtitle'])), 0, 240),
         'badge_text' => mb_substr(strip_tags(trim((string)($parsed['badge_text'] ?? ($partnerName . ' · ' . $catLabel)))), 0, 55),

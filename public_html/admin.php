@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
+require_once dirname(__DIR__) . '/app_core/totp.php';
 boot_security();
 send_no_cache_headers();
 header('X-Robots-Tag: noindex, nofollow, noarchive');
@@ -72,7 +73,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=31" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=32" defer></script></body></html>';
     exit;
 }
 
@@ -156,6 +157,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             log_security_event((int)$admin['id'], 'admin_reject_verify', 'prop=' . (int)$targetId);
         } else {
             $flashErr = (string)($vres['error'] ?? 'Gagal menolak verifikasi.');
+        }
+    } elseif ($act === 'reset_2fa' && verify_signed_action('reset_2fa', $targetId, $sig)) {
+        $uid = (int)$targetId;
+        if ($uid > 0 && $uid !== (int)$admin['id']) {
+            admin_reset_user_2fa($uid);
+            log_security_event((int)$admin['id'], 'admin_reset_2fa', 'uid=' . $uid);
+            $flashOk = '2FA pengguna berhasil direset. Pengguna wajib mengaktifkan 2FA baru saat login berikutnya.';
+        } else {
+            $flashErr = 'Tidak dapat mereset 2FA akun admin aktif dari sini.';
+        }
+    } elseif ($act === 'reset_password' && verify_signed_action('reset_password', $targetId, $sig)) {
+        $uid = (int)$targetId;
+        if ($uid > 0 && $uid !== (int)$admin['id']) {
+            $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#';
+            $tmpPass = '';
+            $cMax = strlen($chars) - 1;
+            for ($k = 0; $k < 12; $k++) {
+                $tmpPass .= $chars[random_int(0, $cMax)];
+            }
+            $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ? AND role <> "admin"')->execute([hash_password_secure($tmpPass), $uid]);
+            log_security_event((int)$admin['id'], 'admin_reset_password', 'uid=' . $uid);
+            $flashOk = 'Kata sandi sementara baru (salin & kirim privat ke pemilik): ' . $tmpPass;
+        } else {
+            $flashErr = 'Tidak dapat mereset sandi akun admin aktif dari sini.';
         }
     } elseif ($act === 'add_location') {
         $prov = trim((string)($_POST['province'] ?? ''));
@@ -1106,7 +1131,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       <section class="panel">
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Nama</th><th>Kontak</th><th>Role</th><th>Iklan</th><th>Views / WA</th><th>Persetujuan Legal</th><th>Daftar</th></tr></thead>
+            <thead><tr><th>Nama</th><th>Kontak</th><th>Role</th><th>Iklan</th><th>Views / WA</th><th>Persetujuan Legal</th><th>Daftar</th><th>Pemulihan Akun</th></tr></thead>
             <tbody>
               <?php foreach ($allUsers as $u): ?>
               <tr>
@@ -1117,6 +1142,28 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                 <td><?= (int)$u['total_views'] ?> / <strong style="color:var(--ok);"><?= (int)$u['total_wa'] ?></strong></td>
                 <td><?= (int)$u['has_consent'] > 0 ? '<span class="pill pill-ok">Tercatat</span>' : '<span class="fac-tag">Akun Lama</span>' ?></td>
                 <td><?= e(format_date_indo((string)$u['created_at'])) ?></td>
+                <td>
+                  <?php if (($u['role'] ?? '') !== 'admin'): ?>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="reset_2fa">
+                      <input type="hidden" name="target_id" value="<?= (int)$u['id'] ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('reset_2fa', (string)$u['id'])) ?>">
+                      <button type="submit" class="btn btn-sm">Reset 2FA</button>
+                    </form>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="reset_password">
+                      <input type="hidden" name="target_id" value="<?= (int)$u['id'] ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('reset_password', (string)$u['id'])) ?>">
+                      <button type="submit" class="btn btn-sm">Reset Sandi</button>
+                    </form>
+                  </div>
+                  <?php else: ?>
+                    <span class="stat-label">Owner</span>
+                  <?php endif; ?>
+                </td>
               </tr>
               <?php endforeach; ?>
             </tbody>
@@ -1342,6 +1389,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=31" defer></script>
+<script src="/assets/app.js?v=32" defer></script>
 </body>
 </html>

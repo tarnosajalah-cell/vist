@@ -537,8 +537,8 @@ $schemas = [
 
   <?php
 $destPartnerOffer = null;
-if (!empty($activeAffiliates)) {
-    foreach ($activeAffiliates as $candAff) {
+if (!empty($affiliateOffers)) {
+    foreach ($affiliateOffers as $candAff) {
         $candCat = strtolower((string)($candAff['category'] ?? ''));
         if (in_array($candCat, ['attractions', 'wisata', 'hotel', 'flight', 'train', 'transport'], true)) {
             $destPartnerOffer = $candAff;
@@ -546,7 +546,7 @@ if (!empty($activeAffiliates)) {
         }
     }
     if (!$destPartnerOffer) {
-        $destPartnerOffer = $activeAffiliates[0];
+        $destPartnerOffer = $affiliateOffers[0];
     }
 }
 ?>
@@ -597,6 +597,9 @@ if (!empty($activeAffiliates)) {
         </div>
       </article>
       <?php endforeach; ?>
+    </div>
+    <div id="destMoreWrap" style="text-align:center;margin-top:18px;">
+      <button type="button" id="destShowAllBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Show All Destinations (32)' : 'Tampilkan Semua Destinasi (32)' ?></button>
     </div>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
@@ -802,6 +805,6 @@ if (!empty($activeAffiliates)) {
     </div>
   </div>
 </div>
-<script src="/assets/app.js?v=31" defer></script>
+<script src="/assets/app.js?v=32" defer></script>
 </body>
 </html>

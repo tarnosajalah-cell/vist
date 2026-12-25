@@ -903,16 +903,42 @@ const grid = document.getElementById('destGrid');
 if (!tabWrap || !grid) return;
 const btns = Array.from(tabWrap.querySelectorAll('[data-region-filter]'));
 const cards = Array.from(grid.querySelectorAll('.dest-card'));
+const moreWrap = document.getElementById('destMoreWrap');
+const showAllBtn = document.getElementById('destShowAllBtn');
+let currentFilter = 'all';
+let expanded = false;
+function renderDest() {
+let shown = 0;
+let totalMatch = 0;
+cards.forEach((card) => {
+const match = currentFilter === 'all' || card.dataset.region === currentFilter;
+if (!match) {
+card.classList.add('hidden');
+return;
+}
+totalMatch++;
+const shouldHide = currentFilter === 'all' && !expanded && shown >= 6;
+card.classList.toggle('hidden', shouldHide);
+if (!shouldHide) shown++;
+});
+if (moreWrap) {
+moreWrap.classList.toggle('hidden', !(currentFilter === 'all' && !expanded && totalMatch > 6));
+}
+}
 btns.forEach((btn) => {
 btn.addEventListener('click', () => {
-const target = btn.dataset.regionFilter || 'all';
+currentFilter = btn.dataset.regionFilter || 'all';
 btns.forEach((b) => b.classList.toggle('active', b === btn));
-cards.forEach((card) => {
-const match = target === 'all' || card.dataset.region === target;
-card.classList.toggle('hidden', !match);
+renderDest();
 });
 });
+if (showAllBtn) {
+showAllBtn.addEventListener('click', () => {
+expanded = true;
+renderDest();
 });
+}
+renderDest();
 }
 document.addEventListener('DOMContentLoaded', () => {
 const detailTrack = document.getElementById('detailTrackData');

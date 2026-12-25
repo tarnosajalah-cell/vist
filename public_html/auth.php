@@ -13,7 +13,9 @@ if (current_user()) {
 $cfg = app_config();
 $lang = current_lang();
 $error = '';
-$mode = (string)($_GET['mode'] ?? 'login') === 'register' ? 'register' : 'login';
+$okMsg = '';
+$rawMode = (string)($_GET['mode'] ?? 'login');
+$mode = in_array($rawMode, ['register', 'forgot'], true) ? $rawMode : 'login';
 $dummyHash = '$2y$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -23,7 +25,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
 
-    if ($action === 'register') {
+    if ($action === 'forgot') {
+        $mode = 'forgot';
+        $wa = sanitize_whatsapp((string)($_POST['whatsapp'] ?? ''));
+        if (!check_rate_limit('forgot_pw', client_ip(), 5, 900)) {
+            $error = 'Terlalu banyak permintaan. Coba 15 menit lagi.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $wa === '') {
+            $error = 'Masukkan email terdaftar dan nomor WhatsApp aktif Anda.';
+        } else {
+            log_security_event(null, 'password_reset_request', $email . ' | WA ' . $wa);
+            $okMsg = 'Jika email terdaftar, permintaan pemulihan kata sandi telah dicatat. Admin akan memverifikasi via WhatsApp terdaftar.';
+        }
+    } elseif ($action === 'register') {
         $mode = 'register';
         $name = trim((string)($_POST['name'] ?? ''));
         $wa = sanitize_whatsapp((string)($_POST['whatsapp'] ?? ''));
@@ -158,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <div>
         <label class="stat-label" for="authPass"><?= $lang === 'en' ? 'Password' : 'Kata Sandi' ?></label>
-        <input id="authPass" class="input" type="password" name="password" required minlength="8" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" placeholder="<?= $lang === 'en' ? 'Minimum 8 characters' : 'Minimal 8 karakter' ?>">
+        <input id="authPass" class="input" type="password" name="password" <?= $mode === "forgot" ? "" : "required" ?> minlength="8" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" placeholder="<?= $lang === 'en' ? 'Minimum 8 characters' : 'Minimal 8 karakter' ?>">
       </div>
 
       <?php if ($mode === 'register'): ?>
@@ -169,15 +182,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php endif; ?>
 
       <button class="btn btn-primary" type="submit" style="margin-top:6px;">
-        <?= $mode === 'register' ? ($lang === 'en' ? 'Create Account & List Stay' : 'Buat Akun & Pasang Iklan') : ($lang === 'en' ? 'Sign In to Dashboard' : 'Masuk ke Dashboard') ?>
+        <?= $mode === 'register' ? ($lang === 'en' ? 'Create Account & List Stay' : 'Buat Akun & Pasang Iklan') : ($mode === 'forgot' ? ($lang === 'en' ? 'Request Password Recovery' : 'Ajukan Pemulihan Sandi') : ($lang === 'en' ? 'Sign In to Dashboard' : 'Masuk ke Dashboard')) ?>
       </button>
     </form>
+    <?php if ($mode === 'login'): ?>
+    <div style="margin-top:12px;text-align:center;font-size:.82rem;">
+      <a href="/masuk?mode=forgot" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Forgot password?' : 'Lupa kata sandi?' ?></a>
+    </div>
+    <?php elseif ($mode === 'forgot'): ?>
+    <div style="margin-top:12px;text-align:center;font-size:.82rem;">
+      <a href="/masuk" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Back to Sign In' : 'Kembali ke Halaman Masuk' ?></a>
+    </div>
+    <?php endif; ?>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);text-align:center;">
       <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat & Ketentuan' ?></a> · <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a> · <a href="/disclaimer">Disclaimer</a>
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=31" defer></script>
+<script src="/assets/app.js?v=32" defer></script>
 </body>
 </html>

@@ -170,3 +170,8 @@ function verify_user_2fa_code(int $userId, string $input): bool {
     }
     return false;
 }
+
+function admin_reset_user_2fa(int $userId): void {
+    ensure_2fa_schema();
+    db()->prepare('DELETE FROM user_2fa WHERE user_id = ?')->execute([$userId]);
+}
