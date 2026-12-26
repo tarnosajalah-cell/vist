@@ -20,8 +20,8 @@ function nusantara_destinations(): array
             'access_en' => 'Silangit Airport (DTB) ~45 min',
             'lat' => 2.6845,
             'lon' => 98.8756,
-            'desc_id' => 'Danau vulkanik terbesar di Asia Tenggara dengan panorama kaldera, budaya Batak autentik, dan homestay tepi danau.',
-            'desc_en' => 'Southeast Asia’s largest volcanic lake offering caldera panoramas, rich Batak heritage, and lakeside homestays.',
+            'desc_id' => 'Danau kaldera vulkanik sepanjang 100 km di Sumatera Utara (UNESCO Global Geopark) dengan Pulau Samosir, rumah adat Batak Bolon, dan homestay tepi danau.',
+            'desc_en' => 'A 100 km volcanic caldera lake in North Sumatra (UNESCO Global Geopark) featuring Samosir Island, traditional Batak Bolon architecture, and lakeside homestays.',
         ],
         [
             'name' => 'Geopark Belitong & Tanjung Tinggi',
@@ -37,10 +37,10 @@ function nusantara_destinations(): array
             'season_en' => 'April – October',
             'access_id' => 'Bandara H.A.S. Hanandjoeddin (TJQ)',
             'access_en' => 'H.A.S. Hanandjoeddin Airport (TJQ)',
-            'lat' => -2.5514,
-            'lon' => 107.7097,
-            'desc_id' => 'Pantai berpasir putih dengan formasi batu granit purba raksasa dan air laut biru jernih untuk island hopping.',
-            'desc_en' => 'White-sand beaches framed by giant ancient granite boulders and crystal-clear turquoise waters for island hopping.',
+            'lat' => -2.5539,
+            'lon' => 107.7164,
+            'desc_id' => 'UNESCO Global Geopark di Pulau Belitung dengan formasi batolit granit Trias berusia ±200 juta tahun, Pantai Tanjung Tinggi, dan mercusuar Pulau Lengkuas tahun 1882.',
+            'desc_en' => 'A UNESCO Global Geopark on Belitung Island showcasing ~200-million-year-old Triassic granite formations, Tanjung Tinggi Beach, and the 1882 Lengkuas Lighthouse.',
         ],
         [
             'name' => 'Geopark Merangin Jambi',
@@ -58,8 +58,8 @@ function nusantara_destinations(): array
             'access_en' => 'Muara Bungo (BUU) / Jambi (DJB) Airport',
             'lat' => -2.1833,
             'lon' => 102.1333,
-            'desc_id' => 'Wisata alam arung jeram dan situs fosil flora purba di jantung hutan tropis Sumatera yang masih asri.',
-            'desc_en' => 'River rafting and 300-million-year-old fossil flora sites nestled inside Sumatra’s lush tropical highlands.',
+            'desc_id' => 'UNESCO Global Geopark di sepanjang Sungai Batang Merangin yang menyimpan situs fosil flora zaman Permian berusia ±300 juta tahun dan jalur arung jeram hutan tropis.',
+            'desc_en' => 'A UNESCO Global Geopark along the Batang Merangin River preserving ~300-million-year-old Permian fossil flora alongside tropical forest rafting rapids.',
         ],
         [
             'name' => 'Candi Borobudur & Menoreh',
@@ -77,8 +77,8 @@ function nusantara_destinations(): array
             'access_en' => 'YIA Airport ~75 min · Tugu Station',
             'lat' => -7.6079,
             'lon' => 110.2038,
-            'desc_id' => 'Monumen Buddha terbesar di dunia dikelilingi perbukitan Menoreh dan desa wisata balkondes yang tenang.',
-            'desc_en' => 'The world’s largest Buddhist monument surrounded by the misty Menoreh Hills and serene village homestays.',
+            'desc_id' => 'Candi Buddha Mahayana abad ke-9 peninggalan Dinasti Syailendra (Warisan Dunia UNESCO) dengan 2.672 panel relief dan 504 arca Buddha di lembah Menoreh.',
+            'desc_en' => 'A 9th-century Sailendra Mahayana Buddhist monument (UNESCO World Heritage) with 2,672 relief panels and 504 Buddha statues framed by the Menoreh Hills.',
         ],
         [
             'name' => 'Yogyakarta & Geopark Gunung Sewu',
@@ -94,10 +94,10 @@ function nusantara_destinations(): array
             'season_en' => 'May – October',
             'access_id' => 'Bandara YIA · Kereta Bandara & KRL',
             'access_en' => 'YIA Airport · Airport Rail & Commuter',
-            'lat' => -7.7956,
-            'lon' => 110.3695,
-            'desc_id' => 'Perpaduan kota budaya, kuliner legendaris, kampus ternama, hingga pantai dan gua karst Gunungkidul.',
-            'desc_en' => 'A vibrant blend of royal heritage, culinary gems, university quarters, and Gunungkidul karst beaches.',
+            'lat' => -7.8053,
+            'lon' => 110.3642,
+            'desc_id' => 'Pusat sejarah Kesultanan Yogyakarta (Keraton & Sumbu Filosofis Warisan Dunia UNESCO) yang terhubung dengan bentang karst Gunung Sewu, Gua Jomblang, dan pesisir selatan.',
+            'desc_en' => 'Historic seat of the Yogyakarta Sultanate (UNESCO World Heritage Cosmological Axis) linked to Gunung Sewu karst caves, Jomblang sinkhole, and southern beaches.',
         ],
         [
             'name' => 'Geopark Ciletuh-Palabuhanratu',
@@ -113,10 +113,10 @@ function nusantara_destinations(): array
             'season_en' => 'May – September',
             'access_id' => 'Tol Bocimi ±3,5 jam dari Jakarta',
             'access_en' => 'Bocimi Toll ~3.5 hrs from Jakarta',
-            'lat' => -7.1778,
-            'lon' => 106.4533,
-            'desc_id' => 'Amfiteater alam megah dengan deretan air terjun bertingkat, pantai selancar, dan penginapan pemandangan teluk.',
-            'desc_en' => 'Dramatic natural amphitheater featuring cascading waterfalls, surf coves, and bay-view hilltop stays.',
+            'lat' => -7.1672,
+            'lon' => 106.4712,
+            'desc_id' => 'UNESCO Global Geopark seluas 128.000 ha di Sukabumi dengan amfiteater alam Puncak Darma, batuan subduksi purba, serta air terjun Cikaso, Sodong, dan Cimarinjung.',
+            'desc_en' => 'A 128,000-hectare UNESCO Global Geopark in Sukabumi featuring the Puncak Darma natural amphitheater, ancient subduction rocks, and tiered waterfalls.',
         ],
         [
             'name' => 'Geopark Kebumen & Pantai Menganti',
@@ -132,10 +132,10 @@ function nusantara_destinations(): array
             'season_en' => 'May – October',
             'access_id' => 'Stasiun Kebumen / Gombong · Jalur Lintas Selatan',
             'access_en' => 'Kebumen / Gombong Station · South Coast Road',
-            'lat' => -7.7689,
-            'lon' => 109.4136,
-            'desc_id' => 'Resmi diakui UNESCO pada 2025, memadukan tebing pantai hijau Menganti dan laboratorium geologi purba Karangsambung.',
-            'desc_en' => 'Officially recognized by UNESCO in 2025, pairing Menganti’s emerald cliffs with Karangsambung’s ancient geology.',
+            'lat' => -7.7742,
+            'lon' => 109.4141,
+            'desc_id' => 'UNESCO Global Geopark 2025 yang memadukan laboratorium geologi purba lantai samudra Karangsambung, karst Gua Jatijajar, dan tebing teluk hijau Pantai Menganti.',
+            'desc_en' => 'Designated a UNESCO Global Geopark in 2025, combining Karangsambung’s ancient ocean-floor geology, Jatijajar karst caves, and Menganti’s emerald coastal cliffs.',
         ],
         [
             'name' => 'Geopark Ijen & Banyuwangi',
@@ -153,8 +153,8 @@ function nusantara_destinations(): array
             'access_en' => 'Banyuwangi Airport (BWX) · Ketapang Ferry',
             'lat' => -8.0583,
             'lon' => 114.2422,
-            'desc_id' => 'Fenomena api biru Kawah Ijen yang langka, savana Baluran, dan pantai ombak ramah peselancar di ujung timur Jawa.',
-            'desc_en' => 'Rare blue-fire crater lake at Ijen, Baluran savanna, and surf-friendly shores on Java’s eastern tip.',
+            'desc_id' => 'UNESCO Global Geopark dengan danau kawah asam terbesar di dunia, fenomena api biru gas belerang Kawah Ijen, savana Taman Nasional Baluran, dan Pantai Pulau Merah.',
+            'desc_en' => 'A UNESCO Global Geopark home to the world’s largest acidic crater lake, Ijen’s blue-flame sulfur vents, Baluran savanna, and Pulau Merah surf coast.',
         ],
         [
             'name' => 'Bali · Ubud, Kintamani & Uluwatu',
@@ -172,8 +172,8 @@ function nusantara_destinations(): array
             'access_en' => 'Ngurah Rai International Airport (DPS)',
             'lat' => -8.2422,
             'lon' => 115.3753,
-            'desc_id' => 'Dari matahari terbit di kaldera Batur hingga vila tenang di Ubud dan tebing samudra di selatan Pulau Dewata.',
-            'desc_en' => 'From Mount Batur sunrises to serene Ubud rice-terrace villas and dramatic ocean cliffs across Bali.',
+            'desc_id' => 'Memadukan Kaldera Gunung Batur (UNESCO Global Geopark pertama di Indonesia), sistem irigasi Subak Warisan Dunia di Ubud, dan tebing kapur Pura Uluwatu.',
+            'desc_en' => 'Combining Mount Batur Caldera (Indonesia’s first UNESCO Global Geopark), UNESCO-listed Subak rice terraces in Ubud, and the limestone sea cliffs of Uluwatu.',
         ],
         [
             'name' => 'Mandalika & Geopark Rinjani Lombok',
@@ -191,8 +191,8 @@ function nusantara_destinations(): array
             'access_en' => 'Lombok International Airport (LOP) ~25 min',
             'lat' => -8.8955,
             'lon' => 116.2951,
-            'desc_id' => 'Garis pantai tropis Kuta Mandalika, desa tenun Sasak, serta pendakian ikonik danau Segara Anak Rinjani.',
-            'desc_en' => 'Golden bays of Kuta Mandalika, Sasak weaving villages, and iconic trekking to Mount Rinjani’s crater lake.',
+            'desc_id' => 'Kawasan pesisir selatan Kuta Mandalika dan Tanjung Aan yang berpadu dengan UNESCO Global Geopark Gunung Rinjani (3.726 mdpl), Danau Segara Anak, dan desa adat Sasak.',
+            'desc_en' => 'Southern coastal bays of Kuta Mandalika and Tanjung Aan paired with UNESCO-listed Mount Rinjani Geopark (3,726 m), Segara Anak crater lake, and Sasak villages.',
         ],
         [
             'name' => 'Labuan Bajo & Taman Nasional Komodo',
@@ -210,8 +210,8 @@ function nusantara_destinations(): array
             'access_en' => 'Komodo Airport (LBJ) ~10 min to harbor',
             'lat' => -8.4964,
             'lon' => 119.8877,
-            'desc_id' => 'Gerbang menuju habitat satwa purba Komodo, perbukitan eksotis Pulau Padar, dan gugusan laut biru Flores.',
-            'desc_en' => 'Gateway to ancient Komodo dragons, iconic Padar Island viewpoints, and sailing across Flores’ azure waters.',
+            'desc_id' => 'Pelabuhan gerbang menuju Taman Nasional Komodo (Warisan Dunia UNESCO 1991), habitat asli Varanus komodoensis, panorama tiga teluk Pulau Padar, dan perairan Flores.',
+            'desc_en' => 'Harbor gateway to Komodo National Park (UNESCO World Heritage 1991), natural habitat of Varanus komodoensis, Padar Island’s three-bay ridge, and Flores waters.',
         ],
         [
             'name' => 'Geopark Meratus & Loksado',
@@ -229,8 +229,8 @@ function nusantara_destinations(): array
             'access_en' => 'Syamsudin Noor Airport (BDJ)',
             'lat' => -2.7981,
             'lon' => 115.5175,
-            'desc_id' => 'Resmi menjadi UNESCO Global Geopark pada 2025, menyuguhkan ekowisata rakit bambu Loksado dan hutan hujan tropis Meratus.',
-            'desc_en' => 'Inducted as a UNESCO Global Geopark in 2025, offering Loksado bamboo rafting and Meratus rainforest lodges.',
+            'desc_id' => 'UNESCO Global Geopark 2025 di Pegunungan Meratus dengan batuan ofiolit purba, hutan hujan tropis Kalimantan Selatan, budaya Dayak Meratus, dan rakit bambu Sungai Amandit.',
+            'desc_en' => 'Designated a UNESCO Global Geopark in 2025 across the Meratus Range, featuring ancient ophiolite rocks, rainforest rivers, Dayak heritage, and Loksado bamboo rafting.',
         ],
         [
             'name' => 'Kepulauan Derawan & Maratua',
@@ -246,10 +246,10 @@ function nusantara_destinations(): array
             'season_en' => 'May – October',
             'access_id' => 'Bandara Kalimarau Berau (BEJ) / Maratua',
             'access_en' => 'Kalimarau Berau (BEJ) / Maratua Airport',
-            'lat' => 2.2833,
-            'lon' => 118.2431,
-            'desc_id' => 'Penginapan atas air di perairan jernih Maratua, berenang bersama penyu hijau, dan danau ubur-ubur tanpa sengat Kakaban.',
-            'desc_en' => 'Overwater bungalows in Maratua, swimming alongside sea turtles, and Kakaban’s stingless jellyfish lake.',
+            'lat' => 2.2849,
+            'lon' => 118.2438,
+            'desc_id' => 'Gugusan 31 pulau karang di Kabupaten Berau dengan habitat peneluran penyu hijau (Chelonia mydas), atol Maratua, serta danau air payau ubur-ubur tanpa sengat di Pulau Kakaban.',
+            'desc_en' => 'A 31-island coral archipelago in Berau known for green sea turtle nesting grounds, Maratua’s turquoise atoll, and Kakaban’s stingless jellyfish marine lake.',
         ],
         [
             'name' => 'Likupang & Taman Nasional Bunaken',
@@ -267,8 +267,8 @@ function nusantara_destinations(): array
             'access_en' => 'Sam Ratulangi Airport (MDC) ~60 min',
             'lat' => 1.6744,
             'lon' => 125.0558,
-            'desc_id' => 'Pantai pasir putih Likupang yang masih alami berpadu dengan taman laut kelas dunia Bunaken di ujung utara Sulawesi.',
-            'desc_en' => 'Unspoiled white-sand shores of Likupang paired with Bunaken’s world-class coral reef marine park.',
+            'desc_id' => 'Kawasan Ekonomi Khusus Pariwisata Likupang di Minahasa Utara (Pantai Paal & Bukit Larata) yang terhubung dengan dinding terumbu karang Taman Nasional Bunaken.',
+            'desc_en' => 'Likupang’s white-sand bays (Paal Beach & Larata Hills) in North Minahasa paired with the vertical coral walls of Bunaken National Marine Park.',
         ],
         [
             'name' => 'Geopark Maros-Pangkep & Rammang-Rammang',
@@ -284,10 +284,10 @@ function nusantara_destinations(): array
             'season_en' => 'May – October',
             'access_id' => 'Bandara Sultan Hasanuddin (UPG) ±45 menit',
             'access_en' => 'Sultan Hasanuddin Airport (UPG) ~45 min',
-            'lat' => -4.9267,
-            'lon' => 119.6056,
-            'desc_id' => 'Menyusuri sungai di antara menara karst terbesar kedua di dunia serta melihat lukisan gua prasejarah tertua.',
-            'desc_en' => 'Boat rides between the world’s second-largest karst towers and visits to ancient prehistoric cave art.',
+            'lat' => -4.9239,
+            'lon' => 119.5967,
+            'desc_id' => 'UNESCO Global Geopark dengan bentang menara karst terbesar kedua di dunia, sungai nipah Rammang-Rammang, Kampung Berua, serta lukisan gua prasejarah Leang-Leang.',
+            'desc_en' => 'A UNESCO Global Geopark spanning the world’s second-largest tower karst landscape, Rammang-Rammang’s nipa river, Berua valley, and Leang-Leang prehistoric cave art.',
         ],
         [
             'name' => 'Taman Nasional Wakatobi',
@@ -305,8 +305,8 @@ function nusantara_destinations(): array
             'access_en' => 'Matahora Airport Wakatobi (WNI)',
             'lat' => -5.3167,
             'lon' => 123.5833,
-            'desc_id' => 'Jantung Segitiga Terumbu Karang dunia dengan ratusan spesies koral, desa suku Bajo, dan pantai tenang.',
-            'desc_en' => 'Heart of the Coral Triangle with hundreds of reef species, sea-nomad Bajo villages, and tranquil shores.',
+            'desc_id' => 'Cagar Biosfer UNESCO seluas 1,39 juta ha di jantung Segitiga Terumbu Karang (Wangi-Wangi, Kaledupa, Tomia, Binongko) dengan ±750 spesies koral dan kampung laut Suku Bajo.',
+            'desc_en' => 'A 1.39-million-hectare UNESCO Biosphere Reserve at the heart of the Coral Triangle (Wangi-Wangi, Kaledupa, Tomia, Binongko) hosting ~750 coral species and Bajo stilt villages.',
         ],
         [
             'name' => 'Geopark Raja Ampat · Piaynemo & Wayag',
@@ -322,10 +322,10 @@ function nusantara_destinations(): array
             'season_en' => 'October – April',
             'access_id' => 'Bandara Sorong (SOQ) + Kapal Cepat ke Waisai',
             'access_en' => 'Sorong Airport (SOQ) + Fast Ferry to Waisai',
-            'lat' => -0.5625,
-            'lon' => 130.2683,
-            'desc_id' => 'Gugusan pulau karst hijau zamrud dengan keanekaragaman hayati laut tertinggi di bumi dan homestay ramah warga lokal.',
-            'desc_en' => 'Emerald karst archipelagos boasting the richest marine biodiversity on earth and community-run homestays.',
+            'lat' => -0.5642,
+            'lon' => 130.2706,
+            'desc_id' => 'UNESCO Global Geopark dengan ±1.500 pulau karst di Papua Barat Daya, pusat keanekaragaman hayati laut tertinggi di bumi (>75% spesies koral dunia), Piaynemo, dan Wayag.',
+            'desc_en' => 'A UNESCO Global Geopark of ~1,500 karst islands in Southwest Papua holding Earth’s highest marine biodiversity (>75% of known coral species), Piaynemo, and Wayag.',
         ],
         [
             'name' => 'Kebun Raya Bogor, Istana & Kebun Teh Puncak',
@@ -344,8 +344,8 @@ function nusantara_destinations(): array
             'access_en' => 'Jagorawi Toll / Bogor KRL ~50 min from Jakarta',
             'lat' => -6.5976,
             'lon' => 106.7996,
-            'desc_id' => 'Hutan botani bersejarah seluas 87 hektare dengan ribuan koleksi flora tropis, berlanjut ke hamparan kebun teh Puncak dan vila pegunungan.',
-            'desc_en' => 'Historic 87-hectare botanical garden paired with cool Puncak tea plantations and hillside family villas.',
+            'desc_id' => 'Kebun botani tertua di Asia Tenggara (didirikan 1817, luas 87 ha) berdampingan dengan Istana Bogor dan berlanjut menuju agrowisata kebun teh Gunung Mas Puncak.',
+            'desc_en' => 'Southeast Asia’s oldest botanical garden (founded 1817, 87 hectares) adjacent to Bogor Presidential Palace, extending uphill to Puncak’s Gunung Mas tea estates.',
         ],
         [
             'name' => 'Sentul Highlands · Curug Leuwi Hejo & Taman Wisata',
@@ -364,8 +364,8 @@ function nusantara_destinations(): array
             'access_en' => 'South Sentul Toll Exit ~40 min from Jakarta',
             'lat' => -6.5882,
             'lon' => 106.9244,
-            'desc_id' => 'Destinasi singkat favorit Jabodetabek untuk trekking hutan pinus, berenang di air terjun jernih, dan staycation glamping modern.',
-            'desc_en' => 'Favorite Greater Jakarta escape for pine-forest trekking, emerald waterfall pools, and modern glamping stays.',
+            'desc_id' => 'Kawasan perbukitan Babakan Madang di kaki Gunung Pancar dengan rangkaian curug berair jernih Leuwi Hejo, hutan pinus, jalur trekking alam, dan penginapan pegunungan.',
+            'desc_en' => 'Babakan Madang foothills near Mount Pancar offering clear emerald pools at Leuwi Hejo waterfall, pine forests, trekking trails, and highland glamping stays.',
         ],
         [
             'name' => 'Sleman Kaliurang & Wisata Jeep Lava Tour Merapi',
@@ -384,8 +384,8 @@ function nusantara_destinations(): array
             'access_en' => 'Kaliurang Rd ~40 min from Tugu Station · Jogja–Solo Toll',
             'lat' => -7.5964,
             'lon' => 110.4272,
-            'desc_id' => 'Sensasi susur jalur vulkanik lereng Gunung Merapi menggunakan ratusan armada Jeep 4×4 terbuka, melewati Bunker Kaliadem, Batu Alien, dan manuver air Kali Kuning.',
-            'desc_en' => 'Thrilling open-top 4×4 Jeep Lava Tour across Mount Merapi’s volcanic slopes visiting Kaliadem Bunker, Alien Stone, and Kali Kuning splash trails.',
+            'desc_id' => 'Kawasan lereng selatan Gunung Merapi (2.930 mdpl) di Sleman dengan rute susur jejak erupsi menggunakan Jeep 4×4 melewati Bunker Kaliadem, Museum Sisa Hartaku, dan Kali Kuning.',
+            'desc_en' => 'Southern slopes of active Mount Merapi (2,930 m) in Sleman featuring 4×4 volcanic trail tours past Kaliadem Bunker, Sisa Hartaku Museum, and Kali Kuning river.',
         ],
         [
             'name' => 'Candi Prambanan, Keraton Ratu Boko & Tebing Breksi',
@@ -404,8 +404,8 @@ function nusantara_destinations(): array
             'access_en' => 'Brambanan KRL Station · 25 min from Malioboro',
             'lat' => -7.7520,
             'lon' => 110.4915,
-            'desc_id' => 'Kompleks candi Hindu termegah di Asia Tenggara lengkap dengan panggung Sendratari Ramayana, sunset Keraton Ratu Boko, dan panorama Tebing Breksi.',
-            'desc_en' => 'Southeast Asia’s grandest Hindu temple complex featuring Ramayana Ballet performances, Ratu Boko sunsets, and Breksi Cliff views.',
+            'desc_id' => 'Kompleks candi Hindu Trimurti abad ke-9 terbesar di Indonesia (Warisan Dunia UNESCO 1991) dengan menara Candi Siwa setinggi 47 m, situs Ratu Boko, dan Tebing Breksi.',
+            'desc_en' => 'Indonesia’s largest 9th-century Hindu temple compound (UNESCO World Heritage 1991) crowned by the 47 m Shiva spire, near Ratu Boko palace ruins and Breksi Cliff.',
         ],
         [
             'name' => 'Nusa Penida · Kelingking Beach & Angel’s Billabong',
@@ -422,10 +422,10 @@ function nusantara_destinations(): array
             'season_en' => 'April – October',
             'access_id' => 'Pelabuhan Modern Sanur + Fast Boat ±40 menit',
             'access_en' => 'Modern Sanur Harbor + ~40 min Fast Boat',
-            'lat' => -8.7510,
-            'lon' => 115.4737,
-            'desc_id' => 'Tebing karst dramatis Kelingking dan pantai pasir putih Diamond Beach dengan akses mudah dari Pelabuhan Sanur yang kini modern.',
-            'desc_en' => 'Dramatic Kelingking limestone cliffs and Diamond Beach easily reached via Bali’s modernized Sanur fast-boat harbor.',
+            'lat' => -8.7514,
+            'lon' => 115.4739,
+            'desc_id' => 'Pulau karst di tenggara Bali (Kabupaten Klungkung) dengan tebing ikonik Kelingking, laguna karang Angel’s Billabong, Diamond Beach, dan kawasan konservasi pari manta.',
+            'desc_en' => 'Limestone island southeast of Bali (Klungkung Regency) known for Kelingking’s towering headland, Angel’s Billabong tidal pool, Diamond Beach, and manta-ray sanctuaries.',
         ],
         [
             'name' => 'Pura Tanah Lot, Uluwatu & Seminyak–Canggu',
@@ -444,8 +444,8 @@ function nusantara_destinations(): array
             'access_en' => 'Ngurah Rai Airport (DPS) ~45–60 min',
             'lat' => -8.6212,
             'lon' => 115.0868,
-            'desc_id' => 'Pura laut legendaris di atas batu karang Tanah Lot hingga pementasan Tari Kecak berlatar matahari terbenam di tebing Uluwatu.',
-            'desc_en' => 'Legendary offshore sea temple of Tanah Lot paired with cliffside Kecak sunset performances at Uluwatu.',
+            'desc_id' => 'Pura laut abad ke-16 di atas formasi karang lepas pantai Tabanan yang menjadi salah satu dari tujuh pura pesisir suci Bali, berpadu dengan pesisir Canggu hingga Uluwatu.',
+            'desc_en' => 'A 16th-century offshore sea temple perched on coastal rock in Tabanan—one of Bali’s seven sacred sea temples—paired with Canggu and Uluwatu coastlines.',
         ],
         [
             'name' => 'Gili Trawangan, Gili Air & Gili Meno',
@@ -464,8 +464,8 @@ function nusantara_destinations(): array
             'access_en' => 'Bangsal Harbor ~15 min boat · Fast Boat from Bali',
             'lat' => -8.3483,
             'lon' => 116.0384,
-            'desc_id' => 'Tiga pulau tropis bebas polusi kendaraan bermotor dengan snorkeling penyu hijau, bersepeda keliling pantai, dan penginapan tepi laut.',
-            'desc_en' => 'Three motor-free islands celebrated for sea-turtle snorkeling, beach cycling, and laid-back beachfront stays.',
+            'desc_id' => 'Tiga pulau karang bebas kendaraan bermotor di barat laut Lombok (Taman Wisata Perairan Gili Matra) dengan transportasi sepeda dan cidomo serta habitat terumbu karang penyu.',
+            'desc_en' => 'Three motor-free coral islands off northwest Lombok (Gili Matra Marine Park) traversed by bicycle and horse cart, surrounded by sea-turtle snorkeling reefs.',
         ],
         [
             'name' => 'Pantai Pink Tangsi, Senggigi & Sembalun Lombok',
@@ -482,10 +482,10 @@ function nusantara_destinations(): array
             'season_en' => 'May – October',
             'access_id' => 'Bandara Internasional Lombok (LOP) · Akses Jalan Bypass Mandalika',
             'access_en' => 'Lombok Int’l Airport (LOP) · Mandalika Bypass',
-            'lat' => -8.8475,
-            'lon' => 116.5649,
-            'desc_id' => 'Kombinasi lengkap Lombok: pantai berpasir merah muda alami di timur, sunset Senggigi, hingga sejuknya lembah stroberi Sembalun di kaki Rinjani.',
-            'desc_en' => 'Complete Lombok experience from natural pink-sand coves and Senggigi sunsets to cool Sembalun strawberry valleys below Mount Rinjani.',
+            'lat' => -8.8536,
+            'lon' => 116.5625,
+            'desc_id' => 'Pantai Tangsi di Jerowaru Lombok Timur yang berpasir merah muda alami akibat serpihan karang merah Homotrema rubrum, dipadukan dengan lembah dataran tinggi Sembalun.',
+            'desc_en' => 'Tangsi Beach in East Lombok whose naturally pink sand comes from crushed red coral fragments (Homotrema rubrum), paired with Senggigi and highland Sembalun.',
         ],
         [
             'name' => 'Outing Sentul & Megamendung · Kapasitas 5.000+ Orang',
@@ -621,10 +621,86 @@ function nusantara_destinations(): array
             'season_en' => 'September – November',
             'access_id' => 'Bandara Pattimura Ambon (AMQ) + Kapal Cepat / Perintis',
             'access_en' => 'Ambon Airport (AMQ) + Fast Ferry / Flight',
-            'lat' => -4.5256,
-            'lon' => 129.8989,
-            'desc_id' => 'Jejak sejarah jalur rempah pala dunia, benteng abad ke-17, dan taman laut vulkanik yang memikat penyelam.',
-            'desc_en' => 'Historic nutmeg spice-trade islands featuring 17th-century forts and vibrant volcanic reef dive sites.',
+            'lat' => -4.5319,
+            'lon' => 129.8999,
+            'desc_id' => 'Kepulauan rempah bersejarah di Laut Banda Maluku Tengah, bekas pusat perdagangan pala dunia dengan Benteng Belgica (1611), Gunung Api Banda, dan taman laut vulkanik.',
+            'desc_en' => 'Historic Spice Islands in Central Maluku—the original homeland of nutmeg—featuring pentagonal Fort Belgica (1611), Banda Api volcano, and coral lava flows.',
+        ],
+        [
+            'name' => 'Gunung Bromo & Tengger Semeru',
+            'city' => 'Probolinggo',
+            'city_slug' => 'bromo',
+            'province' => 'Jawa Timur',
+            'region' => 'jawa',
+            'photo' => 'bromo',
+            'badge_id' => 'Destinasi Super Prioritas · Taman Nasional',
+            'badge_en' => 'Super Priority · National Park',
+            'landmark' => 'Penanjakan Sunrise, Lautan Pasir, Bukit Teletubbies',
+            'season_id' => 'Mei – Oktober',
+            'season_en' => 'May – October',
+            'access_id' => 'Bandara Malang (MLG) / Surabaya (SUB) ±2,5–3 jam',
+            'access_en' => 'Malang (MLG) / Surabaya (SUB) Airport ~2.5–3 hrs',
+            'lat' => -7.9425,
+            'lon' => 112.9530,
+            'desc_id' => 'Gunung api aktif setinggi 2.329 mdpl di dalam Kaldera Tengger Taman Nasional Bromo Tengger Semeru (Cagar Biosfer UNESCO), dengan Lautan Pasir dan panorama Penanjakan.',
+            'desc_en' => 'An active 2,329 m volcanic cone inside the Tengger Caldera of Bromo Tengger Semeru National Park (UNESCO Biosphere Reserve), ringed by the Sea of Sand.',
+        ],
+        [
+            'name' => 'Pulau Sumba · Bukit Wairinding & Walakiri',
+            'city' => 'Waingapu',
+            'city_slug' => 'sumba',
+            'province' => 'Nusa Tenggara Timur',
+            'region' => 'bali-nusa',
+            'photo' => 'sumba',
+            'badge_id' => 'Destinasi Wisata Viral · Savana Nusantara',
+            'badge_en' => 'Signature Island Escape · Savanna',
+            'landmark' => 'Bukit Wairinding, Danau Weekuri, Pantai Walakiri',
+            'season_id' => 'April – Oktober',
+            'season_en' => 'April – October',
+            'access_id' => 'Bandara Umbu Mehang Kunda (WGP) / Tambolaka (TMC)',
+            'access_en' => 'Waingapu (WGP) / Tambolaka (TMC) Airport',
+            'lat' => -9.6600,
+            'lon' => 120.2000,
+            'desc_id' => 'Bentang perbukitan sabana Bukit Wairinding di Desa Pambotanjara Sumba Timur, pohon bakau Pantai Walakiri, Laguna Weekuri, dan perkampungan megalitik adat Sumba.',
+            'desc_en' => 'Rolling savanna hills of Wairinding in East Sumba, sculpted mangroves at Walakiri Beach, Weekuri saltwater lagoon, and ancestral megalithic villages.',
+        ],
+        [
+            'name' => 'Dataran Tinggi Dieng & Telaga Warna',
+            'city' => 'Wonosobo',
+            'city_slug' => 'dieng',
+            'province' => 'Jawa Tengah',
+            'region' => 'jawa',
+            'photo' => 'dieng',
+            'badge_id' => 'Negeri di Atas Awan · Cagar Budaya',
+            'badge_en' => 'Highland Cloud Sea · Heritage',
+            'landmark' => 'Telaga Warna, Bukit Sikunir, Kompleks Candi Arjuna',
+            'season_id' => 'Mei – September',
+            'season_en' => 'May – September',
+            'access_id' => 'Stasiun Purwokerto / Bandara YIA ±3 jam',
+            'access_en' => 'Purwokerto Station / YIA Airport ~3 hrs',
+            'lat' => -7.2044,
+            'lon' => 109.9083,
+            'desc_id' => 'Kaldera vulkanik pada ketinggian ±2.000 mdpl di perbatasan Wonosobo–Banjarnegara dengan Kompleks Candi Arjuna abad ke-7–8, Telaga Warna berkandungan sulfur, dan Bukit Sikunir.',
+            'desc_en' => 'A ~2,000 m volcanic plateau straddling Wonosobo and Banjarnegara, home to 7th–8th century Arjuna Hindu temples, sulfur-tinted Telaga Warna, and Sikunir sunrise peak.',
+        ],
+        [
+            'name' => 'Tana Toraja · Kete Kesu & Negeri di Atas Awan',
+            'city' => 'Rantepao',
+            'city_slug' => 'toraja',
+            'province' => 'Sulawesi Selatan',
+            'region' => 'sulawesi',
+            'photo' => 'toraja',
+            'badge_id' => 'Warisan Budaya Nusantara · Pegunungan',
+            'badge_en' => 'Cultural Heritage · Highlands',
+            'landmark' => 'Desa Adat Kete Kesu, Tongkonan, Lolai',
+            'season_id' => 'Juni – Oktober',
+            'season_en' => 'June – October',
+            'access_id' => 'Bandara Toraja (TRT) / Makassar (UPG)',
+            'access_en' => 'Toraja (TRT) / Makassar (UPG) Airport',
+            'lat' => -2.9952,
+            'lon' => 119.9083,
+            'desc_id' => 'Dataran tinggi Sulawesi Selatan dengan desa adat Kete Kesu (barisan rumah Tongkonan & lumbung Alang), makam tebing batu Lemo, terasering Batutumonga, dan kabut pagi Lolai.',
+            'desc_en' => 'South Sulawesi highlands celebrated for Kete Kesu’s carved Tongkonan ancestral houses, Lemo cliffside burial balconies, Batutumonga terraces, and Lolai cloud sea.',
         ],
     ];
 }
@@ -1349,14 +1425,68 @@ function nusantara_souvenirs(string $citySlug = ''): array
     return sort_by_city_relevance($items, $citySlug);
 }
 
+function match_destination_affiliate(array $spot, array $offers, bool $isLiving = false): ?array
+{
+    if (empty($offers)) {
+        return null;
+    }
+    $cityLow = strtolower((string)($spot['city'] ?? ''));
+    $provLow = strtolower((string)($spot['province'] ?? ''));
+    $livingCats = ['keperluan-hunian', 'hunian', 'kos', 'belanja'];
+    $travelCats = ['pesawat', 'kereta', 'hotel', 'atraksi', 'sewa-mobil', 'attractions', 'wisata', 'flight', 'train', 'transport'];
+
+    $catFallback = null;
+    foreach ($offers as $of) {
+        $cat = strtolower((string)($of['category'] ?? ''));
+        $targetCity = strtolower((string)($of['target_city'] ?? ''));
+        $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . $targetCity);
+        $inPrimary = $isLiving
+            ? (in_array($cat, $livingCats, true) || str_contains($cat, 'hunian'))
+            : in_array($cat, $travelCats, true);
+        if ($inPrimary) {
+            if ($cityLow !== '' && (str_contains($hay, $cityLow) || ($provLow !== '' && str_contains($hay, $provLow)))) {
+                return $of;
+            }
+            if ($catFallback === null) {
+                $catFallback = $of;
+            }
+        }
+    }
+    if ($catFallback !== null) {
+        return $catFallback;
+    }
+    foreach ($offers as $of) {
+        $targetCity = strtolower((string)($of['target_city'] ?? ''));
+        if ($cityLow !== '' && $targetCity !== '' && str_contains($targetCity, $cityLow)) {
+            return $of;
+        }
+    }
+    return $offers[0];
+}
+
 function match_souvenir_affiliate(array $souvenir, array $offers): ?array
 {
+    if (empty($offers)) {
+        return null;
+    }
     $keys = $souvenir['keywords'] ?? [];
+    $isWastra = (($souvenir['group'] ?? 'kuliner') === 'wastra');
+    $groupFallback = null;
+    $catFallback = null;
     foreach ($offers as $of) {
         $cat = strtolower((string)($of['category'] ?? ''));
         $isFoodCat = (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'belanja') || str_contains($cat, 'makan') || str_contains($cat, 'kerajinan') || str_contains($cat, 'wastra'));
         if (!$isFoodCat) {
             continue;
+        }
+        if ($catFallback === null) {
+            $catFallback = $of;
+        }
+        if ($isWastra && (str_contains($cat, 'kerajinan') || str_contains($cat, 'wastra')) && $groupFallback === null) {
+            $groupFallback = $of;
+        }
+        if (!$isWastra && (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'makan')) && $groupFallback === null) {
+            $groupFallback = $of;
         }
         $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['badge_text'] ?? ''));
         foreach ($keys as $kw) {
@@ -1365,7 +1495,7 @@ function match_souvenir_affiliate(array $souvenir, array $offers): ?array
             }
         }
     }
-    return null;
+    return $groupFallback ?? $catFallback ?? $offers[0];
 }
 
 
@@ -1425,12 +1555,19 @@ function kos_apartemen_essentials(): array
 
 function match_living_essential_affiliate(array $item, array $offers): ?array
 {
+    if (empty($offers)) {
+        return null;
+    }
     $keys = $item['keywords'] ?? [];
+    $catFallback = null;
     foreach ($offers as $of) {
         $cat = strtolower((string)($of['category'] ?? ''));
         $isLivingCat = (str_contains($cat, 'hunian') || str_contains($cat, 'kos') || str_contains($cat, 'belanja'));
         if (!$isLivingCat) {
             continue;
+        }
+        if ($catFallback === null) {
+            $catFallback = $of;
         }
         $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['badge_text'] ?? ''));
         foreach ($keys as $kw) {
@@ -1439,7 +1576,7 @@ function match_living_essential_affiliate(array $item, array $offers): ?array
             }
         }
     }
-    return null;
+    return $catFallback ?? $offers[0];
 }
 
 function seed_nusantara_locations(PDO $pdo): void

@@ -151,3 +151,23 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .arch-pin{cursor:pointer;pointer-events:all}
 .arch-hit{fill:transparent;pointer-events:all}
 @media (min-width:761px){.hero-slide{padding:36px 36px 68px}}
+.dest-slider{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.dest-slider::after{content:'';position:absolute;inset:auto 0 0 0;height:52px;background:linear-gradient(to top,rgba(15,23,42,.52),transparent);pointer-events:none;z-index:2}
+.dest-slider:focus-visible{outline:2px solid #2DD4BF;outline-offset:2px}
+.dest-track{display:flex;width:100%;height:100%;transition:transform .38s cubic-bezier(.22,1,.36,1);will-change:transform}
+.dest-slide{flex:0 0 100%;width:100%;height:100%;position:relative;overflow:hidden}
+.dest-slider .dest-slide img{width:100%;height:100%;object-fit:cover;display:block;transform:none !important;animation:none !important;will-change:auto}
+.dest-card:hover .dest-slider .dest-slide img{transform:none !important;filter:none}
+.dest-slide-count{position:absolute;top:10px;left:10px;z-index:4;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.74);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:.7rem;font-weight:700;letter-spacing:.03em;pointer-events:none}
+.dest-slider .dest-near-badge{left:68px;z-index:4}
+.dest-nav-btn{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.38);background:rgba(15,23,42,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:1.15rem;line-height:1;display:grid;place-items:center;cursor:pointer;transition:background .18s ease,transform .18s ease}
+.dest-nav-btn:hover{background:#0F766E;transform:translateY(-50%) scale(1.06)}
+.dest-nav-btn:focus-visible{outline:2px solid #2DD4BF;outline-offset:2px;background:#0F766E}
+.dest-nav-btn.prev{left:10px}
+.dest-nav-btn.next{right:10px}
+.dest-dots{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(15,23,42,.54);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.dest-dot{width:6px;height:6px;border-radius:999px;border:0;padding:0;background:rgba(255,255,255,.58);cursor:pointer;transition:width .22s ease,background .22s ease}
+.dest-dot.active{width:18px;background:#2DD4BF}
+.dest-dot:focus-visible{outline:2px solid #2DD4BF;outline-offset:2px}
+.dest-slider .dest-credit{bottom:40px;z-index:4}
+@media (prefers-reduced-motion:reduce){.dest-track{transition:none}}

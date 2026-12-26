@@ -308,6 +308,12 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
               <td>Permitted</td>
             </tr>
             <tr>
+              <td>Destination Descriptions</td>
+              <td>Wikipedia &amp; Wikivoyage / UNESCO Public Summaries</td>
+              <td>CC BY-SA 4.0</td>
+              <td>Permitted</td>
+            </tr>
+            <tr>
               <td>Maps &amp; Regional Data</td>
               <td>OpenStreetMap &amp; Kepmendagri 300.2.2-2138/2025</td>
               <td>ODbL &amp; Public Administrative Data</td>
@@ -388,6 +394,12 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
               <td>Logo &amp; Tipografi Merek</td>
               <td>Vektor Orisinal (#30-L) &amp; Inter</td>
               <td>Karya Orisinal &amp; SIL OFL 1.1</td>
+              <td>Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Deskripsi Destinasi</td>
+              <td>Wikipedia &amp; Wikivoyage / Ringkasan Publik UNESCO</td>
+              <td>CC BY-SA 4.0</td>
               <td>Diizinkan</td>
             </tr>
             <tr>
@@ -538,6 +550,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=54" defer></script>
+<script src="/assets/app.js?v=56" defer></script>
 </body>
 </html>

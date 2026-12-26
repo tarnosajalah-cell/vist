@@ -535,7 +535,7 @@ $schemas = [
       <?php foreach ($storyItems as $sIdx => $st):
         $stPhoto = '/assets/dest/' . (string)($st['photo'] ?? $st['city_slug']) . '.webp';
         $stHref = '/?cat=' . rawurlencode((string)$recPack['target_cat']) . '&city_slug=' . rawurlencode((string)$st['city_slug']);
-        $stMap = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$st['lat']) . '&mlon=' . rawurlencode((string)$st['lon']) . '#map=13/' . rawurlencode((string)$st['lat']) . '/' . rawurlencode((string)$st['lon']);
+        $stMap = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$st['lat']) . '&mlon=' . rawurlencode((string)$st['lon']) . '#map=15/' . rawurlencode((string)$st['lat']) . '/' . rawurlencode((string)$st['lon']);
         $stKey = ($cat !== '' ? $cat : 'all') . ':' . (string)$st['city_slug'] . ':' . $sIdx;
         $stShort = mb_strlen((string)$st['city']) > 12 ? mb_substr((string)$st['city'], 0, 11) . '…' : (string)$st['city'];
       ?>
@@ -634,8 +634,8 @@ $schemas = [
 
   <div class="ed-marquee" aria-label="<?= $lang === 'en' ? 'Featured Indonesian Destinations' : 'Destinasi Unggulan Nusantara' ?>">
     <div class="ed-marquee-vel" id="edMarqueeVel"><div class="ed-marquee-track">
-      <span>UBUD</span><i>·</i><span>RAJA AMPAT</span><i>·</i><span>LABUAN BAJO</span><i>·</i><span>YOGYAKARTA</span><i>·</i><span>DANAU TOBA</span><i>·</i><span>LOMBOK</span><i>·</i><span>BANDUNG</span><i>·</i><span>BROMO</span><i>·</i><span>BELITUNG</span><i>·</i><span>WAKATOBI</span><i>·</i>
-      <span aria-hidden="true">UBUD</span><i aria-hidden="true">·</i><span aria-hidden="true">RAJA AMPAT</span><i aria-hidden="true">·</i><span aria-hidden="true">LABUAN BAJO</span><i aria-hidden="true">·</i><span aria-hidden="true">YOGYAKARTA</span><i aria-hidden="true">·</i><span aria-hidden="true">DANAU TOBA</span><i aria-hidden="true">·</i><span aria-hidden="true">LOMBOK</span><i aria-hidden="true">·</i><span aria-hidden="true">BANDUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">BROMO</span><i aria-hidden="true">·</i><span aria-hidden="true">BELITUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">WAKATOBI</span><i aria-hidden="true">·</i>
+      <span>UBUD</span><i>·</i><span>RAJA AMPAT</span><i>·</i><span>BROMO</span><i>·</i><span>LABUAN BAJO</span><i>·</i><span>SUMBA</span><i>·</i><span>YOGYAKARTA</span><i>·</i><span>DANAU TOBA</span><i>·</i><span>DIENG</span><i>·</i><span>LOMBOK</span><i>·</i><span>TANA TORAJA</span><i>·</i><span>BELITUNG</span><i>·</i><span>WAKATOBI</span><i>·</i>
+      <span aria-hidden="true">UBUD</span><i aria-hidden="true">·</i><span aria-hidden="true">RAJA AMPAT</span><i aria-hidden="true">·</i><span aria-hidden="true">BROMO</span><i aria-hidden="true">·</i><span aria-hidden="true">LABUAN BAJO</span><i aria-hidden="true">·</i><span aria-hidden="true">SUMBA</span><i aria-hidden="true">·</i><span aria-hidden="true">YOGYAKARTA</span><i aria-hidden="true">·</i><span aria-hidden="true">DANAU TOBA</span><i aria-hidden="true">·</i><span aria-hidden="true">DIENG</span><i aria-hidden="true">·</i><span aria-hidden="true">LOMBOK</span><i aria-hidden="true">·</i><span aria-hidden="true">TANA TORAJA</span><i aria-hidden="true">·</i><span aria-hidden="true">BELITUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">WAKATOBI</span><i aria-hidden="true">·</i>
     </div></div>
   </div>
 
@@ -815,14 +815,34 @@ $schemas = [
                 <?php endforeach; ?>
               </div>
             <?php endif; ?>
-            <div class="card-foot">
+            <?php
+              $propIsLiving = in_array((string)$p['category'], ['kos', 'apartemen'], true);
+              $propPartnerOffer = match_destination_affiliate(['city' => (string)$p['city'], 'province' => (string)$p['province']], $affiliateOffers, $propIsLiving);
+              $propPartnerLbl = $propIsLiving
+                ? ($lang === 'en' ? 'Partner · Gear ↗' : 'Partner · Perlengkapan ↗')
+                : ($lang === 'en' ? 'Partner · Tickets ↗' : 'Partner · Tiket ↗');
+            ?>
+            <div class="card-foot" style="flex-wrap:wrap;gap:8px;">
               <div class="price"><?= e(format_rupiah((int)$p['price_amount'])) ?> <small>/ <?= e($unitLabel) ?></small></div>
-              <a class="btn btn-sm" href="<?= e($propUrl) ?>"><?= e(t('btn_detail')) ?></a>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <a class="btn btn-sm" href="<?= e($propUrl) ?>"><?= e(t('btn_detail')) ?></a>
+                <?php if ($propPartnerOffer !== null): ?>
+                <a class="btn btn-sm" href="/partner/<?= (int)$propPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$propPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$propPartnerOffer['partner_name'] . ' — ' . ($lang === 'en' ? 'Sponsored partner link' : 'Tautan partner resmi')) ?>"><?= e($propPartnerLbl) ?></a>
+                <?php endif; ?>
+              </div>
             </div>
           </div>
         </article>
         <?php endforeach; ?>
       </div>
+      <?php if (!empty($affiliateOffers)): ?>
+      <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
+        <?= $lang === 'en'
+          ? 'Direct host bookings carry 0% commission. Optional links labeled Partner are sponsored referral links that may earn a commission at no extra cost to you. '
+          : 'Pemesanan langsung ke pemilik hunian 0% komisi. Tautan opsional berlabel Partner adalah tautan rujukan resmi yang dapat memberikan komisi tanpa biaya tambahan bagi Anda. ' ?>
+        <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
+      </p>
+      <?php endif; ?>
     <?php endif; ?>
   </section>
 
@@ -878,14 +898,40 @@ $destShowAllLabel = match ($cat) {
 
     <div class="grid-3" id="destGrid">
       <?php foreach ($recPack['items'] as $dIdx => $sp):
-        $osmUrl = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$sp['lat']) . '&mlon=' . rawurlencode((string)$sp['lon']) . '#map=13/' . rawurlencode((string)$sp['lat']) . '/' . rawurlencode((string)$sp['lon']);
+        $osmUrl = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$sp['lat']) . '&mlon=' . rawurlencode((string)$sp['lon']) . '#map=15/' . rawurlencode((string)$sp['lat']) . '/' . rawurlencode((string)$sp['lon']);
         $stayHref = '/?cat=' . rawurlencode((string)$recPack['target_cat']) . '&city_slug=' . rawurlencode((string)$sp['city_slug']);
         $photoSlug = (string)($sp['photo'] ?? $sp['city_slug']);
         $spotSaveId = 'spot:' . ($cat !== '' ? $cat : 'all') . ':' . (string)$sp['city_slug'] . ':' . $dIdx;
+        $destSlides = ['/assets/dest/' . $photoSlug . '.webp'];
+        for ($sNo = 2; $sNo <= 6; $sNo++) {
+            $candSlide = '/assets/dest/' . $photoSlug . '-' . $sNo . '.webp';
+            if (is_file(__DIR__ . $candSlide)) {
+                $destSlides[] = $candSlide;
+            }
+        }
+        $hasMultiSlide = count($destSlides) > 1;
       ?>
       <article class="guide-card dest-card" data-region="<?= e($sp['region']) ?>">
-        <div class="dest-media">
+        <div class="dest-media<?= $hasMultiSlide ? ' dest-slider' : '' ?>"<?= $hasMultiSlide ? ' data-dest-slider data-slide-count="' . count($destSlides) . '" role="region" aria-roledescription="carousel" aria-label="' . e($sp['name']) . '" tabindex="0"' : '' ?>>
+          <?php if ($hasMultiSlide): ?>
+          <div class="dest-track">
+            <?php foreach ($destSlides as $slIdx => $slUrl): ?>
+            <div class="dest-slide">
+              <img src="<?= e($slUrl) ?>" alt="<?= e($sp['name'] . ' — ' . $sp['province'] . ' (' . ($slIdx + 1) . '/' . count($destSlides) . ')') ?>" loading="lazy" decoding="async" draggable="false" width="768" height="432">
+            </div>
+            <?php endforeach; ?>
+          </div>
+          <span class="dest-slide-count" aria-live="polite">1 / <?= count($destSlides) ?></span>
+          <button type="button" class="dest-nav-btn prev" data-dest-prev aria-label="<?= $lang === 'en' ? 'Previous angle' : 'Sudut sebelumnya' ?>">‹</button>
+          <button type="button" class="dest-nav-btn next" data-dest-next aria-label="<?= $lang === 'en' ? 'Next angle' : 'Sudut berikutnya' ?>">›</button>
+          <div class="dest-dots" role="tablist" aria-label="<?= $lang === 'en' ? 'Photo angles' : 'Sudut foto' ?>">
+            <?php foreach ($destSlides as $slIdx => $_): ?>
+            <button type="button" role="tab" aria-selected="<?= $slIdx === 0 ? 'true' : 'false' ?>" class="dest-dot<?= $slIdx === 0 ? ' active' : '' ?>" data-dest-dot="<?= $slIdx ?>" aria-label="<?= ($slIdx + 1) ?> / <?= count($destSlides) ?>"></button>
+            <?php endforeach; ?>
+          </div>
+          <?php else: ?>
           <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' — ' . $sp['province']) ?>" loading="lazy" width="768" height="432">
+          <?php endif; ?>
           <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
           <?php if ($dIdx === $dailyPickIdx): ?>
             <span class="dest-near-badge"><?= $lang === 'en' ? 'Today’s Pick ✦' : 'Pilihan Hari Ini ✦' ?></span>
@@ -905,8 +951,9 @@ $destShowAllLabel = match ($cat) {
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a class="btn btn-sm btn-primary" href="<?= e($stayHref) ?>"><?= e($recPack['cta']) ?></a>
             <a class="btn btn-sm" href="<?= e($osmUrl) ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
-            <?php if ($destPartnerOffer): ?>
-            <a class="btn btn-sm" href="/partner/<?= (int)$destPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$destPartnerOffer['partner_name']) ?>"><?= e($destPartnerLabel) ?></a>
+            <?php $cardPartnerOffer = match_destination_affiliate($sp, $affiliateOffers, $isLivingTab) ?? $destPartnerOffer; ?>
+            <?php if ($cardPartnerOffer): ?>
+            <a class="btn btn-sm" href="/partner/<?= (int)$cardPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$cardPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$cardPartnerOffer['partner_name'] . ' — ' . $sp['name']) ?>"><?= e($destPartnerLabel) ?></a>
             <?php endif; ?>
           </div>
         </div>
@@ -918,8 +965,8 @@ $destShowAllLabel = match ($cat) {
     </div>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
-        ? 'Location photos, maps, and regional references use open public sources. '
-        : 'Foto lokasi, peta, dan referensi wilayah menggunakan sumber publik terbuka. ' ?>
+        ? 'Location photos, maps, and encyclopedic descriptions use official commercial-safe open sources (Wikipedia & Wikivoyage CC BY-SA 4.0, Wikimedia Commons, OpenStreetMap). Partner links are clearly labeled and may earn a referral commission at no extra cost to you. '
+        : 'Foto lokasi, peta, dan deskripsi destinasi menggunakan sumber terbuka komersil resmi (Wikipedia & Wikivoyage CC BY-SA 4.0, Wikimedia Commons, OpenStreetMap). Tautan partner resmi ditandai secara jelas dan dapat memberikan komisi tanpa biaya tambahan bagi Anda. ' ?>
       <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'View open-source specifications' : 'Lihat tabel spesifikasi sumber terbuka' ?></a>
     </p>
   </section>
@@ -968,6 +1015,12 @@ $destShowAllLabel = match ($cat) {
       </article>
       <?php endforeach; ?>
     </div>
+    <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
+      <?= $lang === 'en'
+        ? 'Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
+        : 'Tautan partner resmi ditandai secara jelas dan dapat memberikan komisi tanpa biaya tambahan bagi Anda. ' ?>
+      <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
+    </p>
   </section>
   <?php endif; ?>
 
@@ -1320,6 +1373,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=54" defer></script>
+<script src="/assets/app.js?v=56" defer></script>
 </body>
 </html>

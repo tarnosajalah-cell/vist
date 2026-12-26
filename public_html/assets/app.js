@@ -1782,3 +1782,68 @@ selectRegion(el.getAttribute('data-arch-id'));
 });
 });
 }
+(function(){
+  var sliders = document.querySelectorAll('[data-dest-slider]');
+  if (!sliders.length) return;
+  sliders.forEach(function(box){
+    var track = box.querySelector('.dest-track');
+    var dots = box.querySelectorAll('[data-dest-dot]');
+    var counter = box.querySelector('.dest-slide-count');
+    var prevBtn = box.querySelector('[data-dest-prev]');
+    var nextBtn = box.querySelector('[data-dest-next]');
+    var total = parseInt(box.getAttribute('data-slide-count') || '1', 10);
+    if (!track || total < 2) return;
+    var idx = 0;
+    function go(nextIdx){
+      idx = (nextIdx + total) % total;
+      track.style.transform = 'translate3d(' + (-idx * 100) + '%,0,0)';
+      if (counter) counter.textContent = (idx + 1) + ' / ' + total;
+      dots.forEach(function(d, i){
+        var active = i === idx;
+        d.classList.toggle('active', active);
+        d.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+    if (prevBtn) prevBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); go(idx - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); go(idx + 1); });
+    dots.forEach(function(d, i){
+      d.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); go(i); });
+    });
+    box.addEventListener('keydown', function(e){
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1); }
+    });
+    var sx = 0, sy = 0, dragging = false;
+    box.addEventListener('touchstart', function(e){
+      if (!e.touches || !e.touches.length) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      dragging = true;
+    }, {passive: true});
+    box.addEventListener('touchend', function(e){
+      if (!dragging || !e.changedTouches || !e.changedTouches.length) return;
+      dragging = false;
+      var dx = e.changedTouches[0].clientX - sx;
+      var dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        go(dx < 0 ? idx + 1 : idx - 1);
+      }
+    }, {passive: true});
+    box.addEventListener('pointerdown', function(e){
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (e.target && e.target.closest('button')) return;
+      sx = e.clientX;
+      sy = e.clientY;
+      dragging = true;
+    });
+    box.addEventListener('pointerup', function(e){
+      if (!dragging || e.pointerType !== 'mouse') return;
+      dragging = false;
+      var dx = e.clientX - sx;
+      var dy = e.clientY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        go(dx < 0 ? idx + 1 : idx - 1);
+      }
+    });
+  });
+})();
