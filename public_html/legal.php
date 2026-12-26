@@ -12,25 +12,46 @@ $lang = current_lang();
 $page = sanitize_url_slug((string)($_GET['doc'] ?? 'syarat-ketentuan'));
 $refSlug = sanitize_url_slug((string)($_GET['ref'] ?? ''));
 
-$docs = [
+$docs = $lang === 'en' ? [
     'syarat-ketentuan' => [
-        'title' => 'Syarat & Ketentuan Layanan',
-        'desc' => 'Ketentuan penggunaan platform direktori hunian dan penginapan VIST (vist.my.id), batasan tanggung jawab, kewajiban pemilik iklan, dan penyelesaian sengketa.',
+        'title' => 'Terms & Conditions of Service',
+        'desc' => 'Clear, plain-language terms for using the VIST (vist.my.id) Indonesian stays and housing directory, host responsibilities, and dispute resolution.',
         'updated' => '26-12-2026',
     ],
     'kebijakan-privasi' => [
-        'title' => 'Kebijakan Privasi & Perlindungan Data Pribadi',
-        'desc' => 'Kebijakan pengelolaan data pribadi pengguna dan pemilik properti VIST (vist.my.id) selaras dengan UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.',
+        'title' => 'Privacy Policy & Personal Data Protection',
+        'desc' => 'How VIST (vist.my.id) protects visitor and host personal data in compliance with Indonesia Law No. 27 of 2022 (UU PDP).',
+        'updated' => '26-12-2026',
+    ],
+    'disclaimer' => [
+        'title' => 'Disclaimer & Safe Booking Guide',
+        'desc' => 'Platform responsibility notice for VIST (vist.my.id) along with practical steps for safe direct booking with property hosts.',
+        'updated' => '26-12-2026',
+    ],
+    'laporkan' => [
+        'title' => 'Report a Listing or Issue',
+        'desc' => 'Official channel to report fake listings, suspected scams, copyright concerns, or personal data deletion requests on VIST (vist.my.id).',
+        'updated' => '26-12-2026',
+    ],
+] : [
+    'syarat-ketentuan' => [
+        'title' => 'Syarat & Ketentuan Layanan',
+        'desc' => 'Ketentuan penggunaan direktori hunian dan penginapan VIST (vist.my.id) yang jelas, transparan, dan sesuai hukum Indonesia.',
+        'updated' => '26-12-2026',
+    ],
+    'kebijakan-privasi' => [
+        'title' => 'Kebijakan Privasi & Pelindungan Data Pribadi',
+        'desc' => 'Cara VIST (vist.my.id) menjaga data pribadi pengunjung dan pemilik properti sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.',
         'updated' => '26-12-2026',
     ],
     'disclaimer' => [
         'title' => 'Disclaimer & Panduan Transaksi Aman',
-        'desc' => 'Sangkalan tanggung jawab platform direktori VIST (vist.my.id) serta panduan verifikasi dan transaksi aman antara calon penyewa dan pemilik properti.',
+        'desc' => 'Penjelasan batas tanggung jawab VIST (vist.my.id) beserta panduan praktis agar transaksi langsung dengan pemilik tetap aman.',
         'updated' => '26-12-2026',
     ],
     'laporkan' => [
         'title' => 'Laporan Pelanggaran & Keluhan Iklan',
-        'desc' => 'Prosedur resmi pelaporan iklan palsu, indikasi penipuan, atau klaim pelanggaran hak cipta foto pada direktori VIST (vist.my.id).',
+        'desc' => 'Saluran resmi untuk melaporkan iklan palsu, dugaan penipuan, hak cipta foto, atau permintaan penghapusan data pribadi di VIST (vist.my.id).',
         'updated' => '26-12-2026',
     ],
 ];
@@ -39,7 +60,7 @@ if (!isset($docs[$page])) {
     $page = 'syarat-ketentuan';
 }
 $meta = $docs[$page];
-$cmsLegalDoc = in_array($page, ['syarat-ketentuan', 'kebijakan-privasi', 'disclaimer'], true) ? cms_get_legal_doc(db(), $page) : null;
+$cmsLegalDoc = ($lang === 'id' && in_array($page, ['syarat-ketentuan', 'kebijakan-privasi', 'disclaimer'], true)) ? cms_get_legal_doc(db(), $page) : null;
 if ($cmsLegalDoc) {
     $meta['title'] = (string)$cmsLegalDoc['title'];
     $meta['updated'] = date('d-m-Y', strtotime((string)$cmsLegalDoc['updated_at']) ?: time());
@@ -51,23 +72,23 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     verify_honeypot('hp_website', true);
     if (!check_rate_limit('legal_report', client_ip(), 5, 1800)) {
-        $reportError = 'Terlalu banyak pengiriman laporan. Coba lagi 30 menit mendatang.';
+        $reportError = $lang === 'en' ? 'You have sent several reports recently. Please try again in 30 minutes.' : 'Anda baru saja mengirim beberapa laporan. Silakan coba lagi dalam 30 menit.';
     } elseif (function_exists('verify_turnstile') && !verify_turnstile()) {
-        $reportError = 'Verifikasi keamanan anti-bot belum selesai. Silakan ulangi kembali.';
+        $reportError = $lang === 'en' ? 'Please complete the human verification check before submitting.' : 'Mohon selesaikan pemeriksaan verifikasi keamanan terlebih dahulu.';
     } else {
         $rTarget = sanitize_search_input((string)($_POST['target_url'] ?? ''));
         $rType = sanitize_url_slug((string)($_POST['report_type'] ?? 'lainnya'));
         $rContact = sanitize_search_input((string)($_POST['reporter_contact'] ?? ''));
         $rDetail = sanitize_search_input((string)($_POST['report_detail'] ?? ''));
         if (mb_strlen($rTarget) < 3 || mb_strlen($rDetail) < 15 || mb_strlen($rContact) < 5) {
-            $reportError = 'Lengkapi tautan/nama properti, kontak pelapor, dan uraian laporan minimal 15 karakter.';
+            $reportError = $lang === 'en' ? 'Please fill in the listing link or name, your contact info, and a short description (at least 15 characters).' : 'Mohon lengkapi tautan atau nama properti, kontak Anda, serta penjelasan singkat minimal 15 karakter.';
         } else {
             log_security_event(
                 null,
                 'legal_takedown_report',
                 substr($rType . '|' . $rTarget . '|' . $rContact . '|' . $rDetail, 0, 250)
             );
-            $reportSuccess = 'Laporan Anda telah tercatat dalam log moderasi resmi VIST untuk ditinjau dalam 1x24 jam kerja.';
+            $reportSuccess = $lang === 'en' ? 'Thank you. Your report has been received and our team will review it within 1×24 business hours.' : 'Terima kasih. Laporan Anda telah kami terima dan akan ditinjau tim moderasi VIST dalam 1×24 jam kerja.';
         }
     }
 }
@@ -82,7 +103,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 ]) ?>
 </head>
 <body>
-<a class="skip-link" href="#legalMain">Lewati ke konten utama</a>
+<a class="skip-link" href="#legalMain"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="/">
@@ -116,95 +137,297 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
   <article class="panel legal-doc">
     <div class="guide-meta"><?= $lang === 'en' ? 'Official Document · Last Updated' : 'Dokumen Resmi · Pembaruan Terakhir' ?> <?= e($meta['updated']) ?></div>
-    <?php if ($lang === 'en' && $page !== 'laporkan'): ?><div class="alert alert-ok" style="margin-top:10px;">This legal document is governed by Indonesian law and presented in its official Indonesian text below.</div><?php endif; ?>
+    <?php if ($lang === 'en' && $page !== 'laporkan'): ?><div class="alert alert-ok" style="margin-top:10px;">Written in clear everyday English for your convenience. This service is governed by the laws of the Republic of Indonesia.</div><?php endif; ?>
     <h1 class="section-title" style="margin:8px 0 18px;font-size:clamp(1.5rem,3vw,2.1rem);"><?= e($meta['title']) ?></h1>
 
     <?php if ($cmsLegalDoc): ?>
       <?= cms_render_safe_body((string)$cmsLegalDoc['body']) ?>
-    <?php elseif ($page === 'syarat-ketentuan'): ?>
-      <h3>1. Kedudukan Platform & Ruang Lingkup</h3>
-      <p>VIST (<strong>vist.my.id</strong>) adalah platform direktori informasi dan papan iklan daring untuk kos, homestay, apartemen, dan penginapan di Indonesia. VIST bertindak semata-mata sebagai penyedia ruang publikasi informasi (<em>user-generated content platform</em>) dan <strong>bukan</strong> agen properti, broker, pemilik unit, maupun pihak dalam perjanjian sewa-menyewa antara penyewa dan pengelola properti.</p>
-      <p><?= $lang === 'en'
-        ? 'In alignment with Indonesia Law No. 27 of 2022 (UU PDP) and ISO/IEC 27701 privacy principles, every user holds the right to access, correct, update, withdraw consent, or request permanent deletion of personal data (DSAR). Visitor analytics operate without third-party tracking cookies or cross-site profiling.'
-        : 'Selaras dengan UU PDP No. 27 Tahun 2022 dan prinsip privasi ISO/IEC 27701, setiap pengguna berhak mengakses, memperbaiki, memperbarui, menarik persetujuan, serta meminta penghapusan permanen data pribadi. Statistik kunjungan situs bekerja tanpa cookie pelacakan pihak ketiga.' ?></p>
+    <?php elseif ($page === 'syarat-ketentuan' && $lang === 'en'): ?>
+      <h3>1. About VIST &amp; Our Role</h3>
+      <p>VIST (<strong>vist.my.id</strong>) is an open Indonesian directory for boarding rooms, homestays, apartments, and lodges. We provide a clear space for property owners to share their listings directly with travelers and tenants. VIST is <strong>not</strong> a property broker, landlord, or party to any rental contract.</p>
+      <p>Following Indonesia Law No. 27 of 2022 on Personal Data Protection (UU PDP), you always remain in control of your personal data—you may view, update, or request permanent deletion at any time. We do not use third-party advertising trackers.</p>
 
-      <h3>2. Transaksi Langsung & Pembatasan Tanggung Jawab</h3>
-      <p>Seluruh komunikasi, negosiasi harga, survei lokasi, penandatanganan perjanjian sewa, serta pembayaran (uang muka, sewa bulanan, atau pelunasan) dilakukan secara langsung antara calon penyewa dan pemilik/pengelola properti melalui kontak yang tercantum. VIST tidak menerima, menampung, atau memproses dana sewa dan tidak bertanggung jawab atas kerugian langsung maupun tidak langsung yang timbul dari transaksi antar pengguna.</p>
+      <h3>2. Direct Communication &amp; Payment</h3>
+      <p>All inquiries, price discussions, room viewings, rental agreements, and payments happen directly between you and the property owner or manager. VIST never collects, holds, or processes rental payments, and is not responsible for losses resulting from direct transactions between users.</p>
 
-      <h3>3. Pernyataan & Kewajiban Pemilik Properti</h3>
-      <p>Dengan mendaftarkan akun dan menayangkan iklan di vist.my.id, pemilik/pengelola menyatakan dan menjamin bahwa:</p>
+      <h3>3. Responsibilities of Property Owners</h3>
+      <p>When creating a host account and publishing a listing on vist.my.id, you confirm that:</p>
       <ul>
-        <li>Memiliki hak hukum yang sah untuk menyewakan dan mempublikasikan properti yang diiklankan.</li>
-        <li>Seluruh teks, harga, alamat, fasilitas, serta foto yang diunggah adalah benar, akurat, dan merupakan karya milik sendiri atau memiliki izin sah sesuai UU Hak Cipta No. 28 Tahun 2014.</li>
-        <li>Tidak mengunggah konten penipuan, menyesatkan, melanggar kesusilaan, SARA, perjudian, narkotika, atau melanggar UU ITE dan peraturan perundang-undangan Republik Indonesia.</li>
+        <li>You have the legal right to rent out and advertise the property.</li>
+        <li>All descriptions, rates, locations, facilities, and photos are truthful, up to date, and owned by you or used with lawful permission under Indonesia Copyright Law No. 28 of 2014.</li>
+        <li>Your listing contains no scams, misleading claims, offensive material, gambling, narcotics, or unlawful content under Indonesian law.</li>
       </ul>
 
-      <h3>4. Ganti Rugi & Pembebasan Tuntutan (Indemnifikasi)</h3>
-      <p>Pemilik iklan sepakat untuk membebaskan dan melindungi pengelola VIST dari segala klaim, gugatan, tuntutan ganti rugi, atau biaya hukum dari pihak ketiga yang timbul akibat ketidakbenaran data iklan, pelanggaran hak cipta foto, maupun sengketa sewa-menyewa yang berkaitan dengan iklan yang ditayangkan.</p>
+      <h3>4. Protection Against Third-Party Claims</h3>
+      <p>Property owners agree to take full responsibility for their listings and to protect VIST from third-party claims, legal costs, or disputes arising from inaccurate details, photo copyright issues, or rental disagreements.</p>
 
-      <h3>5. Hak Moderasi, Penurunan Iklan & Keamanan</h3>
-      <p>Pengelola VIST berhak menolak, menyembunyikan, atau menghapus iklan serta membekukan akun dan memblokir alamat IP secara sepihak tanpa pemberitahuan sebelumnya apabila ditemukan indikasi penipuan, laporan pelanggaran yang valid, percobaan peretasan, atau pelanggaran Syarat & Ketentuan ini.</p>
+      <h3>5. Moderation &amp; Safety Actions</h3>
+      <p>To keep VIST safe and trustworthy, we may pause, hide, or remove listings and restrict accounts without prior notice if we detect fraud, valid takedown reports, security abuse, or violations of these terms.</p>
 
-      <h3>6. Kekayaan Intelektual Situs</h3>
-      <p>Desain antarmuka, kode sumber, struktur basis data, merek nama VIST, serta aset visual orisinal pada situs vist.my.id dilindungi hukum hak cipta. Dilarang menyalin, melakukan <em>scraping</em> massal, atau memproduksi ulang konten situs tanpa izin tertulis dari pengelola.</p>
+      <h3 id="hak-cipta">6. Original Design, Anti-Cloning &amp; DMCA Protection</h3>
+      <p>The VIST name, logo, visual layout, and original content on <strong>vist.my.id</strong> are protected under Indonesia Copyright Law No. 28 of 2014 and international DMCA copyright standards. Site cloning, mirroring on unauthorized domains, automated bulk copying, or direct reuse of hosted images without written permission is prohibited and actively blocked. If you believe any content infringes copyright or spot an unauthorized clone of VIST, please submit a report through our <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Official Report Form</a> for review within <strong>1×24 business hours</strong>.</p>
 
-      <h3>7. Batas Usia, Keadaan Kahar &amp; Perubahan Ketentuan</h3>
-      <p>Pendaftaran akun pemilik properti diperuntukkan bagi individu berusia minimal 18 (delapan belas) tahun atau badan usaha yang cakap hukum menurut hukum Indonesia. VIST tidak bertanggung jawab atas gangguan layanan akibat keadaan kahar (<em>force majeure</em>) seperti bencana alam, gangguan jaringan global, atau kebijakan otoritas. Pengelola dapat memperbarui ketentuan ini sewaktu-waktu dengan mencantumkan tanggal pembaruan terbaru di bagian atas halaman.</p>
+      <h3>7. Age Requirement, Unforeseen Events &amp; Updates</h3>
+      <p>Host accounts are intended for individuals aged 18 or older or legally registered businesses. VIST is not liable for temporary interruptions caused by events beyond reasonable control, such as natural disasters, network outages, or official directives. When these terms are updated, the latest date will appear at the top of this page.</p>
 
-      <h3>8. Hukum yang Berlaku &amp; Penyelesaian Sengketa</h3>
-      <p>Syarat &amp; Ketentuan ini diatur dan ditafsirkan berdasarkan hukum Negara Kesatuan Republik Indonesia, termasuk UU ITE (UU No. 11/2008 jo. UU No. 1/2024) dan PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi Elektronik (PSE). Setiap perselisihan diupayakan terlebih dahulu melalui musyawarah mufakat dalam 30 (tiga puluh) hari kalender; apabila belum tercapai kesepakatan, diselesaikan melalui Pengadilan Negeri yang berwenang sesuai domisili pengelola.</p>
+      <h3>8. Governing Law &amp; Resolving Disputes</h3>
+      <p>These terms follow the laws of the Republic of Indonesia, including the Electronic Information and Transactions Law (Law No. 11/2008 as amended by Law No. 1/2024) and Government Regulation No. 71/2019. If a disagreement arises, we aim to resolve it amicably within 30 calendar days before referring it to the competent District Court in Indonesia.</p>
+
+    <?php elseif ($page === 'syarat-ketentuan'): ?>
+      <h3>1. Peran &amp; Ruang Lingkup VIST</h3>
+      <p>VIST (<strong>vist.my.id</strong>) adalah direktori terbuka untuk menemukan kos, homestay, apartemen, dan penginapan di seluruh Indonesia. Kami menyediakan ruang bagi pemilik hunian untuk menayangkan informasi propertinya secara langsung kepada calon penyewa. VIST <strong>bukan</strong> agen properti, perantara transaksi, pemilik unit, maupun pihak dalam perjanjian sewa-menyewa.</p>
+      <p>Sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP), Anda memegang kendali penuh atas data pribadi Anda—mulai dari melihat, memperbarui, hingga meminta penghapusan permanen. Situs ini juga bekerja tanpa pelacak iklan pihak ketiga.</p>
+
+      <h3>2. Transaksi Langsung &amp; Batas Tanggung Jawab</h3>
+      <p>Seluruh komunikasi, diskusi harga, survei lokasi, kesepakatan sewa, hingga pembayaran (uang muka maupun pelunasan) dilakukan langsung antara calon penyewa dan pemilik atau pengelola properti. VIST tidak menerima, menampung, atau memproses dana sewa, sehingga tidak bertanggung jawab atas kerugian yang timbul dari transaksi langsung antar pengguna.</p>
+
+      <h3>3. Kewajiban Pemilik Properti</h3>
+      <p>Dengan mendaftar akun dan menayangkan iklan di vist.my.id, pemilik atau pengelola menyatakan dan menjamin bahwa:</p>
+      <ul>
+        <li>Memiliki kewenangan yang sah secara hukum untuk menyewakan dan mempublikasikan properti tersebut.</li>
+        <li>Seluruh informasi harga, alamat, fasilitas, serta foto yang diunggah adalah jujur, akurat, dan merupakan karya sendiri atau memiliki izin sah sesuai UU Hak Cipta No. 28 Tahun 2014.</li>
+        <li>Tidak memuat konten penipuan, informasi menyesatkan, muatan yang melanggar kesusilaan, SARA, perjudian, narkotika, maupun konten lain yang melanggar hukum Republik Indonesia.</li>
+      </ul>
+
+      <h3>4. Tanggung Jawab atas Klaim Pihak Ketiga</h3>
+      <p>Pemilik iklan bertanggung jawab penuh atas isi iklannya dan sepakat membebaskan pengelola VIST dari tuntutan, gugatan, atau biaya hukum dari pihak lain yang timbul akibat ketidakbenaran data, sengketa hak cipta foto, maupun perselisihan sewa-menyewa.</p>
+
+      <h3>5. Hak Moderasi &amp; Menjaga Keamanan Situs</h3>
+      <p>Demi menjaga kenyamanan seluruh pengunjung, pengelola VIST berhak menolak, menyembunyikan, atau menghapus iklan serta menonaktifkan akun apabila ditemukan indikasi penipuan, laporan pelanggaran yang terverifikasi, gangguan keamanan, atau pelanggaran terhadap ketentuan ini.</p>
+
+      <h3 id="hak-cipta">6. Hak Cipta, Anti-Kloning &amp; Perlindungan DMCA</h3>
+      <p>Nama merek VIST, logo, tampilan antarmuka, dan materi orisinal di <strong>vist.my.id</strong> dilindungi oleh UU Hak Cipta No. 28 Tahun 2014 serta ketentuan pelindungan hak cipta internasional (DMCA). Kloning situs, penayangan ulang di domain tidak resmi, penyalinan massal otomatis, maupun pengambilan langsung gambar tanpa izin tertulis dilarang dan diblokir secara aktif. Jika Anda menemukan pelanggaran hak cipta atau situs tiruan yang mengatasnamakan VIST, silakan laporkan melalui <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Formulir Laporan Resmi</a> untuk ditindaklanjuti dalam <strong>1×24 jam kerja</strong>.</p>
+
+      <h3>7. Batas Usia, Keadaan Kahar &amp; Pembaruan Ketentuan</h3>
+      <p>Pendaftaran akun pemilik ditujukan bagi individu berusia minimal 18 tahun atau badan usaha yang sah menurut hukum Indonesia. VIST tidak bertanggung jawab atas gangguan layanan sementara akibat keadaan di luar kendali wajar (keadaan kahar) seperti bencana alam, gangguan jaringan global, atau ketentuan pemerintah. Jika ketentuan ini diperbarui, tanggal pembaruan terbaru akan dicantumkan di bagian atas halaman.</p>
+
+      <h3>8. Hukum yang Berlaku &amp; Penyelesaian Perselisihan</h3>
+      <p>Ketentuan ini tunduk pada hukum Negara Kesatuan Republik Indonesia, termasuk UU ITE (UU No. 11/2008 jo. UU No. 1/2024) dan PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi Elektronik. Setiap perselisihan diutamakan untuk diselesaikan secara musyawarah dalam 30 hari kalender; jika belum tercapai kesepakatan, diselesaikan melalui Pengadilan Negeri yang berwenang di Indonesia.</p>
+
+    <?php elseif ($page === 'kebijakan-privasi' && $lang === 'en'): ?>
+      <h3>1. Our Commitment to Your Privacy</h3>
+      <p>VIST (<strong>vist.my.id</strong>) respects your privacy and handles personal data transparently and responsibly in compliance with Indonesia Law No. 27 of 2022 on Personal Data Protection (UU PDP).</p>
+
+      <h3>2. Information We Collect</h3>
+      <ul>
+        <li><strong>Host Account Details</strong>: Host name, email address, active WhatsApp number, and a safely protected password.</li>
+        <li><strong>Listing Details</strong>: Property title, category, location, rate, facilities, description, and photos (camera location tags are removed automatically on upload).</li>
+        <li><strong>Basic Security Records</strong>: Access and security logs kept strictly to prevent abuse and keep the site reliable.</li>
+        <li><strong>Your Device Preferences</strong>: Visitors do not need an account. Your favorites, comparisons, and light/dark theme choice stay on your own device without third-party ad trackers.</li>
+      </ul>
+
+      <h3>3. Why We Use This Information</h3>
+      <p>We use your information only with your consent and for clear purposes: showing property listings, connecting guests with hosts on WhatsApp, protecting accounts from misuse, and fulfilling legal obligations.</p>
+
+      <h3>4. Keeping Your Data Safe</h3>
+      <p>We store data only as long as your account is active or needed for security records. Every connection is kept private, and host accounts are protected with layered security controls.</p>
+
+      <h3>5. Data Minimization &amp; Incident Notice (UU PDP)</h3>
+      <ul>
+        <li><strong>No National ID (KTP/NIK) Required</strong>: Property verification never asks for your ID card or national identification number. Verification proof photos are deleted automatically as soon as review is completed.</li>
+        <li><strong>Timely Incident Notification (Article 46 UU PDP)</strong>: If a confirmed data incident ever affects user accounts, we will send written notice within 3×24 hours along with clear steps to stay safe.</li>
+      </ul>
+
+      <h3>6. Your Rights Over Your Data</h3>
+      <p>Under Law No. 27 of 2022, you may review, update, correct, withdraw consent, or request permanent deletion of your personal data anytime through your <a href="/dashboard" style="color:var(--accent);text-decoration:underline;">Dashboard</a> or our <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Official Contact &amp; Report Form</a>.</p>
 
     <?php elseif ($page === 'kebijakan-privasi'): ?>
       <h3>1. Komitmen Pelindungan Data Pribadi</h3>
-      <p>VIST (<strong>vist.my.id</strong>) menghormati privasi setiap pengunjung dan pemilik properti serta mengelola data pribadi sesuai prinsip transparansi dan keamanan dalam Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).</p>
+      <p>VIST (<strong>vist.my.id</strong>) menghormati privasi setiap pengunjung dan pemilik properti, serta mengelola data pribadi secara terbuka dan bertanggung jawab sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).</p>
 
-      <h3>2. Data yang Dikumpulkan</h3>
+      <h3>2. Data yang Kami Kumpulkan</h3>
       <ul>
-        <li><strong>Data Akun Pemilik Properti</strong>: Nama pengelola, alamat email, nomor WhatsApp aktif, dan kata sandi terenkripsi (terenkripsi aman).</li>
-        <li><strong>Data Iklan Properti</strong>: Judul, kategori, lokasi, tarif, fasilitas, deskripsi, serta foto properti (data lokasi kamera dihapus otomatis saat unggah).</li>
-        <li><strong>Data Keamanan Sistem</strong>: Alamat IP dan log aktivitas keamanan untuk menjaga keamanan situs dan mencegah penyalahgunaan.</li>
-        <li><strong>Penyimpanan Lokal Perangkat</strong>: Pengunjung umum tidak diwajibkan mendaftar. Fitur favorit, perbandingan, dan tema gelap/terang disimpan hanya di penyimpanan lokal browser perangkat Anda tanpa pelacak iklan pihak ketiga.</li>
+        <li><strong>Data Akun Pemilik</strong>: Nama pengelola, alamat email, nomor WhatsApp aktif, dan kata sandi yang tersimpan secara aman.</li>
+        <li><strong>Data Iklan Properti</strong>: Judul, kategori, lokasi, tarif, fasilitas, deskripsi, dan foto hunian (informasi lokasi kamera dihapus otomatis saat foto diunggah).</li>
+        <li><strong>Catatan Keamanan Dasar</strong>: Catatan akses singkat untuk menjaga keamanan layanan dan mencegah penyalahgunaan.</li>
+        <li><strong>Preferensi di Perangkat Anda</strong>: Pengunjung umum tidak perlu mendaftar. Daftar favorit, perbandingan properti, serta pilihan tema terang/gelap hanya tersimpan di perangkat Anda sendiri tanpa pelacak iklan pihak ketiga.</li>
       </ul>
 
-      <h3>3. Dasar & Tujuan Pemrosesan Data</h3>
-      <p>Data diproses berdasarkan persetujuan eksplisit saat pendaftaran akun serta kepentingan sah untuk menampilkan direktori hunian, menghubungkan calon penyewa ke WhatsApp pemilik, menjaga keamanan server dari penyalahgunaan, dan memenuhi kewajiban hukum yang berlaku.</p>
+      <h3>3. Tujuan Penggunaan Data</h3>
+      <p>Data digunakan berdasarkan persetujuan Anda untuk menayangkan informasi hunian, menghubungkan calon penyewa ke WhatsApp pemilik, menjaga keamanan akun dari penyalahgunaan, serta memenuhi kewajiban hukum yang berlaku.</p>
 
-      <h3>4. Penyimpanan & Perlindungan Data</h3>
-      <p>Data disimpan selama akun aktif atau selama diperlukan untuk tujuan keamanan dan pembuktian log audit. Kami menerapkan enkripsi koneksi penuh, perlindungan akun berlapis, serta pembatasan akses ketat untuk melindungi seluruh data pengguna.</p>
+      <h3>4. Penyimpanan &amp; Keamanan Data</h3>
+      <p>Data disimpan selama akun masih aktif atau selama dibutuhkan untuk catatan keamanan. Seluruh koneksi dijaga keamanannya dengan perlindungan berlapis dan pembatasan akses yang ketat.</p>
 
-      <h3>5. Minimisasi Data, Retensi &amp; Notifikasi Insiden (UU PDP)</h3>
+      <h3>5. Minimisasi Data &amp; Pemberitahuan Insiden (UU PDP)</h3>
       <ul>
-        <li><strong>Tanpa Pengumpulan KTP/NIK</strong>: Proses verifikasi properti tidak meminta unggahan KTP atau nomor identitas kependudukan. Foto bukti lokasi/unit yang diunggah untuk peninjauan akan dihapus otomatis dari server segera setelah status verifikasi diputuskan.</li>
-        <li><strong>Pemberitahuan Insiden (Pasal 46 UU PDP)</strong>: Apabila terjadi kegagalan pelindungan data pribadi yang berdampak pada akun pengguna, pengelola menyampaikan pemberitahuan tertulis paling lambat 3×24 jam sejak insiden terverifikasi beserta langkah penanganannya.</li>
+        <li><strong>Tanpa Unggah KTP/NIK</strong>: Verifikasi properti tidak pernah meminta foto KTP atau nomor induk kependudukan. Foto bukti lokasi yang dikirim untuk peninjauan otomatis dihapus dari sistem kami segera setelah status verifikasi selesai.</li>
+        <li><strong>Pemberitahuan Insiden (Pasal 46 UU PDP)</strong>: Jika suatu saat terjadi insiden data pribadi yang terverifikasi dan berdampak pada akun pengguna, kami menyampaikan pemberitahuan tertulis paling lambat 3×24 jam beserta langkah penanganannya.</li>
       </ul>
 
-      <h3>6. Hak Subjek Data</h3>
-      <p>Pemilik akun berhak mengakses, memperbarui, mengoreksi, menarik persetujuan, atau meminta penghapusan permanen data pribadi sesuai UU PDP No. 27 Tahun 2022 melalui halaman <a href="/dashboard" style="color:var(--accent);text-decoration:underline;">Dashboard</a> atau formulir resmi <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Laporan &amp; Kontak Resmi</a>.</p>
+      <h3>6. Hak Anda atas Data Pribadi</h3>
+      <p>Sesuai UU PDP No. 27 Tahun 2022, pemilik akun berhak melihat, memperbarui, memperbaiki, menarik persetujuan, atau meminta penghapusan permanen data pribadi kapan saja melalui halaman <a href="/dashboard" style="color:var(--accent);text-decoration:underline;">Dashboard</a> atau formulir <a href="/laporkan" style="color:var(--accent);text-decoration:underline;">Laporan &amp; Kontak Resmi</a>.</p>
+
+    <?php elseif ($page === 'disclaimer' && $lang === 'en'): ?>
+      <h3>1. Platform Responsibility Notice</h3>
+      <p>All listing details on <strong>vist.my.id</strong>—including rates, room availability, facilities, photos, and descriptions—are provided and updated directly by each property owner or manager. While our team monitors listing quality and safety, we cannot guarantee real-time room availability or on-site physical conditions.</p>
+
+      <h3>2. Practical Tips for Safe Booking</h3>
+      <ul>
+        <li><strong>Visit or Video-Call First</strong>: Always inspect the room, neighborhood, and photo accuracy before sending any deposit or rental payment.</li>
+        <li><strong>Confirm the Host</strong>: Make sure you communicate directly with the legitimate owner or manager on site and keep clear payment receipts.</li>
+        <li><strong>Stay Alert to Scams</strong>: VIST <strong>never</strong> asks for verification codes, booking commissions, or transfers to personal accounts on VIST's behalf.</li>
+        <li><strong>Put Terms in Writing</strong>: Note utility charges, security deposits, and house rules clearly in writing before moving in.</li>
+      </ul>
+
+      <h3>3. External Links</h3>
+      <p>WhatsApp buttons on property pages open an external messaging app outside VIST's control. All conversations and agreements made outside vist.my.id remain between you and the host.</p>
+
+      <h3>4. Official Partner Links &amp; Consumer Transparency</h3>
+      <p>Selected links to flights, trains, attractions, regional specialties, or home essentials labeled as <strong>Partner · Affiliate Links</strong> (such as Blibli and Blibli Tiket) are official partner referrals. VIST may receive a small commission if you complete a purchase—at no extra cost to you. Booking, payment, cancellation, refund, and customer support for partner products follow the respective partner's own policies in line with Indonesia's Consumer Protection Law (Law No. 8/1999).</p>
+
+      <h3 id="spesifikasi-terbuka">5. Open-Source Specifications &amp; Attribution Table</h3>
+      <p>VIST is built with transparent open-source components and public data sources licensed for commercial use. Complete technical specifications are listed in the table below:</p>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Open-Source Basis</th>
+              <th>License</th>
+              <th>Commercial Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Website Source Code</td>
+              <td>PHP Native, Vanilla JavaScript, CSS</td>
+              <td>MIT License</td>
+              <td>Permitted</td>
+            </tr>
+            <tr>
+              <td>Website Typography</td>
+              <td>Plus Jakarta Sans &amp; Outfit</td>
+              <td>SIL Open Font License 1.1</td>
+              <td>Permitted</td>
+            </tr>
+            <tr>
+              <td>Brand Logo &amp; Wordmark</td>
+              <td>Original Vector Emblem (#30-L) &amp; Inter</td>
+              <td>Original Work &amp; SIL OFL 1.1</td>
+              <td>Permitted</td>
+            </tr>
+            <tr>
+              <td>Maps &amp; Regional Data</td>
+              <td>OpenStreetMap &amp; Kepmendagri 300.2.2-2138/2025</td>
+              <td>ODbL &amp; Public Administrative Data</td>
+              <td>Permitted</td>
+            </tr>
+            <tr>
+              <td>Destination &amp; Culinary Photos</td>
+              <td>Wikimedia Commons</td>
+              <td>Creative Commons (CC BY-SA) / Public Domain</td>
+              <td>Permitted with attribution</td>
+            </tr>
+            <tr>
+              <td>VIST Owner Android App</td>
+              <td>Kotlin, AndroidX, Material Components</td>
+              <td>Apache License 2.0</td>
+              <td>Permitted</td>
+            </tr>
+            <tr>
+              <td>Anti-Cloning &amp; Copyright Guard</td>
+              <td>Original PHP, JavaScript &amp; Access Rules</td>
+              <td>MIT License</td>
+              <td>Permitted</td>
+            </tr>
+            <tr>
+              <td>Accessibility &amp; Language Standards</td>
+              <td>W3C WCAG 2.2 AA &amp; ISO 24495-1 Plain Language</td>
+              <td>Open Standards</td>
+              <td>Applied</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
     <?php elseif ($page === 'disclaimer'): ?>
-      <h3>1. Sangkalan Tanggung Jawab (Safe Harbor)</h3>
-      <p>Seluruh informasi hunian (harga, ketersediaan kamar, fasilitas, foto, dan deskripsi) pada <strong>vist.my.id</strong> diunggah dan diperbarui langsung oleh masing-masing pemilik atau pengelola properti. Meskipun kami melakukan moderasi dan penyaringan keamanan, VIST tidak menjamin keakuratan absolut atas ketersediaan kamar secara <em>real-time</em> atau kondisi fisik properti di lapangan.</p>
+      <h3>1. Penjelasan Batas Tanggung Jawab</h3>
+      <p>Seluruh informasi hunian di <strong>vist.my.id</strong>—mulai dari tarif, ketersediaan kamar, fasilitas, foto, hingga deskripsi—diunggah dan diperbarui langsung oleh masing-masing pemilik atau pengelola properti. Meskipun kami melakukan moderasi dan pengecekan rutin, VIST tidak dapat menjamin ketersediaan kamar setiap detik maupun kondisi fisik lokasi secara langsung.</p>
 
-      <h3>2. Panduan Transaksi Aman bagi Calon Penyewa</h3>
+      <h3>2. Panduan Praktis Transaksi Aman</h3>
       <ul>
-        <li><strong>Survei Lokasi Langsung</strong>: Selalu cek kondisi kamar, lingkungan sekitar, dan kecocokan foto sebelum menyerahkan uang muka (DP) atau pembayaran sewa.</li>
-        <li><strong>Verifikasi Identitas & Kepemilikan</strong>: Pastikan Anda bertransaksi langsung dengan pemilik atau pengelola resmi di lokasi properti, dan simpan bukti pembayaran yang sah.</li>
-        <li><strong>Waspada Penipuan</strong>: VIST <strong>tidak pernah</strong> meminta kode OTP, biaya komisi, atau transfer pembayaran ke rekening pribadi atas nama VIST.</li>
-        <li><strong>Perjanjian Sewa Tertulis</strong>: Disarankan membuat kesepakatan tertulis mengenai biaya listrik/air, deposit jaminan, dan aturan tata tertib hunian.</li>
+        <li><strong>Survei Langsung atau Video Call</strong>: Pastikan kondisi kamar, lingkungan sekitar, dan kesesuaian foto sebelum membayar uang muka (DP) atau sewa.</li>
+        <li><strong>Pastikan Identitas Pengelola</strong>: Bertransaksilah langsung dengan pemilik atau pengelola resmi di lokasi, lalu simpan bukti pembayaran Anda.</li>
+        <li><strong>Waspada Penipuan</strong>: VIST <strong>tidak pernah</strong> meminta kode verifikasi, biaya komisi, atau transfer ke rekening pribadi atas nama VIST.</li>
+        <li><strong>Buat Kesepakatan Tertulis</strong>: Catat dengan jelas biaya listrik, air, deposit jaminan, dan tata tertib hunian sebelum menempati kamar.</li>
       </ul>
 
-      <h3>3. Tautan Eksternal</h3>
-      <p>Tombol WhatsApp pada halaman properti mengarahkan Anda ke layanan pesan pihak ketiga di luar kendali VIST. Segala percakapan dan kesepakatan di luar situs menjadi tanggung jawab masing-masing pihak.</p>
+      <h3>3. Tautan ke Layanan Luar</h3>
+      <p>Tombol WhatsApp di halaman properti mengarahkan Anda ke aplikasi pesan pihak ketiga di luar kendali VIST. Segala percakapan dan kesepakatan di luar situs menjadi tanggung jawab masing-masing pihak.</p>
 
-      <h3>4. Keterbukaan Tautan Afiliasi &amp; Perlindungan Konsumen</h3>
-      <p>Sebagian tautan menuju layanan tiket pesawat, kereta api, atraksi wisata, atau akomodasi partner (seperti Blibli Tiket) yang diberi label <strong>Partner Perjalanan · Tautan Afiliasi</strong> merupakan tautan afiliasi resmi. VIST dapat menerima komisi dari transaksi yang terjadi melalui tautan tersebut tanpa menambah biaya apa pun bagi pengguna. Seluruh pemesanan, pembayaran, pembatalan, pengembalian dana (<em>refund</em>), dan layanan pelanggan atas produk partner tunduk sepenuhnya pada syarat dan kebijakan privasi penyedia layanan partner terkait.</p>
-      <h3><?= $lang === 'en' ? 'Open-Source Data & Media Attribution' : 'Atribusi Data & Foto Sumber Terbuka (Open Source)' ?></h3>
-      <p><?= $lang === 'en'
-        ? 'Destination, campus, business district, tourism village, and regional culinary photographs displayed on this directory are sourced from Wikimedia Commons under Creative Commons (CC BY-SA) or Public Domain licenses, with visual clarity enhancements where needed. Geographic coordinates and interactive map links use OpenStreetMap data under the Open Database License (ODbL), and Indonesia’s 38 provinces, 514 cities/regencies, and 7,265 districts via open-source Kepmendagri No. 300.2.2-2138 (2025, MIT License).'
-        : 'Foto destinasi wisata, kampus, kawasan industri, pusat bisnis, desa wisata, dan kuliner tradisional pada direktori ini bersumber dari Wikimedia Commons di bawah lisensi Creative Commons (CC BY-SA) atau Domain Publik, dengan peningkatan kejernihan visual seperlunya. Koordinat dan tautan peta interaktif menggunakan data OpenStreetMap (lisensi ODbL), serta daftar 38 provinsi, 514 kabupaten/kota, dan 7.265 kecamatan Indonesia dari data terbuka Kepmendagri No. 300.2.2-2138 Tahun 2025 (lisensi MIT).' ?></p>
+      <h3>4. Keterbukaan Tautan Partner &amp; Perlindungan Konsumen</h3>
+      <p>Sebagian tautan menuju tiket pesawat, kereta api, atraksi wisata, oleh-oleh daerah, atau perlengkapan hunian yang bertanda <strong>Partner · Tautan Afiliasi</strong> (seperti Blibli dan Blibli Tiket) merupakan tautan rujukan resmi. VIST dapat menerima komisi dari transaksi melalui tautan tersebut tanpa menambah biaya apa pun bagi Anda. Seluruh pemesanan, pembayaran, pembatalan, pengembalian dana, dan layanan pelanggan atas produk partner tunduk sepenuhnya pada ketentuan partner terkait selaras dengan UU Perlindungan Konsumen No. 8 Tahun 1999.</p>
+
+      <h3 id="spesifikasi-terbuka">5. Tabel Spesifikasi Sumber Terbuka &amp; Atribusi</h3>
+      <p>VIST dibangun menggunakan komponen sumber terbuka dan data publik yang sah untuk penggunaan komersial. Rincian spesifikasi teknis terbuka tercantum pada tabel berikut:</p>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Komponen</th>
+              <th>Basis Sumber Terbuka</th>
+              <th>Lisensi</th>
+              <th>Status Komersial</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Kode Sumber Situs</td>
+              <td>PHP Native, Vanilla JavaScript, CSS</td>
+              <td>MIT License</td>
+              <td>Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Tipografi Website</td>
+              <td>Plus Jakarta Sans &amp; Outfit</td>
+              <td>SIL Open Font License 1.1</td>
+              <td>Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Logo &amp; Tipografi Merek</td>
+              <td>Vektor Orisinal (#30-L) &amp; Inter</td>
+              <td>Karya Orisinal &amp; SIL OFL 1.1</td>
+              <td>Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Data Peta &amp; Wilayah Indonesia</td>
+              <td>OpenStreetMap &amp; Kepmendagri 300.2.2-2138/2025</td>
+              <td>ODbL &amp; Data Wilayah Resmi</td>
+              <td>Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Foto Destinasi &amp; Kuliner Daerah</td>
+              <td>Wikimedia Commons</td>
+              <td>Creative Commons (CC BY-SA) / Domain Publik</td>
+              <td>Diizinkan dengan atribusi</td>
+            </tr>
+            <tr>
+              <td>Aplikasi Pemilik Android</td>
+              <td>Kotlin, AndroidX, Material Components</td>
+              <td>Apache License 2.0</td>
+              <td>Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Perlindungan Anti-Kloning &amp; Hak Cipta</td>
+              <td>Kode Orisinal PHP, JavaScript &amp; Aturan Akses</td>
+              <td>MIT License</td>
+              <td>Diizinkan</td>
+            </tr>
+            <tr>
+              <td>Standar Aksesibilitas &amp; Bahasa</td>
+              <td>W3C WCAG 2.2 AA &amp; ISO 24495-1 Plain Language</td>
+              <td>Standar Terbuka</td>
+              <td>Diterapkan</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     <?php else: ?>
-      <h3>Prosedur Pelaporan &amp; Notice &amp; Takedown (UU ITE &amp; PP 71/2019 PSE)</h3>
-      <p>Apabila Anda menemukan iklan palsu, indikasi penipuan, pelanggaran hak cipta foto, atau ingin mengajukan permintaan penghapusan data pribadi (UU PDP), silakan kirimkan laporan resmi melalui formulir di bawah ini. Tim moderasi VIST akan memverifikasi dan menindaklanjuti dalam <strong>1×24 jam kerja</strong>.</p>
+      <h3><?= $lang === 'en' ? 'How to Report a Listing or Request Data Removal' : 'Cara Melaporkan Iklan atau Meminta Penghapusan Data' ?></h3>
+      <p><?= $lang === 'en'
+        ? 'If you spot a fake listing, suspected scam, photo copyright issue, or want to request personal data deletion under Indonesia Law No. 27/2022 (UU PDP), please let us know below. Our moderation team reviews every report within <strong>1×24 business hours</strong>.'
+        : 'Jika Anda menemukan iklan palsu, dugaan penipuan, pelanggaran hak cipta foto, atau ingin mengajukan penghapusan data pribadi sesuai UU PDP, silakan sampaikan melalui formulir di bawah ini. Tim moderasi VIST meninjau setiap laporan dalam <strong>1×24 jam kerja</strong>.' ?></p>
 
       <?php if ($reportSuccess !== ''): ?>
         <div class="alert alert-ok" role="status" aria-live="polite"><?= e($reportSuccess) ?></div>
@@ -218,17 +441,17 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= honeypot_field() ?><?= turnstile_widget() ?>
 
         <div>
-          <label class="stat-label" for="repType">Jenis Laporan</label>
+          <label class="stat-label" for="repType"><?= $lang === 'en' ? 'What would you like to report?' : 'Jenis Laporan' ?></label>
           <select id="repType" class="select" name="report_type">
-            <option value="penipuan">Indikasi Penipuan / Iklan Palsu</option>
-            <option value="hak-cipta">Pelanggaran Hak Cipta Foto / Konten</option>
-            <option value="privasi-pdp">Permintaan Penghapusan Data Pribadi (UU PDP)</option>
-            <option value="konten-terlarang">Konten Melanggar Hukum / Tidak Pantas</option>
+            <option value="penipuan"><?= $lang === 'en' ? 'Suspected Scam / Fake Listing' : 'Dugaan Penipuan / Iklan Palsu' ?></option>
+            <option value="hak-cipta"><?= $lang === 'en' ? 'Photo / Content Copyright Issue' : 'Pelanggaran Hak Cipta Foto / Konten' ?></option>
+            <option value="privasi-pdp"><?= $lang === 'en' ? 'Personal Data Deletion Request (UU PDP)' : 'Permintaan Penghapusan Data Pribadi (UU PDP)' ?></option>
+            <option value="konten-terlarang"><?= $lang === 'en' ? 'Inappropriate or Unlawful Content' : 'Konten Melanggar Hukum / Tidak Pantas' ?></option>
           </select>
         </div>
 
         <div>
-          <label class="stat-label" for="repTarget">Tautan atau Nama Properti Terkait</label>
+          <label class="stat-label" for="repTarget"><?= $lang === 'en' ? 'Listing Link or Property Name' : 'Tautan atau Nama Properti Terkait' ?></label>
           <div class="field-wrap">
             <input id="repTarget" class="input" type="text" name="target_url" required value="<?= $refSlug !== '' ? e(seo_base_url() . '/properti/' . $refSlug) : '' ?>" placeholder="https://vist.my.id/properti/...">
             <button type="button" class="clear-btn hidden" data-clear-target="repTarget">×</button>
@@ -236,19 +459,19 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <div>
-          <label class="stat-label" for="repContact">Email atau WhatsApp Pelapor</label>
+          <label class="stat-label" for="repContact"><?= $lang === 'en' ? 'Your Email or WhatsApp' : 'Email atau WhatsApp Anda' ?></label>
           <div class="field-wrap">
-            <input id="repContact" class="input" type="text" name="reporter_contact" required placeholder="nama@email.com atau 0812xxxxxxxx">
+            <input id="repContact" class="input" type="text" name="reporter_contact" required placeholder="<?= $lang === 'en' ? 'name@email.com or +62812xxxxxxxx' : 'nama@email.com atau 0812xxxxxxxx' ?>">
             <button type="button" class="clear-btn hidden" data-clear-target="repContact">×</button>
           </div>
         </div>
 
         <div>
-          <label class="stat-label" for="repDetail">Uraian Bukti & Alasan Laporan</label>
-          <textarea id="repDetail" class="textarea" name="report_detail" required placeholder="Jelaskan kronologi, bukti kepemilikan hak cipta, atau detail pelanggaran..."></textarea>
+          <label class="stat-label" for="repDetail"><?= $lang === 'en' ? 'Details &amp; Supporting Information' : 'Penjelasan &amp; Bukti Pendukung' ?></label>
+          <textarea id="repDetail" class="textarea" name="report_detail" required placeholder="<?= $lang === 'en' ? 'Briefly describe the issue, copyright ownership, or reason for your request...' : 'Jelaskan singkat kronologi, bukti kepemilikan foto, atau alasan laporan Anda...' ?>"></textarea>
         </div>
 
-        <button class="btn btn-primary" type="submit" style="align-self:flex-start;">Kirim Laporan Resmi</button>
+        <button class="btn btn-primary" type="submit" style="align-self:flex-start;"><?= $lang === 'en' ? 'Send Official Report' : 'Kirim Laporan Resmi' ?></button>
       </form>
     <?php endif; ?>
   </article>
@@ -277,23 +500,27 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 
   <div class="container footer-trust-wrap">
-    <div class="footer-trust-row" aria-label="<?= $lang === 'en' ? 'Active security & protection' : 'Teknologi keamanan aktif' ?>">
-      <span class="sec-badge" title="HTTPS TLS 1.3 &amp; HSTS Preload">
+    <div class="footer-trust-row" aria-label="<?= $lang === 'en' ? 'Active site protection' : 'Perlindungan situs aktif' ?>">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Your browsing and personal data stay protected' : 'Koneksi aman dan data Anda tetap terlindungi' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><path d="M7.5 9V7.5a2.5 2.5 0 0 1 5 0V9" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="9" width="8" height="5.5" rx="1.5" fill="#FFFFFF"/></svg>
-        <span class="sec-badge-text"><strong>HTTPS TLS 1.3</strong><small>HSTS Enkripsi</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Secure Connection' : 'Koneksi Aman' ?></strong><small><?= $lang === 'en' ? 'Protected Data' : 'Data Terlindungi' ?></small></span>
       </span>
-      <span class="sec-badge" title="Cloudflare DNS, WAF &amp; DDoS Protection">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Reliable access and continuous site protection' : 'Akses stabil dengan perlindungan situs aktif' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0369A1"/><path d="M6.5 13h7.2a2.3 2.3 0 0 0 .3-4.58A3.5 3.5 0 0 0 7.2 7.8 2.6 2.6 0 0 0 6.5 13Z" fill="#FFFFFF"/></svg>
-        <span class="sec-badge-text"><strong>Cloudflare</strong><small>Proteksi DDoS &amp; WAF</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Reliable Access' : 'Akses Stabil' ?></strong><small><?= $lang === 'en' ? 'Active Site Protection' : 'Perlindungan Situs Aktif' ?></small></span>
       </span>
-      <span class="sec-badge" title="Cloudflare Turnstile Anti-Bot Verification">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Automated spam protection' : 'Perlindungan otomatis dari spam' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#047857"/><path d="M10 4.5 14.5 6.5v3.3c0 2.7-1.9 4.9-4.5 5.7-2.6-.8-4.5-3-4.5-5.7V6.5L10 4.5Z" fill="#FFFFFF"/><path d="m8 10.1 1.4 1.4 2.8-2.8" fill="none" stroke="#047857" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="sec-badge-text"><strong>Turnstile</strong><small>Anti-Bot Aktif</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Human Verification' : 'Verifikasi Manusia' ?></strong><small><?= $lang === 'en' ? 'Spam-Free Browsing' : 'Bebas Spam Otomatis' ?></small></span>
       </span>
-      <span class="sec-badge" title="TOTP Two-Factor Authentication for Hosts &amp; Admin">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Two-step verification for host accounts' : 'Verifikasi dua langkah untuk akun pemilik' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><circle cx="8.2" cy="10" r="2.4" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M10.6 10h4.2m-1.5 0v2m-1.5-2v1.4" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <span class="sec-badge-text"><strong>Proteksi 2FA</strong><small>Autentikator Akun</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Account Security' : 'Keamanan Akun' ?></strong><small><?= $lang === 'en' ? 'Two-Step Verification' : 'Verifikasi Dua Langkah' ?></small></span>
       </span>
+      <a class="sec-badge" href="/syarat-ketentuan#hak-cipta" style="text-decoration:none;color:inherit;" title="<?= $lang === 'en' ? 'Protected against site cloning under Copyright Law and DMCA' : 'Dilindungi dari kloning situs berdasarkan UU Hak Cipta dan DMCA' ?>">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F172A"/><circle cx="10" cy="10" r="4.6" fill="none" stroke="#FFFFFF" stroke-width="1.5"/><path d="M11.7 8.4a2.4 2.4 0 1 0 0 3.2" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Copyright Protected' : 'Hak Cipta Dilindungi' ?></strong><small><?= $lang === 'en' ? 'Anti-Cloning &amp; DMCA' : 'Anti-Kloning &amp; DMCA' ?></small></span>
+      </a>
     </div>
   </div>
 
@@ -311,6 +538,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=40" defer></script>
+<script src="/assets/app.js?v=44" defer></script>
 </body>
 </html>

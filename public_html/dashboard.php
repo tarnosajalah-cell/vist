@@ -421,11 +421,11 @@ $recentLogs = $logStmt->fetchAll();
   </section>
 
   <section class="panel">
-    <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Log Aktivitas Keamanan Akun</h2>
+    <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Riwayat Keamanan Akun</h2>
     <div class="table-wrap">
       <table class="table">
         <thead>
-          <tr><th>Tanggal</th><th>Aktivitas</th><th>IP</th><th>Keterangan</th></tr>
+          <tr><th>Tanggal</th><th>Aktivitas</th><th>Alamat Akses</th><th>Keterangan</th></tr>
         </thead>
         <tbody>
           <?php foreach ($recentLogs as $lg): ?>
@@ -441,6 +441,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=40" defer></script>
+<script src="/assets/app.js?v=44" defer></script>
 </body>
 </html>

@@ -55,6 +55,15 @@ ServerSignature Off
   RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK|DELETE|PUT|CONNECT|OPTIONS)$ [NC]
   RewriteRule .* - [F,L]
 
+  RewriteCond %{HTTP_USER_AGENT} (HTTrack|WebCopier|SiteSucker|Offline\sExplorer|Teleport|WebZIP|WebStripper|Scrapy|libwww-perl|AhrefsBot|SemrushBot|DotBot|MJ12bot|BLEXBot|Bytespider|PetalBot) [NC]
+  RewriteRule .* - [F,L]
+
+  RewriteCond %{HTTP_REFERER} !^$
+  RewriteCond %{HTTP_REFERER} !^https?://(www\.)?vist\.my\.id(/|$) [NC]
+  RewriteCond %{HTTP_REFERER} !^https?://(localhost|127\.0\.0\.1)(:|/|$) [NC]
+  RewriteCond %{HTTP_REFERER} !^https?://([a-z0-9-]+\.)?(google\.[a-z.]+|bing\.com|duckduckgo\.com|whatsapp\.com|facebook\.com|t\.co|twitter\.com|x\.com)(/|$) [NC]
+  RewriteRule ^(uploads|assets)/.*\.(webp|png|jpe?g|svg|gif)$ - [F,NC,L]
+
   RewriteCond %{THE_REQUEST} (%00|\.\./|\.\.\\|php://|phar://|data://|expect://|file://|etc/passwd|\$\{jndi:) [NC,OR]
   RewriteCond %{QUERY_STRING} (union.*select|information_schema|concat\(|base64_|eval\(|sleep\(|benchmark\(|into\+outfile|load_file|<script|GLOBALS\[|_REQUEST\[) [NC,OR]
   RewriteCond %{REQUEST_URI} (wp-login|wp-admin|xmlrpc|phpinfo|c99|r57|alfa|shell|wso|indoxploit|gel4y|marijuana|b374k|filesman|tinyfilemanager|foxwso|xleet|priv8|bypass\.php|symlink\.php|mailer\.php|adminer|uploader\.php) [NC]

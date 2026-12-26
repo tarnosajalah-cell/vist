@@ -251,7 +251,7 @@ $regionalGuides = $lang === 'en' ? [
 $homeFaqs = $lang === 'en' ? [
     ['q' => 'What does VIST (vist.my.id) mean?', 'a' => 'VIST stands for "Visit My Indonesia" (Kunjungi Indonesiaku) — an open directory connecting travelers, students, and workers directly with homestays, boarding rooms, apartments, and lodges across Indonesia.'],
     ['q' => 'Are there booking commissions on VIST?', 'a' => 'No. VIST connects guests directly to property owners via WhatsApp with 0% booking commission, so you get transparent local rates.'],
-    ['q' => 'How can property owners list their stay on VIST?', 'a' => 'Create a free host account, enter your city, nearest landmark, and amenities, and upload photos directly from your phone (auto-compressed to fast WebP).'],
+    ['q' => 'How can property owners list their stay on VIST?', 'a' => 'Create a free host account, enter your city, nearest landmark, and amenities, and upload photos directly from your phone — automatically optimized for fast loading.'],
 ] : [
     ['q' => 'Apa itu VIST (vist.my.id)?', 'a' => 'VIST berarti Kunjungi Indonesiaku (Visit My Indonesia) — direktori hunian dan penginapan seluruh Indonesia yang menghubungkan pencari kos, homestay, apartemen, dan vila langsung dengan pemiliknya.'],
     ['q' => 'Apakah ada potongan komisi saat menyewa lewat VIST?', 'a' => 'Tidak ada. Seluruh komunikasi dan kesepakatan tarif dilakukan langsung antara calon penyewa dan pemilik melalui WhatsApp sehingga harga tetap transparan.'],
@@ -572,7 +572,7 @@ $schemas = [
         <p><?= $lang === 'en' ? 'Warm local stays near beaches, highlands, and cultural heritage towns.' : 'Pilihan penginapan hangat dekat pantai, pegunungan, dan kawasan wisata favorit Nusantara.' ?></p>
       </a>
       <a class="visual-tile" href="/kategori/kos">
-        <img src="/assets/card-kos.webp" alt="Kos Eksklusif dan Apartemen Kota" width="640" height="360" loading="lazy" decoding="async">
+        <img src="/assets/card-kos.webp" alt="<?= $lang === 'en' ? 'Exclusive Boarding Rooms and City Apartments' : 'Kos Eksklusif dan Apartemen Kota' ?>" width="640" height="360" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('kos')) ?> &amp; <?= e(seo_category_label('apartemen')) ?></span>
         <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
         <p><?= $lang === 'en' ? 'Monthly and daily rooms close to airports, train hubs, offices, and campuses.' : 'Hunian bulanan maupun harian dekat bandara, stasiun KRL/MRT, perkantoran, dan kampus.' ?></p>
@@ -771,7 +771,7 @@ $destShowAllLabel = match ($cat) {
       <article class="guide-card dest-card" data-region="<?= e($sp['region']) ?>">
         <div class="dest-media">
           <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' — ' . $sp['province']) ?>" loading="lazy" width="768" height="432">
-          <span class="dest-credit"><?= e((string)($sp['credit'] ?? 'Wikimedia Commons · CC')) ?></span>
+          <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
           <?php if ($dIdx === $dailyPickIdx): ?>
             <span class="dest-near-badge"><?= $lang === 'en' ? 'Today’s Pick ✦' : 'Pilihan Hari Ini ✦' ?></span>
           <?php elseif (!empty($sp['is_near_selected'])): ?>
@@ -803,9 +803,9 @@ $destShowAllLabel = match ($cat) {
     </div>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
-        ? 'Open-source attribution: Location photos via Wikimedia Commons (CC BY-SA / Public Domain, visually enhanced for clarity), map coordinates via OpenStreetMap (ODbL), and destination references via public tourism & UNESCO directories. '
-        : 'Keterangan sumber terbuka: Foto lokasi bersumber dari Wikimedia Commons (lisensi CC BY-SA / Domain Publik dengan peningkatan kejernihan gambar), peta & koordinat dari OpenStreetMap (ODbL), serta referensi wilayah dari data terbuka pariwisata & UNESCO. ' ?>
-      <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Attribution details' : 'Detail atribusi' ?></a>
+        ? 'Location photos, maps, and regional references use open public sources. '
+        : 'Foto lokasi, peta, dan referensi wilayah menggunakan sumber publik terbuka. ' ?>
+      <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'View open-source specifications' : 'Lihat tabel spesifikasi sumber terbuka' ?></a>
     </p>
   </section>
 
@@ -882,7 +882,7 @@ $destShowAllLabel = match ($cat) {
       <article class="guide-card dest-card" data-souvenir-group="<?= e($svGroup) ?>">
         <div class="dest-media">
           <img src="/assets/dest/<?= e($sv['photo']) ?>.webp" alt="<?= e($sv['name'] . ' — ' . $sv['province']) ?>" loading="lazy" width="768" height="432">
-          <span class="dest-credit"><?= e((string)($sv['credit'] ?? 'Wikimedia Commons · CC')) ?></span>
+          <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
           <?php if (!empty($sv['is_near_selected'])): ?>
             <span class="dest-near-badge"><?= $lang === 'en' ? 'Local Match' : 'Khas Lokasi Ini' ?></span>
           <?php endif; ?>
@@ -906,9 +906,9 @@ $destShowAllLabel = match ($cat) {
     </div>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
-        ? 'Open-source & affiliate notice: Regional culinary photos are sourced from Wikimedia Commons (CC BY-SA / Public Domain, visually enhanced for clarity). Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
-        : 'Keterangan sumber terbuka & afiliasi: Foto kuliner daerah bersumber dari Wikimedia Commons (CC BY-SA / Domain Publik dengan peningkatan kejernihan gambar). Tautan partner resmi ditandai transparan dan dapat memberikan komisi tanpa biaya tambahan bagi Anda. ' ?>
-      <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
+        ? 'Regional culinary photos use open public sources. Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
+        : 'Foto kuliner daerah menggunakan sumber publik terbuka. Tautan partner resmi ditandai secara jelas dan dapat memberikan komisi tanpa biaya tambahan bagi Anda. ' ?>
+      <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure & open-source table' : 'Baca ketentuan & tabel sumber terbuka' ?></a>
     </p>
   </section>
   <?php endif; ?>
@@ -942,8 +942,14 @@ $destShowAllLabel = match ($cat) {
       </div>
     </div>
     <div class="grid-3">
-      <?php foreach ($visibleAffiliateOffers as $ao): ?>
-      <a class="guide-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
+      <?php foreach ($visibleAffiliateOffers as $ao): $aoImg = affiliate_safe_image_path((string)($ao['image_url'] ?? '')); ?>
+      <a class="guide-card dest-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
+        <?php if ($aoImg !== ''): ?>
+        <div class="dest-media">
+          <img src="<?= e($aoImg) ?>" alt="<?= e((string)$ao['title']) ?>" loading="lazy" decoding="async">
+          <span class="dest-credit"><?= e((string)$ao['partner_name']) ?></span>
+        </div>
+        <?php endif; ?>
         <span class="guide-meta"><?= e((string)$ao['badge_text']) ?></span>
         <h3><?= e((string)$ao['title']) ?></h3>
         <p><?= e((string)$ao['subtitle']) ?></p>
@@ -1051,30 +1057,34 @@ $destShowAllLabel = match ($cat) {
   </div>
 
   <div class="container footer-trust-wrap">
-    <div class="footer-trust-row" aria-label="<?= $lang === 'en' ? 'Active security & protection' : 'Teknologi keamanan aktif' ?>">
-      <span class="sec-badge" title="HTTPS TLS 1.3 &amp; HSTS Preload">
+    <div class="footer-trust-row" aria-label="<?= $lang === 'en' ? 'Active site protection' : 'Perlindungan situs aktif' ?>">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Your browsing and personal data stay protected' : 'Koneksi aman dan data Anda tetap terlindungi' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><path d="M7.5 9V7.5a2.5 2.5 0 0 1 5 0V9" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="9" width="8" height="5.5" rx="1.5" fill="#FFFFFF"/></svg>
-        <span class="sec-badge-text"><strong>HTTPS TLS 1.3</strong><small>HSTS Enkripsi</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Secure Connection' : 'Koneksi Aman' ?></strong><small><?= $lang === 'en' ? 'Protected Data' : 'Data Terlindungi' ?></small></span>
       </span>
-      <span class="sec-badge" title="Cloudflare DNS, WAF &amp; DDoS Protection">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Reliable access and continuous site protection' : 'Akses stabil dengan perlindungan situs aktif' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0369A1"/><path d="M6.5 13h7.2a2.3 2.3 0 0 0 .3-4.58A3.5 3.5 0 0 0 7.2 7.8 2.6 2.6 0 0 0 6.5 13Z" fill="#FFFFFF"/></svg>
-        <span class="sec-badge-text"><strong>Cloudflare</strong><small>Proteksi DDoS &amp; WAF</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Reliable Access' : 'Akses Stabil' ?></strong><small><?= $lang === 'en' ? 'Active Site Protection' : 'Perlindungan Situs Aktif' ?></small></span>
       </span>
-      <span class="sec-badge" title="Cloudflare Turnstile Anti-Bot Verification">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Automated spam protection' : 'Perlindungan otomatis dari spam' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#047857"/><path d="M10 4.5 14.5 6.5v3.3c0 2.7-1.9 4.9-4.5 5.7-2.6-.8-4.5-3-4.5-5.7V6.5L10 4.5Z" fill="#FFFFFF"/><path d="m8 10.1 1.4 1.4 2.8-2.8" fill="none" stroke="#047857" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="sec-badge-text"><strong>Turnstile</strong><small>Anti-Bot Aktif</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Human Verification' : 'Verifikasi Manusia' ?></strong><small><?= $lang === 'en' ? 'Spam-Free Browsing' : 'Bebas Spam Otomatis' ?></small></span>
       </span>
-      <span class="sec-badge" title="TOTP Two-Factor Authentication for Hosts &amp; Admin">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Two-step verification for host accounts' : 'Verifikasi dua langkah untuk akun pemilik' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><circle cx="8.2" cy="10" r="2.4" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M10.6 10h4.2m-1.5 0v2m-1.5-2v1.4" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <span class="sec-badge-text"><strong>Proteksi 2FA</strong><small>Autentikator Akun</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Account Security' : 'Keamanan Akun' ?></strong><small><?= $lang === 'en' ? 'Two-Step Verification' : 'Verifikasi Dua Langkah' ?></small></span>
       </span>
+      <a class="sec-badge" href="/syarat-ketentuan#hak-cipta" style="text-decoration:none;color:inherit;" title="<?= $lang === 'en' ? 'Protected against site cloning under Copyright Law and DMCA' : 'Dilindungi dari kloning situs berdasarkan UU Hak Cipta dan DMCA' ?>">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F172A"/><circle cx="10" cy="10" r="4.6" fill="none" stroke="#FFFFFF" stroke-width="1.5"/><path d="M11.7 8.4a2.4 2.4 0 1 0 0 3.2" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Copyright Protected' : 'Hak Cipta Dilindungi' ?></strong><small><?= $lang === 'en' ? 'Anti-Cloning &amp; DMCA' : 'Anti-Kloning &amp; DMCA' ?></small></span>
+      </a>
     </div>
   </div>
 
   <div class="container footer-share">
     <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode(($lang === 'en' ? 'Discover curated stays, homestays, and apartments across Indonesia — ' : 'Temukan kos, homestay, apartemen, dan penginapan pilihan di Indonesia — ') . $base . '/') ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?></a>
     <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">Facebook</a>
-    <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= rawurlencode('VIST — Kunjungi Indonesiaku: Direktori Penginapan & Homestay Pilihan') ?>&amp;url=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">X</a>
+    <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= rawurlencode($lang === 'en' ? 'VIST — Visit My Indonesia: Curated Stays, Homestays & Apartments' : 'VIST — Kunjungi Indonesiaku: Direktori Penginapan & Homestay Pilihan') ?>&amp;url=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">X</a>
     <button type="button" class="social-pill" data-copy-link="<?= e($base . '/') ?>"><?= $lang === 'en' ? 'Copy Link' : 'Salin Tautan' ?></button>
     <?php foreach (['social_instagram' => 'Instagram', 'social_tiktok' => 'TikTok', 'social_facebook' => ($lang === 'en' ? 'Facebook Page' : 'Halaman FB'), 'social_youtube' => 'YouTube'] as $sk => $sl):
       $surl = trim((string)($cfg[$sk] ?? ''));
@@ -1105,7 +1115,7 @@ $destShowAllLabel = match ($cat) {
         <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'Official Partner Link' : 'Tautan Partner Resmi' ?></span>
         <h2 id="partnerConsentTitle" style="font-size:1.06rem;line-height:1.28;margin:0;"><?= $lang === 'en' ? 'Continue to Partner Site?' : 'Lanjut ke Situs Partner?' ?></h2>
       </div>
-      <button type="button" id="partnerConsentClose" class="btn btn-icon" aria-label="Tutup">×</button>
+      <button type="button" id="partnerConsentClose" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">×</button>
     </div>
     <p id="partnerConsentTarget" style="font-size:.83rem;color:var(--muted);margin:8px 0 0;"></p>
     <div class="partner-consent-info">
@@ -1194,6 +1204,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=40" defer></script>
+<script src="/assets/app.js?v=44" defer></script>
 </body>
 </html>

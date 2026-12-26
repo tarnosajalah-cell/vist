@@ -108,6 +108,31 @@ function waf_inspect_request(): void {
         exit('Jumlah parameter tidak diizinkan.');
     }
 
+    $rawHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
+    $cleanHost = preg_replace('/:\d+$/', '', $rawHost) ?? $rawHost;
+    if (PHP_SAPI !== 'cli' && $cleanHost !== '') {
+        $allowedHosts = ['vist.my.id', 'www.vist.my.id', 'localhost', '127.0.0.1'];
+        if (defined('APP_BASE_URL')) {
+            $cfgHost = strtolower((string)(parse_url((string)APP_BASE_URL, PHP_URL_HOST) ?? ''));
+            if ($cfgHost !== '') {
+                $allowedHosts[] = $cfgHost;
+            }
+        }
+        if (!in_array($cleanHost, $allowedHosts, true)) {
+            log_security_event(null, 'waf_clone_host_blocked', substr($cleanHost, 0, 100));
+            http_response_code(403);
+            exit('Domain tidak sah.');
+        }
+    }
+
+    $clonerRx = '/\b(httrack|webcopier|sitesucker|offline\s+explorer|teleport|webzip|webstripper|scrapy|libwww-perl|ahrefsbot|semrushbot|dotbot|mj12bot|blexbot|bytespider|petalbot)\b/i';
+    $goodBotRx = '/\b(googlebot|bingbot|duckduckbot|applebot|whatsapp|facebookexternalhit|twitterbot)\b/i';
+    if ($ua !== '' && preg_match($clonerRx, $ua) && !preg_match($goodBotRx, $ua)) {
+        log_security_event(null, 'waf_cloner_blocked', substr($ua, 0, 120));
+        http_response_code(403);
+        exit('Pengunduhan massal atau kloning situs tidak diizinkan.');
+    }
+
     $scannerRx = '/\b(sqlmap|nikto|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|masscan|zgrab|nessus|openvas|havij|hydra|nmap|commix)\b/i';
     if ($ua !== '' && preg_match($scannerRx, $ua)) {
         log_security_event(null, 'waf_scanner_blocked', substr($ua, 0, 120));

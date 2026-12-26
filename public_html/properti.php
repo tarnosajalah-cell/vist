@@ -65,7 +65,7 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
 ]) ?>
 </head>
 <body class="has-mobile-bar">
-<a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+<a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <div id="detailTrackData" class="hidden"
   data-cat="<?= e($prop['category']) ?>"
   data-city="<?= e($prop['city']) ?>"
@@ -127,7 +127,7 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
           <?php if ((int)$prop['is_verified'] === 1): ?>
             <span class="pill pill-ok">✓ <?= e(t('badge_verified')) ?></span>
           <?php else: ?>
-            <span class="pill">Belum Terverifikasi</span>
+            <span class="pill"><?= $lang === 'en' ? 'Unverified' : 'Belum Terverifikasi' ?></span>
           <?php endif; ?>
           <span class="fac-tag"><?= e(t('views_label')) ?> <?= (int)$prop['views_count'] ?>×</span>
           <span class="fac-tag"><?= e(t('updated_label')) ?> <?= e(format_date_indo((string)$prop['updated_at'])) ?></span>
@@ -184,10 +184,10 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
       <div class="social-share-box">
         <div class="stat-label" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Share this stay' : 'Bagikan Hunian Ini' ?></div>
         <div class="social-share-row">
-          <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode($shareText . ' ' . $canonical) ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke WhatsApp">WhatsApp</a>
-          <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= $encUrl ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke Facebook">Facebook</a>
-          <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= $encText ?>&amp;url=<?= $encUrl ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke X">X</a>
-          <a class="social-pill" href="https://t.me/share/url?url=<?= $encUrl ?>&amp;text=<?= $encText ?>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke Telegram">Telegram</a>
+          <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode($shareText . ' ' . $canonical) ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?>">WhatsApp</a>
+          <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= $encUrl ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on Facebook' : 'Bagikan ke Facebook' ?>">Facebook</a>
+          <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= $encText ?>&amp;url=<?= $encUrl ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on X' : 'Bagikan ke X' ?>">X</a>
+          <a class="social-pill" href="https://t.me/share/url?url=<?= $encUrl ?>&amp;text=<?= $encText ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on Telegram' : 'Bagikan ke Telegram' ?>">Telegram</a>
           <button type="button" class="social-pill" data-copy-link="<?= e($canonical) ?>"><?= $lang === 'en' ? 'Copy Link' : 'Salin Tautan' ?></button>
           <button type="button" class="social-pill" data-native-share data-share-title="<?= e($prop['title']) ?>" data-share-text="<?= e($shareText) ?>" data-share-url="<?= e($canonical) ?>"><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></button>
         </div>
@@ -255,23 +255,27 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   </div>
 
   <div class="container footer-trust-wrap">
-    <div class="footer-trust-row" aria-label="<?= $lang === 'en' ? 'Active security & protection' : 'Teknologi keamanan aktif' ?>">
-      <span class="sec-badge" title="HTTPS TLS 1.3 &amp; HSTS Preload">
+    <div class="footer-trust-row" aria-label="<?= $lang === 'en' ? 'Active site protection' : 'Perlindungan situs aktif' ?>">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Your browsing and personal data stay protected' : 'Koneksi aman dan data Anda tetap terlindungi' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><path d="M7.5 9V7.5a2.5 2.5 0 0 1 5 0V9" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="9" width="8" height="5.5" rx="1.5" fill="#FFFFFF"/></svg>
-        <span class="sec-badge-text"><strong>HTTPS TLS 1.3</strong><small>HSTS Enkripsi</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Secure Connection' : 'Koneksi Aman' ?></strong><small><?= $lang === 'en' ? 'Protected Data' : 'Data Terlindungi' ?></small></span>
       </span>
-      <span class="sec-badge" title="Cloudflare DNS, WAF &amp; DDoS Protection">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Reliable access and continuous site protection' : 'Akses stabil dengan perlindungan situs aktif' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0369A1"/><path d="M6.5 13h7.2a2.3 2.3 0 0 0 .3-4.58A3.5 3.5 0 0 0 7.2 7.8 2.6 2.6 0 0 0 6.5 13Z" fill="#FFFFFF"/></svg>
-        <span class="sec-badge-text"><strong>Cloudflare</strong><small>Proteksi DDoS &amp; WAF</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Reliable Access' : 'Akses Stabil' ?></strong><small><?= $lang === 'en' ? 'Active Site Protection' : 'Perlindungan Situs Aktif' ?></small></span>
       </span>
-      <span class="sec-badge" title="Cloudflare Turnstile Anti-Bot Verification">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Automated spam protection' : 'Perlindungan otomatis dari spam' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#047857"/><path d="M10 4.5 14.5 6.5v3.3c0 2.7-1.9 4.9-4.5 5.7-2.6-.8-4.5-3-4.5-5.7V6.5L10 4.5Z" fill="#FFFFFF"/><path d="m8 10.1 1.4 1.4 2.8-2.8" fill="none" stroke="#047857" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="sec-badge-text"><strong>Turnstile</strong><small>Anti-Bot Aktif</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Human Verification' : 'Verifikasi Manusia' ?></strong><small><?= $lang === 'en' ? 'Spam-Free Browsing' : 'Bebas Spam Otomatis' ?></small></span>
       </span>
-      <span class="sec-badge" title="TOTP Two-Factor Authentication for Hosts &amp; Admin">
+      <span class="sec-badge" title="<?= $lang === 'en' ? 'Two-step verification for host accounts' : 'Verifikasi dua langkah untuk akun pemilik' ?>">
         <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F766E"/><circle cx="8.2" cy="10" r="2.4" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M10.6 10h4.2m-1.5 0v2m-1.5-2v1.4" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <span class="sec-badge-text"><strong>Proteksi 2FA</strong><small>Autentikator Akun</small></span>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Account Security' : 'Keamanan Akun' ?></strong><small><?= $lang === 'en' ? 'Two-Step Verification' : 'Verifikasi Dua Langkah' ?></small></span>
       </span>
+      <a class="sec-badge" href="/syarat-ketentuan#hak-cipta" style="text-decoration:none;color:inherit;" title="<?= $lang === 'en' ? 'Protected against site cloning under Copyright Law and DMCA' : 'Dilindungi dari kloning situs berdasarkan UU Hak Cipta dan DMCA' ?>">
+        <svg class="sec-svg" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="5" fill="#0F172A"/><circle cx="10" cy="10" r="4.6" fill="none" stroke="#FFFFFF" stroke-width="1.5"/><path d="M11.7 8.4a2.4 2.4 0 1 0 0 3.2" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span class="sec-badge-text"><strong><?= $lang === 'en' ? 'Copyright Protected' : 'Hak Cipta Dilindungi' ?></strong><small><?= $lang === 'en' ? 'Anti-Cloning &amp; DMCA' : 'Anti-Kloning &amp; DMCA' ?></small></span>
+      </a>
     </div>
   </div>
 
@@ -301,6 +305,6 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=40" defer></script>
+<script src="/assets/app.js?v=44" defer></script>
 </body>
 </html>

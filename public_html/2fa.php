@@ -81,14 +81,14 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
 <html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
-    'title' => ($lang === 'en' ? 'Two-Factor Authentication (2FA)' : 'Verifikasi 2 Langkah (2FA)') . ' — VIST',
-    'description' => 'Keamanan 2FA wajib untuk seluruh akun VIST.',
+    'title' => ($lang === 'en' ? 'Two-Step Verification' : 'Verifikasi Dua Langkah') . ' — VIST',
+    'description' => $lang === 'en' ? 'Required two-step verification for all VIST accounts.' : 'Verifikasi dua langkah wajib untuk seluruh akun VIST.',
     'canonical' => seo_base_url() . '/2fa',
     'robots' => 'noindex, nofollow',
 ]) ?>
 </head>
 <body>
-<a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+<a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <header class="topbar">
   <div class="container topbar-inner">
     <a class="brand" href="/"><span class="brand-dot"></span><span>VIST</span></a>
@@ -103,11 +103,11 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
 
 <main id="mainContent" class="container section" style="max-width:480px;margin-top:28px;">
   <div class="panel">
-    <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Mandatory Enterprise 2FA' : 'Keamanan 2FA Wajib' ?></span>
+    <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Required Account Security' : 'Keamanan Akun Wajib' ?></span>
 
     <?php if (is_array($newBackups)): ?>
       <h1 class="section-title" style="font-size:1.3rem;margin-bottom:8px;"><?= $lang === 'en' ? 'Save Your 8 Recovery Codes' : 'Simpan 8 Kode Cadangan Pemulihan' ?></h1>
-      <p class="section-sub" style="margin-bottom:14px;"><?= $lang === 'en' ? '2FA is now active. Store these single-use backup codes safely in case you lose access to your phone.' : '2FA sudah aktif! Simpan 8 kode cadangan sekali pakai ini di tempat aman jika suatu saat ponsel Anda hilang.' ?></p>
+      <p class="section-sub" style="margin-bottom:14px;"><?= $lang === 'en' ? 'Two-step verification is now active. Store these 8 single-use backup codes safely in case you lose access to your phone.' : 'Verifikasi dua langkah sudah aktif. Simpan 8 kode cadangan sekali pakai ini di tempat aman jika suatu saat ponsel Anda hilang.' ?></p>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px;">
         <?php foreach ($newBackups as $bc): ?>
           <code style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;text-align:center;font-weight:700;background:var(--bg-soft);"><?= e($bc) ?></code>
@@ -121,15 +121,15 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
       </form>
 
     <?php elseif (!$isEnabled): ?>
-      <h1 class="section-title" style="font-size:1.3rem;margin-bottom:8px;"><?= $lang === 'en' ? 'Activate 2FA to Continue' : 'Aktifkan 2FA Sebelum Melanjutkan' ?></h1>
-      <p class="section-sub" style="margin-bottom:14px;"><?= $lang === 'en' ? 'All VIST accounts require Google Authenticator, Microsoft Authenticator, or Authy.' : 'Seluruh akun VIST wajib mengaktifkan aplikasi Authenticator (Google Authenticator, Authy, atau 1Password).' ?></p>
+      <h1 class="section-title" style="font-size:1.3rem;margin-bottom:8px;"><?= $lang === 'en' ? 'Enable Two-Step Verification to Continue' : 'Aktifkan Verifikasi Dua Langkah' ?></h1>
+      <p class="section-sub" style="margin-bottom:14px;"><?= $lang === 'en' ? 'All VIST accounts use a verification app (such as Google Authenticator, Microsoft Authenticator, or Authy) to keep your account safe.' : 'Seluruh akun VIST menggunakan aplikasi pengaman akun (seperti Google Authenticator, Microsoft Authenticator, atau Authy) agar akun Anda tetap terlindungi.' ?></p>
       <?php if ($flashErr !== ''): ?>
         <div class="alert alert-err"><?= e($flashErr) ?></div>
       <?php endif; ?>
       <div style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-soft);margin-bottom:14px;">
-        <div style="font-size:.82rem;color:var(--muted);margin-bottom:6px;"><?= $lang === 'en' ? 'Step 1: Add account to your Authenticator app' : 'Langkah 1: Tambahkan akun ke aplikasi Authenticator' ?></div>
-        <a class="btn btn-primary btn-sm" href="<?= e($otpUri) ?>" style="margin-bottom:10px;display:inline-flex;"><?= $lang === 'en' ? 'Open Authenticator App' : 'Buka Aplikasi Authenticator' ?></a>
-        <div style="font-size:.78rem;color:var(--muted);margin-bottom:4px;"><?= $lang === 'en' ? 'Or copy manual setup key (Time-based / TOTP):' : 'Atau salin kunci rahasia manual (Tipe Waktu / TOTP):' ?></div>
+        <div style="font-size:.82rem;color:var(--muted);margin-bottom:6px;"><?= $lang === 'en' ? 'Step 1: Add this account to your verification app' : 'Langkah 1: Tambahkan akun ke aplikasi pengaman Anda' ?></div>
+        <a class="btn btn-primary btn-sm" href="<?= e($otpUri) ?>" style="margin-bottom:10px;display:inline-flex;"><?= $lang === 'en' ? 'Open Verification App' : 'Buka Aplikasi Pengaman' ?></a>
+        <div style="font-size:.78rem;color:var(--muted);margin-bottom:4px;"><?= $lang === 'en' ? 'Or copy the manual setup key:' : 'Atau salin kunci pengaturan manual:' ?></div>
         <div style="display:flex;gap:8px;align-items:center;">
           <code id="totpSecretText" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:.82rem;word-break:break-all;"><?= e((string)$rec['secret']) ?></code>
           <button type="button" class="btn btn-sm" data-copy-secret="totpSecretText"><?= $lang === 'en' ? 'Copy' : 'Salin' ?></button>
@@ -142,12 +142,12 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
         <input type="hidden" name="act" value="activate_2fa">
         <label for="totpCodeInput" style="font-size:.86rem;font-weight:600;"><?= $lang === 'en' ? 'Step 2: Enter 6-digit code from app' : 'Langkah 2: Masukkan kode 6 digit dari aplikasi' ?></label>
         <input id="totpCodeInput" class="input" type="text" name="totp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required>
-        <button type="submit" class="btn btn-primary"><?= $lang === 'en' ? 'Activate 2FA & Continue' : 'Aktifkan 2FA & Lanjutkan' ?></button>
+        <button type="submit" class="btn btn-primary"><?= $lang === 'en' ? 'Enable Verification & Continue' : 'Aktifkan & Lanjutkan' ?></button>
       </form>
 
     <?php else: ?>
-      <h1 class="section-title" style="font-size:1.3rem;margin-bottom:8px;"><?= $lang === 'en' ? 'Enter 2FA Security Code' : 'Masukkan Kode Keamanan 2FA' ?></h1>
-      <p class="section-sub" style="margin-bottom:14px;"><?= $lang === 'en' ? 'Open your Authenticator app and enter the 6-digit code (or an 8-character backup code).' : 'Buka aplikasi Authenticator Anda lalu masukkan kode 6 digit (atau kode cadangan 8 karakter).' ?></p>
+      <h1 class="section-title" style="font-size:1.3rem;margin-bottom:8px;"><?= $lang === 'en' ? 'Enter Security Code' : 'Masukkan Kode Keamanan' ?></h1>
+      <p class="section-sub" style="margin-bottom:14px;"><?= $lang === 'en' ? 'Open your verification app and enter the 6-digit code (or one of your 8-character backup codes).' : 'Buka aplikasi pengaman akun Anda lalu masukkan kode 6 digit (atau salah satu kode cadangan 8 karakter).' ?></p>
       <?php if ($flashErr !== ''): ?>
         <div class="alert alert-err"><?= e($flashErr) ?></div>
       <?php endif; ?>
@@ -161,6 +161,6 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=40" defer></script>
+<script src="/assets/app.js?v=44" defer></script>
 </body>
 </html>

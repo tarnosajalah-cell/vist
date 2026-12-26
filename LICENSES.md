@@ -22,3 +22,7 @@ All core software, typography, and brand vector elements in VIST (`vist.my.id`) 
 - **Cloudflare / Cloudflare Turnstile**: Free/Commercial tier per Cloudflare Terms of Service.
 - **Google Fonts / Google Analytics / IndexNow**: Standard public web APIs per respective Terms of Service.
 - **Wilayah Indonesia Data (`wilayah-id.json`)**: Standard Indonesian administrative division names/codes (public administrative reference data).
+
+## Anti-Cloning & DMCA Copyright Guard
+- **Components:** Domain-Lock Mirror Guard (`app.js`), Host Verification & Site-Cloner Guard (`app_core/waf.php`), Anti-Hotlink Rules (`public_html/.htaccess`), and Self-Hosted Copyright/DMCA Vector Badge.
+- **License:** MIT License (100% original open-source code, free for commercial use, zero proprietary third-party scripts).

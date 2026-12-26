@@ -1,4 +1,12 @@
 (function () {
+  var h = (window.location.hostname || '').toLowerCase();
+  var ok = h === 'vist.my.id' || h === 'www.vist.my.id' || h === 'localhost' || h === '127.0.0.1' || h === '';
+  if (!ok) {
+    window.location.replace('https://vist.my.id' + window.location.pathname + window.location.search);
+    return;
+  }
+})();
+(function () {
 const PREF_KEY = 'hn_user_prefs_v3';
 const FAV_KEY = 'hn_favs_v3';
 const CMP_KEY = 'hn_compare_v3';
@@ -242,10 +250,10 @@ const id = String(favBtn.dataset.favBtn);
 let favs = readJson(FAV_KEY, []);
 if (favs.includes(id)) {
 favs = favs.filter((x) => x !== id);
-showToast('Removed from favorites / Dihapus dari favorit.');
+showToast(uiTxt('Dihapus dari favorit.', 'Removed from favorites.'));
 } else {
 favs.push(id);
-showToast('Saved to favorites / Disimpan ke favorit.');
+showToast(uiTxt('Disimpan ke favorit.', 'Saved to favorites.'));
 }
 writeJson(FAV_KEY, favs);
 syncBadges();
@@ -263,7 +271,7 @@ syncBadges();
 return;
 }
 if (cmps.length >= 3) {
-showToast('Maksimal 3 properti untuk dibandingkan.');
+showToast(uiTxt('Maksimal 3 properti untuk dibandingkan.', 'You can compare up to 3 properties.'));
 return;
 }
 cmps.push({
@@ -277,7 +285,7 @@ facilities: cmpBtn.dataset.facilities || '-',
 url: cmpBtn.dataset.url || '#',
 });
 writeJson(CMP_KEY, cmps);
-showToast('Ditambahkan ke perbandingan.');
+showToast(uiTxt('Ditambahkan ke perbandingan.', 'Added to comparison.'));
 syncBadges();
 }
 });
@@ -315,7 +323,7 @@ table.className = 'table';
 const thead = document.createElement('thead');
 const headTr = document.createElement('tr');
 const th0 = document.createElement('th');
-th0.textContent = 'Aspek';
+th0.textContent = uiTxt('Aspek', 'Aspect');
 headTr.appendChild(th0);
 cmps.forEach((c) => {
 const th = document.createElement('th');
@@ -330,11 +338,11 @@ thead.appendChild(headTr);
 table.appendChild(thead);
 const tbody = document.createElement('tbody');
 const rows = [
-['Kategori', (c) => c.cat],
-['Tarif', (c) => c.price],
-['Kota', (c) => c.city],
-['Patokan', (c) => c.landmark],
-['Fasilitas', (c) => c.facilities],
+[uiTxt('Kategori', 'Category'), (c) => c.cat],
+[uiTxt('Tarif', 'Rate'), (c) => c.price],
+[uiTxt('Kota', 'City'), (c) => c.city],
+[uiTxt('Patokan', 'Landmark'), (c) => c.landmark],
+[uiTxt('Fasilitas', 'Facilities'), (c) => c.facilities],
 ];
 rows.forEach(([label, fn]) => {
 const tr = document.createElement('tr');
@@ -420,9 +428,9 @@ return;
 }
 try {
 await navigator.clipboard.writeText(url);
-showToast('Tautan disalin / Link copied.');
+showToast(uiTxt('Tautan disalin.', 'Link copied.'));
 } catch (e) {
-showToast('Salin tautan dari bilah alamat browser.');
+showToast(uiTxt('Salin tautan dari bilah alamat perangkat Anda.', 'Copy the link from your address bar.'));
 }
 });
 }
@@ -592,7 +600,7 @@ if (parent) {
 hint = document.createElement('div');
 hint.className = 'table-scroll-hint';
 hint.setAttribute('aria-hidden', 'true');
-hint.textContent = 'Geser tabel ke samping ↔';
+hint.textContent = uiTxt('Geser tabel ke samping ↔', 'Scroll table sideways ↔');
 parent.insertBefore(hint, wrap);
 }
 const syncState = () => {
@@ -677,6 +685,16 @@ if (subEl && data.subtitle) subEl.value = data.subtitle;
 if (badgeEl && data.badge_text) badgeEl.value = data.badge_text;
 if (ctaEl && data.cta_label) ctaEl.value = data.cta_label;
 if (hintEl && data.target_city && !hintEl.value.trim()) hintEl.value = data.target_city;
+const imgUrlEl = document.getElementById('affImageUrl');
+const srcImgEl = document.getElementById('affSourceImg');
+const prevWrap = document.getElementById('affPhotoPreviewWrap');
+const prevImg = document.getElementById('affPhotoPreview');
+if (imgUrlEl && data.image_url) {
+imgUrlEl.value = data.image_url;
+if (prevImg && prevWrap) { prevImg.src = data.image_url; prevWrap.style.display = 'flex'; }
+} else if (srcImgEl && data.source_image_url && !srcImgEl.value.trim()) {
+srcImgEl.value = data.source_image_url;
+}
 if (statusEl) statusEl.textContent = data.notice || 'Copywriting siap ditinjau dan ditayangkan.';
 } catch (err) {
 if (statusEl) statusEl.textContent = 'Koneksi gagal. Silakan coba lagi.';
@@ -1000,7 +1018,7 @@ const pid = btn.getAttribute('data-gps-btn');
 const inp = document.getElementById('gps_' + pid);
 const st = document.getElementById('gps_status_' + pid);
 if (!navigator.geolocation) {
-if (st) st.textContent = 'Browser tidak mendukung GPS.';
+if (st) st.textContent = uiTxt('Perangkat Anda tidak mendukung lokasi otomatis.', 'Your device does not support automatic location.');
 return;
 }
 if (st) st.textContent = 'Mengambil titik lokasi...';
@@ -1039,9 +1057,9 @@ const link = ev.target && ev.target.closest ? ev.target.closest('a[data-partner-
 if (!link) return;
 ev.preventDefault();
 pendingHref = link.getAttribute('href') || '';
-const pName = link.getAttribute('data-partner-name') || 'Mitra Partner';
+const pName = link.getAttribute('data-partner-name') || uiTxt('Mitra Partner', 'Official Partner');
 if (targetTxt) {
-targetTxt.textContent = 'Anda akan membuka halaman resmi ' + pName + '.';
+targetTxt.textContent = uiTxt('Anda akan membuka halaman resmi ' + pName + '.', 'You are about to open the official ' + pName + ' page.');
 }
 if (agree) agree.checked = false;
 if (proceed) proceed.disabled = true;
@@ -1138,7 +1156,7 @@ const btn = document.createElement('button');
 btn.id = 'backToTopBtn';
 btn.type = 'button';
 btn.className = 'back-to-top';
-btn.setAttribute('aria-label', 'Kembali ke atas');
+btn.setAttribute('aria-label', uiTxt('Kembali ke atas', 'Back to top'));
 btn.textContent = '↑';
 document.body.appendChild(btn);
 let ticking = false;
@@ -1381,7 +1399,7 @@ badgeEl.textContent = el.dataset.storyBadge || '';
 subEl.textContent = el.dataset.storySub || '';
 titleEl.textContent = el.dataset.storyTitle || '';
 descEl.textContent = el.dataset.storyDesc || '';
-ctaEl.textContent = (el.dataset.storyCta || 'Lihat') + ' →';
+ctaEl.textContent = (el.dataset.storyCta || uiTxt('Lihat', 'View')) + ' →';
 ctaEl.href = el.dataset.storyHref || '/';
 mapEl.href = el.dataset.storyMap || '#';
 viewer.classList.remove('hidden');
@@ -1440,7 +1458,7 @@ savedBody.textContent = '';
 if (!savedSpots.length) {
 const p = document.createElement('p');
 p.style.cssText = 'color:var(--muted);font-size:0.88rem;margin:4px 0;';
-p.textContent = 'Belum ada tempat tersimpan. Ketuk ikon ♡ pada destinasi atau kawasan untuk menyimpan daftar impian Anda.';
+p.textContent = uiTxt('Belum ada tempat tersimpan. Ketuk ikon ♡ pada destinasi atau kawasan untuk menyimpan daftar impian Anda.', 'No saved places yet. Tap the ♡ icon on any destination or area to build your wishlist.');
 savedBody.appendChild(p);
 return;
 }
@@ -1463,7 +1481,7 @@ info.appendChild(sm);
 const go = document.createElement('a');
 go.className = 'btn btn-sm btn-primary';
 go.href = sp.url || '/';
-go.textContent = 'Lihat';
+go.textContent = uiTxt('Lihat', 'View');
 const del = document.createElement('button');
 del.type = 'button';
 del.className = 'btn btn-sm';
@@ -1529,7 +1547,7 @@ syncSavedSpots();
 document.addEventListener('submit', (ev) => {
   const form = ev.target;
   if (form && form.matches && form.matches('form[data-confirm]')) {
-    const msg = form.getAttribute('data-confirm') || 'Lanjutkan tindakan ini?';
+    const msg = form.getAttribute('data-confirm') || uiTxt('Lanjutkan tindakan ini?', 'Continue with this action?');
     if (!window.confirm(msg)) {
       ev.preventDefault();
     }
