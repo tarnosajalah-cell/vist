@@ -1256,17 +1256,17 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Pengunjung Live (5 mnt)</span><span class="adm-status-dot"></span></div>
           <div class="adm-kpi-val" style="color:var(--ok);"><?= number_format((int)$ga['online_now'], 0, ',', '.') ?></div>
-          <div class="adm-kpi-sub">Hari ini: <?= number_format((int)$ga['today_uv'], 0, ',', '.') ?> unik · <?= number_format((int)$ga['today_pv'], 0, ',', '.') ?> views</div>
+          <div class="adm-kpi-sub">Hari ini: <?= number_format((int)$ga['today_uv'], 0, ',', '.') ?> user · <?= number_format((int)($ga['today_sessions'] ?? 0), 0, ',', '.') ?> sesi · <?= number_format((int)$ga['today_pv'], 0, ',', '.') ?> views</div>
         </div>
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>Pengunjung Unik (30h)</span></div>
+          <div class="adm-kpi-head"><span>User Unik &amp; Sesi (30h)</span></div>
           <div class="adm-kpi-val"><?= number_format((int)$ga['uv_30d'], 0, ',', '.') ?></div>
-          <div class="adm-kpi-sub">Total Tayangan Halaman: <strong><?= number_format((int)$ga['pv_30d'], 0, ',', '.') ?></strong></div>
+          <div class="adm-kpi-sub">Sesi (30 mnt): <strong><?= number_format((int)($ga['sessions_30d'] ?? 0), 0, ',', '.') ?></strong> · Views: <strong><?= number_format((int)$ga['pv_30d'], 0, ',', '.') ?></strong></div>
         </div>
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>Skor Popularitas Web</span></div>
-          <div class="adm-kpi-val" style="color:var(--accent);"><?= (int)$ga['popularity_score'] ?> <small style="font-size:.82rem;color:var(--muted);font-weight:600;">/ 100</small></div>
-          <div class="adm-kpi-sub">Kunjungan + Pencarian + Indeks + Pesan WA</div>
+          <div class="adm-kpi-head"><span>Engagement &amp; Skor Web</span></div>
+          <div class="adm-kpi-val" style="color:var(--accent);"><?= (int)($ga['engagement_rate'] ?? 0) ?>% <small style="font-size:.82rem;color:var(--muted);font-weight:600;">· <?= number_format((float)($ga['pages_per_session'] ?? 0), 1, ',', '.') ?> hal/sesi</small></div>
+          <div class="adm-kpi-sub">Skor Popularitas: <strong><?= (int)$ga['popularity_score'] ?>/100</strong> · Anti-reload &amp; Non-admin</div>
         </div>
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Indeks Mesin Pencari (30h)</span></div>
@@ -1313,7 +1313,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             $srcLabels = ['organic' => 'Pencarian Google & Bing', 'direct' => 'Kunjungan Langsung', 'social' => 'Media Sosial & WA', 'referral' => 'Tautan Situs Lain'];
             foreach ($srcLabels as $sk => $sl):
               $sv = (int)($ga['sources'][$sk] ?? 0);
-              $sp = $ga['pv_30d'] > 0 ? (int)round(($sv / $srcTotal) * 100) : 0;
+              $sp = array_sum($ga['sources']) > 0 ? (int)round(($sv / $srcTotal) * 100) : 0;
           ?>
             <div class="adm-bar-row">
               <div class="adm-bar-meta">
@@ -1326,7 +1326,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
             <?php foreach (['mobile' => 'Ponsel', 'desktop' => 'Desktop', 'tablet' => 'Tablet'] as $dk => $dl):
               $dv = (int)($ga['devices'][$dk] ?? 0);
-              $dp = $ga['pv_30d'] > 0 ? (int)round(($dv / $devTotal) * 100) : 0;
+              $dp = array_sum($ga['devices']) > 0 ? (int)round(($dv / $devTotal) * 100) : 0;
             ?>
               <span class="fac-tag"><?= e($dl) ?>: <strong><?= $dp ?>%</strong> (<?= $dv ?>)</span>
             <?php endforeach; ?>

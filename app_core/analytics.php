@@ -13,6 +13,8 @@ function ensure_analytics_table(PDO $pdo): void {
             "CREATE TABLE IF NOT EXISTS site_visits (
                 id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 visitor_hash CHAR(64) NOT NULL,
+                ip_hash CHAR(64) NOT NULL DEFAULT '',
+                session_id CHAR(32) NOT NULL DEFAULT '',
                 page_path VARCHAR(190) NOT NULL,
                 page_type VARCHAR(32) NOT NULL DEFAULT 'home',
                 referrer_domain VARCHAR(120) NOT NULL DEFAULT '',
@@ -21,18 +23,40 @@ function ensure_analytics_table(PDO $pdo): void {
                 is_bot TINYINT(1) NOT NULL DEFAULT 0,
                 bot_name VARCHAR(40) NOT NULL DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                last_seen_at TIMESTAMP NULL DEFAULT NULL,
                 INDEX idx_visits_time_bot (created_at, is_bot),
                 INDEX idx_visits_visitor_time (visitor_hash, created_at),
+                INDEX idx_visits_ip_time (ip_hash, created_at),
+                INDEX idx_visits_session (session_id, created_at),
                 INDEX idx_visits_source (traffic_source, created_at),
                 INDEX idx_visits_path (page_path, created_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
         );
+        $cols = [];
+        foreach ($pdo->query('SHOW COLUMNS FROM site_visits')->fetchAll() as $c) {
+            $cols[(string)($c['Field'] ?? '')] = true;
+        }
+        if (empty($cols['ip_hash'])) {
+            $pdo->exec("ALTER TABLE site_visits ADD COLUMN ip_hash CHAR(64) NOT NULL DEFAULT '' AFTER visitor_hash");
+            $pdo->exec("ALTER TABLE site_visits ADD INDEX idx_visits_ip_time (ip_hash, created_at)");
+        }
+        if (empty($cols['session_id'])) {
+            $pdo->exec("ALTER TABLE site_visits ADD COLUMN session_id CHAR(32) NOT NULL DEFAULT '' AFTER ip_hash");
+            $pdo->exec("ALTER TABLE site_visits ADD INDEX idx_visits_session (session_id, created_at)");
+        }
+        if (empty($cols['last_seen_at'])) {
+            $pdo->exec("ALTER TABLE site_visits ADD COLUMN last_seen_at TIMESTAMP NULL DEFAULT NULL AFTER created_at");
+        }
         $ready = true;
     } catch (Throwable $e) {
     }
 }
 
 function detect_search_bot(string $ua): string {
+    $trimmed = trim($ua);
+    if ($trimmed === '' || strlen($trimmed) < 12) {
+        return 'Empty/Script UA';
+    }
     $bots = [
         'googlebot' => 'Googlebot',
         'bingbot' => 'Bingbot',
@@ -44,14 +68,24 @@ function detect_search_bot(string $ua): string {
         'facebookexternalhit' => 'Meta Crawler',
         'whatsapp' => 'WhatsApp Preview',
         'twitterbot' => 'X Crawler',
+        'ahrefsbot' => 'AhrefsBot',
+        'semrushbot' => 'SemrushBot',
+        'mj12bot' => 'MJ12bot',
+        'dotbot' => 'DotBot',
+        'petalbot' => 'PetalBot',
+        'bytespider' => 'Bytespider',
+        'gptbot' => 'GPTBot',
+        'claudebot' => 'ClaudeBot',
+        'uptimerobot' => 'UptimeRobot',
+        'pingdom' => 'Pingdom',
     ];
-    $low = strtolower($ua);
+    $low = strtolower($trimmed);
     foreach ($bots as $needle => $label) {
         if (str_contains($low, $needle)) {
             return $label;
         }
     }
-    if (preg_match('/(bot|crawl|spider|slurp|mediapartners|lighthouse|pagespeed)/i', $low)) {
+    if (preg_match('/(bot|crawl|spider|slurp|mediapartners|lighthouse|pagespeed|headless|phantom|selenium|puppeteer|playwright|curl\/|wget\/|python-requests|python-urllib|okhttp|go-http-client|postman|insomnia|statuscake|monitor)/i', $low)) {
         return 'Other Bot';
     }
     return '';
@@ -94,11 +128,47 @@ function classify_traffic_source(string $referrer, string $ownHost): array {
     return ['referral', substr($host, 0, 120)];
 }
 
+function analytics_is_prefetch_request(): bool {
+    $secPurpose = strtolower((string)($_SERVER['HTTP_SEC_PURPOSE'] ?? ''));
+    $purpose = strtolower((string)($_SERVER['HTTP_PURPOSE'] ?? $_SERVER['HTTP_X_PURPOSE'] ?? $_SERVER['HTTP_X_MOZ'] ?? ''));
+    if (str_contains($secPurpose, 'prefetch') || str_contains($secPurpose, 'prerender') || str_contains($purpose, 'prefetch') || str_contains($purpose, 'preview')) {
+        return true;
+    }
+    $accept = strtolower((string)($_SERVER['HTTP_ACCEPT'] ?? ''));
+    if ($accept !== '' && !str_contains($accept, 'text/html') && !str_contains($accept, '*/*')) {
+        return true;
+    }
+    return false;
+}
+
+function analytics_set_cookie_safe(string $name, string $val, int $ttl): void {
+    if (headers_sent()) {
+        return;
+    }
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    @setcookie($name, $val, [
+        'expires' => time() + $ttl,
+        'path' => '/',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
 function track_page_visit(string $pageType = 'home', string $customPath = ''): void {
     if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
         return;
     }
+    if (analytics_is_prefetch_request()) {
+        return;
+    }
     try {
+        if (function_exists('current_user')) {
+            $u = current_user();
+            if (is_array($u) && (($u['role'] ?? '') === 'admin')) {
+                return;
+            }
+        }
         $pdo = db();
         ensure_analytics_table($pdo);
         $cfg = app_config();
@@ -116,13 +186,83 @@ function track_page_visit(string $pageType = 'home', string $customPath = ''): v
         }
 
         $key = (string)($cfg['app_key'] ?? 'vist_key');
-        $visitorHash = substr(hash_hmac('sha512', client_ip() . '|' . $ua . '|' . date('Y-m-d'), $key), 0, 64);
+        $ip = client_ip();
+        $ipHash = substr(hash_hmac('sha512', 'ip:' . $ip, $key), 0, 64);
+
+        if ($isBot === 1) {
+            $botHash = substr(hash_hmac('sha512', 'bot:' . $botName . '|' . $ip, $key), 0, 64);
+            $dupBot = $pdo->prepare('SELECT id FROM site_visits WHERE is_bot = 1 AND visitor_hash = ? AND page_path = ? AND created_at >= (NOW() - INTERVAL 10 MINUTE) ORDER BY id DESC LIMIT 1');
+            $dupBot->execute([$botHash, $cleanPath]);
+            $botRowId = (int)($dupBot->fetchColumn() ?: 0);
+            if ($botRowId > 0) {
+                $pdo->prepare('UPDATE site_visits SET last_seen_at = NOW() WHERE id = ?')->execute([$botRowId]);
+                return;
+            }
+            $pdo->prepare(
+                'INSERT INTO site_visits (visitor_hash, ip_hash, session_id, page_path, page_type, referrer_domain, traffic_source, device_type, is_bot, bot_name, last_seen_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW())'
+            )->execute([$botHash, $ipHash, '', $cleanPath, substr($pageType, 0, 32), $refDomain, $source, $device, substr($botName, 0, 40)]);
+            return;
+        }
+
+        $cid = trim((string)($_COOKIE['_vist_cid'] ?? ''));
+        if (!preg_match('/^[a-f0-9]{32}$/', $cid)) {
+            $cid = bin2hex(random_bytes(16));
+        }
+        analytics_set_cookie_safe('_vist_cid', $cid, 365 * 86400);
+        $visitorHash = substr(hash_hmac('sha512', 'cid:' . $cid, $key), 0, 64);
+
+        $sid = trim((string)($_COOKIE['_vist_sid'] ?? ''));
+        if (!preg_match('/^[a-f0-9]{32}$/', $sid)) {
+            $sid = '';
+        }
+
+        $activeSessStmt = $pdo->prepare(
+            'SELECT id, session_id, page_path, traffic_source, referrer_domain
+             FROM site_visits
+             WHERE is_bot = 0
+               AND (ip_hash = ? OR visitor_hash = ?)
+               AND COALESCE(last_seen_at, created_at) >= (NOW() - INTERVAL 30 MINUTE)
+             ORDER BY id DESC
+             LIMIT 1'
+        );
+        $activeSessStmt->execute([$ipHash, $visitorHash]);
+        $activeSess = $activeSessStmt->fetch();
+
+        if (is_array($activeSess) && !empty($activeSess['session_id'])) {
+            $sid = (string)$activeSess['session_id'];
+            if ($source === 'direct' && !empty($activeSess['traffic_source'])) {
+                $source = (string)$activeSess['traffic_source'];
+                $refDomain = (string)($activeSess['referrer_domain'] ?? '');
+            }
+        } elseif ($sid === '') {
+            $sid = bin2hex(random_bytes(16));
+        }
+        analytics_set_cookie_safe('_vist_sid', $sid, 1800);
+
+        $dupPageStmt = $pdo->prepare(
+            'SELECT id
+             FROM site_visits
+             WHERE is_bot = 0
+               AND (ip_hash = ? OR visitor_hash = ?)
+               AND page_path = ?
+               AND COALESCE(last_seen_at, created_at) >= (NOW() - INTERVAL 30 MINUTE)
+             ORDER BY id DESC
+             LIMIT 1'
+        );
+        $dupPageStmt->execute([$ipHash, $visitorHash, $cleanPath]);
+        $dupId = (int)($dupPageStmt->fetchColumn() ?: 0);
+
+        if ($dupId > 0) {
+            $pdo->prepare('UPDATE site_visits SET last_seen_at = NOW(), session_id = IF(session_id = "", ?, session_id) WHERE id = ?')->execute([$sid, $dupId]);
+            return;
+        }
 
         $stmt = $pdo->prepare(
-            'INSERT INTO site_visits (visitor_hash, page_path, page_type, referrer_domain, traffic_source, device_type, is_bot, bot_name)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO site_visits (visitor_hash, ip_hash, session_id, page_path, page_type, referrer_domain, traffic_source, device_type, is_bot, bot_name, last_seen_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, "", NOW())'
         );
-        $stmt->execute([$visitorHash, $cleanPath, substr($pageType, 0, 32), $refDomain, $source, $device, $isBot, substr($botName, 0, 40)]);
+        $stmt->execute([$visitorHash, $ipHash, $sid, $cleanPath, substr($pageType, 0, 32), $refDomain, $source, $device]);
     } catch (Throwable $e) {
     }
 }
@@ -132,9 +272,13 @@ function analytics_summary(PDO $pdo, int $publishedProps, int $waClicks, int $to
     $out = [
         'online_now' => 0,
         'today_uv' => 0,
+        'today_sessions' => 0,
         'today_pv' => 0,
         'uv_30d' => 0,
+        'sessions_30d' => 0,
         'pv_30d' => 0,
+        'pages_per_session' => 0.0,
+        'engagement_rate' => 0,
         'crawler_30d' => 0,
         'sources' => ['organic' => 0, 'direct' => 0, 'social' => 0, 'referral' => 0],
         'devices' => ['mobile' => 0, 'desktop' => 0, 'tablet' => 0],
@@ -146,37 +290,57 @@ function analytics_summary(PDO $pdo, int $publishedProps, int $waClicks, int $to
     ];
 
     try {
-        $out['online_now'] = (int)$pdo->query("SELECT COUNT(DISTINCT visitor_hash) FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 5 MINUTE)")->fetchColumn();
-        $out['today_uv'] = (int)$pdo->query("SELECT COUNT(DISTINCT visitor_hash) FROM site_visits WHERE is_bot = 0 AND DATE(created_at) = CURDATE()")->fetchColumn();
+        $uidExpr = "COALESCE(NULLIF(ip_hash, ''), visitor_hash)";
+        $sidExpr = "COALESCE(NULLIF(session_id, ''), CONCAT(visitor_hash, '-', DATE(created_at)))";
+
+        $out['online_now'] = (int)$pdo->query("SELECT COUNT(DISTINCT {$uidExpr}) FROM site_visits WHERE is_bot = 0 AND COALESCE(last_seen_at, created_at) >= (NOW() - INTERVAL 5 MINUTE)")->fetchColumn();
+        $out['today_uv'] = (int)$pdo->query("SELECT COUNT(DISTINCT {$uidExpr}) FROM site_visits WHERE is_bot = 0 AND DATE(created_at) = CURDATE()")->fetchColumn();
+        $out['today_sessions'] = (int)$pdo->query("SELECT COUNT(DISTINCT {$sidExpr}) FROM site_visits WHERE is_bot = 0 AND DATE(created_at) = CURDATE()")->fetchColumn();
         $out['today_pv'] = (int)$pdo->query("SELECT COUNT(*) FROM site_visits WHERE is_bot = 0 AND DATE(created_at) = CURDATE()")->fetchColumn();
-        $out['uv_30d'] = (int)$pdo->query("SELECT COUNT(DISTINCT visitor_hash) FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY)")->fetchColumn();
+        $out['uv_30d'] = (int)$pdo->query("SELECT COUNT(DISTINCT {$uidExpr}) FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY)")->fetchColumn();
+        $out['sessions_30d'] = (int)$pdo->query("SELECT COUNT(DISTINCT {$sidExpr}) FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY)")->fetchColumn();
         $out['pv_30d'] = (int)$pdo->query("SELECT COUNT(*) FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY)")->fetchColumn();
         $out['crawler_30d'] = (int)$pdo->query("SELECT COUNT(*) FROM site_visits WHERE is_bot = 1 AND created_at >= (NOW() - INTERVAL 30 DAY)")->fetchColumn();
 
-        foreach ($pdo->query("SELECT traffic_source, COUNT(*) AS total FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY traffic_source")->fetchAll() as $r) {
+        if ($out['sessions_30d'] > 0) {
+            $out['pages_per_session'] = round($out['pv_30d'] / $out['sessions_30d'], 2);
+            $engaged = (int)$pdo->query(
+                "SELECT COUNT(*) FROM (
+                    SELECT {$sidExpr} AS sk, COUNT(*) AS pvs,
+                           TIMESTAMPDIFF(SECOND, MIN(created_at), MAX(COALESCE(last_seen_at, created_at))) AS dur
+                    FROM site_visits
+                    WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY)
+                    GROUP BY sk
+                    HAVING pvs >= 2 OR dur >= 10
+                ) AS eng"
+            )->fetchColumn();
+            $out['engagement_rate'] = min(100, (int)round(($engaged / $out['sessions_30d']) * 100));
+        }
+
+        foreach ($pdo->query("SELECT traffic_source, COUNT(DISTINCT {$sidExpr}) AS total FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY traffic_source")->fetchAll() as $r) {
             $k = (string)$r['traffic_source'];
             if (isset($out['sources'][$k])) {
                 $out['sources'][$k] = (int)$r['total'];
             }
         }
 
-        foreach ($pdo->query("SELECT device_type, COUNT(*) AS total FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY device_type")->fetchAll() as $r) {
+        foreach ($pdo->query("SELECT device_type, COUNT(DISTINCT {$uidExpr}) AS total FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY device_type")->fetchAll() as $r) {
             $k = (string)$r['device_type'];
             if (isset($out['devices'][$k])) {
                 $out['devices'][$k] = (int)$r['total'];
             }
         }
 
-        $out['crawlers'] = $pdo->query("SELECT bot_name, COUNT(*) AS hits, MAX(created_at) AS last_seen FROM site_visits WHERE is_bot = 1 AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY bot_name ORDER BY hits DESC LIMIT 10")->fetchAll();
-        $out['top_pages'] = $pdo->query("SELECT page_path, COUNT(*) AS pv, COUNT(DISTINCT visitor_hash) AS uv FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY page_path ORDER BY pv DESC LIMIT 10")->fetchAll();
-        $out['top_referrers'] = $pdo->query("SELECT referrer_domain, traffic_source, COUNT(*) AS hits FROM site_visits WHERE is_bot = 0 AND referrer_domain <> '' AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY referrer_domain, traffic_source ORDER BY hits DESC LIMIT 8")->fetchAll();
+        $out['crawlers'] = $pdo->query("SELECT bot_name, COUNT(*) AS hits, MAX(COALESCE(last_seen_at, created_at)) AS last_seen FROM site_visits WHERE is_bot = 1 AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY bot_name ORDER BY hits DESC LIMIT 10")->fetchAll();
+        $out['top_pages'] = $pdo->query("SELECT page_path, COUNT(*) AS pv, COUNT(DISTINCT {$uidExpr}) AS uv FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY page_path ORDER BY uv DESC, pv DESC LIMIT 10")->fetchAll();
+        $out['top_referrers'] = $pdo->query("SELECT referrer_domain, traffic_source, COUNT(DISTINCT {$sidExpr}) AS hits FROM site_visits WHERE is_bot = 0 AND referrer_domain <> '' AND created_at >= (NOW() - INTERVAL 30 DAY) GROUP BY referrer_domain, traffic_source ORDER BY hits DESC LIMIT 8")->fetchAll();
 
         $dayMap = [];
         for ($i = 13; $i >= 0; $i--) {
             $d = date('Y-m-d', strtotime("-{$i} days"));
             $dayMap[$d] = ['label' => date('d/m', strtotime($d)), 'pv' => 0, 'uv' => 0];
         }
-        $dailyRows = $pdo->query("SELECT DATE(created_at) AS d, COUNT(*) AS pv, COUNT(DISTINCT visitor_hash) AS uv FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 14 DAY) GROUP BY DATE(created_at) ORDER BY d ASC")->fetchAll();
+        $dailyRows = $pdo->query("SELECT DATE(created_at) AS d, COUNT(*) AS pv, COUNT(DISTINCT {$uidExpr}) AS uv FROM site_visits WHERE is_bot = 0 AND created_at >= (NOW() - INTERVAL 14 DAY) GROUP BY DATE(created_at) ORDER BY d ASC")->fetchAll();
         foreach ($dailyRows as $dr) {
             $dk = (string)$dr['d'];
             if (isset($dayMap[$dk])) {
@@ -186,8 +350,9 @@ function analytics_summary(PDO $pdo, int $publishedProps, int $waClicks, int $to
         }
         $out['daily_14d'] = array_values($dayMap);
 
+        $srcSum = max(1, array_sum($out['sources']));
         $trafficScore = min(35, (int)round(log10(max(1, $out['uv_30d'] + 1)) * 14));
-        $organicRatio = $out['pv_30d'] > 0 ? ($out['sources']['organic'] / $out['pv_30d']) : 0.0;
+        $organicRatio = $out['sources']['organic'] / $srcSum;
         $organicScore = min(25, (int)round($organicRatio * 45));
         $crawlerScore = min(20, (int)round(min(20, $out['crawler_30d'] * 2)));
         $contentScore = min(20, ($publishedProps > 0 ? min(12, $publishedProps * 2) : 0) + ($totalPropViews > 0 ? min(4, (int)ceil($totalPropViews / 25)) : 0) + ($waClicks > 0 ? min(4, $waClicks) : 0));
