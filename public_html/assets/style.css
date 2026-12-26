@@ -107,3 +107,43 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 @media (min-width:961px){#destinasiNusantara .grid-3 > .dest-card:first-child{grid-column:span 2}#destinasiNusantara .grid-3 > .dest-card:first-child .dest-media{aspect-ratio:21 / 9}}
 @media (max-width:960px){.arch-grid,.editorial-host-cta{grid-template-columns:minmax(0,1fr)}.editorial-host-actions{flex-direction:row;flex-wrap:wrap;min-width:0}}
 @media (max-width:640px){.arch-dossier,.editorial-host-cta{padding:20px}.arch-meta-row{grid-template-columns:minmax(0,1fr)}}
+.ed-marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0;margin:22px 0 4px;mask-image:linear-gradient(90deg,transparent 0%,#000 8%,#000 92%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 8%,#000 92%,transparent 100%)}
+.ed-marquee-track{display:flex;align-items:center;gap:18px;width:max-content;animation:edMarquee 34s linear infinite;font-family:'Outfit','Plus Jakarta Sans',system-ui,sans-serif;font-size:0.78rem;font-weight:700;letter-spacing:0.16em;color:var(--muted)}
+.ed-marquee:hover .ed-marquee-track{animation-play-state:paused}
+.ed-marquee-track i{font-style:normal;color:var(--accent);opacity:0.75}
+@keyframes edMarquee{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-50%,0,0)}}
+.hero-counter{padding:6px 12px;border-radius:999px;background:rgba(7,28,32,0.52);border:1px solid rgba(255,255,255,0.24);color:#FFFFFF;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:'Outfit',monospace;font-size:0.74rem;font-weight:700;letter-spacing:0.08em;font-variant-numeric:tabular-nums}
+.arch-dossier.is-switching{animation:archFade 0.34s var(--deds-ease-cinematic)}
+@keyframes archFade{0%{opacity:0.72;transform:translate3d(0,6px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@media (prefers-reduced-motion:reduce){.ed-marquee-track{animation:none}.arch-dossier.is-switching{animation:none}}
+.hero-carousel{--hp:0;transform:scale(calc(1 - var(--hp) * 0.028));transform-origin:50% 35%;will-change:transform}
+.hero-slide.active img{transform:translate3d(0,calc(var(--hp) * 56px),0) scale(calc(1.05 + var(--hp) * 0.08));transition:opacity 0.75s var(--ease-spring);will-change:transform}
+.hero-slide.active .hero-badges{transform:translate3d(0,calc(var(--hp) * -22px),0);will-change:transform}
+.hero-slide.active h1,.hero-slide.active h2{transform:translate3d(0,calc(var(--hp) * -40px),0);opacity:calc(1 - var(--hp) * 0.42);will-change:transform}
+.hero-slide.active p{transform:translate3d(0,calc(var(--hp) * -20px),0);opacity:calc(1 - var(--hp) * 0.48);will-change:transform}
+.ed-marquee-vel{transform:translate3d(var(--mv,0px),0,0) skewX(var(--mskew,0deg));will-change:transform}
+.arch-section{--ap:0;--ap-abs:0}
+.arch-map-stage .arch-svg{transform:translate3d(0,calc(var(--ap) * -14px),0) scale(calc(1.03 - var(--ap-abs) * 0.03));will-change:transform}
+.arch-dossier{transform:translate3d(0,calc(var(--ap) * 12px),0);will-change:transform}
+.visual-tile img,.dest-media img{--vp:0;transform:translate3d(0,calc(var(--vp) * 18px),0) scale(1.12);will-change:transform}
+.visual-tile:hover img,.dest-card:hover .dest-media img{transform:translate3d(0,calc(var(--vp) * 18px),0) scale(1.16)}
+@keyframes vistInnerParallax{from{transform:translate3d(0,-7%,0) scale(1.16)}to{transform:translate3d(0,7%,0) scale(1.16)}}
+@keyframes vistStageGlide{from{transform:translate3d(0,22px,0) scale(0.975)}to{transform:translate3d(0,0,0) scale(1)}}
+@keyframes vistCardGlide{from{transform:translate3d(0,16px,0) scale(0.985)}to{transform:translate3d(0,0,0) scale(1)}}
+@supports (animation-timeline:view()){
+.visual-tile img,#destinasiNusantara .dest-media img{animation:vistInnerParallax linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
+.visual-tile:hover img,#destinasiNusantara .dest-card:hover .dest-media img{filter:brightness(1.05)}
+.bento-showcase,.arch-grid,.editorial-host-cta{animation:vistStageGlide linear both;animation-timeline:view();animation-range:entry 0% cover 26%}
+#destinasiNusantara .dest-card{animation:vistCardGlide linear both;animation-timeline:view();animation-range:entry 0% cover 24%}
+}
+@media (max-width:760px){
+.hero-carousel{transform:scale(calc(1 - var(--hp) * 0.016))}
+.hero-slide.active img{transform:translate3d(0,calc(var(--hp) * 32px),0) scale(calc(1.04 + var(--hp) * 0.05))}
+.hero-slide.active h1,.hero-slide.active h2{transform:translate3d(0,calc(var(--hp) * -22px),0)}
+.hero-slide.active p,.hero-slide.active .hero-badges{transform:translate3d(0,calc(var(--hp) * -12px),0)}
+.arch-map-stage .arch-svg{transform:translate3d(0,calc(var(--ap) * -8px),0)}
+.arch-dossier{transform:translate3d(0,calc(var(--ap) * 6px),0)}
+}
+@media (prefers-reduced-motion:reduce){
+.hero-carousel,.hero-slide.active img,.hero-slide.active .hero-badges,.hero-slide.active h1,.hero-slide.active h2,.hero-slide.active p,.ed-marquee-vel,.arch-map-stage .arch-svg,.arch-dossier,.visual-tile img,.dest-media img,.bento-showcase,.arch-grid,.editorial-host-cta,#destinasiNusantara .dest-card{animation:none!important;transform:none!important;opacity:1!important;will-change:auto!important}
+}

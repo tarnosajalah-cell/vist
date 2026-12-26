@@ -477,7 +477,7 @@ $schemas = [
         <button type="button" class="carousel-dot<?= $initialSlide === 7 ? ' active' : '' ?>" data-slide-to="7" aria-label="Slide 8"></button>
       </div>
             <?php endif; ?>
-      <div class="carousel-controls">
+      <div class="carousel-controls"><span class="hero-counter" id="heroCounter" aria-live="off">01</span>
         <button type="button" class="carousel-btn" id="heroPrev" aria-label="Sebelumnya">‹</button>
         <button type="button" class="carousel-btn" id="heroNext" aria-label="Berikutnya">›</button>
       </div>
@@ -632,6 +632,13 @@ $schemas = [
     </section>
   <?php endif; ?>
 
+  <div class="ed-marquee" aria-label="<?= $lang === 'en' ? 'Featured Indonesian Destinations' : 'Destinasi Unggulan Nusantara' ?>">
+    <div class="ed-marquee-vel" id="edMarqueeVel"><div class="ed-marquee-track">
+      <span>UBUD</span><i>·</i><span>RAJA AMPAT</span><i>·</i><span>LABUAN BAJO</span><i>·</i><span>YOGYAKARTA</span><i>·</i><span>DANAU TOBA</span><i>·</i><span>LOMBOK</span><i>·</i><span>BANDUNG</span><i>·</i><span>BROMO</span><i>·</i><span>BELITONG</span><i>·</i><span>WAKATOBI</span><i>·</i>
+      <span aria-hidden="true">UBUD</span><i aria-hidden="true">·</i><span aria-hidden="true">RAJA AMPAT</span><i aria-hidden="true">·</i><span aria-hidden="true">LABUAN BAJO</span><i aria-hidden="true">·</i><span aria-hidden="true">YOGYAKARTA</span><i aria-hidden="true">·</i><span aria-hidden="true">DANAU TOBA</span><i aria-hidden="true">·</i><span aria-hidden="true">LOMBOK</span><i aria-hidden="true">·</i><span aria-hidden="true">BANDUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">BROMO</span><i aria-hidden="true">·</i><span aria-hidden="true">BELITONG</span><i aria-hidden="true">·</i><span aria-hidden="true">WAKATOBI</span><i aria-hidden="true">·</i>
+    </div></div>
+  </div>
+
   <section class="section reveal arch-section" id="archipelagoMapSection" aria-label="<?= $lang === 'en' ? 'Interactive Indonesian Archipelago Explorer' : 'Peta Eksplorasi Interaktif Nusantara' ?>">
     <div class="section-head">
       <div>
@@ -662,6 +669,15 @@ $schemas = [
             <path d="M372 244 L402 246 L402 256 L372 254 Z M414 246 L456 248 L456 258 L414 256 Z M468 248 L528 246 L526 260 L468 260 Z"/>
             <path d="M542 132 L574 142 L566 178 L536 168 Z M576 190 L612 194 L608 210 L574 206 Z"/>
             <path d="M626 150 L682 146 L748 176 L768 228 L724 238 L666 206 L628 184 Z"/>
+          </g>
+          <g class="arch-routes" fill="none" stroke="#0F766E" stroke-opacity="0.34" stroke-width="1.3" stroke-dasharray="4 5" stroke-linecap="round">
+            <path d="M108 112 Q162 178 222 226"/>
+            <path d="M222 226 Q260 238 296 242"/>
+            <path d="M296 242 Q342 252 388 250"/>
+            <path d="M388 250 Q442 260 494 254"/>
+            <path d="M388 250 Q442 204 468 164"/>
+            <path d="M468 164 Q560 144 652 168"/>
+            <path d="M494 254 Q584 226 652 168"/>
           </g>
           <g class="arch-pins">
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sumatra" transform="translate(108,112)">
@@ -720,16 +736,19 @@ $schemas = [
     </div>
   </section>
 
+  <?php $hasActiveFilter = ($q !== '' || $cat !== '' || $citySlug !== '' || $maxPrice > 0); ?>
   <section class="section reveal" id="katalogHunian">
+    <?php if (!empty($properties) || $hasActiveFilter): ?>
     <div class="section-head">
       <div>
         <h2 class="section-title"><?= e(t('catalog_title')) ?></h2>
         <p class="section-sub"><?= count($properties) ?> <?= e(t('catalog_available')) ?><?= $activeCityName !== '' ? ' · ' . e($activeCityName) : '' ?>.</p>
       </div>
-      <?php if ($q !== '' || $cat !== '' || $citySlug !== '' || $maxPrice > 0): ?>
+      <?php if ($hasActiveFilter): ?>
         <a class="btn btn-sm" href="/"><?= e(t('reset_filter')) ?></a>
       <?php endif; ?>
     </div>
+    <?php endif; ?>
 
     <?php if (empty($properties)): ?>
       <div class="editorial-host-cta">
@@ -1301,6 +1320,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=51" defer></script>
+<script src="/assets/app.js?v=53" defer></script>
 </body>
 </html>

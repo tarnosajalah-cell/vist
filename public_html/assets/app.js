@@ -1228,26 +1228,85 @@ window.scrollTo({ top: 0, behavior: 'smooth' });
 updateScrollUi();
 }
 function initHeroParallax() {
-const carousel = document.getElementById('heroCarousel');
-if (!carousel) return;
-if (!window.matchMedia('(min-width: 960px) and (hover: hover)').matches) return;
 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+const carousel = document.getElementById('heroCarousel');
+const archSec = document.getElementById('archipelagoMapSection');
+const marqVel = document.getElementById('edMarqueeVel');
+const hasNativeScrollTimeline = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animation-timeline: view()');
+const fallbackImgs = hasNativeScrollTimeline ? [] : Array.from(document.querySelectorAll('.visual-tile img, #destinasiNusantara .dest-media img'));
+const activeFallback = new Set();
+let archVisible = false;
+let heroVisible = Boolean(carousel);
+if ('IntersectionObserver' in window) {
+const io = new IntersectionObserver((entries) => {
+entries.forEach((entry) => {
+if (entry.target === carousel) heroVisible = entry.isIntersecting;
+else if (entry.target === archSec) archVisible = entry.isIntersecting;
+else if (entry.isIntersecting) activeFallback.add(entry.target);
+else activeFallback.delete(entry.target);
+});
+}, { rootMargin: '120px 0px 120px 0px' });
+if (carousel) io.observe(carousel);
+if (archSec) io.observe(archSec);
+fallbackImgs.forEach((img) => io.observe(img));
+} else {
+archVisible = Boolean(archSec);
+fallbackImgs.forEach((img) => activeFallback.add(img));
+}
 let ticking = false;
-function applyParallax() {
+let lastY = window.scrollY || 0;
+let velTarget = 0;
+let velCurrent = 0;
+let velTimer = 0;
+const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+function renderFrame() {
 ticking = false;
 const y = window.scrollY || 0;
-if (y > 680) return;
-const activeImg = carousel.querySelector('.hero-slide.active img');
-if (!activeImg) return;
-const offset = Math.round(y * 0.16);
-activeImg.style.transform = 'translate3d(0,' + offset + 'px,0) scale(1.06)';
+const vh = window.innerHeight || 800;
+const dy = y - lastY;
+lastY = y;
+if (carousel && heroVisible) {
+const h = carousel.offsetHeight || 440;
+const hp = clamp(y / (h * 1.15), 0, 1);
+carousel.style.setProperty('--hp', hp.toFixed(4));
+}
+if (archSec && archVisible) {
+const r = archSec.getBoundingClientRect();
+const centerRatio = clamp(((r.top + r.height * 0.5) - vh * 0.5) / (vh * 0.75), -1, 1);
+archSec.style.setProperty('--ap', centerRatio.toFixed(4));
+archSec.style.setProperty('--ap-abs', Math.abs(centerRatio).toFixed(4));
+}
+if (activeFallback.size) {
+activeFallback.forEach((img) => {
+const box = img.parentElement;
+if (!box) return;
+const r = box.getBoundingClientRect();
+const p = clamp(((r.top + r.height * 0.5) - vh * 0.5) / (vh * 0.65), -1, 1);
+img.style.setProperty('--vp', p.toFixed(3));
+});
+}
+if (marqVel) {
+velTarget = clamp(dy * 0.65, -48, 48);
+velCurrent += (velTarget - velCurrent) * 0.35;
+const skew = clamp(velCurrent * -0.09, -3.2, 3.2);
+marqVel.style.setProperty('--mv', velCurrent.toFixed(1) + 'px');
+marqVel.style.setProperty('--mskew', skew.toFixed(2) + 'deg');
+if (velTimer) clearTimeout(velTimer);
+velTimer = setTimeout(() => {
+velTarget = 0;
+velCurrent = 0;
+marqVel.style.setProperty('--mv', '0px');
+marqVel.style.setProperty('--mskew', '0deg');
+}, 140);
+}
 }
 window.addEventListener('scroll', () => {
 if (!ticking) {
 ticking = true;
-window.requestAnimationFrame(applyParallax);
+window.requestAnimationFrame(renderFrame);
 }
 }, { passive: true });
+renderFrame();
 }
 function initSmoothScrollFade() {
 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1703,6 +1762,8 @@ const active = el.getAttribute('data-arch-id') === id;
 el.classList.toggle('is-active', active);
 if (el.getAttribute('role') === 'button') el.setAttribute('aria-pressed', active ? 'true' : 'false');
 });
+const dBox = document.getElementById('archDossier');
+if (dBox) { dBox.classList.remove('is-switching'); void dBox.offsetWidth; dBox.classList.add('is-switching'); }
 if (coordEl) coordEl.textContent = r.coord;
 if (tagEl) tagEl.textContent = r.tag;
 if (titleEl) titleEl.textContent = r.title;
