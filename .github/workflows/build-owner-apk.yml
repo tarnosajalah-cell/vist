@@ -47,12 +47,12 @@ jobs:
         working-directory: android_owner_app
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/VIST-Owner-v1.0.0.apk
-          ls -lh dist/VIST-Owner-v1.0.0.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/VIST-Owner-v1.1.0.apk
+          ls -lh dist/VIST-Owner-v1.1.0.apk
 
       - name: Upload VIST Owner APK
         uses: actions/upload-artifact@v4
         with:
-          name: VIST-Owner-v1.0.0-APK
-          path: android_owner_app/dist/VIST-Owner-v1.0.0.apk
+          name: VIST-Owner-v1.1.0-APK
+          path: android_owner_app/dist/VIST-Owner-v1.1.0.apk
           retention-days: 90

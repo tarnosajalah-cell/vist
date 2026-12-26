@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VIST Owner</string>
+    <string name="tab_overview">Overview</string>
+    <string name="tab_properties">Properties</string>
+    <string name="tab_partner">Partners</string>
+    <string name="tab_users">Hosts</string>
+    <string name="tab_security">Security</string>
+    <string name="menu_refresh">Refresh</string>
+    <string name="menu_lock">Lock Screen</string>
+    <string name="menu_reports">Reports &amp; Legal</string>
+    <string name="menu_analytics">Stats &amp; Destinations</string>
+    <string name="menu_system">Site Info</string>
+    <string name="menu_panel_path">Change Panel Address</string>
+    <string name="menu_logout">Sign Out</string>
+    <string name="locked_title">VIST Owner Locked</string>
+    <string name="locked_sub">Verify with fingerprint or device PIN to open the management panel.</string>
+    <string name="unlock_btn">Unlock</string>
+    <string name="offline_title">Connection Lost</string>
+    <string name="offline_sub">Check your internet connection and reload the page.</string>
+    <string name="retry_btn">Try Again</string>
+</resources>

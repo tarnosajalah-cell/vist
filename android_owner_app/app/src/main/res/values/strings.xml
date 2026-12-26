@@ -3,7 +3,7 @@
     <string name="app_name">VIST Owner</string>
     <string name="tab_overview">Ringkasan</string>
     <string name="tab_properties">Properti</string>
-    <string name="tab_partner">Partner AI</string>
+    <string name="tab_partner">Partner</string>
     <string name="tab_users">Pemilik</string>
     <string name="tab_security">Keamanan</string>
     <string name="menu_refresh">Segarkan</string>
@@ -12,7 +12,7 @@
     <string name="menu_analytics">Statistik &amp; Destinasi</string>
     <string name="menu_system">Info Situs</string>
     <string name="menu_panel_path">Ubah Alamat Panel</string>
-    <string name="menu_logout">Keluar Sesi</string>
+    <string name="menu_logout">Keluar Akun</string>
     <string name="locked_title">VIST Owner Terkunci</string>
     <string name="locked_sub">Verifikasi sidik jari atau PIN perangkat untuk mengakses panel pengelolaan.</string>
     <string name="unlock_btn">Buka Kunci</string>
