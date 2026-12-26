@@ -82,7 +82,7 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="preload" as="style" href="' . $fontUrl . '">' . "\n";
     $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
     $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=50">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=52">' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
     if (!empty($meta['schemas']) && is_array($meta['schemas'])) {

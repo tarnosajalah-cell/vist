@@ -132,12 +132,28 @@ if (h >= 16 && h < 18.5) return 'dusk';
 return 'night';
 }
 function mountLivingSkyStage() {
-if (document.querySelector('.vist-sky-stage')) return;
+if (!document.querySelector('.vist-sky-stage')) {
 const stage = document.createElement('div');
 stage.className = 'vist-sky-stage';
 stage.setAttribute('aria-hidden', 'true');
-stage.innerHTML = '<div class="sky-stars"></div><div class="sky-stars-2"></div><div class="sky-clouds"></div><svg class="sky-birds" viewBox="0 0 140 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 24 Q14 17 20 22 Q26 17 32 24"/><path d="M36 14 Q41 8 46 13 Q51 8 56 14"/><path d="M58 29 Q63 23 68 27 Q73 23 78 29"/><path d="M84 18 Q88 13 92 17 Q96 13 100 18"/><path d="M104 31 Q108 26 112 30 Q116 26 120 31"/><path d="M122 14 Q125 10 128 13 Q131 10 134 14"/></svg><div class="sky-rain"></div><div class="sky-savana"><svg viewBox="0 0 1440 160" preserveAspectRatio="none"><path class="sky-savana-back" d="M0 160 L0 108 Q180 72 370 96 T760 88 T1140 102 T1440 84 L1440 160 Z"/><path class="sky-savana-front" d="M0 160 L0 122 Q85 106 140 118 Q195 96 245 120 Q310 104 375 118 Q445 92 510 116 Q580 102 645 122 Q725 94 795 118 Q865 102 930 120 Q1010 90 1085 118 Q1165 104 1235 120 Q1315 96 1385 116 L1440 108 L1440 160 Z"/></svg></div>';
+stage.innerHTML = '<div class="sky-stars"></div><div class="sky-stars-2"></div><div class="sky-meteor"></div><div class="sky-rain"></div><div class="sky-rain-2"></div>';
 document.body.prepend(stage);
+}
+if (!document.querySelector('.vist-sky-ambient')) {
+const amb = document.createElement('div');
+amb.className = 'vist-sky-ambient';
+amb.setAttribute('aria-hidden', 'true');
+amb.innerHTML = '<div class="sky-celestial"></div><div class="sky-clouds"></div><div class="sky-clouds-2"></div><svg class="sky-flock sky-flock-a" viewBox="0 0 154 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 25 Q12 18 18 23 Q24 18 30 25"/><path d="M36 14 Q42 8 48 13 Q54 8 60 14"/><path d="M62 30 Q68 23 74 28 Q80 23 86 30"/><path d="M92 17 Q97 11 102 16 Q107 11 112 17"/><path d="M118 27 Q123 21 128 26 Q133 21 138 27"/></svg><svg class="sky-flock sky-flock-b" viewBox="0 0 116 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 18 Q15 13 20 17 Q25 13 30 18"/><path d="M44 10 Q49 5 54 9 Q59 5 64 10"/><path d="M74 23 Q79 18 84 22 Q89 18 94 23"/></svg>';
+document.body.appendChild(amb);
+}
+const footerEl = document.querySelector('footer.footer');
+if (footerEl && !footerEl.querySelector('.footer-savana')) {
+const sav = document.createElement('div');
+sav.className = 'footer-savana';
+sav.setAttribute('aria-hidden', 'true');
+sav.innerHTML = '<svg viewBox="0 0 1440 180" preserveAspectRatio="none"><path class="savana-hill-back" d="M0 180 L0 118 Q210 74 440 104 T920 92 T1440 108 L1440 180 Z"/><path class="savana-grass-mid" d="M0 180 L0 132 Q24 94 42 130 Q64 82 88 128 Q116 96 138 132 Q168 78 194 128 Q224 98 250 132 Q284 84 312 128 Q342 96 370 134 Q404 76 434 128 Q466 96 496 132 Q532 82 562 128 Q596 98 626 134 Q664 78 696 128 Q730 96 762 132 Q798 84 828 128 Q862 96 894 134 Q932 76 966 128 Q1002 96 1034 132 Q1072 82 1104 128 Q1140 96 1174 134 Q1212 78 1246 128 Q1282 96 1316 132 Q1354 84 1388 128 Q1416 98 1440 124 L1440 180 Z"/><path class="savana-grass-front" d="M0 180 L0 148 Q18 106 34 146 Q56 96 76 144 Q102 112 124 148 Q152 92 178 146 Q208 110 234 148 Q266 98 294 146 Q326 112 354 148 Q388 94 418 146 Q452 110 482 148 Q516 98 548 146 Q582 112 612 148 Q648 92 680 146 Q716 110 748 148 Q784 96 816 146 Q852 112 884 148 Q920 94 954 146 Q990 110 1024 148 Q1060 96 1094 146 Q1130 112 1164 148 Q1202 92 1236 146 Q1272 110 1306 148 Q1344 96 1378 146 Q1410 112 1440 140 L1440 180 Z"/></svg>';
+footerEl.prepend(sav);
+}
 }
 function syncOpenMeteoWeather() {
 const cacheKey = 'vist_sky_weather_v1';
