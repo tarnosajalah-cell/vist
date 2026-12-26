@@ -635,7 +635,7 @@ $schemas = [
   <div class="ed-marquee" aria-label="<?= $lang === 'en' ? 'Featured Indonesian Destinations' : 'Destinasi Unggulan Nusantara' ?>">
     <div class="ed-marquee-vel" id="edMarqueeVel"><div class="ed-marquee-track">
       <span>UBUD</span><i>·</i><span>RAJA AMPAT</span><i>·</i><span>LABUAN BAJO</span><i>·</i><span>YOGYAKARTA</span><i>·</i><span>DANAU TOBA</span><i>·</i><span>LOMBOK</span><i>·</i><span>BANDUNG</span><i>·</i><span>BROMO</span><i>·</i><span>BELITUNG</span><i>·</i><span>WAKATOBI</span><i>·</i>
-      <span aria-hidden="true">UBUD</span><i aria-hidden="true">·</i><span aria-hidden="true">RAJA AMPAT</span><i aria-hidden="true">·</i><span aria-hidden="true">LABUAN BAJO</span><i aria-hidden="true">·</i><span aria-hidden="true">YOGYAKARTA</span><i aria-hidden="true">·</i><span aria-hidden="true">DANAU TOBA</span><i aria-hidden="true">·</i><span aria-hidden="true">LOMBOK</span><i aria-hidden="true">·</i><span aria-hidden="true">BANDUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">BROMO</span><i aria-hidden="true">·</i><span aria-hidden="true">BELITONG</span><i aria-hidden="true">·</i><span aria-hidden="true">WAKATOBI</span><i aria-hidden="true">·</i>
+      <span aria-hidden="true">UBUD</span><i aria-hidden="true">·</i><span aria-hidden="true">RAJA AMPAT</span><i aria-hidden="true">·</i><span aria-hidden="true">LABUAN BAJO</span><i aria-hidden="true">·</i><span aria-hidden="true">YOGYAKARTA</span><i aria-hidden="true">·</i><span aria-hidden="true">DANAU TOBA</span><i aria-hidden="true">·</i><span aria-hidden="true">LOMBOK</span><i aria-hidden="true">·</i><span aria-hidden="true">BANDUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">BROMO</span><i aria-hidden="true">·</i><span aria-hidden="true">BELITUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">WAKATOBI</span><i aria-hidden="true">·</i>
     </div></div>
   </div>
 
@@ -682,7 +682,7 @@ $schemas = [
           <g class="arch-pins">
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sumatra" transform="translate(108,112)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="12" y="4">Sumatra</text>
+              <text x="19" y="4">Sumatra</text>
             </g>
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="jakarta" transform="translate(222,226)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
@@ -702,11 +702,11 @@ $schemas = [
             </g>
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sulawesi" transform="translate(468,164)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="12" y="4">Sulawesi</text>
+              <text x="19" y="4">Sulawesi</text>
             </g>
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="papua" transform="translate(652,168)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="12" y="4">Raja Ampat</text>
+              <text x="19" y="4">Raja Ampat</text>
             </g>
           </g>
         </svg>
