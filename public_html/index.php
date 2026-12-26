@@ -1103,60 +1103,28 @@ $destShowAllLabel = match ($cat) {
         <?php endif; ?>
       </div>
     </div>
-        <?php
-      $featOffer = $visibleAffiliateOffers[0];
-      $restOffers = array_slice($visibleAffiliateOffers, 1);
-      $featImg = affiliate_smart_image_for_offer($featOffer);
-      $featPoster = affiliate_is_poster_mode($featOffer);
-      $featEffCat = affiliate_effective_category($featOffer);
-      $featCta = $lang === 'en' ? affiliate_cta_label_en($featEffCat) : (string)($featOffer['cta_label'] ?: 'Cek Promo');
-      $featTitle = trim((string)($featOffer['title'] ?? ''));
-      $featPartner = (string)($featOffer['partner_name'] ?? 'Partner Resmi');
-    ?>
-    <div class="aff-opsi-c">
-      <a class="aff-hero-lookbook<?= $featPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$featOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($featPartner) ?>" aria-label="<?= e($featPartner . ' — ' . $featCta) ?>">
-        <div class="aff-hero-stage">
-          <?php if ($featImg !== ''): ?>
-            <img class="aff-poster-bg" src="<?= e($featImg) ?>" alt="" aria-hidden="true" loading="lazy" decoding="async">
-            <img class="aff-hero-img" src="<?= e($featImg) ?>" alt="<?= e($featTitle !== '' ? $featTitle : ($featCta . ' — ' . $featPartner)) ?>" loading="lazy" decoding="async">
+            <div class="aff-stage-rail" id="affStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Official partner offers' : 'Penawaran partner resmi' ?>">
+      <?php foreach ($visibleAffiliateOffers as $ao):
+        $aoImg = affiliate_smart_image_for_offer($ao);
+        $aoPoster = affiliate_is_poster_mode($ao);
+        $aoEffCat = affiliate_effective_category($ao);
+        $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
+        $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
+        $aoTitle = trim((string)($ao['title'] ?? ''));
+      ?>
+      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
+        <?php if ($aoImg !== ''): ?>
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async">
+        <?php endif; ?>
+        <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
+        <div class="aff-story-scrim">
+          <?php if (!$aoPoster && $aoTitle !== ''): ?>
+            <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
           <?php endif; ?>
-          <span class="aff-hero-badge">Partner · <?= e($featPartner) ?></span>
-          <div class="aff-hero-scrim">
-            <?php if (!$featPoster && $featTitle !== ''): ?>
-              <h3 class="aff-hero-title"><?= e($featTitle) ?></h3>
-            <?php endif; ?>
-            <span class="aff-glass-cta"><span><?= e($featCta) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
-          </div>
+          <span class="aff-story-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
         </div>
       </a>
-      <?php if (!empty($restOffers)): ?>
-      <div class="aff-mini-rail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'More partner offers' : 'Promo partner lainnya' ?>">
-        <?php foreach ($restOffers as $ao):
-          $aoImg = affiliate_smart_image_for_offer($ao);
-          $aoPoster = affiliate_is_poster_mode($ao);
-          $aoEffCat = affiliate_effective_category($ao);
-          $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
-          $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
-          $aoHead = (!$aoPoster && trim((string)($ao['title'] ?? '')) !== '')
-            ? (string)$ao['title']
-            : ($lang === 'en' ? affiliate_category_label_en($aoEffCat) : affiliate_category_label($aoEffCat));
-        ?>
-        <a class="aff-mini-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
-          <?php if ($aoImg !== ''): ?>
-          <div class="aff-mini-thumb">
-            <img class="aff-poster-bg" src="<?= e($aoImg) ?>" alt="" aria-hidden="true" loading="lazy" decoding="async">
-            <img class="aff-mini-img" src="<?= e($aoImg) ?>" alt="<?= e($aoHead) ?>" loading="lazy" decoding="async">
-          </div>
-          <?php endif; ?>
-          <div class="aff-mini-body">
-            <span class="aff-mini-partner"><?= e($aoPartner) ?></span>
-            <strong class="aff-mini-title"><?= e($aoHead) ?></strong>
-            <span class="aff-mini-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
-          </div>
-        </a>
-        <?php endforeach; ?>
-      </div>
-      <?php endif; ?>
+      <?php endforeach; ?>
     </div>
   </section>
   <?php endif; ?>
@@ -1406,6 +1374,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=69" defer></script>
+<script src="/assets/app.js?v=70" defer></script>
 </body>
 </html>

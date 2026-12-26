@@ -2132,17 +2132,28 @@ selectRegion(el.getAttribute('data-arch-id'));
       if (rail.parentNode) rail.parentNode.insertBefore(dotsWrap, rail.nextSibling);
       let autoTimer = null;
       let resumeTimer = null;
+      let slideRaf = 0;
       let isVisible = false;
       let isInteracting = false;
       let rafId = 0;
       let stageActive = false;
 
       const getCards = () => Array.from(rail.children).filter((el) => !el.classList.contains('hidden') && el.offsetParent !== null);
-      const isScrollable = () => rail.scrollWidth > rail.clientWidth + 10;
+      const isScrollable = () => rail.scrollWidth > rail.clientWidth + 8;
+
+      const cardCenterInRail = (card) => {
+        if (typeof card.getBoundingClientRect === 'function' && typeof rail.getBoundingClientRect === 'function') {
+          const rRect = rail.getBoundingClientRect();
+          const cRect = card.getBoundingClientRect();
+          return (cRect.left - rRect.left) + rail.scrollLeft + (cRect.width / 2);
+        }
+        return card.offsetLeft + (card.offsetWidth / 2);
+      };
 
       const centerScrollLeftFor = (card) => {
-        const cardCenter = (card.offsetLeft - rail.offsetLeft) + (card.offsetWidth / 2);
-        return Math.max(0, Math.round(cardCenter - (rail.clientWidth / 2)));
+        const maxLeft = Math.max(0, rail.scrollWidth - rail.clientWidth);
+        const target = Math.round(cardCenterInRail(card) - (rail.clientWidth / 2));
+        return Math.max(0, Math.min(maxLeft, target));
       };
 
       const getActiveIndex = (cards) => {
@@ -2151,11 +2162,48 @@ selectRegion(el.getAttribute('data-arch-id'));
         let bestIdx = 0;
         let bestDist = Infinity;
         cards.forEach((c, i) => {
-          const cCenter = (c.offsetLeft - rail.offsetLeft) + (c.offsetWidth / 2);
-          const d = Math.abs(cCenter - viewCenter);
+          const d = Math.abs(cardCenterInRail(c) - viewCenter);
           if (d < bestDist) { bestDist = d; bestIdx = i; }
         });
         return bestIdx;
+      };
+
+      const cancelSlide = () => {
+        if (slideRaf) {
+          cancelAnimationFrame(slideRaf);
+          slideRaf = 0;
+          rail.style.scrollSnapType = '';
+        }
+      };
+
+      const smoothSlideTo = (targetLeft) => {
+        cancelSlide();
+        const startLeft = rail.scrollLeft;
+        const delta = targetLeft - startLeft;
+        if (Math.abs(delta) < 2) {
+          rail.scrollLeft = targetLeft;
+          renderFrame();
+          return;
+        }
+        const duration = 440;
+        const startTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        rail.style.scrollSnapType = 'none';
+        const step = (nowTs) => {
+          const now = typeof nowTs === 'number' ? nowTs : ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
+          const t = Math.min(1, Math.max(0, (now - startTs) / duration));
+          const ease = 1 - Math.pow(1 - t, 3);
+          rail.scrollLeft = startLeft + (delta * ease);
+          renderFrame();
+          if (t < 1 && !isInteracting) {
+            slideRaf = requestAnimationFrame(step);
+          } else {
+            slideRaf = 0;
+            if (!isInteracting) rail.scrollLeft = targetLeft;
+            rail.style.scrollSnapType = '';
+            renderFrame();
+          }
+        };
+        slideRaf = requestAnimationFrame(step);
       };
 
       const clearStageFocus = () => {
@@ -2180,8 +2228,7 @@ selectRegion(el.getAttribute('data-arch-id'));
         const radius = Math.max(180, railW * 0.62);
         cards.forEach((c, i) => {
           if (!c.classList.contains('m-rail-stage-item')) c.classList.add('m-rail-stage-item');
-          const cCenter = (c.offsetLeft - rail.offsetLeft) + (c.offsetWidth / 2);
-          const normDist = Math.min(1, Math.abs(cCenter - viewCenter) / radius);
+          const normDist = Math.min(1, Math.abs(cardCenterInRail(c) - viewCenter) / radius);
           const focus = 1 - (normDist * normDist);
           const scale = 0.91 + (0.125 * focus);
           const liftY = 4 - (7 * focus);
@@ -2194,6 +2241,7 @@ selectRegion(el.getAttribute('data-arch-id'));
       };
 
       const stopAuto = () => {
+        cancelSlide();
         if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
         if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
       };
@@ -2208,7 +2256,7 @@ selectRegion(el.getAttribute('data-arch-id'));
           const cur = getActiveIndex(cards);
           const nextIdx = (cur + 1) % cards.length;
           const target = cards[nextIdx];
-          if (target) rail.scrollTo({ left: centerScrollLeftFor(target), behavior: 'smooth' });
+          if (target) smoothSlideTo(centerScrollLeftFor(target));
         }, 3800);
       };
 
@@ -2251,9 +2299,10 @@ selectRegion(el.getAttribute('data-arch-id'));
             b.dataset.idx = String(i);
             b.addEventListener('click', () => {
               pauseOnInteract();
+              isInteracting = false;
               const liveCards = getCards();
               const target = liveCards[i];
-              if (target) rail.scrollTo({ left: centerScrollLeftFor(target), behavior: 'smooth' });
+              if (target) smoothSlideTo(centerScrollLeftFor(target));
               scheduleResume();
             });
             dotsWrap.appendChild(b);
@@ -2281,6 +2330,7 @@ selectRegion(el.getAttribute('data-arch-id'));
       rail.addEventListener('mouseleave', scheduleResume);
       rail.addEventListener('wheel', () => { pauseOnInteract(); scheduleResume(); }, { passive: true });
       rail.addEventListener('scroll', () => {
+        if (slideRaf) return;
         if (rafId) cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(renderFrame);
         if (isInteracting) scheduleResume();
@@ -2293,7 +2343,7 @@ selectRegion(el.getAttribute('data-arch-id'));
             if (isVisible) { renderFrame(); startAuto(); }
             else { stopAuto(); }
           });
-        }, { threshold: 0.25 });
+        }, { threshold: 0.2 });
         io.observe(rail);
       } else {
         isVisible = true;
