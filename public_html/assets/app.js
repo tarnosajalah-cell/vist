@@ -1053,6 +1053,7 @@ safeInit(initRecentlyViewed);
 safeInit(initStoryViewerAndWishlist);
 safeInit(initSmartAutocompleteAndTabSync);
 safeInit(initDedsSpotlight);
+safeInit(initArchipelagoMap);
 });
 })();
 
@@ -1609,4 +1610,114 @@ const r = card.getBoundingClientRect();
 card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
 card.style.setProperty('--my', (e.clientY - r.top) + 'px');
 }, { passive: true });
+}
+function initArchipelagoMap() {
+const stage = document.getElementById('archipelagoMapSection');
+if (!stage) return;
+const isEn = ((document.documentElement && document.documentElement.lang) || 'id').toLowerCase().startsWith('en');
+const regions = {
+sumatra: {
+coord: "02°41'N · 098°50'E",
+tag: isEn ? 'Highland & Heritage' : 'Danau & Budaya',
+title: isEn ? 'Sumatra — Lake Toba, Medan & Belitong' : 'Sumatra — Danau Toba, Medan & Belitong',
+desc: isEn ? 'Volcanic lake homestays in Samosir, granite coves in Belitong, and practical city boarding stays across Medan and Padang.' : 'Homestay tepi Danau Toba di Samosir, pantai granit Belitong, hingga kos dan penginapan strategis di Medan dan Padang.',
+best: isEn ? 'Lake Retreats & City Stays' : 'Retret Danau & Hunian Kota',
+rate: isEn ? 'Rp 250K – Rp 1.1M / night' : 'Rp250 rb – Rp1,1 jt / malam',
+href: '/lokasi/medan',
+cta: isEn ? 'Explore Sumatra Stays →' : 'Jelajahi Hunian Sumatra →'
+},
+jakarta: {
+coord: "06°12'S · 106°49'E",
+tag: isEn ? 'Metro & Transit' : 'Bisnis & Komuter',
+title: isEn ? 'Jakarta & Greater Jabodetabek' : 'Jakarta & Kawasan Jabodetabek',
+desc: isEn ? 'Modern monthly boarding rooms, transit apartments near MRT/KRL stations, and business-ready stays with direct host contact.' : 'Kos bulanan modern, apartemen studio dekat MRT/KRL, serta hunian siap huni untuk pekerja dan mahasiswa langsung dari pemilik.',
+best: isEn ? 'Monthly Boarding & Apartments' : 'Kos Bulanan & Apartemen',
+rate: isEn ? 'Rp 1.2M – Rp 4.5M / month' : 'Rp1,2 jt – Rp4,5 jt / bulan',
+href: '/lokasi/jakarta',
+cta: isEn ? 'Explore Jakarta Stays →' : 'Jelajahi Hunian Jakarta →'
+},
+jogja: {
+coord: "07°48'S · 110°22'E",
+tag: isEn ? 'Culture & Campus' : 'Budaya & Kampus',
+title: isEn ? 'Yogyakarta & Central Java Heritage' : 'Yogyakarta & Jawa Tengah',
+desc: isEn ? 'Quiet Javanese guesthouses near Borobudur, student boarding near UGM/UI, and artsy stays across Malioboro and Solo.' : 'Guesthouse asri dekat Borobudur, kos nyaman sekitar kampus UGM/UII, hingga homestay artistik di Malioboro dan Solo.',
+best: isEn ? 'Student Kos & Heritage Stays' : 'Kos Kampus & Homestay Budaya',
+rate: isEn ? 'Rp 200K – Rp 950K / night' : 'Rp200 rb – Rp950 rb / malam',
+href: '/lokasi/yogyakarta',
+cta: isEn ? 'Explore Yogyakarta Stays →' : 'Jelajahi Hunian Yogyakarta →'
+},
+bali: {
+coord: "08°24'S · 115°11'E",
+tag: isEn ? 'Island of Stays' : 'Pulau Penginapan',
+title: isEn ? 'Bali — Ubud Terraces & Coastal Villas' : 'Bali — Vila Tropis Ubud & Pesisir Selatan',
+desc: isEn ? 'Sunlit homestays, quiet rice-field retreats in Ubud, and ocean-breeze villas across Canggu and Uluwatu—connect directly with local hosts at 0% commission.' : 'Homestay asri di tepi sawah Ubud hingga vila pesisir Canggu dan Uluwatu—hubungi langsung pemilik lokal tanpa potongan komisi.',
+best: isEn ? 'Villas, Homestays & Remote Work' : 'Vila, Homestay & Workation',
+rate: isEn ? 'Rp 350K – Rp 1.8M / night' : 'Rp350 rb – Rp1,8 jt / malam',
+href: '/lokasi/bali',
+cta: isEn ? 'Explore Bali Stays →' : 'Jelajahi Hunian Bali →'
+},
+komodo: {
+coord: "08°29'S · 119°53'E",
+tag: isEn ? 'Marine Horizon' : 'Bahari Timur',
+title: isEn ? 'Labuan Bajo, Lombok & Komodo' : 'Labuan Bajo, Lombok & Flores',
+desc: isEn ? 'Hillside sunset lodges overlooking Komodo harbor, surf homestays in Kuta Mandalika, and island gateways across Nusa Tenggara.' : 'Penginapan tepi bukit menghadap pelabuhan Komodo, homestay pesisir Mandalika, hingga gerbang wisata pulau di Nusa Tenggara.',
+best: isEn ? 'Coastal Lodges & Island Hopping' : 'Penginapan Pesisir & Bahari',
+rate: isEn ? 'Rp 350K – Rp 1.6M / night' : 'Rp350 rb – Rp1,6 jt / malam',
+href: '/lokasi/labuan-bajo',
+cta: isEn ? 'Explore Labuan Bajo Stays →' : 'Jelajahi Labuan Bajo →'
+},
+sulawesi: {
+coord: "05°08'S · 119°25'E",
+tag: isEn ? 'Coral & Highlands' : 'Karang & Pegunungan',
+title: isEn ? 'Sulawesi — Makassar, Toraja & Bunaken' : 'Sulawesi — Makassar, Toraja & Manado',
+desc: isEn ? 'Waterfront stays in Makassar, misty highland lodges in Tana Toraja, and diving guesthouses near Bunaken and Wakatobi.' : 'Hunian strategis di Makassar, penginapan sejuk Tana Toraja, hingga guesthouse penyelaman di Bunaken dan Wakatobi.',
+best: isEn ? 'Diving Lodges & City Access' : 'Guesthouse Bahari & Bisnis',
+rate: isEn ? 'Rp 280K – Rp 1.2M / night' : 'Rp280 rb – Rp1,2 jt / malam',
+href: '/lokasi/makassar',
+cta: isEn ? 'Explore Sulawesi Stays →' : 'Jelajahi Hunian Sulawesi →'
+},
+papua: {
+coord: "00°30'S · 130°30'E",
+tag: isEn ? 'Last Paradise' : 'Surga Bahari',
+title: isEn ? 'Raja Ampat & Eastern Indonesia' : 'Raja Ampat & Kepulauan Timur',
+desc: isEn ? 'Authentic overwater homestays run by local Papuan families around Pianemo, Wayag, and Waisai with pristine reef access.' : 'Homestay terapung autentik yang dikelola langsung keluarga lokal di sekitar Pianemo, Wayag, dan Waisai dengan akses terumbu karang alami.',
+best: isEn ? 'Eco-Homestays & Diving' : 'Eco-Homestay & Snorkeling',
+rate: isEn ? 'Rp 450K – Rp 1.9M / night' : 'Rp450 rb – Rp1,9 jt / malam',
+href: '/lokasi/raja-ampat',
+cta: isEn ? 'Explore Raja Ampat →' : 'Jelajahi Raja Ampat →'
+}
+};
+const coordEl = document.getElementById('archCoord');
+const tagEl = document.getElementById('archTag');
+const titleEl = document.getElementById('archTitle');
+const descEl = document.getElementById('archDesc');
+const bestEl = document.getElementById('archBest');
+const rateEl = document.getElementById('archRate');
+const ctaEl = document.getElementById('archCta');
+const items = stage.querySelectorAll('[data-arch-id]');
+const selectRegion = (id) => {
+const r = regions[id];
+if (!r) return;
+items.forEach((el) => {
+const active = el.getAttribute('data-arch-id') === id;
+el.classList.toggle('is-active', active);
+if (el.getAttribute('role') === 'button') el.setAttribute('aria-pressed', active ? 'true' : 'false');
+});
+if (coordEl) coordEl.textContent = r.coord;
+if (tagEl) tagEl.textContent = r.tag;
+if (titleEl) titleEl.textContent = r.title;
+if (descEl) descEl.textContent = r.desc;
+if (bestEl) bestEl.textContent = r.best;
+if (rateEl) rateEl.textContent = r.rate;
+if (ctaEl) { ctaEl.textContent = r.cta; ctaEl.setAttribute('href', r.href); }
+};
+items.forEach((el) => {
+el.addEventListener('click', () => selectRegion(el.getAttribute('data-arch-id')));
+el.addEventListener('keydown', (e) => {
+if (e.key === 'Enter' || e.key === ' ') {
+e.preventDefault();
+selectRegion(el.getAttribute('data-arch-id'));
+}
+});
+});
 }

@@ -164,14 +164,14 @@ $regionalGuides = $lang === 'en' ? [
     [
         'tag' => 'Bali & Nusa Tenggara',
         'title' => 'Canggu, Ubud & Labuan Bajo',
-        'desc' => 'Fly into Ngurah Rai (DPS) or Komodo Airport (LBJ). Dry season runs April–October with calm seas for island hopping. Private homestays and boutique villas range from Rp350.000–Rp1.800.000/night.',
+        'desc' => 'Fly into Ngurah Rai (DPS) or Komodo Airport (LBJ). Dry season runs April–October with calm seas for island hopping. Private homestays and boutique villas range from Rp 350,000–Rp 1,800,000/night.',
         'foot' => 'Best for: Remote work, surf & island trips',
         'href' => '/lokasi/badung',
     ],
     [
         'tag' => 'Greater Jakarta & Banten',
         'title' => 'BSD City, Airport Soetta & SCBD',
-        'desc' => 'Direct access via Soekarno-Hatta Airport (CGK), Airport Rail Link, and MRT Jakarta. Ideal for business travelers and commuters looking for monthly boarding rooms (Rp1,2M–Rp3,5M/month) or transit studios.',
+        'desc' => 'Direct access via Soekarno-Hatta Airport (CGK), Airport Rail Link, and MRT Jakarta. Ideal for business travelers and commuters looking for monthly boarding rooms (Rp 1.2M–Rp 3.5M/month) or transit studios.',
         'foot' => 'Best for: Business transit, expo & commuters',
         'href' => '/lokasi/tangerang',
     ],
@@ -632,6 +632,94 @@ $schemas = [
     </section>
   <?php endif; ?>
 
+  <section class="section reveal arch-section" id="archipelagoMapSection" aria-label="<?= $lang === 'en' ? 'Interactive Indonesian Archipelago Explorer' : 'Peta Eksplorasi Interaktif Nusantara' ?>">
+    <div class="section-head">
+      <div>
+        <span class="ed-num" aria-hidden="true">01</span>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Interactive Atlas · 7 Archipelago Regions' : 'Atlas Interaktif · 7 Kawasan Nusantara' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Explore Indonesia Across the Archipelago' : 'Jelajahi Nusantara dari Ujung ke Ujung' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Select any beacon on the map to discover curated stays, regional character, and direct local hosts.' : 'Ketuk titik destinasi di peta untuk melihat karakter kawasan, inspirasi hunian, dan akses langsung ke pemilik lokal.' ?></p>
+      </div>
+    </div>
+    <div class="arch-grid">
+      <div class="arch-map-stage">
+        <svg class="arch-svg" viewBox="0 0 800 320" role="img" aria-label="<?= $lang === 'en' ? 'Interactive map of Indonesia showing seven signature regions' : 'Peta interaktif Indonesia menampilkan tujuh kawasan utama' ?>">
+          <defs>
+            <linearGradient id="archLand" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0F766E" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#0369A1" stop-opacity="0.32"/>
+            </linearGradient>
+          </defs>
+          <g class="arch-gridlines" stroke="currentColor" stroke-opacity="0.07" stroke-width="1">
+            <line x1="0" y1="80" x2="800" y2="80"/><line x1="0" y1="160" x2="800" y2="160"/><line x1="0" y1="240" x2="800" y2="240"/>
+            <line x1="160" y1="0" x2="160" y2="320"/><line x1="320" y1="0" x2="320" y2="320"/><line x1="480" y1="0" x2="480" y2="320"/><line x1="640" y1="0" x2="640" y2="320"/>
+          </g>
+          <g class="arch-islands" fill="url(#archLand)" stroke="#0F766E" stroke-opacity="0.45" stroke-width="1.4" stroke-linejoin="round">
+            <path d="M52 54 L92 66 L142 126 L186 186 L168 206 L116 154 L66 96 Z"/>
+            <path d="M196 218 L286 226 L354 236 L360 250 L282 246 L194 234 Z"/>
+            <path d="M294 94 L378 86 L414 134 L390 184 L322 184 L288 144 Z"/>
+            <path d="M448 112 L494 108 L478 146 L502 178 L474 202 L452 172 L438 144 Z"/>
+            <path d="M372 244 L402 246 L402 256 L372 254 Z M414 246 L456 248 L456 258 L414 256 Z M468 248 L528 246 L526 260 L468 260 Z"/>
+            <path d="M542 132 L574 142 L566 178 L536 168 Z M576 190 L612 194 L608 210 L574 206 Z"/>
+            <path d="M626 150 L682 146 L748 176 L768 228 L724 238 L666 206 L628 184 Z"/>
+          </g>
+          <g class="arch-pins">
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sumatra" transform="translate(108,112)">
+              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="12" y="4">Sumatra</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="jakarta" transform="translate(222,226)">
+              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="-8" y="-12">Jakarta</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="jogja" transform="translate(296,242)">
+              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="-18" y="22">Yogyakarta</text>
+            </g>
+            <g class="arch-pin is-active" tabindex="0" role="button" aria-pressed="true" data-arch-id="bali" transform="translate(388,250)">
+              <circle class="arch-pulse" r="16"/><circle class="arch-dot" r="6"/>
+              <text x="0" y="24">Bali</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="komodo" transform="translate(494,254)">
+              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="8" y="22">Labuan Bajo</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sulawesi" transform="translate(468,164)">
+              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="12" y="4">Sulawesi</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="papua" transform="translate(652,168)">
+              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="12" y="4">Raja Ampat</text>
+            </g>
+          </g>
+        </svg>
+        <div class="arch-pills" role="tablist" aria-label="<?= $lang === 'en' ? 'Select Indonesian region' : 'Pilih kawasan Indonesia' ?>">
+          <button type="button" class="arch-chip" data-arch-id="sumatra">Sumatra</button>
+          <button type="button" class="arch-chip" data-arch-id="jakarta">Jakarta</button>
+          <button type="button" class="arch-chip" data-arch-id="jogja">Yogyakarta</button>
+          <button type="button" class="arch-chip is-active" data-arch-id="bali">Bali</button>
+          <button type="button" class="arch-chip" data-arch-id="komodo">Labuan Bajo</button>
+          <button type="button" class="arch-chip" data-arch-id="sulawesi">Sulawesi</button>
+          <button type="button" class="arch-chip" data-arch-id="papua">Raja Ampat</button>
+        </div>
+      </div>
+      <aside class="arch-dossier" id="archDossier" aria-live="polite">
+        <div class="arch-dossier-top">
+          <span class="arch-coord" id="archCoord">08°24'S · 115°11'E</span>
+          <span class="arch-tag" id="archTag"><?= $lang === 'en' ? 'Island of Stays' : 'Pulau Penginapan' ?></span>
+        </div>
+        <h3 class="arch-title" id="archTitle"><?= $lang === 'en' ? 'Bali — Ubud Terraces & Coastal Villas' : 'Bali — Vila Tropis Ubud & Pesisir Selatan' ?></h3>
+        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Sunlit homestays, quiet rice-field retreats in Ubud, and ocean-breeze villas across Canggu and Uluwatu—connect directly with local hosts at 0% commission.' : 'Homestay asri di tepi sawah Ubud hingga vila pesisir Canggu dan Uluwatu—hubungi langsung pemilik lokal tanpa potongan komisi.' ?></p>
+        <div class="arch-meta-row">
+          <div><small><?= $lang === 'en' ? 'Best For' : 'Cocok Untuk' ?></small><strong id="archBest"><?= $lang === 'en' ? 'Villas, Homestays & Remote Work' : 'Vila, Homestay & Workation' ?></strong></div>
+          <div><small><?= $lang === 'en' ? 'Typical Range' : 'Kisaran Tarif' ?></small><strong id="archRate"><?= $lang === 'en' ? 'Rp 350K – Rp 1.8M / night' : 'Rp350 rb – Rp1,8 jt / malam' ?></strong></div>
+        </div>
+        <a class="btn btn-primary" id="archCta" href="/lokasi/bali"><?= $lang === 'en' ? 'Explore Bali Stays →' : 'Jelajahi Hunian Bali →' ?></a>
+      </aside>
+    </div>
+  </section>
+
   <section class="section reveal" id="katalogHunian">
     <div class="section-head">
       <div>
@@ -644,9 +732,16 @@ $schemas = [
     </div>
 
     <?php if (empty($properties)): ?>
-      <div class="panel">
-        <p style="margin-top:0;"><?= e(t('empty_state')) ?></p>
-        <a class="btn btn-primary btn-sm" href="/daftar"><?= e(t('btn_first_post')) ?></a>
+      <div class="editorial-host-cta">
+        <div class="editorial-host-copy">
+          <span class="guide-meta"><?= $lang === 'en' ? 'Direct Host Network · 0% Commission' : 'Jaringan Pemilik Langsung · 0% Komisi' ?></span>
+          <h3><?= $lang === 'en' ? 'Be Among the First Curated Hosts in This Area' : 'Jadilah Pemilik Hunian Pilihan Pertama di Kawasan Ini' ?></h3>
+          <p><?= $lang === 'en' ? 'Publish your boarding room, homestay, apartment, or villa in under 3 minutes. Guests contact your WhatsApp directly with full rate transparency.' : 'Tayangkan kos, homestay, apartemen, atau vila Anda dalam hitungan menit. Calon penyewa langsung menghubungi WhatsApp Anda tanpa perantara dan tanpa potongan komisi.' ?></p>
+        </div>
+        <div class="editorial-host-actions">
+          <a class="btn btn-primary" href="/daftar"><?= e(t('btn_first_post')) ?> →</a>
+          <a class="btn" href="#destinasiNusantara"><?= $lang === 'en' ? 'Browse Curated Regions' : 'Lihat Kawasan Pilihan' ?></a>
+        </div>
       </div>
     <?php else: ?>
       <div class="grid-3">
@@ -748,11 +843,12 @@ $destShowAllLabel = match ($cat) {
 <section class="section reveal" id="destinasiNusantara">
     <div class="section-head">
       <div>
+        <span class="ed-num" aria-hidden="true">02</span>
         <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($recPack['pill']) ?></span>
         <h2 class="section-title"><?= e($recPack['title']) ?></h2>
         <p class="section-sub"><?= e($recPack['sub']) ?></p>
       </div>
-      <button type="button" id="destShuffleBtn" class="btn btn-sm btn-surprise"><?= $isLivingTab ? ($lang === 'en' ? 'Random Area ✦' : 'Acak Kawasan ✦') : ($lang === 'en' ? 'Surprise Destination ✦' : 'Acak Destinasi ✦') ?></button>
+      <button type="button" id="destShuffleBtn" class="btn btn-sm btn-surprise"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span><?= $isLivingTab ? ($lang === 'en' ? 'Random Area' : 'Acak Kawasan') : ($lang === 'en' ? 'Surprise Destination' : 'Acak Destinasi') ?></span></button>
     </div>
 
     <div class="chip-row" id="destRegionTabs" style="margin-bottom:18px;">
@@ -941,7 +1037,7 @@ $destShowAllLabel = match ($cat) {
         <?php endif; ?>
       </div>
     </div>
-    <div class="grid-3">
+    <div class="<?= count($visibleAffiliateOffers) <= 2 ? 'grid-2' : 'grid-3' ?>">
       <?php foreach ($visibleAffiliateOffers as $ao): $aoImg = affiliate_smart_image_for_offer($ao); ?>
       <a class="guide-card dest-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
         <?php if ($aoImg !== ''): ?>
@@ -963,6 +1059,7 @@ $destShowAllLabel = match ($cat) {
   <section class="section reveal" id="panduanKawasan">
     <div class="section-head">
       <div>
+        <span class="ed-num" aria-hidden="true">03</span>
         <h2 class="section-title"><?= $lang === 'en' ? 'Indonesia Travel & Stay Regional Guide' : 'Panduan Kawasan & Destinasi Indonesia' ?></h2>
         <p class="section-sub"><?= $lang === 'en' ? 'Practical airport access, local transport, and realistic stay budgets across key Indonesian regions.' : 'Ringkasan akses bandara/kereta, musim kunjungan, dan kisaran tarif hunian nyata di berbagai wilayah Nusantara.' ?></p>
       </div>
@@ -1204,6 +1301,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=49" defer></script>
+<script src="/assets/app.js?v=51" defer></script>
 </body>
 </html>

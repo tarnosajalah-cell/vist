@@ -51,7 +51,7 @@ function nusantara_destinations(): array
             'photo' => 'merangin',
             'badge_id' => 'UNESCO Global Geopark',
             'badge_en' => 'UNESCO Global Geopark',
-            'landmark' => 'Fosil Flora 300 Juta Tahun, Sungai Batang Merangin',
+            'landmark' => 'Batang Merangin River · 300M-Year Flora Fossils',
             'season_id' => 'Juni – September',
             'season_en' => 'June – September',
             'access_id' => 'Bandara Muara Bungo (BUU) / Jambi (DJB)',
