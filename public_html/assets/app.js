@@ -669,13 +669,19 @@ body.set('affiliate_url', urlVal);
 body.set('category', catEl ? catEl.value : 'pesawat');
 body.set('partner_name', partnerEl ? partnerEl.value : 'Blibli Tiket');
 body.set('hint', hintEl ? hintEl.value : '');
+const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+const timer = ctrl ? setTimeout(() => ctrl.abort(), 28000) : null;
 const res = await fetch(btn.dataset.endpoint || window.location.href, {
 method: 'POST',
 headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
 body: body.toString(),
-credentials: 'same-origin'
+credentials: 'same-origin',
+signal: ctrl ? ctrl.signal : undefined
 });
-const data = await res.json();
+if (timer) clearTimeout(timer);
+const rawText = await res.text();
+let data = null;
+try { data = JSON.parse(rawText); } catch (parseErr) { data = { ok: false, error: 'Respons server tidak valid (HTTP ' + res.status + '). Coba muat ulang halaman.' }; }
 if (!res.ok || !data.ok) {
 if (statusEl) statusEl.textContent = data.error || 'Gagal membuat copywriting.';
 return;

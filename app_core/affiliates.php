@@ -244,8 +244,8 @@ function curl_fetch_html_limited(string $url): array {
         CURLOPT_MAXREDIRS => 8,
         CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
         CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-        CURLOPT_TIMEOUT => 9,
-        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 5,
+        CURLOPT_CONNECTTIMEOUT => 3,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_ENCODING => '',
         CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
@@ -763,8 +763,12 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
 }
 
 function parse_gemini_json_object(string $rawText): ?array {
-    $clean = trim(preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($rawText)) ?? $rawText);
+    $clean = ltrim($rawText, "\xEF\xBB\xBF");
+    $clean = trim(preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($clean)) ?? $clean);
     $parsed = json_decode($clean, true);
+    if (is_array($parsed) && isset($parsed[0]) && is_array($parsed[0])) {
+        $parsed = $parsed[0];
+    }
     if (is_array($parsed) && !empty($parsed['title']) && !empty($parsed['subtitle'])) {
         return $parsed;
     }
@@ -777,22 +781,31 @@ function parse_gemini_json_object(string $rawText): ?array {
     return null;
 }
 
-function call_gemini_affiliate_api(string $endpoint, array $payloadArr): array {
+function call_gemini_affiliate_api(string $endpoint, array $payloadArr, int $timeoutSec = 10): array {
     $ch = curl_init($endpoint);
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => json_encode($payloadArr, JSON_UNESCAPED_UNICODE),
         CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 20,
-        CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_TIMEOUT => $timeoutSec,
+        CURLOPT_CONNECTTIMEOUT => 4,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
     $rawResp = curl_exec($ch);
+    $curlErr = curl_error($ch);
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
     if (!is_string($rawResp) || $httpCode < 200 || $httpCode >= 300) {
-        return ['ok' => false, 'http_code' => $httpCode, 'parsed' => null, 'raw_text' => ''];
+        $apiErr = '';
+        if (is_string($rawResp) && $rawResp !== '') {
+            $errDec = json_decode($rawResp, true);
+            $apiErr = trim((string)($errDec['error']['message'] ?? ''));
+        }
+        if ($apiErr === '' && $curlErr !== '') {
+            $apiErr = $curlErr;
+        }
+        return ['ok' => false, 'http_code' => $httpCode, 'parsed' => null, 'raw_text' => '', 'error' => mb_substr($apiErr, 0, 120)];
     }
     $decoded = json_decode($rawResp, true);
     $parts = $decoded['candidates'][0]['content']['parts'] ?? [];
@@ -804,7 +817,7 @@ function call_gemini_affiliate_api(string $endpoint, array $payloadArr): array {
             }
         }
     }
-    return ['ok' => true, 'http_code' => $httpCode, 'parsed' => parse_gemini_json_object($textOut), 'raw_text' => $textOut];
+    return ['ok' => true, 'http_code' => $httpCode, 'parsed' => parse_gemini_json_object($textOut), 'raw_text' => $textOut, 'error' => ''];
 }
 
 function gemini_free_model_cascade(string $preferred): array {
@@ -820,32 +833,34 @@ function gemini_free_model_cascade(string $preferred): array {
     return $list;
 }
 
-function call_gemini_free_cascade(string $apiKey, string $preferredModel, array $payloadArr): array {
+function call_gemini_free_cascade(string $apiKey, string $preferredModel, array $payloadArr, float $deadline, int $perCallTimeout = 9): array {
     $models = gemini_free_model_cascade($preferredModel);
+    $lastErr = ['ok' => false, 'http_code' => 0, 'parsed' => null, 'raw_text' => '', 'model_used' => '', 'error' => ''];
     foreach ($models as $m) {
-        $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($m) . ':generateContent?key=' . rawurlencode($apiKey);
-        $tryPayload = $payloadArr;
-        if (!str_starts_with($m, 'gemini-2.5') && isset($tryPayload['generationConfig']['thinkingConfig'])) {
-            unset($tryPayload['generationConfig']['thinkingConfig']);
+        $remaining = (int)floor($deadline - microtime(true));
+        if ($remaining < 3) {
+            break;
         }
-        $res = call_gemini_affiliate_api($endpoint, $tryPayload);
+        $timeout = min($perCallTimeout, $remaining);
+        $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($m) . ':generateContent?key=' . rawurlencode($apiKey);
+        $res = call_gemini_affiliate_api($endpoint, $payloadArr, $timeout);
         if (!empty($res['parsed'])) {
             $res['model_used'] = $m;
             return $res;
         }
-        if (!$res['ok'] && isset($tryPayload['generationConfig']['thinkingConfig'])) {
-            unset($tryPayload['generationConfig']['thinkingConfig']);
-            $retry = call_gemini_affiliate_api($endpoint, $tryPayload);
-            if (!empty($retry['parsed'])) {
-                $retry['model_used'] = $m;
-                return $retry;
-            }
+        $lastErr = $res;
+        $lastErr['model_used'] = $m;
+        if (in_array((int)$res['http_code'], [401, 403], true)) {
+            break;
         }
     }
-    return ['ok' => false, 'http_code' => 0, 'parsed' => null, 'raw_text' => '', 'model_used' => ''];
+    return $lastErr;
 }
 
 function affiliate_fetch_photo_smart(string $url, string $titleHint = '', string $partnerName = ''): string {
+    if (function_exists('set_time_limit')) {
+        @set_time_limit(35);
+    }
     $pCtx = fetch_affiliate_page_context($url);
     if (!empty($pCtx['image_url'])) {
         $dl = affiliate_download_image((string)$pCtx['image_url']);
@@ -860,14 +875,10 @@ function affiliate_fetch_photo_smart(string $url, string $titleHint = '', string
     }
     $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash'));
     $searchHint = trim($titleHint !== '' ? $titleHint : (string)($pCtx['url_product'] ?? ''));
-    $imgPrompt = "Cari URL gambar produk resmi beresolusi baik (format JPG/PNG/WebP, diawali https://) untuk produk berikut:
-"
-        . "- Partner: {$partnerName}
-"
-        . "- Produk: {$searchHint}
-"
-        . "- URL Tujuan: {$pCtx['final_url']}
-"
+    $imgPrompt = "Cari URL gambar produk resmi beresolusi baik (format JPG/PNG/WebP, diawali https://) untuk produk berikut:\n"
+        . "- Partner: {$partnerName}\n"
+        . "- Produk: {$searchHint}\n"
+        . "- URL Tujuan: {$pCtx['final_url']}\n"
         . 'Balas HANYA satu objek JSON valid: {"title": "ok", "subtitle": "ok", "image_url": "https://... atau string kosong jika tidak ditemukan pasti"}';
     $payload = [
         'contents' => [['parts' => [['text' => $imgPrompt]]]],
@@ -875,10 +886,9 @@ function affiliate_fetch_photo_smart(string $url, string $titleHint = '', string
         'generationConfig' => [
             'temperature' => 0.1,
             'maxOutputTokens' => 512,
-            'thinkingConfig' => ['thinkingBudget' => 0],
         ],
     ];
-    $res = call_gemini_free_cascade($apiKey, $preferred, $payload);
+    $res = call_gemini_free_cascade($apiKey, $preferred, $payload, microtime(true) + 12.0, 8);
     $candImg = trim((string)($res['parsed']['image_url'] ?? ''));
     if ($candImg !== '' && str_starts_with($candImg, 'https://')) {
         return affiliate_download_image($candImg);
@@ -887,6 +897,10 @@ function affiliate_fetch_photo_smart(string $url, string $titleHint = '', string
 }
 
 function gemini_generate_affiliate_copy(string $url, string $category, string $partnerName, string $hint = ''): array {
+    if (function_exists('set_time_limit')) {
+        @set_time_limit(45);
+    }
+    $deadline = microtime(true) + 20.0;
     $validUrl = validate_affiliate_url($url);
     if ($validUrl === null) {
         return ['ok' => false, 'error' => 'Pastikan tautan partner valid dan diawali https://'];
@@ -905,7 +919,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint, $pageCtx);
         $fb['image_url'] = $cachedImg;
         $fb['source_image_url'] = (string)($pageCtx['image_url'] ?? '');
-        $fb['notice'] = 'Menggunakan draft pintar dari produk tautan' . ($cachedImg !== '' ? ' beserta foto produk asli.' : '.');
+        $fb['notice'] = 'Gemini API Key belum diisi — menggunakan draft pintar otomatis' . ($cachedImg !== '' ? ' beserta foto produk asli.' : '.');
         return $fb;
     }
 
@@ -948,24 +962,47 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         . "- Catatan/Kota: " . ($hint !== '' ? $hint : ($pageCtx['url_city'] !== '' ? $pageCtx['url_city'] : 'Deteksi otomatis dari produk')) . "\n"
         . $contextBlock . "\n"
         . "Balas HANYA satu objek JSON valid tanpa markdown dengan tepat 6 kunci string:\n"
-        . "{\"title\": \"...\", \"subtitle\": \"...\", \"badge_text\": \"...\", \"cta_label\": \"...\", \"target_city\": \"nama kota Indonesia atau string kosong\", \"image_url\": \"URL langsung https:// foto produk resmi dari halaman/pencarian atau string kosong\"}";
+        . '{"title": "...", "subtitle": "...", "badge_text": "...", "cta_label": "...", "target_city": "nama kota Indonesia atau string kosong", "image_url": "URL langsung https:// foto produk resmi dari halaman/pencarian atau string kosong"}';
 
     $usedSearch = false;
     $parsed = null;
     $modelUsed = '';
+    $lastHttp = 0;
+    $lastApiErr = '';
 
-    if (empty($pageCtx['fetched']) || $cachedImg === '') {
+    $hasLocalContext = !empty($pageCtx['fetched']) || $pageCtx['url_product'] !== '' || trim($hint) !== '';
+
+    if ($hasLocalContext) {
+        $stdPayload = [
+            'contents' => [['parts' => [['text' => $prompt]]]],
+            'generationConfig' => [
+                'temperature' => 0.55,
+                'maxOutputTokens' => 1024,
+                'responseMimeType' => 'application/json',
+            ],
+        ];
+        $resStd = call_gemini_free_cascade($apiKey, $model, $stdPayload, $deadline, 9);
+        $lastHttp = (int)($resStd['http_code'] ?? 0);
+        $lastApiErr = (string)($resStd['error'] ?? '');
+        if (!empty($resStd['parsed'])) {
+            $parsed = $resStd['parsed'];
+            $modelUsed = (string)($resStd['model_used'] ?? $model);
+        }
+    }
+
+    if ($parsed === null && !in_array($lastHttp, [401, 403], true) && microtime(true) < ($deadline - 3.0)) {
         $searchPrompt = $prompt . "\n\nCatatan: Gunakan pencarian web untuk mengenali detail produk asli dan temukan URL gambar produk resminya (JPG/PNG/WebP https://) jika tersedia.";
         $searchPayload = [
             'contents' => [['parts' => [['text' => $searchPrompt]]]],
             'tools' => [['google_search' => new stdClass()]],
             'generationConfig' => [
                 'temperature' => 0.48,
-                'maxOutputTokens' => 1536,
-                'thinkingConfig' => ['thinkingBudget' => 0],
+                'maxOutputTokens' => 1024,
             ],
         ];
-        $resSearch = call_gemini_free_cascade($apiKey, $model, $searchPayload);
+        $resSearch = call_gemini_free_cascade($apiKey, $model, $searchPayload, $deadline, 9);
+        $lastHttp = (int)($resSearch['http_code'] ?? $lastHttp);
+        $lastApiErr = (string)($resSearch['error'] ?: $lastApiErr);
         if (!empty($resSearch['parsed'])) {
             $parsed = $resSearch['parsed'];
             $usedSearch = true;
@@ -973,20 +1010,21 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         }
     }
 
-    if ($parsed === null) {
+    if ($parsed === null && !$hasLocalContext && !in_array($lastHttp, [401, 403], true) && microtime(true) < ($deadline - 3.0)) {
         $stdPayload = [
             'contents' => [['parts' => [['text' => $prompt]]]],
             'generationConfig' => [
                 'temperature' => 0.55,
-                'maxOutputTokens' => 1536,
+                'maxOutputTokens' => 1024,
                 'responseMimeType' => 'application/json',
-                'thinkingConfig' => ['thinkingBudget' => 0],
             ],
         ];
-        $resStd = call_gemini_free_cascade($apiKey, $model, $stdPayload);
-        if (!empty($resStd['parsed'])) {
-            $parsed = $resStd['parsed'];
-            $modelUsed = (string)($resStd['model_used'] ?? $model);
+        $resStd2 = call_gemini_free_cascade($apiKey, $model, $stdPayload, $deadline, 8);
+        $lastHttp = (int)($resStd2['http_code'] ?? $lastHttp);
+        $lastApiErr = (string)($resStd2['error'] ?: $lastApiErr);
+        if (!empty($resStd2['parsed'])) {
+            $parsed = $resStd2['parsed'];
+            $modelUsed = (string)($resStd2['model_used'] ?? $model);
         }
     }
 
@@ -994,7 +1032,17 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint, $pageCtx);
         $fb['image_url'] = $cachedImg;
         $fb['source_image_url'] = (string)($pageCtx['image_url'] ?? '');
-        $fb['notice'] = 'Draft pintar disiapkan dari detail tautan produk' . ($cachedImg !== '' ? ' beserta foto produk asli.' : '.');
+        $reason = '';
+        if ($lastHttp === 429) {
+            $reason = ' (kuota gratis Gemini sedang penuh sementara)';
+        } elseif (in_array($lastHttp, [401, 403], true)) {
+            $reason = ' (periksa kembali Gemini API Key di config.local.php)';
+        } elseif ($lastHttp > 0) {
+            $reason = ' (kode ' . $lastHttp . ')';
+        } elseif ($lastApiErr !== '') {
+            $reason = ' (koneksi ke Gemini lambat)';
+        }
+        $fb['notice'] = 'Draft pintar otomatis disiapkan' . $reason . ($cachedImg !== '' ? ' beserta foto produk asli.' : '.');
         return $fb;
     }
 
