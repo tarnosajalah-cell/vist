@@ -136,15 +136,8 @@ if (!document.querySelector('.vist-sky-stage')) {
 const stage = document.createElement('div');
 stage.className = 'vist-sky-stage';
 stage.setAttribute('aria-hidden', 'true');
-stage.innerHTML = '<div class="sky-stars"></div><div class="sky-stars-2"></div><div class="sky-meteor"></div><div class="sky-rain"></div><div class="sky-rain-2"></div>';
+stage.innerHTML = '<div class="sky-celestial"></div><div class="sky-stars"></div><div class="sky-stars-2"></div><div class="sky-meteor"></div><div class="sky-clouds"></div><div class="sky-clouds-2"></div><svg class="sky-flock sky-flock-a" viewBox="0 0 154 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 25 Q12 18 18 23 Q24 18 30 25"/><path d="M36 14 Q42 8 48 13 Q54 8 60 14"/><path d="M62 30 Q68 23 74 28 Q80 23 86 30"/><path d="M92 17 Q97 11 102 16 Q107 11 112 17"/><path d="M118 27 Q123 21 128 26 Q133 21 138 27"/></svg><svg class="sky-flock sky-flock-b" viewBox="0 0 116 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 18 Q15 13 20 17 Q25 13 30 18"/><path d="M44 10 Q49 5 54 9 Q59 5 64 10"/><path d="M74 23 Q79 18 84 22 Q89 18 94 23"/></svg><div class="sky-rain"></div><div class="sky-rain-2"></div>';
 document.body.prepend(stage);
-}
-if (!document.querySelector('.vist-sky-ambient')) {
-const amb = document.createElement('div');
-amb.className = 'vist-sky-ambient';
-amb.setAttribute('aria-hidden', 'true');
-amb.innerHTML = '<div class="sky-celestial"></div><div class="sky-clouds"></div><div class="sky-clouds-2"></div><svg class="sky-flock sky-flock-a" viewBox="0 0 154 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 25 Q12 18 18 23 Q24 18 30 25"/><path d="M36 14 Q42 8 48 13 Q54 8 60 14"/><path d="M62 30 Q68 23 74 28 Q80 23 86 30"/><path d="M92 17 Q97 11 102 16 Q107 11 112 17"/><path d="M118 27 Q123 21 128 26 Q133 21 138 27"/></svg><svg class="sky-flock sky-flock-b" viewBox="0 0 116 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 18 Q15 13 20 17 Q25 13 30 18"/><path d="M44 10 Q49 5 54 9 Q59 5 64 10"/><path d="M74 23 Q79 18 84 22 Q89 18 94 23"/></svg>';
-document.body.appendChild(amb);
 }
 const footerEl = document.querySelector('footer.footer');
 if (footerEl && !footerEl.querySelector('.footer-savana')) {

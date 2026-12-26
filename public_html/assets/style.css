@@ -177,11 +177,10 @@ html[data-sky="dusk"]{--bg:#FAF7F2;--surface:#FFFFFF;--surface-alt:#F4EFE7;--sky
 html[data-sky="night"][data-theme="dark"]{--bg:#061017;--surface:#0C1B24;--surface-alt:#122530;--sky-grad:radial-gradient(ellipse 88% 52% at 75% 0%,rgba(24,68,98,0.54) 0%,rgba(6,16,23,0) 74%);--savana-back:#13313A;--savana-mid:#0D242C;--savana-front:#08181F;--bird-ink:rgba(224,242,254,0.35)}
 body{position:relative;z-index:0}
 .vist-sky-stage{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;background:var(--sky-grad,none);transition:background 0.8s ease}
-.vist-sky-ambient{position:fixed;top:62px;left:0;right:0;height:220px;z-index:12;pointer-events:none;overflow:hidden;contain:layout style paint}
-.sky-celestial{position:absolute;top:16px;right:clamp(18px,5vw,64px);width:86px;height:86px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 0.9s ease;will-change:transform,opacity}
+.sky-celestial{position:absolute;top:74px;right:clamp(18px,5vw,64px);width:86px;height:86px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 0.9s ease;will-change:transform,opacity}
 html[data-sky="day"] .sky-celestial,html[data-sky="dawn"] .sky-celestial,html[data-sky="dusk"] .sky-celestial{opacity:0.9;background:radial-gradient(circle,var(--sun-core) 0%,var(--sun-halo) 42%,rgba(255,255,255,0) 72%);animation:vistSunBreath 7.5s ease-in-out infinite alternate}
 html[data-weather="rain"] .sky-celestial,html[data-weather="cloudy"] .sky-celestial{opacity:0.22}
-html[data-sky="night"][data-theme="dark"] .sky-celestial{opacity:0.88;width:44px;height:44px;top:22px;background:transparent;box-shadow:inset -11px -4px 0 2px #E2F1FF,0 0 28px 6px rgba(186,230,253,0.28);animation:vistMoonFloat 9s ease-in-out infinite alternate}
+html[data-sky="night"][data-theme="dark"] .sky-celestial{opacity:0.88;width:44px;height:44px;top:80px;background:transparent;box-shadow:inset -11px -4px 0 2px #E2F1FF,0 0 28px 6px rgba(186,230,253,0.28);animation:vistMoonFloat 9s ease-in-out infinite alternate}
 @keyframes vistSunBreath{0%{transform:scale(0.95);opacity:0.78}100%{transform:scale(1.09);opacity:0.96}}
 @keyframes vistMoonFloat{0%{transform:translate3d(0,0,0) scale(0.98)}100%{transform:translate3d(0,-5px,0) scale(1.03)}}
 .sky-stars,.sky-stars-2{position:absolute;inset:0 0 42% 0;opacity:0;pointer-events:none;transition:opacity 0.9s ease;will-change:opacity}
@@ -192,7 +191,7 @@ html[data-sky="night"][data-weather="rain"] .sky-stars,html[data-sky="night"][da
 .sky-meteor{position:absolute;top:18px;right:18%;width:92px;height:1.5px;border-radius:999px;background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(224,242,254,0.85) 100%);opacity:0;transform:rotate(-24deg);pointer-events:none;will-change:transform,opacity}
 html[data-sky="night"][data-theme="dark"]:not([data-weather="rain"]) .sky-meteor{animation:vistMeteor 18s ease-in 5s infinite}
 @keyframes vistMeteor{0%,86%{transform:translate3d(80px,-30px,0) rotate(-24deg);opacity:0}89%{opacity:0.9}95%{transform:translate3d(-240px,108px,0) rotate(-24deg);opacity:0}100%{opacity:0}}
-.sky-clouds,.sky-clouds-2{position:absolute;top:0;left:-20%;width:140%;height:190px;opacity:0;pointer-events:none;transition:opacity 0.9s ease;will-change:transform}
+.sky-clouds,.sky-clouds-2{position:absolute;top:52px;left:-20%;width:140%;height:260px;opacity:0;pointer-events:none;transition:opacity 0.9s ease;will-change:transform}
 html[data-sky="dawn"] .sky-clouds,html[data-sky="day"] .sky-clouds,html[data-sky="dusk"] .sky-clouds{opacity:0.62;background:radial-gradient(ellipse 22% 40% at 16% 28%,rgba(255,255,255,0.78) 0%,rgba(255,255,255,0) 70%),radial-gradient(ellipse 28% 46% at 50% 18%,rgba(255,255,255,0.68) 0%,rgba(255,255,255,0) 72%),radial-gradient(ellipse 24% 38% at 84% 32%,rgba(255,255,255,0.72) 0%,rgba(255,255,255,0) 70%);animation:vistCloudDriftA 52s linear infinite alternate}
 html[data-sky="dawn"] .sky-clouds-2,html[data-sky="day"] .sky-clouds-2,html[data-sky="dusk"] .sky-clouds-2{opacity:0.42;background:radial-gradient(ellipse 20% 34% at 32% 44%,rgba(255,255,255,0.66) 0%,rgba(255,255,255,0) 70%),radial-gradient(ellipse 24% 36% at 72% 40%,rgba(255,255,255,0.62) 0%,rgba(255,255,255,0) 70%);animation:vistCloudDriftB 72s linear infinite alternate}
 html[data-weather="cloudy"] .sky-clouds,html[data-weather="rain"] .sky-clouds{opacity:0.84}
@@ -200,8 +199,8 @@ html[data-weather="cloudy"] .sky-clouds-2,html[data-weather="rain"] .sky-clouds-
 @keyframes vistCloudDriftA{0%{transform:translate3d(-6%,0,0)}100%{transform:translate3d(6%,0,0)}}
 @keyframes vistCloudDriftB{0%{transform:translate3d(5%,0,0)}100%{transform:translate3d(-5%,0,0)}}
 .sky-flock{position:absolute;pointer-events:none;opacity:0;color:var(--bird-ink,rgba(16,46,56,0.54));filter:drop-shadow(0 1px 2px rgba(255,255,255,0.45));will-change:transform,opacity}
-.sky-flock-a{top:28px;left:-170px;width:154px;height:48px}
-.sky-flock-b{top:82px;right:-140px;width:116px;height:38px}
+.sky-flock-a{top:96px;left:-170px;width:154px;height:48px}
+.sky-flock-b{top:34vh;right:-140px;width:116px;height:38px}
 html[data-sky="day"] .sky-flock-a,html[data-sky="dusk"] .sky-flock-a,html[data-sky="dawn"] .sky-flock-a{animation:vistFlockLTR 38s linear infinite}
 html[data-sky="day"] .sky-flock-b,html[data-sky="dusk"] .sky-flock-b,html[data-sky="dawn"] .sky-flock-b{animation:vistFlockRTL 48s linear 6s infinite}
 html[data-weather="rain"] .sky-flock,html[data-sky="night"] .sky-flock{opacity:0 !important;animation:none !important}
@@ -226,5 +225,5 @@ html[data-theme="dark"] .footer-savana{opacity:0.38}
 .savana-grass-front{fill:var(--savana-front,#244E40);opacity:0.92;transform-origin:50% 100%;animation:vistSavanaWindB 7.2s ease-in-out 0.8s infinite alternate}
 @keyframes vistSavanaWindA{0%{transform:translate3d(-0.7%,0,0) skewX(-1.4deg)}100%{transform:translate3d(0.7%,0,0) skewX(1.4deg)}}
 @keyframes vistSavanaWindB{0%{transform:translate3d(0.8%,0,0) skewX(1.8deg)}100%{transform:translate3d(-0.8%,0,0) skewX(-1.8deg)}}
-@media (max-width:640px){.vist-sky-ambient{top:56px;height:165px}.sky-celestial{width:64px;height:64px;top:12px}.sky-flock-a{width:118px;top:16px}.sky-flock-b{width:92px;top:54px}.footer-savana{height:108px;opacity:0.22}}
+@media (max-width:640px){.sky-celestial{width:64px;height:64px;top:68px}.sky-flock-a{width:118px;top:82px}.sky-flock-b{width:92px;top:30vh}.footer-savana{height:108px;opacity:0.22}}
 @media (prefers-reduced-motion:reduce){.sky-celestial,.sky-stars,.sky-stars-2,.sky-meteor,.sky-clouds,.sky-clouds-2,.sky-flock,.sky-flock path,.sky-rain,.sky-rain-2,.savana-grass-mid,.savana-grass-front{animation:none !important}}
