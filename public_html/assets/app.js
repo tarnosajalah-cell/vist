@@ -2114,3 +2114,167 @@ selectRegion(el.getAttribute('data-arch-id'));
     });
   });
 })();
+
+(function initMobileSmartCarousels() {
+  const run = () => {
+    const rails = Array.from(document.querySelectorAll('[data-mobile-carousel]'));
+    if (!rails.length) return;
+    const prefersReduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rails.forEach((rail) => {
+      if (rail.dataset.mRailReady === '1') return;
+      rail.dataset.mRailReady = '1';
+      const mode = rail.getAttribute('data-mobile-carousel') || 'manual';
+      const dotsWrap = document.createElement('div');
+      dotsWrap.className = 'm-rail-dots';
+      dotsWrap.setAttribute('aria-hidden', 'true');
+      if (rail.parentNode) rail.parentNode.insertBefore(dotsWrap, rail.nextSibling);
+      let autoTimer = null;
+      let resumeTimer = null;
+      let isVisible = false;
+      let isInteracting = false;
+      let rafId = 0;
+
+      const getCards = () => Array.from(rail.children).filter((el) => !el.classList.contains('hidden') && el.offsetParent !== null);
+      const isScrollable = () => rail.scrollWidth > rail.clientWidth + 10;
+
+      const getActiveIndex = (cards) => {
+        if (!cards.length) return 0;
+        const curLeft = rail.scrollLeft;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        cards.forEach((c, i) => {
+          const d = Math.abs((c.offsetLeft - rail.offsetLeft) - curLeft);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        });
+        return bestIdx;
+      };
+
+      const stopAuto = () => {
+        if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+        if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+      };
+
+      const startAuto = () => {
+        if (mode !== 'auto' || prefersReduced || !isVisible || isInteracting || !isScrollable()) return;
+        if (autoTimer) return;
+        autoTimer = setInterval(() => {
+          if (document.hidden || isInteracting || !isVisible || !isScrollable()) return;
+          const cards = getCards();
+          if (cards.length <= 1) return;
+          const cur = getActiveIndex(cards);
+          const nextIdx = (cur + 1) % cards.length;
+          const target = cards[nextIdx];
+          if (target) rail.scrollTo({ left: Math.max(0, target.offsetLeft - rail.offsetLeft), behavior: 'smooth' });
+        }, 4500);
+      };
+
+      const scheduleResume = () => {
+        if (mode !== 'auto' || prefersReduced) return;
+        if (resumeTimer) clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(() => {
+          isInteracting = false;
+          startAuto();
+        }, 4500);
+      };
+
+      const pauseOnInteract = () => {
+        isInteracting = true;
+        stopAuto();
+      };
+
+      const renderDots = () => {
+        const cards = getCards();
+        if (cards.length <= 1 || !isScrollable()) {
+          dotsWrap.classList.remove('is-active');
+          dotsWrap.innerHTML = '';
+          dotsWrap.dataset.count = '0';
+          return;
+        }
+        dotsWrap.classList.add('is-active');
+        const activeIdx = getActiveIndex(cards);
+        const maxDots = Math.min(cards.length, 6);
+        if (dotsWrap.dataset.count !== String(cards.length)) {
+          dotsWrap.dataset.count = String(cards.length);
+          dotsWrap.innerHTML = '';
+          for (let i = 0; i < maxDots; i++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.tabIndex = -1;
+            b.className = 'm-rail-dot';
+            b.dataset.idx = String(i);
+            b.addEventListener('click', () => {
+              pauseOnInteract();
+              const liveCards = getCards();
+              const target = liveCards[i];
+              if (target) rail.scrollTo({ left: Math.max(0, target.offsetLeft - rail.offsetLeft), behavior: 'smooth' });
+              scheduleResume();
+            });
+            dotsWrap.appendChild(b);
+          }
+          const ctr = document.createElement('span');
+          ctr.className = 'm-rail-counter';
+          dotsWrap.appendChild(ctr);
+        }
+        const activeDot = activeIdx % maxDots;
+        dotsWrap.querySelectorAll('.m-rail-dot').forEach((d, idx) => {
+          d.classList.toggle('active', idx === activeDot);
+        });
+        const ctrEl = dotsWrap.querySelector('.m-rail-counter');
+        if (ctrEl) ctrEl.textContent = (activeIdx + 1) + ' / ' + cards.length;
+      };
+
+      rail.addEventListener('touchstart', pauseOnInteract, { passive: true });
+      rail.addEventListener('pointerdown', pauseOnInteract, { passive: true });
+      rail.addEventListener('mouseenter', pauseOnInteract);
+      rail.addEventListener('touchend', scheduleResume, { passive: true });
+      rail.addEventListener('touchcancel', scheduleResume, { passive: true });
+      rail.addEventListener('pointerup', scheduleResume, { passive: true });
+      rail.addEventListener('mouseleave', scheduleResume);
+      rail.addEventListener('wheel', () => { pauseOnInteract(); scheduleResume(); }, { passive: true });
+      rail.addEventListener('scroll', () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(renderDots);
+        if (isInteracting) scheduleResume();
+      }, { passive: true });
+
+      if (typeof IntersectionObserver !== 'undefined') {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((ent) => {
+            isVisible = ent.isIntersecting;
+            if (isVisible) { renderDots(); startAuto(); }
+            else { stopAuto(); }
+          });
+        }, { threshold: 0.3 });
+        io.observe(rail);
+      } else {
+        isVisible = true;
+        renderDots();
+        startAuto();
+      }
+
+      if (typeof MutationObserver !== 'undefined') {
+        let lastVisCount = getCards().length;
+        const mo = new MutationObserver(() => {
+          const curVisCount = getCards().length;
+          if (curVisCount !== lastVisCount) {
+            lastVisCount = curVisCount;
+            rail.scrollLeft = 0;
+          }
+          renderDots();
+        });
+        mo.observe(rail, { attributes: true, subtree: true, attributeFilter: ['class'] });
+      }
+
+      window.addEventListener('resize', () => {
+        renderDots();
+        if (!isScrollable()) stopAuto();
+        else if (isVisible && !isInteracting) startAuto();
+      }, { passive: true });
+
+      renderDots();
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+})();
+

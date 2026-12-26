@@ -890,7 +890,7 @@ $destShowAllLabel = match ($cat) {
       <?php endforeach; ?>
     </div>
 
-    <div class="grid-3" id="destGrid">
+    <div class="grid-3 m-rail" id="destGrid" data-mobile-carousel="auto">
       <?php foreach ($recPack['items'] as $dIdx => $sp):
         $osmUrl = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$sp['lat']) . '&mlon=' . rawurlencode((string)$sp['lon']) . '#map=15/' . rawurlencode((string)$sp['lat']) . '/' . rawurlencode((string)$sp['lon']);
         $stayHref = '/?cat=' . rawurlencode((string)$recPack['target_cat']) . '&city_slug=' . rawurlencode((string)$sp['city_slug']);
@@ -987,7 +987,7 @@ $destShowAllLabel = match ($cat) {
         <p class="section-sub"><?= $lang === 'en' ? 'Practical bedding, low-watt mini appliances, foldable desks, and daily room essentials available via official partner links.' : 'Kebutuhan harian praktis mulai dari sprei &amp; kasur lipat, rice cooker mini hemat listrik, meja laptop lipat, hingga pembersih kamar melalui partner resmi.' ?></p>
       </div>
     </div>
-    <div class="grid-4">
+    <div class="grid-4 m-rail" data-mobile-carousel="manual">
       <?php foreach ($livingEssentials as $le):
         $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
       ?>
@@ -1036,7 +1036,7 @@ $destShowAllLabel = match ($cat) {
       <button type="button" class="chip" data-souvenir-filter="kuliner"><?= $lang === 'en' ? 'Food & Coffee (' . $kulinerCount . ')' : 'Kuliner & Minuman (' . $kulinerCount . ')' ?></button>
       <button type="button" class="chip" data-souvenir-filter="wastra"><?= $lang === 'en' ? 'Batik, Kebaya & Crafts (' . $wastraCount . ')' : 'Batik, Kebaya & Wastra (' . $wastraCount . ')' ?></button>
     </div>
-    <div class="grid-4" id="souvenirGrid">
+    <div class="grid-4 m-rail" id="souvenirGrid" data-mobile-carousel="manual">
       <?php foreach ($souvenirList as $sv):
         $matchedAff = match_souvenir_affiliate($sv, $affiliateOffers);
         $svGroup = (string)($sv['group'] ?? 'kuliner');
@@ -1103,40 +1103,60 @@ $destShowAllLabel = match ($cat) {
         <?php endif; ?>
       </div>
     </div>
-    <div class="<?= count($visibleAffiliateOffers) <= 2 ? 'grid-2' : 'grid-3' ?>">
-      <?php foreach ($visibleAffiliateOffers as $ao):
-        $aoImg = affiliate_smart_image_for_offer($ao);
-        $aoPoster = affiliate_is_poster_mode($ao);
-        $aoEffCat = affiliate_effective_category($ao);
-        $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
-      ?>
-      <?php if ($aoPoster): ?>
-      <a class="guide-card dest-card aff-card-poster" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>" aria-label="<?= e((string)$ao['partner_name'] . ' — ' . $aoCtaText) ?>">
-        <div class="aff-poster-stage">
-          <img class="aff-poster-bg" src="<?= e($aoImg) ?>" alt="" aria-hidden="true" loading="lazy" decoding="async">
-          <img class="aff-poster-img" src="<?= e($aoImg) ?>" alt="<?= e($aoCtaText . ' — ' . (string)$ao['partner_name']) ?>" loading="lazy" decoding="async">
-          <span class="dest-credit aff-poster-credit"><?= e((string)$ao['partner_name']) ?></span>
-        </div>
-        <div class="aff-poster-bar">
-          <span class="aff-poster-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
+        <?php
+      $featOffer = $visibleAffiliateOffers[0];
+      $restOffers = array_slice($visibleAffiliateOffers, 1);
+      $featImg = affiliate_smart_image_for_offer($featOffer);
+      $featPoster = affiliate_is_poster_mode($featOffer);
+      $featEffCat = affiliate_effective_category($featOffer);
+      $featCta = $lang === 'en' ? affiliate_cta_label_en($featEffCat) : (string)($featOffer['cta_label'] ?: 'Cek Promo');
+      $featTitle = trim((string)($featOffer['title'] ?? ''));
+      $featPartner = (string)($featOffer['partner_name'] ?? 'Partner Resmi');
+    ?>
+    <div class="aff-opsi-c">
+      <a class="aff-hero-lookbook<?= $featPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$featOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($featPartner) ?>" aria-label="<?= e($featPartner . ' — ' . $featCta) ?>">
+        <div class="aff-hero-stage">
+          <?php if ($featImg !== ''): ?>
+            <img class="aff-poster-bg" src="<?= e($featImg) ?>" alt="" aria-hidden="true" loading="lazy" decoding="async">
+            <img class="aff-hero-img" src="<?= e($featImg) ?>" alt="<?= e($featTitle !== '' ? $featTitle : ($featCta . ' — ' . $featPartner)) ?>" loading="lazy" decoding="async">
+          <?php endif; ?>
+          <span class="aff-hero-badge">Partner · <?= e($featPartner) ?></span>
+          <div class="aff-hero-scrim">
+            <?php if (!$featPoster && $featTitle !== ''): ?>
+              <h3 class="aff-hero-title"><?= e($featTitle) ?></h3>
+            <?php endif; ?>
+            <span class="aff-glass-cta"><span><?= e($featCta) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
+          </div>
         </div>
       </a>
-      <?php else: ?>
-      <a class="guide-card dest-card aff-card-editorial" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
-        <?php if ($aoImg !== ''): ?>
-        <div class="dest-media aff-media-fit">
-          <img class="aff-poster-bg" src="<?= e($aoImg) ?>" alt="" aria-hidden="true" loading="lazy" decoding="async">
-          <img class="aff-fit-img" src="<?= e($aoImg) ?>" alt="<?= e((string)($ao['title'] ?: $ao['partner_name'])) ?>" loading="lazy" decoding="async">
-          <span class="dest-credit"><?= e((string)$ao['partner_name']) ?></span>
-        </div>
-        <?php endif; ?>
-        <span class="guide-meta"><?= e($lang === 'en' ? ((string)$ao['partner_name'] . ' · ' . affiliate_category_label_en((string)($ao['category'] ?? ''))) : (string)$ao['badge_text']) ?></span>
-        <h3><?= e((string)$ao['title']) ?></h3>
-        <p><?= e((string)$ao['subtitle']) ?></p>
-        <div class="guide-foot" style="color:var(--accent);font-weight:700;"><?= e($aoCtaText) ?> →</div>
-      </a>
+      <?php if (!empty($restOffers)): ?>
+      <div class="aff-mini-rail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'More partner offers' : 'Promo partner lainnya' ?>">
+        <?php foreach ($restOffers as $ao):
+          $aoImg = affiliate_smart_image_for_offer($ao);
+          $aoPoster = affiliate_is_poster_mode($ao);
+          $aoEffCat = affiliate_effective_category($ao);
+          $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
+          $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
+          $aoHead = (!$aoPoster && trim((string)($ao['title'] ?? '')) !== '')
+            ? (string)$ao['title']
+            : ($lang === 'en' ? affiliate_category_label_en($aoEffCat) : affiliate_category_label($aoEffCat));
+        ?>
+        <a class="aff-mini-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
+          <?php if ($aoImg !== ''): ?>
+          <div class="aff-mini-thumb">
+            <img class="aff-poster-bg" src="<?= e($aoImg) ?>" alt="" aria-hidden="true" loading="lazy" decoding="async">
+            <img class="aff-mini-img" src="<?= e($aoImg) ?>" alt="<?= e($aoHead) ?>" loading="lazy" decoding="async">
+          </div>
+          <?php endif; ?>
+          <div class="aff-mini-body">
+            <span class="aff-mini-partner"><?= e($aoPartner) ?></span>
+            <strong class="aff-mini-title"><?= e($aoHead) ?></strong>
+            <span class="aff-mini-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+        <?php endforeach; ?>
+      </div>
       <?php endif; ?>
-      <?php endforeach; ?>
     </div>
   </section>
   <?php endif; ?>
@@ -1149,7 +1169,7 @@ $destShowAllLabel = match ($cat) {
         <p class="section-sub"><?= $lang === 'en' ? 'Practical airport access, local transport, and realistic stay budgets across key Indonesian regions.' : 'Ringkasan akses bandara/kereta, musim kunjungan, dan kisaran tarif hunian nyata di berbagai wilayah Nusantara.' ?></p>
       </div>
     </div>
-    <div class="grid-3">
+    <div class="grid-3 m-rail" data-mobile-carousel="manual">
       <?php foreach ($regionalGuides as $g): ?>
       <a class="guide-card" href="<?= e($g['href']) ?>">
         <span class="guide-meta"><?= e($g['tag']) ?></span>
@@ -1162,7 +1182,7 @@ $destShowAllLabel = match ($cat) {
   </section>
 
   <section class="section reveal">
-    <div class="grid-3">
+    <div class="grid-3 m-rail m-rail-compact" data-mobile-carousel="manual">
       <div class="trust-card">
         <div class="trust-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -1386,6 +1406,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=64" defer></script>
+<script src="/assets/app.js?v=66" defer></script>
 </body>
 </html>
