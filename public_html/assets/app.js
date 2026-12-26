@@ -6,6 +6,10 @@
     return;
   }
 })();
+function uiTxt(idText, enText) {
+const l = ((document.documentElement && document.documentElement.lang) || 'id').toLowerCase();
+return l.startsWith('en') ? enText : idText;
+}
 (function () {
 const PREF_KEY = 'hn_user_prefs_v3';
 const FAV_KEY = 'hn_favs_v3';
@@ -1018,33 +1022,34 @@ if (card) {
 recordInterest(card.dataset.cat, card.dataset.city, card.dataset.price);
 }
 });
-initAntiInspect();
-initHeroCarousel();
-initReveal();
-initVerifyGps();
-initPartnerConsent();
-initCopySecret();
-initTheme();
-initPwa();
-initRecommendations();
-initFavoritesAndCompare();
-initClearButtons();
-initGalleryAndLightbox();
-initShareAndWaTracker();
-initSeoMeterAndAssistant();
-initUploads();
-initResponsiveTables();
-initAdminGeminiAffiliate();
-initSocialShare();
-initDestinationRegionFilter();
-initSouvenirFilter();
-initScrollProgressAndTopBtn();
-initHeroParallax();
-initSmoothScrollFade();
-initQuickJumpAndSurprise();
-initRecentlyViewed();
-initStoryViewerAndWishlist();
-initSmartAutocompleteAndTabSync();
+const safeInit = (fn) => { try { if (typeof fn === 'function') fn(); } catch (e) {} };
+safeInit(initAdminGeminiAffiliate);
+safeInit(initTheme);
+safeInit(initAntiInspect);
+safeInit(initHeroCarousel);
+safeInit(initReveal);
+safeInit(initVerifyGps);
+safeInit(initPartnerConsent);
+safeInit(initCopySecret);
+safeInit(initPwa);
+safeInit(initRecommendations);
+safeInit(initFavoritesAndCompare);
+safeInit(initClearButtons);
+safeInit(initGalleryAndLightbox);
+safeInit(initShareAndWaTracker);
+safeInit(initSeoMeterAndAssistant);
+safeInit(initUploads);
+safeInit(initResponsiveTables);
+safeInit(initSocialShare);
+safeInit(initDestinationRegionFilter);
+safeInit(initSouvenirFilter);
+safeInit(initScrollProgressAndTopBtn);
+safeInit(initHeroParallax);
+safeInit(initSmoothScrollFade);
+safeInit(initQuickJumpAndSurprise);
+safeInit(initRecentlyViewed);
+safeInit(initStoryViewerAndWishlist);
+safeInit(initSmartAutocompleteAndTabSync);
 });
 })();
 
