@@ -2120,6 +2120,8 @@ selectRegion(el.getAttribute('data-arch-id'));
     const rails = Array.from(document.querySelectorAll('[data-mobile-carousel]'));
     if (!rails.length) return;
     const prefersReduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const renderers = new Map();
+
     rails.forEach((rail) => {
       if (rail.dataset.mRailReady === '1') return;
       rail.dataset.mRailReady = '1';
@@ -2133,6 +2135,7 @@ selectRegion(el.getAttribute('data-arch-id'));
       let isVisible = false;
       let isInteracting = false;
       let rafId = 0;
+      let stageActive = false;
 
       const getCards = () => Array.from(rail.children).filter((el) => !el.classList.contains('hidden') && el.offsetParent !== null);
       const isScrollable = () => rail.scrollWidth > rail.clientWidth + 10;
@@ -2156,6 +2159,8 @@ selectRegion(el.getAttribute('data-arch-id'));
       };
 
       const clearStageFocus = () => {
+        if (!stageActive) return;
+        stageActive = false;
         Array.from(rail.children).forEach((el) => {
           el.classList.remove('m-rail-stage-item', 'is-stage-active');
           el.style.transform = '';
@@ -2169,11 +2174,12 @@ selectRegion(el.getAttribute('data-arch-id'));
           clearStageFocus();
           return;
         }
+        stageActive = true;
         const railW = Math.max(1, rail.clientWidth);
         const viewCenter = rail.scrollLeft + (railW / 2);
         const radius = Math.max(180, railW * 0.62);
         cards.forEach((c, i) => {
-          c.classList.add('m-rail-stage-item');
+          if (!c.classList.contains('m-rail-stage-item')) c.classList.add('m-rail-stage-item');
           const cCenter = (c.offsetLeft - rail.offsetLeft) + (c.offsetWidth / 2);
           const normDist = Math.min(1, Math.abs(cCenter - viewCenter) / radius);
           const focus = 1 - (normDist * normDist);
@@ -2225,12 +2231,14 @@ selectRegion(el.getAttribute('data-arch-id'));
         const activeIdx = getActiveIndex(cards);
         applyStageFocus(cards, activeIdx);
         if (cards.length <= 1 || !isScrollable()) {
-          dotsWrap.classList.remove('is-active');
-          dotsWrap.innerHTML = '';
-          dotsWrap.dataset.count = '0';
+          if (dotsWrap.classList.contains('is-active')) {
+            dotsWrap.classList.remove('is-active');
+            dotsWrap.innerHTML = '';
+            dotsWrap.dataset.count = '0';
+          }
           return;
         }
-        dotsWrap.classList.add('is-active');
+        if (!dotsWrap.classList.contains('is-active')) dotsWrap.classList.add('is-active');
         const maxDots = Math.min(cards.length, 6);
         if (dotsWrap.dataset.count !== String(cards.length)) {
           dotsWrap.dataset.count = String(cards.length);
@@ -2262,6 +2270,8 @@ selectRegion(el.getAttribute('data-arch-id'));
         if (ctrEl) ctrEl.textContent = (activeIdx + 1) + ' / ' + cards.length;
       };
 
+      renderers.set(rail, renderFrame);
+
       rail.addEventListener('touchstart', pauseOnInteract, { passive: true });
       rail.addEventListener('pointerdown', pauseOnInteract, { passive: true });
       rail.addEventListener('mouseenter', pauseOnInteract);
@@ -2291,19 +2301,6 @@ selectRegion(el.getAttribute('data-arch-id'));
         startAuto();
       }
 
-      if (typeof MutationObserver !== 'undefined') {
-        let lastVisCount = getCards().length;
-        const mo = new MutationObserver(() => {
-          const curVisCount = getCards().length;
-          if (curVisCount !== lastVisCount) {
-            lastVisCount = curVisCount;
-            rail.scrollLeft = 0;
-          }
-          renderFrame();
-        });
-        mo.observe(rail, { attributes: true, subtree: true, attributeFilter: ['class'] });
-      }
-
       window.addEventListener('resize', () => {
         renderFrame();
         if (!isScrollable()) stopAuto();
@@ -2311,6 +2308,16 @@ selectRegion(el.getAttribute('data-arch-id'));
       }, { passive: true });
 
       renderFrame();
+    });
+
+    document.querySelectorAll('[data-souvenir-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const svRail = document.getElementById('souvenirGrid');
+        const fn = svRail && renderers.get(svRail);
+        if (svRail && fn) {
+          setTimeout(() => { svRail.scrollLeft = 0; fn(); }, 30);
+        }
+      });
     });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
