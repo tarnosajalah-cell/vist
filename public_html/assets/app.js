@@ -2123,7 +2123,7 @@ selectRegion(el.getAttribute('data-arch-id'));
     rails.forEach((rail) => {
       if (rail.dataset.mRailReady === '1') return;
       rail.dataset.mRailReady = '1';
-      const mode = rail.getAttribute('data-mobile-carousel') || 'manual';
+      const mode = rail.getAttribute('data-mobile-carousel') || 'auto';
       const dotsWrap = document.createElement('div');
       dotsWrap.className = 'm-rail-dots';
       dotsWrap.setAttribute('aria-hidden', 'true');
@@ -2137,16 +2137,54 @@ selectRegion(el.getAttribute('data-arch-id'));
       const getCards = () => Array.from(rail.children).filter((el) => !el.classList.contains('hidden') && el.offsetParent !== null);
       const isScrollable = () => rail.scrollWidth > rail.clientWidth + 10;
 
+      const centerScrollLeftFor = (card) => {
+        const cardCenter = (card.offsetLeft - rail.offsetLeft) + (card.offsetWidth / 2);
+        return Math.max(0, Math.round(cardCenter - (rail.clientWidth / 2)));
+      };
+
       const getActiveIndex = (cards) => {
         if (!cards.length) return 0;
-        const curLeft = rail.scrollLeft;
+        const viewCenter = rail.scrollLeft + (rail.clientWidth / 2);
         let bestIdx = 0;
         let bestDist = Infinity;
         cards.forEach((c, i) => {
-          const d = Math.abs((c.offsetLeft - rail.offsetLeft) - curLeft);
+          const cCenter = (c.offsetLeft - rail.offsetLeft) + (c.offsetWidth / 2);
+          const d = Math.abs(cCenter - viewCenter);
           if (d < bestDist) { bestDist = d; bestIdx = i; }
         });
         return bestIdx;
+      };
+
+      const clearStageFocus = () => {
+        Array.from(rail.children).forEach((el) => {
+          el.classList.remove('m-rail-stage-item', 'is-stage-active');
+          el.style.transform = '';
+          el.style.opacity = '';
+          el.style.zIndex = '';
+        });
+      };
+
+      const applyStageFocus = (cards, activeIdx) => {
+        if (prefersReduced || cards.length <= 1 || !isScrollable()) {
+          clearStageFocus();
+          return;
+        }
+        const railW = Math.max(1, rail.clientWidth);
+        const viewCenter = rail.scrollLeft + (railW / 2);
+        const radius = Math.max(180, railW * 0.62);
+        cards.forEach((c, i) => {
+          c.classList.add('m-rail-stage-item');
+          const cCenter = (c.offsetLeft - rail.offsetLeft) + (c.offsetWidth / 2);
+          const normDist = Math.min(1, Math.abs(cCenter - viewCenter) / radius);
+          const focus = 1 - (normDist * normDist);
+          const scale = 0.91 + (0.125 * focus);
+          const liftY = 4 - (7 * focus);
+          const opacity = 0.78 + (0.22 * focus);
+          c.style.transform = 'translate3d(0,' + liftY.toFixed(2) + 'px,0) scale(' + scale.toFixed(4) + ')';
+          c.style.opacity = opacity.toFixed(3);
+          c.style.zIndex = i === activeIdx ? '3' : '1';
+          c.classList.toggle('is-stage-active', i === activeIdx);
+        });
       };
 
       const stopAuto = () => {
@@ -2164,8 +2202,8 @@ selectRegion(el.getAttribute('data-arch-id'));
           const cur = getActiveIndex(cards);
           const nextIdx = (cur + 1) % cards.length;
           const target = cards[nextIdx];
-          if (target) rail.scrollTo({ left: Math.max(0, target.offsetLeft - rail.offsetLeft), behavior: 'smooth' });
-        }, 4500);
+          if (target) rail.scrollTo({ left: centerScrollLeftFor(target), behavior: 'smooth' });
+        }, 3800);
       };
 
       const scheduleResume = () => {
@@ -2174,7 +2212,7 @@ selectRegion(el.getAttribute('data-arch-id'));
         resumeTimer = setTimeout(() => {
           isInteracting = false;
           startAuto();
-        }, 4500);
+        }, 4000);
       };
 
       const pauseOnInteract = () => {
@@ -2182,8 +2220,10 @@ selectRegion(el.getAttribute('data-arch-id'));
         stopAuto();
       };
 
-      const renderDots = () => {
+      const renderFrame = () => {
         const cards = getCards();
+        const activeIdx = getActiveIndex(cards);
+        applyStageFocus(cards, activeIdx);
         if (cards.length <= 1 || !isScrollable()) {
           dotsWrap.classList.remove('is-active');
           dotsWrap.innerHTML = '';
@@ -2191,7 +2231,6 @@ selectRegion(el.getAttribute('data-arch-id'));
           return;
         }
         dotsWrap.classList.add('is-active');
-        const activeIdx = getActiveIndex(cards);
         const maxDots = Math.min(cards.length, 6);
         if (dotsWrap.dataset.count !== String(cards.length)) {
           dotsWrap.dataset.count = String(cards.length);
@@ -2206,7 +2245,7 @@ selectRegion(el.getAttribute('data-arch-id'));
               pauseOnInteract();
               const liveCards = getCards();
               const target = liveCards[i];
-              if (target) rail.scrollTo({ left: Math.max(0, target.offsetLeft - rail.offsetLeft), behavior: 'smooth' });
+              if (target) rail.scrollTo({ left: centerScrollLeftFor(target), behavior: 'smooth' });
               scheduleResume();
             });
             dotsWrap.appendChild(b);
@@ -2233,7 +2272,7 @@ selectRegion(el.getAttribute('data-arch-id'));
       rail.addEventListener('wheel', () => { pauseOnInteract(); scheduleResume(); }, { passive: true });
       rail.addEventListener('scroll', () => {
         if (rafId) cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(renderDots);
+        rafId = requestAnimationFrame(renderFrame);
         if (isInteracting) scheduleResume();
       }, { passive: true });
 
@@ -2241,14 +2280,14 @@ selectRegion(el.getAttribute('data-arch-id'));
         const io = new IntersectionObserver((entries) => {
           entries.forEach((ent) => {
             isVisible = ent.isIntersecting;
-            if (isVisible) { renderDots(); startAuto(); }
+            if (isVisible) { renderFrame(); startAuto(); }
             else { stopAuto(); }
           });
-        }, { threshold: 0.3 });
+        }, { threshold: 0.25 });
         io.observe(rail);
       } else {
         isVisible = true;
-        renderDots();
+        renderFrame();
         startAuto();
       }
 
@@ -2260,21 +2299,20 @@ selectRegion(el.getAttribute('data-arch-id'));
             lastVisCount = curVisCount;
             rail.scrollLeft = 0;
           }
-          renderDots();
+          renderFrame();
         });
         mo.observe(rail, { attributes: true, subtree: true, attributeFilter: ['class'] });
       }
 
       window.addEventListener('resize', () => {
-        renderDots();
+        renderFrame();
         if (!isScrollable()) stopAuto();
         else if (isVisible && !isInteracting) startAuto();
       }, { passive: true });
 
-      renderDots();
+      renderFrame();
     });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
 })();
-

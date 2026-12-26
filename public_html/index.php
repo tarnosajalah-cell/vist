@@ -987,7 +987,7 @@ $destShowAllLabel = match ($cat) {
         <p class="section-sub"><?= $lang === 'en' ? 'Practical bedding, low-watt mini appliances, foldable desks, and daily room essentials available via official partner links.' : 'Kebutuhan harian praktis mulai dari sprei &amp; kasur lipat, rice cooker mini hemat listrik, meja laptop lipat, hingga pembersih kamar melalui partner resmi.' ?></p>
       </div>
     </div>
-    <div class="grid-4 m-rail" data-mobile-carousel="manual">
+    <div class="grid-4 m-rail" data-mobile-carousel="auto">
       <?php foreach ($livingEssentials as $le):
         $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
       ?>
@@ -1036,7 +1036,7 @@ $destShowAllLabel = match ($cat) {
       <button type="button" class="chip" data-souvenir-filter="kuliner"><?= $lang === 'en' ? 'Food & Coffee (' . $kulinerCount . ')' : 'Kuliner & Minuman (' . $kulinerCount . ')' ?></button>
       <button type="button" class="chip" data-souvenir-filter="wastra"><?= $lang === 'en' ? 'Batik, Kebaya & Crafts (' . $wastraCount . ')' : 'Batik, Kebaya & Wastra (' . $wastraCount . ')' ?></button>
     </div>
-    <div class="grid-4 m-rail" id="souvenirGrid" data-mobile-carousel="manual">
+    <div class="grid-4 m-rail" id="souvenirGrid" data-mobile-carousel="auto">
       <?php foreach ($souvenirList as $sv):
         $matchedAff = match_souvenir_affiliate($sv, $affiliateOffers);
         $svGroup = (string)($sv['group'] ?? 'kuliner');
@@ -1169,7 +1169,7 @@ $destShowAllLabel = match ($cat) {
         <p class="section-sub"><?= $lang === 'en' ? 'Practical airport access, local transport, and realistic stay budgets across key Indonesian regions.' : 'Ringkasan akses bandara/kereta, musim kunjungan, dan kisaran tarif hunian nyata di berbagai wilayah Nusantara.' ?></p>
       </div>
     </div>
-    <div class="grid-3 m-rail" data-mobile-carousel="manual">
+    <div class="grid-3 m-rail" data-mobile-carousel="auto">
       <?php foreach ($regionalGuides as $g): ?>
       <a class="guide-card" href="<?= e($g['href']) ?>">
         <span class="guide-meta"><?= e($g['tag']) ?></span>
@@ -1182,7 +1182,7 @@ $destShowAllLabel = match ($cat) {
   </section>
 
   <section class="section reveal">
-    <div class="grid-3 m-rail m-rail-compact" data-mobile-carousel="manual">
+    <div class="grid-3 m-rail m-rail-compact" data-mobile-carousel="auto">
       <div class="trust-card">
         <div class="trust-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -1406,6 +1406,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=66" defer></script>
+<script src="/assets/app.js?v=68" defer></script>
 </body>
 </html>
