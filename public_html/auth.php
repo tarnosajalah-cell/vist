@@ -201,6 +201,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=63" defer></script>
+<script src="/assets/app.js?v=64" defer></script>
 </body>
 </html>

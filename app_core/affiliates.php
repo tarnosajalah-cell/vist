@@ -31,6 +31,10 @@ function ensure_affiliates_table(PDO $pdo): void {
         if (!$colCheck || !$colCheck->fetch()) {
             $pdo->exec("ALTER TABLE affiliate_offers ADD COLUMN image_url VARCHAR(255) NOT NULL DEFAULT '' AFTER affiliate_url");
         }
+        $colPoster = $pdo->query("SHOW COLUMNS FROM affiliate_offers LIKE 'has_image_text'");
+        if (!$colPoster || !$colPoster->fetch()) {
+            $pdo->exec("ALTER TABLE affiliate_offers ADD COLUMN has_image_text TINYINT(1) NOT NULL DEFAULT 0 AFTER image_url");
+        }
         $ready = true;
     } catch (Throwable $e) {
     }
@@ -932,6 +936,7 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
     return [
         'ok' => true,
         'mode' => 'fallback',
+        'has_image_text' => false,
         'detected_product' => $productName,
         'notice' => 'Draft otomatis disiapkan' . ($productName !== '' ? ' dari produk: ' . mb_substr($productName, 0, 50) : '') . '.',
         'title' => mb_substr($title, 0, 150),
@@ -949,12 +954,21 @@ function parse_gemini_json_object(string $rawText): ?array {
     if (is_array($parsed) && isset($parsed[0]) && is_array($parsed[0])) {
         $parsed = $parsed[0];
     }
-    if (is_array($parsed) && !empty($parsed['title']) && !empty($parsed['subtitle'])) {
+    $isValidAffJson = static function ($obj): bool {
+        if (!is_array($obj)) {
+            return false;
+        }
+        if (!empty($obj['has_image_text']) && !empty($obj['cta_label'])) {
+            return true;
+        }
+        return !empty($obj['title']) && !empty($obj['subtitle']);
+    };
+    if ($isValidAffJson($parsed)) {
         return $parsed;
     }
     if (preg_match('/\{[\s\S]*\}/', $clean, $m)) {
         $parsed2 = json_decode($m[0], true);
-        if (is_array($parsed2) && !empty($parsed2['title']) && !empty($parsed2['subtitle'])) {
+        if ($isValidAffJson($parsed2)) {
             return $parsed2;
         }
     }
@@ -1129,7 +1143,63 @@ function affiliate_fetch_photo_smart(string $url, string $titleHint = '', string
     return '';
 }
 
-function gemini_generate_affiliate_copy(string $url, string $category, string $partnerName, string $hint = ''): array {
+function affiliate_is_poster_mode(array $ao): bool {
+    $img = affiliate_smart_image_for_offer($ao);
+    if ($img === '') {
+        return false;
+    }
+    if (!empty($ao['has_image_text'])) {
+        return true;
+    }
+    return trim((string)($ao['title'] ?? '')) === '' && trim((string)($ao['subtitle'] ?? '')) === '';
+}
+
+function affiliate_prepare_gemini_inline_image(string $previewDataUrl = '', string $localRelPath = ''): ?array {
+    $rawBytes = '';
+    $mime = '';
+    $trimmed = trim($previewDataUrl);
+    if ($trimmed !== '' && preg_match('#^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$#i', $trimmed, $m)) {
+        $dec = base64_decode($m[2], true);
+        if (is_string($dec) && strlen($dec) >= 64 && strlen($dec) <= 2621440) {
+            $info = @getimagesizefromstring($dec);
+            $detMime = is_array($info) ? strtolower((string)($info['mime'] ?? '')) : '';
+            if (in_array($detMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                $rawBytes = $dec;
+                $mime = $detMime;
+            }
+        }
+    }
+    if ($rawBytes === '' && $localRelPath !== '') {
+        $safeRel = affiliate_safe_image_path($localRelPath);
+        if ($safeRel !== '' && str_starts_with($safeRel, '/uploads/affiliates/')) {
+            $baseDir = realpath(dirname(__DIR__) . '/public_html/uploads/affiliates');
+            $full = realpath(dirname(__DIR__) . '/public_html' . $safeRel);
+            if ($baseDir && $full && str_starts_with($full, $baseDir) && is_file($full)) {
+                $sz = @filesize($full);
+                if (is_int($sz) && $sz >= 64 && $sz <= 2621440) {
+                    $fileBytes = @file_get_contents($full);
+                    if (is_string($fileBytes) && $fileBytes !== '') {
+                        $info = @getimagesizefromstring($fileBytes);
+                        $detMime = is_array($info) ? strtolower((string)($info['mime'] ?? '')) : '';
+                        if (in_array($detMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                            $rawBytes = $fileBytes;
+                            $mime = $detMime;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if ($rawBytes === '' || $mime === '') {
+        return null;
+    }
+    return [
+        'mime_type' => $mime,
+        'data' => base64_encode($rawBytes),
+    ];
+}
+
+function gemini_generate_affiliate_copy(string $url, string $category, string $partnerName, string $hint = '', string $imagePreviewB64 = '', string $existingImageUrl = '', string $sourceImageUrl = ''): array {
     if (function_exists('set_time_limit')) {
         @set_time_limit(45);
     }
@@ -1160,7 +1230,16 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $model = 'gemini-3.5-flash-lite';
     }
 
-    $cachedImg = !empty($pageCtx['image_url']) ? affiliate_download_image((string)$pageCtx['image_url']) : '';
+    $safeExistingImg = affiliate_safe_image_path($existingImageUrl);
+    $pastedSrcImg = trim($sourceImageUrl);
+    $cachedImg = $safeExistingImg;
+    if ($cachedImg === '' && $pastedSrcImg !== '' && str_starts_with($pastedSrcImg, 'https://')) {
+        $cachedImg = affiliate_download_image($pastedSrcImg);
+    }
+    if ($cachedImg === '' && !empty($pageCtx['image_url'])) {
+        $cachedImg = affiliate_download_image((string)$pageCtx['image_url']);
+    }
+    $inlineImg = affiliate_prepare_gemini_inline_image($imagePreviewB64, $cachedImg);
     if ($apiKey === '' || !function_exists('curl_init')) {
         $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint, $pageCtx);
         $fb['image_url'] = $cachedImg;
@@ -1209,14 +1288,21 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         . "- Kategori: {$catLabel}\n"
         . "- Catatan/Kota: " . ($hint !== '' ? $hint : ($pageCtx['url_city'] !== '' ? $pageCtx['url_city'] : 'Deteksi otomatis dari produk')) . "\n"
         . $contextBlock . "\n"
-        . "Balas HANYA satu objek JSON valid tanpa markdown dengan tepat 6 kunci string:\n"
-        . '{"title": "...", "subtitle": "...", "badge_text": "...", "cta_label": "...", "target_city": "nama kota Indonesia atau string kosong", "image_url": "URL langsung https:// foto produk resmi dari halaman atau string kosong"}';
+        . ($inlineImg !== null
+            ? "4. ANALISIS VISUAL GAMBAR (WAJIB DIPATUHI): Periksa gambar yang dilampirkan. Jika gambar tersebut adalah banner/poster promo yang SUDAH MENGANDUNG TEKS promosi/headline/harga/keterangan yang jelas terbaca (bukan sekadar logo kecil), maka WAJIB set has_image_text menjadi true, KOSONGKAN title ("") dan subtitle (""), lalu tulis cta_label (2-4 kata ajakan klik yang SANGAT relevan dengan isi gambar, contoh: Cek Tiket Pesawat, Ambil Promo Hotel, Beli Bakpia Sekarang). Jika gambar adalah foto produk polos tanpa teks promosi dominan, set has_image_text menjadi false dan isi title + subtitle lengkap seperti biasa.\n"
+            : "4. Tidak ada gambar terlampir: set has_image_text menjadi false dan isi title + subtitle lengkap.\n")
+        . "Balas HANYA satu objek JSON valid tanpa markdown dengan tepat 8 kunci:\n"
+        . '{"has_image_text": false, "category": "salah satu dari: bus|pesawat|kereta|hotel|atraksi|sewa-mobil|oleh-oleh|kerajinan|keperluan-hunian|kuliner|belanja", "title": "...", "subtitle": "...", "badge_text": "...", "cta_label": "...", "target_city": "nama kota Indonesia atau string kosong", "image_url": "URL langsung https:// foto produk resmi dari halaman atau string kosong"}';
 
-    $deadline = microtime(true) + 18.0;
+    $deadline = microtime(true) + 20.0;
+    $parts = [['text' => $prompt]];
+    if ($inlineImg !== null) {
+        $parts[] = ['inline_data' => $inlineImg];
+    }
     $stdPayload = [
-        'contents' => [['parts' => [['text' => $prompt]]]],
+        'contents' => [['parts' => $parts]],
         'generationConfig' => [
-            'temperature' => 0.55,
+            'temperature' => 0.45,
             'maxOutputTokens' => 2048,
             'responseMimeType' => 'application/json',
         ],
@@ -1256,9 +1342,25 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         }
     }
 
+    $validCats = ['bus', 'pesawat', 'kereta', 'hotel', 'atraksi', 'sewa-mobil', 'oleh-oleh', 'kerajinan', 'keperluan-hunian', 'kuliner', 'belanja'];
+    $aiCat = strtolower(trim((string)($parsed['category'] ?? '')));
+    if ($aiCat !== '' && in_array($aiCat, $validCats, true) && ($category === 'belanja' || $category === 'auto' || $inlineImg !== null)) {
+        $category = $aiCat;
+        $catLabel = affiliate_category_label($category);
+    }
+    $hasImageText = !empty($parsed['has_image_text']) && $inlineImg !== null;
+    $outTitle = $hasImageText ? '' : mb_substr(strip_tags(trim((string)($parsed['title'] ?? ''))), 0, 120);
+    $outSub = $hasImageText ? '' : mb_substr(strip_tags(trim((string)($parsed['subtitle'] ?? ''))), 0, 210);
+    $outCta = mb_substr(strip_tags(trim((string)($parsed['cta_label'] ?? 'Cek Promo'))), 0, 40);
+    if ($outCta === '') {
+        $outCta = 'Cek Promo';
+    }
     $detectedLabel = trim((string)($pageCtx['title'] ?: $pageCtx['url_product'] ?: ''));
     $modelNote = $modelUsed !== '' ? ' (' . $modelUsed . ')' : '';
-    if (!empty($pageCtx['fetched'])) {
+    if ($hasImageText) {
+        $notice = 'Gemini AI' . $modelNote . ' mendeteksi teks pada gambar — keterangan dihilangkan otomatis, cukup tombol CTA relevan.';
+        $mode = 'gemini_vision_poster';
+    } elseif (!empty($pageCtx['fetched'])) {
         $notice = 'Gemini AI' . $modelNote . ' membaca halaman produk' . ($detectedLabel !== '' ? ': "' . mb_substr($detectedLabel, 0, 48) . '"' : '') . ($cachedImg !== '' ? ' + foto resmi.' : '.');
         $mode = 'gemini_link_aware';
     } else {
@@ -1269,14 +1371,15 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     return [
         'ok' => true,
         'mode' => $mode,
+        'has_image_text' => $hasImageText,
         'detected_product' => $detectedLabel,
         'detected_category' => $category,
         'detected_partner' => $partnerName,
         'notice' => $notice,
-        'title' => mb_substr(strip_tags(trim((string)$parsed['title'])), 0, 120),
-        'subtitle' => mb_substr(strip_tags(trim((string)$parsed['subtitle'])), 0, 210),
+        'title' => $outTitle,
+        'subtitle' => $outSub,
         'badge_text' => mb_substr(strip_tags(trim((string)($parsed['badge_text'] ?? ($partnerName . ' · ' . $catLabel)))), 0, 48),
-        'cta_label' => mb_substr(strip_tags(trim((string)($parsed['cta_label'] ?? 'Cek Promo'))), 0, 40),
+        'cta_label' => $outCta,
         'target_city' => mb_substr(strip_tags(trim((string)($parsed['target_city'] ?? ($hint !== '' ? $hint : $pageCtx['url_city'])))), 0, 75),
         'image_url' => $cachedImg,
         'source_image_url' => $sourceImg,

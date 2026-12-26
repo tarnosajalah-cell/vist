@@ -1104,19 +1104,38 @@ $destShowAllLabel = match ($cat) {
       </div>
     </div>
     <div class="<?= count($visibleAffiliateOffers) <= 2 ? 'grid-2' : 'grid-3' ?>">
-      <?php foreach ($visibleAffiliateOffers as $ao): $aoImg = affiliate_smart_image_for_offer($ao); ?>
-      <a class="guide-card dest-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
+      <?php foreach ($visibleAffiliateOffers as $ao):
+        $aoImg = affiliate_smart_image_for_offer($ao);
+        $aoPoster = affiliate_is_poster_mode($ao);
+        $aoEffCat = affiliate_effective_category($ao);
+        $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
+      ?>
+      <?php if ($aoPoster): ?>
+      <a class="guide-card dest-card aff-card-poster" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>" aria-label="<?= e((string)$ao['partner_name'] . ' — ' . $aoCtaText) ?>">
+        <div class="aff-poster-stage">
+          <img class="aff-poster-bg" src="<?= e($aoImg) ?>" alt="" aria-hidden="true" loading="lazy" decoding="async">
+          <img class="aff-poster-img" src="<?= e($aoImg) ?>" alt="<?= e($aoCtaText . ' — ' . (string)$ao['partner_name']) ?>" loading="lazy" decoding="async">
+          <span class="dest-credit aff-poster-credit"><?= e((string)$ao['partner_name']) ?></span>
+        </div>
+        <div class="aff-poster-bar">
+          <span class="aff-poster-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+      <?php else: ?>
+      <a class="guide-card dest-card aff-card-editorial" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
         <?php if ($aoImg !== ''): ?>
-        <div class="dest-media">
-          <img src="<?= e($aoImg) ?>" alt="<?= e((string)$ao['title']) ?>" loading="lazy" decoding="async">
+        <div class="dest-media aff-media-fit">
+          <img class="aff-poster-bg" src="<?= e($aoImg) ?>" alt="" aria-hidden="true" loading="lazy" decoding="async">
+          <img class="aff-fit-img" src="<?= e($aoImg) ?>" alt="<?= e((string)($ao['title'] ?: $ao['partner_name'])) ?>" loading="lazy" decoding="async">
           <span class="dest-credit"><?= e((string)$ao['partner_name']) ?></span>
         </div>
         <?php endif; ?>
         <span class="guide-meta"><?= e($lang === 'en' ? ((string)$ao['partner_name'] . ' · ' . affiliate_category_label_en((string)($ao['category'] ?? ''))) : (string)$ao['badge_text']) ?></span>
         <h3><?= e((string)$ao['title']) ?></h3>
         <p><?= e((string)$ao['subtitle']) ?></p>
-        <div class="guide-foot" style="color:var(--accent);font-weight:700;"><?= e($lang === 'en' ? affiliate_cta_label_en((string)($ao['category'] ?? '')) : (string)$ao['cta_label']) ?> →</div>
+        <div class="guide-foot" style="color:var(--accent);font-weight:700;"><?= e($aoCtaText) ?> →</div>
       </a>
+      <?php endif; ?>
       <?php endforeach; ?>
     </div>
   </section>
@@ -1367,6 +1386,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=63" defer></script>
+<script src="/assets/app.js?v=64" defer></script>
 </body>
 </html>

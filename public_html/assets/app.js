@@ -772,7 +772,64 @@ const titleEl = document.getElementById('affTitle');
 const subEl = document.getElementById('affSubtitle');
 const badgeEl = document.getElementById('affBadge');
 const ctaEl = document.getElementById('affCta');
+const posterChkEl = document.getElementById('affHasImgText');
+const copyWrapEl = document.getElementById('affCopyFieldsWrap');
+const photoFileInputEl = document.getElementById('affPhotoFile');
 const csrfEl = form.querySelector('input[name="_csrf"]');
+const syncPosterModeUi = () => {
+const isPoster = !!(posterChkEl && posterChkEl.checked);
+if (titleEl) titleEl.required = !isPoster;
+if (subEl) subEl.required = !isPoster;
+if (copyWrapEl) {
+copyWrapEl.style.display = isPoster ? 'none' : 'flex';
+}
+};
+if (posterChkEl) {
+posterChkEl.addEventListener('change', syncPosterModeUi);
+syncPosterModeUi();
+}
+const readFileAsCompactDataUrl = (file) => new Promise((resolve) => {
+if (!file) { resolve(''); return; }
+const reader = new FileReader();
+reader.onerror = () => resolve('');
+reader.onload = () => {
+const img = new Image();
+img.onerror = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+img.onload = () => {
+try {
+const maxDim = 768;
+const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+const c = document.createElement('canvas');
+c.width = Math.max(1, Math.round((img.width || 1) * scale));
+c.height = Math.max(1, Math.round((img.height || 1) * scale));
+const ctx = c.getContext('2d');
+if (!ctx) { resolve(''); return; }
+ctx.drawImage(img, 0, 0, c.width, c.height);
+resolve(c.toDataURL('image/jpeg', 0.78));
+} catch (_) {
+resolve(typeof reader.result === 'string' ? reader.result : '');
+}
+};
+img.src = typeof reader.result === 'string' ? reader.result : '';
+};
+reader.readAsDataURL(file);
+});
+if (photoFileInputEl) {
+photoFileInputEl.addEventListener('change', () => {
+const f = photoFileInputEl.files && photoFileInputEl.files[0];
+if (!f) return;
+const sharedB64Clear = document.getElementById('affSharedPhotoB64');
+if (sharedB64Clear) sharedB64Clear.value = '';
+const prevWrap = document.getElementById('affPhotoPreviewWrap');
+const prevImg = document.getElementById('affPhotoPreview');
+readFileAsCompactDataUrl(f).then((dUrl) => {
+if (dUrl && prevImg && prevWrap) {
+prevImg.src = dUrl;
+prevWrap.style.display = 'flex';
+}
+});
+});
+}
 const detectPartnerFromUrl = (rawUrl) => {
 try {
 const h = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '');
@@ -809,6 +866,18 @@ body.set('affiliate_url', urlVal);
 body.set('category', catEl ? catEl.value : 'auto');
 body.set('partner_name', partnerEl ? partnerEl.value : '');
 body.set('hint', hintEl ? hintEl.value : '');
+const existingImgEl = document.getElementById('affImageUrl');
+if (existingImgEl && existingImgEl.value.trim()) body.set('image_url', existingImgEl.value.trim());
+const pastedSrcEl = document.getElementById('affSourceImg');
+if (pastedSrcEl && pastedSrcEl.value.trim()) body.set('source_image_url', pastedSrcEl.value.trim());
+const sharedPhotoEl = document.getElementById('affSharedPhotoB64');
+let imgPrevData = (sharedPhotoEl && sharedPhotoEl.value.startsWith('data:image/')) ? sharedPhotoEl.value : '';
+if (!imgPrevData && photoFileInputEl && photoFileInputEl.files && photoFileInputEl.files[0]) {
+imgPrevData = await readFileAsCompactDataUrl(photoFileInputEl.files[0]);
+}
+if (imgPrevData && imgPrevData.startsWith('data:image/')) {
+body.set('image_preview_b64', imgPrevData);
+}
 const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
 const timer = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
 const res = await fetch(btn.dataset.endpoint || window.location.href, {
@@ -828,8 +897,16 @@ return;
 }
 if (catEl && data.detected_category && Array.from(catEl.options).some((o) => o.value === data.detected_category)) { catEl.value = data.detected_category; catEl.dispatchEvent(new Event('change')); }
 if (partnerEl && data.detected_partner) partnerEl.value = data.detected_partner;
+if (data.has_image_text) {
+if (posterChkEl) posterChkEl.checked = true;
+if (titleEl) titleEl.value = '';
+if (subEl) subEl.value = '';
+} else {
+if (posterChkEl) posterChkEl.checked = false;
 if (titleEl && data.title) titleEl.value = data.title;
 if (subEl && data.subtitle) subEl.value = data.subtitle;
+}
+syncPosterModeUi();
 if (badgeEl && data.badge_text) badgeEl.value = data.badge_text;
 if (ctaEl && data.cta_label) ctaEl.value = data.cta_label;
 if (hintEl && data.target_city && !hintEl.value.trim()) hintEl.value = data.target_city;
