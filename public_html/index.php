@@ -316,7 +316,7 @@ $schemas = [
       </div>
       <button type="button" id="pwaInstallBtn" class="btn btn-sm hidden"><?= e(t('btn_install')) ?></button>
       <button type="button" id="favFilterBtn" class="btn btn-sm" aria-label="Favorit">♡ <span id="favCountBadge" class="badge-count">0</span></button>
-      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Toggle dark mode' : 'Ubah mode gelap' ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
       <?php if ($user): ?>
         <a class="btn btn-primary btn-sm" href="/dashboard"><?= e(t('btn_dashboard')) ?></a>
       <?php else: ?>
@@ -346,7 +346,7 @@ $schemas = [
   <?php endif; ?>
   <section class="hero-wrap">
     <div id="heroCarousel" class="hero-carousel" aria-roledescription="carousel">
-      <?php if (!empty($cmsHeroes)): ?>
+      <?php if (!empty($cmsHeroes) && $lang !== 'en'): ?>
         <?php $cmsSlideIdx = min($initialSlide, max(0, count($cmsHeroes) - 1)); ?>
         <?php foreach ($cmsHeroes as $chi => $ch): ?>
           <?php $chImg = !empty($ch['image_path']) ? (string)$ch['image_path'] : '/assets/hero-beach.webp'; ?>
@@ -838,7 +838,7 @@ $destShowAllLabel = match ($cat) {
       <article class="guide-card dest-card">
         <div class="dest-media">
           <img src="/assets/dest/<?= e($le['photo']) ?>.webp" alt="<?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?>" loading="lazy" width="768" height="432">
-          <span class="dest-credit"><?= e((string)$le['credit']) ?></span>
+          <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
         </div>
         <span class="guide-meta"><?= e($lang === 'en' ? $le['tag_en'] : $le['tag_id']) ?></span>
         <h3><?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?></h3>
@@ -893,7 +893,7 @@ $destShowAllLabel = match ($cat) {
         <p><?= e($lang === 'en' ? $sv['desc_en'] : $sv['desc_id']) ?></p>
         <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
           <?php if ($matchedAff !== null): ?>
-            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= e((string)($matchedAff['cta_label'] ?: ($lang === 'en' ? 'Official Partner' : 'Cek Partner Resmi'))) ?> ↗</a>
+            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= e($lang === 'en' ? affiliate_cta_label_en((string)($matchedAff['category'] ?? 'oleh-oleh')) : (string)($matchedAff['cta_label'] ?: 'Cek Partner Resmi')) ?> ↗</a>
           <?php else: ?>
             <a class="btn btn-sm" href="/lokasi/<?= e($sv['city_slug']) ?>"><?= $lang === 'en' ? 'Explore ' . $sv['city'] : 'Jelajahi ' . $sv['city'] ?></a>
           <?php endif; ?>
@@ -950,10 +950,10 @@ $destShowAllLabel = match ($cat) {
           <span class="dest-credit"><?= e((string)$ao['partner_name']) ?></span>
         </div>
         <?php endif; ?>
-        <span class="guide-meta"><?= e((string)$ao['badge_text']) ?></span>
+        <span class="guide-meta"><?= e($lang === 'en' ? ((string)$ao['partner_name'] . ' · ' . affiliate_category_label_en((string)($ao['category'] ?? ''))) : (string)$ao['badge_text']) ?></span>
         <h3><?= e((string)$ao['title']) ?></h3>
         <p><?= e((string)$ao['subtitle']) ?></p>
-        <div class="guide-foot" style="color:var(--accent);font-weight:700;"><?= e((string)$ao['cta_label']) ?> →</div>
+        <div class="guide-foot" style="color:var(--accent);font-weight:700;"><?= e($lang === 'en' ? affiliate_cta_label_en((string)($ao['category'] ?? '')) : (string)$ao['cta_label']) ?> →</div>
       </a>
       <?php endforeach; ?>
     </div>
@@ -1154,7 +1154,7 @@ $destShowAllLabel = match ($cat) {
       <span id="storyViewerBadge" class="glass-pill"></span>
       <button type="button" id="storyCloseBtn" class="story-close-btn" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">×</button>
     </div>
-    <img id="storyViewerImg" class="story-bg-img" src="" alt="VIST Highlight">
+    <img id="storyViewerImg" class="story-bg-img" src="/assets/hero-beach.webp" alt="VIST Highlight">
     <button type="button" id="storyPrevZone" class="story-tap-zone story-tap-prev" aria-label="<?= $lang === 'en' ? 'Previous' : 'Sebelumnya' ?>"></button>
     <button type="button" id="storyNextZone" class="story-tap-zone story-tap-next" aria-label="<?= $lang === 'en' ? 'Next' : 'Berikutnya' ?>"></button>
     <div class="story-body">
@@ -1204,6 +1204,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=45" defer></script>
+<script src="/assets/app.js?v=47" defer></script>
 </body>
 </html>

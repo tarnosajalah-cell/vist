@@ -805,7 +805,7 @@ function kos_hub_recommendations(): array
         ],
         [
             'name' => 'Kawasan Industri Kendal (KEK) & Wijaya Kusuma',
-            'city' => 'Semarang',
+            'city' => 'Kendal',
             'city_slug' => 'semarang',
             'province' => 'Jawa Tengah',
             'region' => 'industri',

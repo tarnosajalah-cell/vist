@@ -31,3 +31,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .cms-card-body h3{margin:0;font-size:1.02rem;line-height:1.35}
 .cms-card-body p{margin:0;font-size:.88rem;color:var(--muted);line-height:1.5}
 @media (max-width:900px){.cms-form-grid,.cms-filter-bar,.cms-card-grid{grid-template-columns:minmax(0,1fr)}}
+
+.dest-card{display:flex;flex-direction:column;height:100%}
+.dest-card .guide-foot{margin-top:auto}
+.story-ring img{object-position:center 65%}

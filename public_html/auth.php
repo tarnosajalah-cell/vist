@@ -109,22 +109,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 <?= seo_render_head([
     'title' => ($lang === 'en' ? 'Host Portal — ' : 'Portal Pemilik Properti — ') . $cfg['app_name'],
-    'description' => 'Masuk atau daftar akun pemilik properti untuk memasang iklan kos, homestay, apartemen, dan penginapan.',
+    'description' => $lang === 'en' ? 'Sign in or create a free host account to list boarding rooms, homestays, apartments, and lodges on VIST.' : 'Masuk atau daftar akun pemilik properti untuk memasang iklan kos, homestay, apartemen, dan penginapan.',
     'canonical' => seo_base_url() . ($mode === 'register' ? '/daftar' : '/masuk'),
     'robots' => 'noindex, nofollow',
 ]) ?>
 </head>
 <body>
-<a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+<a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <header class="topbar">
   <div class="container topbar-inner">
-    <a class="brand" href="/"><span class="brand-dot"></span><span><?= e($cfg['app_name']) ?></span></a>
+    <a class="brand" href="/"><span class="brand-dot"></span><span><?= e($cfg['app_name']) ?></span><span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span></a>
     <div class="nav-actions">
       <div class="lang-pill" aria-label="Language">
         <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
         <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
       </div>
-      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Toggle dark mode' : 'Ubah mode gelap' ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     </div>
   </div>
 </header>
@@ -165,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div>
         <label class="stat-label" for="authEmail">Email</label>
         <div class="field-wrap">
-          <input id="authEmail" class="input" type="email" name="email" required autocomplete="email" placeholder="nama@email.com">
+          <input id="authEmail" class="input" type="email" name="email" required autocomplete="email" placeholder="<?= $lang === 'en' ? 'name@email.com' : 'nama@email.com' ?>">
           <button type="button" class="clear-btn hidden" data-clear-target="authEmail">×</button>
         </div>
       </div>
@@ -178,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php if ($mode === 'register'): ?>
       <label class="consent-box">
         <input type="checkbox" name="accept_terms" value="1" required>
-        <span>Saya menyetujui <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat & Ketentuan</a> serta <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> VIST, dan menjamin data serta foto properti yang saya unggah adalah sah.</span>
+        <span><?= $lang === 'en' ? 'I agree to VIST&#39;s <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a> and <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">Privacy Policy</a>, and confirm that my listing details and photos are lawful and accurate.' : 'Saya menyetujui <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan</a> serta <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> VIST, dan menjamin data serta foto properti yang saya unggah adalah sah.' ?></span>
       </label>
       <?php endif; ?>
 
@@ -201,6 +201,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=45" defer></script>
+<script src="/assets/app.js?v=47" defer></script>
 </body>
 </html>

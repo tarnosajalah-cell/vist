@@ -74,7 +74,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=45" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=47" defer></script></body></html>';
     exit;
 }
 
@@ -107,6 +107,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $targetId = (string)($_POST['target_id'] ?? '');
     $sig = (string)($_POST['sig'] ?? '');
     ensure_affiliates_table($pdo);
+    if ($act === 'ai_test_gemini') {
+        header('Content-Type: application/json; charset=UTF-8');
+        $tRes = gemini_test_connection();
+        log_security_event((int)$admin['id'], 'admin_gemini_test', !empty($tRes['ok']) ? ('ok:' . ($tRes['model'] ?? '')) : 'fail');
+        echo json_encode($tRes, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     if ($act === 'ai_generate_affiliate') {
         header('Content-Type: application/json; charset=UTF-8');
         $affUrl = (string)($_POST['affiliate_url'] ?? '');
@@ -1503,7 +1510,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
               <input class="input" id="affHint" type="text" name="target_city" placeholder="Contoh: Bakpia Pathok 25 Yogyakarta, Pempek Palembang">
             </div>
             <div style="display:flex;align-items:flex-end;">
-              <button type="button" id="btnGeminiAffCopy" class="btn btn-primary" data-endpoint="<?= e($adminPath) ?>?tab=partner" style="width:100%;">Lengkapi Teks Otomatis (Gemini AI)</button>
+              <div style="display:flex;gap:8px;width:100%;flex-wrap:wrap;"><button type="button" id="btnGeminiAffCopy" class="btn btn-primary" data-endpoint="<?= e($adminPath) ?>?tab=partner" style="flex:1 1 200px;">Lengkapi Teks Otomatis (Gemini AI)</button><button type="button" id="btnGeminiTest" class="btn btn-ghost" data-endpoint="<?= e($adminPath) ?>?tab=partner" style="flex:0 0 auto;">Uji Koneksi</button></div>
             </div>
           </div>
           <div id="geminiAffStatus" class="section-sub" style="min-height:18px;font-weight:600;color:var(--accent);"></div>
@@ -1882,6 +1889,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=45" defer></script>
+<script src="/assets/app.js?v=47" defer></script>
 </body>
 </html>

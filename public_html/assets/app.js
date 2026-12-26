@@ -127,7 +127,7 @@ const btn = document.getElementById('themeToggleBtn');
 if (!btn) return;
 const syncLabel = () => {
 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-btn.textContent = isDark ? '☀' : '☾';
+btn.innerHTML = isDark ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 btn.setAttribute('aria-label', isDark ? 'Mode Terang' : 'Mode Gelap');
 };
 syncLabel();
@@ -670,7 +670,7 @@ body.set('category', catEl ? catEl.value : 'pesawat');
 body.set('partner_name', partnerEl ? partnerEl.value : 'Blibli Tiket');
 body.set('hint', hintEl ? hintEl.value : '');
 const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-const timer = ctrl ? setTimeout(() => ctrl.abort(), 28000) : null;
+const timer = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
 const res = await fetch(btn.dataset.endpoint || window.location.href, {
 method: 'POST',
 headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -703,12 +703,45 @@ srcImgEl.value = data.source_image_url;
 }
 if (statusEl) statusEl.textContent = data.notice || 'Copywriting siap ditinjau dan ditayangkan.';
 } catch (err) {
-if (statusEl) statusEl.textContent = 'Koneksi gagal. Silakan coba lagi.';
+if (statusEl) statusEl.textContent = (err && err.name === 'AbortError') ? 'Permintaan melebihi batas waktu (35 detik). Silakan coba lagi.' : 'Koneksi gagal. Silakan muat ulang halaman dan coba lagi.';
 } finally {
 btn.disabled = false;
 btn.textContent = origText;
 }
 });
+const testBtn = document.getElementById('btnGeminiTest');
+if (testBtn) {
+testBtn.addEventListener('click', async () => {
+testBtn.disabled = true;
+const origT = testBtn.textContent;
+testBtn.textContent = 'Menguji...';
+if (statusEl) statusEl.textContent = 'Menguji koneksi langsung ke Gemini AI...';
+try {
+const body = new URLSearchParams();
+body.set('_csrf', csrfEl ? csrfEl.value : '');
+body.set('act', 'ai_test_gemini');
+const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
+const res = await fetch(testBtn.dataset.endpoint || window.location.href, {
+method: 'POST',
+headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+body: body.toString(),
+credentials: 'same-origin',
+signal: ctrl ? ctrl.signal : undefined
+});
+if (timer) clearTimeout(timer);
+const rawText = await res.text();
+let data = null;
+try { data = JSON.parse(rawText); } catch (e) { data = { ok: false, error: 'Respons tidak valid (HTTP ' + res.status + ').' }; }
+if (statusEl) statusEl.textContent = data.ok ? (data.notice || 'Gemini AI aktif.') : (data.error || 'Uji koneksi gagal.');
+} catch (err) {
+if (statusEl) statusEl.textContent = (err && err.name === 'AbortError') ? 'Uji koneksi melebihi 25 detik.' : 'Gagal menghubungi server.';
+} finally {
+testBtn.disabled = false;
+testBtn.textContent = origT;
+}
+});
+}
 }
 function initSocialShare() {
 document.querySelectorAll('[data-copy-link]').forEach((btn) => {

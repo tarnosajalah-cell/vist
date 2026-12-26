@@ -228,7 +228,7 @@ function turnstile_widget(): string {
     }
     $siteKey = trim((string)(app_config()['turnstile_site_key'] ?? ''));
     return '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
-        . '<div class="cf-turnstile" data-sitekey="' . e($siteKey) . '" data-theme="auto" style="margin:10px 0;"></div>';
+        . '<div class="cf-turnstile" data-sitekey="' . e($siteKey) . '" data-theme="auto" data-language="' . e(function_exists('current_lang') ? current_lang() : 'id') . '" style="margin:10px 0;"></div>';
 }
 
 function verify_turnstile_challenge(): void {
