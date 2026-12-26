@@ -147,3 +147,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 @media (prefers-reduced-motion:reduce){
 .hero-carousel,.hero-slide.active img,.hero-slide.active .hero-badges,.hero-slide.active h1,.hero-slide.active h2,.hero-slide.active p,.ed-marquee-vel,.arch-map-stage .arch-svg,.arch-dossier,.visual-tile img,.dest-media img,.bento-showcase,.arch-grid,.editorial-host-cta,#destinasiNusantara .dest-card{animation:none!important;transform:none!important;opacity:1!important;will-change:auto!important}
 }
+.arch-gridlines,.arch-islands,.arch-routes{pointer-events:none}
+.arch-pin{cursor:pointer;pointer-events:all}
+.arch-hit{fill:transparent;pointer-events:all}
+@media (min-width:761px){.hero-slide{padding:36px 36px 68px}}

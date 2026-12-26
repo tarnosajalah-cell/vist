@@ -634,7 +634,7 @@ $schemas = [
 
   <div class="ed-marquee" aria-label="<?= $lang === 'en' ? 'Featured Indonesian Destinations' : 'Destinasi Unggulan Nusantara' ?>">
     <div class="ed-marquee-vel" id="edMarqueeVel"><div class="ed-marquee-track">
-      <span>UBUD</span><i>·</i><span>RAJA AMPAT</span><i>·</i><span>LABUAN BAJO</span><i>·</i><span>YOGYAKARTA</span><i>·</i><span>DANAU TOBA</span><i>·</i><span>LOMBOK</span><i>·</i><span>BANDUNG</span><i>·</i><span>BROMO</span><i>·</i><span>BELITONG</span><i>·</i><span>WAKATOBI</span><i>·</i>
+      <span>UBUD</span><i>·</i><span>RAJA AMPAT</span><i>·</i><span>LABUAN BAJO</span><i>·</i><span>YOGYAKARTA</span><i>·</i><span>DANAU TOBA</span><i>·</i><span>LOMBOK</span><i>·</i><span>BANDUNG</span><i>·</i><span>BROMO</span><i>·</i><span>BELITUNG</span><i>·</i><span>WAKATOBI</span><i>·</i>
       <span aria-hidden="true">UBUD</span><i aria-hidden="true">·</i><span aria-hidden="true">RAJA AMPAT</span><i aria-hidden="true">·</i><span aria-hidden="true">LABUAN BAJO</span><i aria-hidden="true">·</i><span aria-hidden="true">YOGYAKARTA</span><i aria-hidden="true">·</i><span aria-hidden="true">DANAU TOBA</span><i aria-hidden="true">·</i><span aria-hidden="true">LOMBOK</span><i aria-hidden="true">·</i><span aria-hidden="true">BANDUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">BROMO</span><i aria-hidden="true">·</i><span aria-hidden="true">BELITONG</span><i aria-hidden="true">·</i><span aria-hidden="true">WAKATOBI</span><i aria-hidden="true">·</i>
     </div></div>
   </div>
@@ -657,11 +657,11 @@ $schemas = [
               <stop offset="100%" stop-color="#0369A1" stop-opacity="0.32"/>
             </linearGradient>
           </defs>
-          <g class="arch-gridlines" stroke="currentColor" stroke-opacity="0.07" stroke-width="1">
+          <g class="arch-gridlines" pointer-events="none" stroke="currentColor" stroke-opacity="0.07" stroke-width="1">
             <line x1="0" y1="80" x2="800" y2="80"/><line x1="0" y1="160" x2="800" y2="160"/><line x1="0" y1="240" x2="800" y2="240"/>
             <line x1="160" y1="0" x2="160" y2="320"/><line x1="320" y1="0" x2="320" y2="320"/><line x1="480" y1="0" x2="480" y2="320"/><line x1="640" y1="0" x2="640" y2="320"/>
           </g>
-          <g class="arch-islands" fill="url(#archLand)" stroke="#0F766E" stroke-opacity="0.45" stroke-width="1.4" stroke-linejoin="round">
+          <g class="arch-islands" pointer-events="none" fill="url(#archLand)" stroke="#0F766E" stroke-opacity="0.45" stroke-width="1.4" stroke-linejoin="round">
             <path d="M52 54 L92 66 L142 126 L186 186 L168 206 L116 154 L66 96 Z"/>
             <path d="M196 218 L286 226 L354 236 L360 250 L282 246 L194 234 Z"/>
             <path d="M294 94 L378 86 L414 134 L390 184 L322 184 L288 144 Z"/>
@@ -670,7 +670,7 @@ $schemas = [
             <path d="M542 132 L574 142 L566 178 L536 168 Z M576 190 L612 194 L608 210 L574 206 Z"/>
             <path d="M626 150 L682 146 L748 176 L768 228 L724 238 L666 206 L628 184 Z"/>
           </g>
-          <g class="arch-routes" fill="none" stroke="#0F766E" stroke-opacity="0.34" stroke-width="1.3" stroke-dasharray="4 5" stroke-linecap="round">
+          <g class="arch-routes" pointer-events="none" fill="none" stroke="#0F766E" stroke-opacity="0.34" stroke-width="1.3" stroke-dasharray="4 5" stroke-linecap="round">
             <path d="M108 112 Q162 178 222 226"/>
             <path d="M222 226 Q260 238 296 242"/>
             <path d="M296 242 Q342 252 388 250"/>
@@ -681,31 +681,31 @@ $schemas = [
           </g>
           <g class="arch-pins">
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sumatra" transform="translate(108,112)">
-              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="12" y="4">Sumatra</text>
             </g>
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="jakarta" transform="translate(222,226)">
-              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="-8" y="-12">Jakarta</text>
             </g>
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="jogja" transform="translate(296,242)">
-              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="-18" y="22">Yogyakarta</text>
             </g>
             <g class="arch-pin is-active" tabindex="0" role="button" aria-pressed="true" data-arch-id="bali" transform="translate(388,250)">
-              <circle class="arch-pulse" r="16"/><circle class="arch-dot" r="6"/>
-              <text x="0" y="24">Bali</text>
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="16"/><circle class="arch-dot" r="6"/>
+              <text x="0" y="29">Bali</text>
             </g>
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="komodo" transform="translate(494,254)">
-              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="8" y="22">Labuan Bajo</text>
             </g>
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sulawesi" transform="translate(468,164)">
-              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="12" y="4">Sulawesi</text>
             </g>
             <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="papua" transform="translate(652,168)">
-              <circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="12" y="4">Raja Ampat</text>
             </g>
           </g>
@@ -1320,6 +1320,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=53" defer></script>
+<script src="/assets/app.js?v=54" defer></script>
 </body>
 </html>

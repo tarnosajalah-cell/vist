@@ -990,12 +990,12 @@ card.classList.add('hidden');
 return;
 }
 totalMatch++;
-const shouldHide = currentFilter === 'all' && !expanded && shown >= 6;
+const shouldHide = currentFilter === 'all' && !expanded && shown >= 5;
 card.classList.toggle('hidden', shouldHide);
 if (!shouldHide) shown++;
 });
 if (moreWrap) {
-moreWrap.classList.toggle('hidden', !(currentFilter === 'all' && !expanded && totalMatch > 6));
+moreWrap.classList.toggle('hidden', !(currentFilter === 'all' && !expanded && totalMatch > 5));
 }
 }
 btns.forEach((btn) => {
