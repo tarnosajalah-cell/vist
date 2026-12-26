@@ -49,11 +49,11 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="alternate" hreflang="en" href="' . e($canonical . $sep . 'lang=en') . '">' . "\n";
     $html .= '<link rel="alternate" hreflang="x-default" href="' . e($canonical) . '">' . "\n";
     $html .= '<link rel="alternate" type="application/rss+xml" title="' . e($cfg['app_name']) . ' RSS" href="' . e($base . '/feed.xml') . '">' . "\n";
-    $html .= '<link rel="icon" href="/favicon.ico" sizes="48x48">' . "\n";
-    $html .= '<link rel="icon" type="image/svg+xml" href="/assets/icon.svg">' . "\n";
-    $html .= '<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">' . "\n";
-    $html .= '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">' . "\n";
-    $html .= '<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">' . "\n";
+    $html .= '<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">' . "\n";
+    $html .= '<link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=3">' . "\n";
+    $html .= '<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png?v=3">' . "\n";
+    $html .= '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png?v=3">' . "\n";
+    $html .= '<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=3">' . "\n";
     $html .= '<link rel="manifest" href="/manifest.json">' . "\n";
     $html .= '<meta property="og:site_name" content="' . e($cfg['app_name']) . '">' . "\n";
     $html .= '<meta property="og:type" content="' . e($ogType) . '">' . "\n";
@@ -81,7 +81,7 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="preload" as="style" href="' . $fontUrl . '">' . "\n";
     $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
     $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=38">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=40">' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
     if (!empty($meta['schemas']) && is_array($meta['schemas'])) {
