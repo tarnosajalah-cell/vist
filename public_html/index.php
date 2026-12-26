@@ -362,7 +362,7 @@ $schemas = [
             </div>
             <?php if ($chi === 0): ?>
               <?php if ($activeCityName !== ''): ?>
-                <h1><?= $lang === 'en' ? 'Curated stays in ' . e($activeCityName) . '.' : 'Hunian pilihan di ' . e($activeCityName) . '.' ?></h1>
+                <h1><?= $lang === 'en' ? 'Stays in ' . e($activeCityName) . '.' : 'Tempat tinggal di ' . e($activeCityName) . '.' ?></h1>
               <?php elseif ($cat !== ''): ?>
                 <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
               <?php else: ?>
@@ -387,7 +387,7 @@ $schemas = [
           <span class="glass-pill"><?= $lang === 'en' ? 'Beachfront & Villas' : 'Pantai & Vila Tropis' ?></span>
         </div>
         <?php if ($activeCityName !== ''): ?>
-          <h1><?= $lang === 'en' ? 'Curated stays in ' . e($activeCityName) . '.' : 'Hunian pilihan di ' . e($activeCityName) . '.' ?></h1>
+          <h1><?= $lang === 'en' ? 'Stays in ' . e($activeCityName) . '.' : 'Tempat tinggal di ' . e($activeCityName) . '.' ?></h1>
         <?php elseif ($cat !== ''): ?>
           <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
         <?php else: ?>
@@ -402,18 +402,18 @@ $schemas = [
           <span class="glass-pill"><?= $lang === 'en' ? 'Boutique Rooms' : 'Kamar Tidur Pilihan' ?></span>
           <span class="glass-pill"><?= e(t('hero_badge_1')) ?></span>
         </div>
-        <h2><?= $lang === 'en' ? 'Rest in sunlit, curated rooms.' : 'Istirahat nyaman di kamar pilihan.' ?></h2>
-        <p><?= $lang === 'en' ? 'Clean modern bedrooms, private balconies, and warm Indonesian hospitality—book directly with verified hosts.' : 'Kamar bersih bergaya modern, balkon tropis, dan fasilitas lengkap—hubungi pemilik langsung tanpa biaya perantara.' ?></p>
+        <h2><?= $lang === 'en' ? 'Clean rooms, direct from the host.' : 'Kamar bersih, langsung dari pemiliknya.' ?></h2>
+        <p><?= $lang === 'en' ? 'Modern rooms, private balconies, and direct WhatsApp booking with local hosts.' : 'Kamar rapi dengan fasilitas lengkap — langsung chat pemilik tanpa perantara.' ?></p>
       </div>
 
       <div class="hero-slide<?= $initialSlide === 2 ? ' active' : '' ?>">
         <img src="<?= $initialSlide === 2 ? '/assets/hero-indonesia.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" <?= $initialSlide === 2 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
-          <span class="glass-pill"><?= $lang === 'en' ? 'Archipelago Escapes' : 'Destinasi Nusantara' ?></span>
+          <span class="glass-pill"><?= $lang === 'en' ? 'Popular Spots' : 'Tujuan Liburan' ?></span>
           <span class="glass-pill">Bali · Lombok · Jogja · Raja Ampat</span>
         </div>
-        <h2><?= $lang === 'en' ? 'Stay close to every iconic landmark.' : 'Menginap dekat ikon wisata Nusantara.' ?></h2>
-        <p><?= $lang === 'en' ? 'Discover homestays and resorts near beaches, volcanoes, temples, and highland escapes across 38 provinces.' : 'Temukan homestay dan penginapan strategis dekat pantai, pegunungan, candi, hingga pusat kuliner di 38 provinsi.' ?></p>
+        <h2><?= $lang === 'en' ? 'Stay right near your favorite spots.' : 'Menginap dekat tempat wisata favorit.' ?></h2>
+        <p><?= $lang === 'en' ? 'Homestays and lodges near beaches, mountains, temples, and local food spots across Indonesia.' : 'Homestay dan penginapan dekat pantai, gunung, candi, dan kuliner lokal di 38 provinsi.' ?></p>
       </div>
 
       <div class="hero-slide<?= $initialSlide === 3 ? ' active' : '' ?>">
@@ -422,8 +422,8 @@ $schemas = [
           <span class="glass-pill"><?= $lang === 'en' ? 'City Stays & Studios' : 'Kos & Apartemen Kota' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Daily · Monthly · Yearly' : 'Harian · Bulanan · Tahunan' ?></span>
         </div>
-        <h2><?= $lang === 'en' ? 'Smart stays near campuses & hubs.' : 'Hunian praktis dekat kampus & pusat bisnis.' ?></h2>
-        <p><?= $lang === 'en' ? 'Flexible boarding rooms and city apartments close to MRT/KRL stations, airports, and business districts.' : 'Pilihan kos eksklusif dan apartemen strategis dekat stasiun KRL/MRT, bandara, perkantoran, dan kampus favorit.' ?></p>
+        <h2><?= $lang === 'en' ? 'Easy stays near campuses & offices.' : 'Kos & apartemen dekat kampus dan kantor.' ?></h2>
+        <p><?= $lang === 'en' ? 'Boarding rooms and apartments near MRT/KRL stations, airports, offices, and campuses.' : 'Kos dan apartemen dekat stasiun KRL/MRT, bandara, kantor, dan kampus.' ?></p>
       </div>
 
       <div class="hero-slide<?= $initialSlide === 4 ? ' active' : '' ?>">
@@ -432,8 +432,8 @@ $schemas = [
           <span class="glass-pill"><?= $lang === 'en' ? 'Private Pool Villas' : 'Vila & Kolam Infinity' ?></span>
           <span class="glass-pill">Ubud · Canggu · Uluwatu</span>
         </div>
-        <h2><?= $lang === 'en' ? 'Wake up above emerald rice terraces.' : 'Bangun pagi di tepi sawah & kolam tropis.' ?></h2>
-        <p><?= $lang === 'en' ? 'Handpicked private villas with serene sunrise views, teak architecture, and direct owner booking.' : 'Koleksi vila privat bernuansa kayu jati dengan panorama hijau menenangkan, langsung terhubung ke pemilik.' ?></p>
+        <h2><?= $lang === 'en' ? 'Quiet villas overlooking rice fields.' : 'Vila tenang dengan pemandangan sawah.' ?></h2>
+        <p><?= $lang === 'en' ? 'Private teak villas with green views, booked straight from the owner.' : 'Vila privat bernuansa kayu jati dengan pemandangan sawah, langsung hubungi pemiliknya.' ?></p>
       </div>
 
       <div class="hero-slide<?= $initialSlide === 5 ? ' active' : '' ?>">
@@ -442,8 +442,8 @@ $schemas = [
           <span class="glass-pill"><?= $lang === 'en' ? 'Warm Homestays' : 'Homestay Keluarga' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Tropical Garden Living' : 'Teras Asri & Nyaman' ?></span>
         </div>
-        <h2><?= $lang === 'en' ? 'Feel at home wherever you travel.' : 'Hangatnya homestay serasa di rumah sendiri.' ?></h2>
-        <p><?= $lang === 'en' ? 'Airy sunlit terraces, lush tropical gardens, and welcoming local hosts across Indonesia.' : 'Teras sejuk penuh tanaman tropis, ruang bersih estetik, dan keramahan tuan rumah lokal di seluruh Nusantara.' ?></p>
+        <h2><?= $lang === 'en' ? 'Homestays that feel like home.' : 'Homestay nyaman serasa di rumah.' ?></h2>
+        <p><?= $lang === 'en' ? 'Bright porches, green yards, and friendly local hosts across Indonesia.' : 'Teras adem, ruang bersih, dan pemilik rumah yang ramah di berbagai kota.' ?></p>
       </div>
 
       <div class="hero-slide<?= $initialSlide === 6 ? ' active' : '' ?>">
@@ -452,8 +452,8 @@ $schemas = [
           <span class="glass-pill"><?= $lang === 'en' ? 'Executive Apartments' : 'Apartemen Eksekutif' ?></span>
           <span class="glass-pill">Jakarta · Surabaya · Bandung</span>
         </div>
-        <h2><?= $lang === 'en' ? 'Minimalist city living with skyline views.' : 'Apartemen modern berpanorama langit kota.' ?></h2>
-        <p><?= $lang === 'en' ? 'Move-in ready apartments with panoramic windows, high-speed Wi-Fi, and effortless urban mobility.' : 'Unit siap huni dengan jendela panoramik, interior terang minimalis, dan akses cepat ke pusat bisnis.' ?></p>
+        <h2><?= $lang === 'en' ? 'City apartments ready to move in.' : 'Apartemen siap huni di tengah kota.' ?></h2>
+        <p><?= $lang === 'en' ? 'Move-in ready units with fast Wi-Fi and easy access to city centers.' : 'Unit siap huni dengan interior terang, Wi-Fi kencang, dan dekat pusat kota.' ?></p>
       </div>
 
       <div class="hero-slide<?= $initialSlide === 7 ? ' active' : '' ?>">
@@ -462,8 +462,8 @@ $schemas = [
           <span class="glass-pill"><?= $lang === 'en' ? 'Island Eco-Resorts' : 'Resor Pulau & Laguna' ?></span>
           <span class="glass-pill">Raja Ampat · Labuan Bajo · Belitung</span>
         </div>
-        <h2><?= $lang === 'en' ? 'Drift above crystal-clear turquoise lagoons.' : 'Menepi di atas laguna biru sejernih kristal.' ?></h2>
-        <p><?= $lang === 'en' ? 'Unforgettable overwater bungalows and island retreats across Indonesia’s marine paradises.' : 'Penginapan tepi laut dan resor atas air terbaik di surga bahari timur hingga barat Indonesia.' ?></p>
+        <h2><?= $lang === 'en' ? 'Beachfront bungalows & island stays.' : 'Penginapan tepi pantai & pulau.' ?></h2>
+        <p><?= $lang === 'en' ? 'Overwater bungalows and coastal stays across Indonesia’s islands.' : 'Penginapan tepi laut dan resor atas air dari barat sampai timur Indonesia.' ?></p>
       </div>
 
       <div class="carousel-dots" id="heroDots">
@@ -569,7 +569,7 @@ $schemas = [
         <img src="/assets/card-homestay.webp" alt="Homestay dan Vila Tropis Indonesia" width="640" height="360" loading="lazy" decoding="async">
         <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('homestay')) ?> &amp; <?= e(seo_category_label('penginapan')) ?></span>
         <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
-        <p><?= $lang === 'en' ? 'Warm local stays near beaches, highlands, and cultural heritage towns.' : 'Pilihan penginapan hangat dekat pantai, pegunungan, dan kawasan wisata favorit Nusantara.' ?></p>
+        <p><?= $lang === 'en' ? 'Local stays near beaches, hills, and heritage towns.' : 'Homestay dan penginapan dekat pantai, gunung, atau kota wisata.' ?></p>
       </a>
       <a class="visual-tile" href="/kategori/kos">
         <img src="/assets/card-kos.webp" alt="<?= $lang === 'en' ? 'Exclusive Boarding Rooms and City Apartments' : 'Kos Eksklusif dan Apartemen Kota' ?>" width="640" height="360" loading="lazy" decoding="async">
@@ -595,7 +595,7 @@ $schemas = [
     <div class="section-head" style="margin-bottom:14px;">
       <div>
         <h2 class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Recently Viewed' : 'Terakhir Anda Lihat' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Continue exploring stays you opened earlier.' : 'Lanjutkan melihat hunian yang baru saja Anda buka.' ?></p>
+        <p class="section-sub"><?= $lang === 'en' ? 'Pick up where you left off.' : 'Unit yang baru sempat Anda lihat.' ?></p>
       </div>
       <button type="button" id="clearRecentBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Clear' : 'Bersihkan' ?></button>
     </div>
@@ -606,8 +606,8 @@ $schemas = [
     <section class="section reveal" id="cmsCuratedSection" aria-labelledby="cmsCuratedHeading">
       <div class="section-head">
         <div>
-          <h2 id="cmsCuratedHeading" class="section-title"><?= $lang === 'en' ? 'Curated Highlights' : 'Sorotan Pilihan VIST' ?></h2>
-          <p class="section-sub"><?= $lang === 'en' ? 'Latest recommendations curated directly by the VIST editorial team.' : 'Rekomendasi terbaru yang dikurasi langsung oleh tim VIST.' ?></p>
+          <h2 id="cmsCuratedHeading" class="section-title"><?= $lang === 'en' ? 'Editor Picks' : 'Pilihan Minggu Ini' ?></h2>
+          <p class="section-sub"><?= $lang === 'en' ? 'Handpicked stays and promos from our team.' : 'Unit dan promo pilihan langsung dari tim VIST.' ?></p>
         </div>
       </div>
       <div class="cms-card-grid">
@@ -643,9 +643,9 @@ $schemas = [
     <div class="section-head">
       <div>
         <span class="ed-num" aria-hidden="true">01</span>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Interactive Atlas · 7 Archipelago Regions' : 'Atlas Interaktif · 7 Kawasan Nusantara' ?></span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Explore Indonesia Across the Archipelago' : 'Jelajahi Nusantara dari Ujung ke Ujung' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Select any beacon on the map to discover curated stays, regional character, and direct local hosts.' : 'Ketuk titik destinasi di peta untuk melihat karakter kawasan, inspirasi hunian, dan akses langsung ke pemilik lokal.' ?></p>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Interactive Map · 7 Regions' : 'Peta Wilayah · 7 Area Utama' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Pick a Region in Indonesia' : 'Pilih Wilayah Tujuan Anda' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Tap any pin on the map to preview the area and browse direct local hosts.' : 'Ketuk titik di peta untuk lihat gambaran area dan daftar tempat tinggalnya.' ?></p>
       </div>
     </div>
     <div class="arch-grid">
@@ -720,12 +720,12 @@ $schemas = [
           <span class="arch-tag" id="archTag"><?= $lang === 'en' ? 'Island of Stays' : 'Pulau Penginapan' ?></span>
         </div>
         <h3 class="arch-title" id="archTitle"><?= $lang === 'en' ? 'Bali — Ubud Terraces & Coastal Villas' : 'Bali — Vila Tropis Ubud & Pesisir Selatan' ?></h3>
-        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Sunlit homestays, quiet rice-field retreats in Ubud, and ocean-breeze villas across Canggu and Uluwatu—connect directly with local hosts at 0% commission.' : 'Homestay asri di tepi sawah Ubud hingga vila pesisir Canggu dan Uluwatu—hubungi langsung pemilik lokal tanpa potongan komisi.' ?></p>
+        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Homestays by the rice fields in Ubud and coastal villas in Canggu and Uluwatu—message local hosts directly with 0% commission.' : 'Homestay di pinggir sawah Ubud sampai vila pantai di Canggu dan Uluwatu — langsung chat pemilik tanpa komisi.' ?></p>
         <div class="arch-meta-row">
           <div><small><?= $lang === 'en' ? 'Best For' : 'Cocok Untuk' ?></small><strong id="archBest"><?= $lang === 'en' ? 'Villas, Homestays & Remote Work' : 'Vila, Homestay & Workation' ?></strong></div>
           <div><small><?= $lang === 'en' ? 'Typical Range' : 'Kisaran Tarif' ?></small><strong id="archRate"><?= $lang === 'en' ? 'Rp 350K – Rp 1.8M / night' : 'Rp350 rb – Rp1,8 jt / malam' ?></strong></div>
         </div>
-        <a class="btn btn-primary" id="archCta" href="/lokasi/bali"><?= $lang === 'en' ? 'Explore Bali Stays →' : 'Jelajahi Hunian Bali →' ?></a>
+        <a class="btn btn-primary" id="archCta" href="/lokasi/bali"><?= $lang === 'en' ? 'See Bali Stays →' : 'Lihat Unit di Bali →' ?></a>
       </aside>
     </div>
   </section>
@@ -747,13 +747,13 @@ $schemas = [
     <?php if (empty($properties)): ?>
       <div class="editorial-host-cta">
         <div class="editorial-host-copy">
-          <span class="guide-meta"><?= $lang === 'en' ? 'Direct Host Network · 0% Commission' : 'Jaringan Pemilik Langsung · 0% Komisi' ?></span>
-          <h3><?= $lang === 'en' ? 'Be Among the First Curated Hosts in This Area' : 'Jadilah Pemilik Hunian Pilihan Pertama di Kawasan Ini' ?></h3>
-          <p><?= $lang === 'en' ? 'Publish your boarding room, homestay, apartment, or villa in under 3 minutes. Guests contact your WhatsApp directly with full rate transparency.' : 'Tayangkan kos, homestay, apartemen, atau vila Anda dalam hitungan menit. Calon penyewa langsung menghubungi WhatsApp Anda tanpa perantara dan tanpa potongan komisi.' ?></p>
+          <span class="guide-meta"><?= $lang === 'en' ? 'Direct Host · 0% Fee' : 'Langsung Pemilik · 0% Komisi' ?></span>
+          <h3><?= $lang === 'en' ? 'Own a Place Here? List It First' : 'Punya Kos atau Penginapan di Area Ini?' ?></h3>
+          <p><?= $lang === 'en' ? 'List your boarding room, homestay, apartment, or villa in minutes. Guests chat your WhatsApp directly with zero commission.' : 'Pasang iklan kos, homestay, apartemen, atau vila dalam hitungan menit. Penyewa langsung chat WhatsApp Anda tanpa potongan komisi.' ?></p>
         </div>
         <div class="editorial-host-actions">
           <a class="btn btn-primary" href="/daftar"><?= e(t('btn_first_post')) ?> →</a>
-          <a class="btn" href="#destinasiNusantara"><?= $lang === 'en' ? 'Browse Curated Regions' : 'Lihat Kawasan Pilihan' ?></a>
+          <a class="btn" href="#destinasiNusantara"><?= $lang === 'en' ? 'See Popular Areas' : 'Lihat Area Populer' ?></a>
         </div>
       </div>
     <?php else: ?>
@@ -966,17 +966,32 @@ $destShowAllLabel = match ($cat) {
   </section>
 
 
+  <?php
+  $souvenirCats = ['oleh-oleh', 'kerajinan', 'kuliner'];
+  $livingAffiliateOffers = array_values(array_filter($affiliateOffers, static function (array $ao): bool {
+      $c = affiliate_effective_category($ao);
+      return $c === 'keperluan-hunian' || str_contains($c, 'hunian');
+  }));
+  $souvenirAffiliateOffers = array_values(array_filter($affiliateOffers, static function (array $ao) use ($souvenirCats): bool {
+      $c = affiliate_effective_category($ao);
+      return in_array($c, $souvenirCats, true);
+  }));
+  $travelAffiliateOffers = array_values(array_filter($affiliateOffers, static function (array $ao) use ($souvenirCats): bool {
+      $c = affiliate_effective_category($ao);
+      return !($c === 'keperluan-hunian' || str_contains($c, 'hunian')) && !in_array($c, $souvenirCats, true);
+  }));
+  ?>
   <?php if ($isLivingTab || $isAllTab):
     $livingEssentials = kos_apartemen_essentials();
     $livingPill = match ($cat) {
-        'kos' => $lang === 'en' ? 'Boarding Room Essentials · Official Partner' : 'Keperluan Pindah Kos · Partner Resmi',
-        'apartemen' => $lang === 'en' ? 'Apartment Move-In Essentials · Official Partner' : 'Keperluan Pindah Apartemen · Partner Resmi',
-        default => $lang === 'en' ? 'Move-In Essentials · Official Partner Ready' : 'Keperluan Pindah Kos & Apartemen · Partner Resmi',
+        'kos' => $lang === 'en' ? 'Boarding Room Gear' : 'Keperluan Kos',
+        'apartemen' => $lang === 'en' ? 'Apartment Gear' : 'Keperluan Apartemen',
+        default => $lang === 'en' ? 'Room & Apartment Gear' : 'Keperluan Kos & Apartemen',
     };
     $livingTitle = match ($cat) {
-        'kos' => $lang === 'en' ? 'Boarding Room Essentials' : 'Perlengkapan Wajib Anak Kos',
-        'apartemen' => $lang === 'en' ? 'Apartment Living Essentials' : 'Perlengkapan Wajib Penghuni Apartemen',
-        default => $lang === 'en' ? 'Boarding Room & Apartment Essentials' : 'Perlengkapan Wajib Anak Kos & Apartemen',
+        'kos' => $lang === 'en' ? 'Moving Into a Boarding Room?' : 'Baru Pindah Kos? Ini yang Biasa Dicari',
+        'apartemen' => $lang === 'en' ? 'Setting Up Your Apartment?' : 'Kebutuhan Harian Apartemen',
+        default => $lang === 'en' ? 'Room & Apartment Essentials' : 'Kebutuhan Harian Kos & Apartemen',
     };
   ?>
   <section class="section reveal" id="keperluanHunian">
@@ -984,9 +999,37 @@ $destShowAllLabel = match ($cat) {
       <div>
         <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($livingPill) ?></span>
         <h2 class="section-title"><?= e($livingTitle) ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Practical bedding, low-watt mini appliances, foldable desks, and daily room essentials available via official partner links.' : 'Kebutuhan harian praktis mulai dari sprei &amp; kasur lipat, rice cooker mini hemat listrik, meja laptop lipat, hingga pembersih kamar melalui partner resmi.' ?></p>
+        <p class="section-sub"><?= $lang === 'en' ? 'Bedding, low-watt cookers, folding desks, and smart-room gear from partner stores.' : 'Sprei, kasur lipat, rice cooker mini, sampai meja laptop dari toko partner.' ?></p>
       </div>
     </div>
+    <?php if (!empty($livingAffiliateOffers)): ?>
+    <div class="aff-embedded-wrap">
+      <div class="aff-embedded-kicker"><?= $lang === 'en' ? 'Partner Deals for Your Room' : 'Promo Perlengkapan Kamar' ?></div>
+      <div class="aff-stage-rail<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
+      <?php foreach ($livingAffiliateOffers as $ao):
+        $aoImg = affiliate_smart_image_for_offer($ao);
+        $aoPoster = affiliate_is_poster_mode($ao);
+        $aoEffCat = affiliate_effective_category($ao);
+        $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
+        $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
+        $aoTitle = trim((string)($ao['title'] ?? ''));
+      ?>
+      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
+        <?php if ($aoImg !== ''): ?>
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async">
+        <?php endif; ?>
+        <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
+        <div class="aff-story-scrim">
+          <?php if (!$aoPoster && $aoTitle !== ''): ?>
+            <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
+          <?php endif; ?>
+          <span class="aff-story-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+      <?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
     <div class="grid-4 m-rail" data-mobile-carousel="auto">
       <?php foreach ($livingEssentials as $le):
         $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
@@ -1012,7 +1055,7 @@ $destShowAllLabel = match ($cat) {
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
         ? 'Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
-        : 'Tautan partner resmi ditandai secara jelas dan dapat memberikan komisi tanpa biaya tambahan bagi Anda. ' ?>
+        : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
       <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
     </p>
   </section>
@@ -1026,11 +1069,39 @@ $destShowAllLabel = match ($cat) {
   <section class="section reveal" id="kulinerOlehOleh">
     <div class="section-head">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Local Specialties & Heritage Crafts · Official Partner' : 'Oleh-Oleh, Kuliner &amp; Wastra Daerah · Partner Resmi' ?></span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Regional Food, Batik, Kebaya &amp; Crafts Across Indonesia' : 'Rekomendasi Oleh-Oleh, Kuliner &amp; Wastra Khas Nusantara' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Authentic regional treats, batik, kebaya, and handwoven crafts—available via transparent official partner links.' : 'Buah tangan makanan, kopi daerah, batik, kebaya, hingga tenun khas tiap wilayah yang praktis dipesan lewat tautan partner resmi.' ?></p>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Local Food & Crafts' : 'Oleh-Oleh & Kerajinan' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Regional Treats, Coffee &amp; Batik' : 'Oleh-Oleh, Kopi &amp; Batik Khas Daerah' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Order regional snacks, local coffee, batik, and handwoven crafts via partner stores.' : 'Bisa langsung pesan makanan khas, kopi lokal, batik, atau tenun lewat toko partner.' ?></p>
       </div>
     </div>
+    <?php if (!empty($souvenirAffiliateOffers)): ?>
+    <div class="aff-embedded-wrap">
+      <div class="aff-embedded-kicker"><?= $lang === 'en' ? 'Partner Deals on Local Goods' : 'Promo Oleh-Oleh & Produk Lokal' ?></div>
+      <div class="aff-stage-rail<?= count($souvenirAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="souvenirAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Regional souvenirs and culinary partner offers' : 'Penawaran partner oleh-oleh, kuliner, dan wastra daerah' ?>">
+      <?php foreach ($souvenirAffiliateOffers as $ao):
+        $aoImg = affiliate_smart_image_for_offer($ao);
+        $aoPoster = affiliate_is_poster_mode($ao);
+        $aoEffCat = affiliate_effective_category($ao);
+        $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
+        $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
+        $aoTitle = trim((string)($ao['title'] ?? ''));
+      ?>
+      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
+        <?php if ($aoImg !== ''): ?>
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async">
+        <?php endif; ?>
+        <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
+        <div class="aff-story-scrim">
+          <?php if (!$aoPoster && $aoTitle !== ''): ?>
+            <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
+          <?php endif; ?>
+          <span class="aff-story-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+      <?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
     <div class="chip-row" id="souvenirTabs" style="margin-bottom:18px;">
       <button type="button" class="chip active" data-souvenir-filter="all"><?= $lang === 'en' ? 'All (' . $souvenirTotal . ')' : 'Semua (' . $souvenirTotal . ')' ?></button>
       <button type="button" class="chip" data-souvenir-filter="kuliner"><?= $lang === 'en' ? 'Food & Coffee (' . $kulinerCount . ')' : 'Kuliner & Minuman (' . $kulinerCount . ')' ?></button>
@@ -1069,42 +1140,23 @@ $destShowAllLabel = match ($cat) {
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
         ? 'Regional culinary photos use open public sources. Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
-        : 'Foto kuliner daerah menggunakan sumber publik terbuka. Tautan partner resmi ditandai secara jelas dan dapat memberikan komisi tanpa biaya tambahan bagi Anda. ' ?>
+        : 'Foto memakai sumber terbuka. Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
       <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure & open-source table' : 'Baca ketentuan & tabel sumber terbuka' ?></a>
     </p>
   </section>
   <?php endif; ?>
 
-  <?php
-  $visibleAffiliateOffers = array_values(array_filter($affiliateOffers, static function (array $ao) use ($isLivingTab, $isTravelTab): bool {
-      $c = affiliate_effective_category($ao);
-      $isLivingOffer = ($c === 'keperluan-hunian' || str_contains($c, 'hunian'));
-      if ($isLivingTab) {
-          return $isLivingOffer;
-      }
-      if ($isTravelTab) {
-          return !$isLivingOffer;
-      }
-      return true;
-  }));
-  ?>
-  <?php if (!empty($visibleAffiliateOffers)): ?>
+  <?php if (($isTravelTab || $isAllTab) && !empty($travelAffiliateOffers)): ?>
   <section class="section reveal" id="partnerOffersSection">
     <div class="section-head">
       <div>
-        <?php if ($isLivingTab): ?>
-          <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Living Partners · Affiliate Links' : 'Partner Hunian · Tautan Afiliasi' ?></span>
-          <h2 class="section-title"><?= $cat === 'apartemen' ? ($lang === 'en' ? 'Complete Your Apartment Setup' : 'Lengkapi Kebutuhan Apartemen Anda') : ($lang === 'en' ? 'Complete Your Boarding Room Setup' : 'Lengkapi Kebutuhan Kos Anda') ?></h2>
-          <p class="section-sub"><?= $lang === 'en' ? 'Curated bedding, low-watt appliances, folding desks, and room essentials from official partners.' : 'Pilihan sprei, elektronik mini hemat listrik, meja lipat, dan perlengkapan harian kamar dari partner resmi.' ?></p>
-        <?php else: ?>
-          <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners · Affiliate Links' : 'Partner Perjalanan · Tautan Afiliasi' ?></span>
-          <h2 class="section-title"><?= $lang === 'en' ? 'Complete Your Indonesia Trip' : 'Lengkapi Perjalanan Anda' ?></h2>
-          <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, attractions, and regional specialties from our official partners.' : 'Tiket pesawat, kereta api, atraksi wisata, serta oleh-oleh &amp; wastra khas daerah dari partner resmi.' ?></p>
-        <?php endif; ?>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners' : 'Partner Perjalanan' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Book Tickets &amp; Hotels' : 'Sekalian Cek Tiket &amp; Hotel' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, hotels, and attraction tickets from our partners.' : 'Tiket pesawat, kereta, hotel, dan tiket wisata dari partner resmi.' ?></p>
       </div>
     </div>
-            <div class="aff-stage-rail" id="affStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Official partner offers' : 'Penawaran partner resmi' ?>">
-      <?php foreach ($visibleAffiliateOffers as $ao):
+    <div class="aff-stage-rail<?= count($travelAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="affStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Official travel partner offers' : 'Penawaran partner perjalanan resmi' ?>">
+      <?php foreach ($travelAffiliateOffers as $ao):
         $aoImg = affiliate_smart_image_for_offer($ao);
         $aoPoster = affiliate_is_poster_mode($ao);
         $aoEffCat = affiliate_effective_category($ao);
@@ -1133,8 +1185,8 @@ $destShowAllLabel = match ($cat) {
     <div class="section-head">
       <div>
         <span class="ed-num" aria-hidden="true">03</span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Indonesia Travel & Stay Regional Guide' : 'Panduan Kawasan & Destinasi Indonesia' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Practical airport access, local transport, and realistic stay budgets across key Indonesian regions.' : 'Ringkasan akses bandara/kereta, musim kunjungan, dan kisaran tarif hunian nyata di berbagai wilayah Nusantara.' ?></p>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Area &amp; Budget Guides' : 'Panduan Area &amp; Kisaran Harga' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Airport access, best seasons to visit, and realistic stay prices by region.' : 'Info akses bandara/stasiun, waktu enak berkunjung, dan kisaran tarif menginap tiap daerah.' ?></p>
       </div>
     </div>
     <div class="grid-3 m-rail" data-mobile-carousel="auto">
@@ -1343,8 +1395,8 @@ $destShowAllLabel = match ($cat) {
   <div class="modal-card" style="max-width:620px;">
     <div class="section-head" style="margin-bottom:14px;">
       <div>
-        <h2 id="savedSpotsTitle" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Saved Wishlist' : 'Daftar Impian Saya' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Destinations & areas you saved for later.' : 'Destinasi & kawasan yang Anda simpan untuk nanti.' ?></p>
+        <h2 id="savedSpotsTitle" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Saved Places' : 'Disimpan' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Places and areas you bookmarked.' : 'Daftar tempat dan area yang sempat Anda simpan.' ?></p>
       </div>
       <button type="button" id="closeSavedSpotsModal" class="btn btn-sm"><?= e(t('close')) ?> ×</button>
     </div>
@@ -1374,6 +1426,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=70" defer></script>
+<script src="/assets/app.js?v=71" defer></script>
 </body>
 </html>

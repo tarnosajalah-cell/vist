@@ -2291,6 +2291,24 @@ selectRegion(el.getAttribute('data-arch-id'));
         if (dotsWrap.dataset.count !== String(cards.length)) {
           dotsWrap.dataset.count = String(cards.length);
           dotsWrap.innerHTML = '';
+          const stepNav = (dir) => {
+            pauseOnInteract();
+            isInteracting = false;
+            const liveCards = getCards();
+            if (liveCards.length <= 1) return;
+            const cur = getActiveIndex(liveCards);
+            const next = (cur + dir + liveCards.length) % liveCards.length;
+            const target = liveCards[next];
+            if (target) smoothSlideTo(centerScrollLeftFor(target));
+            scheduleResume();
+          };
+          const prevBtn = document.createElement('button');
+          prevBtn.type = 'button';
+          prevBtn.className = 'm-rail-nav';
+          prevBtn.setAttribute('aria-label', 'Previous');
+          prevBtn.textContent = '‹';
+          prevBtn.addEventListener('click', () => stepNav(-1));
+          dotsWrap.appendChild(prevBtn);
           for (let i = 0; i < maxDots; i++) {
             const b = document.createElement('button');
             b.type = 'button';
@@ -2310,6 +2328,13 @@ selectRegion(el.getAttribute('data-arch-id'));
           const ctr = document.createElement('span');
           ctr.className = 'm-rail-counter';
           dotsWrap.appendChild(ctr);
+          const nextBtn = document.createElement('button');
+          nextBtn.type = 'button';
+          nextBtn.className = 'm-rail-nav';
+          nextBtn.setAttribute('aria-label', 'Next');
+          nextBtn.textContent = '›';
+          nextBtn.addEventListener('click', () => stepNav(1));
+          dotsWrap.appendChild(nextBtn);
         }
         const activeDot = activeIdx % maxDots;
         dotsWrap.querySelectorAll('.m-rail-dot').forEach((d, idx) => {
