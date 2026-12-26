@@ -308,7 +308,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
               <td>Permitted</td>
             </tr>
             <tr>
-              <td>Live Weather Atmosphere</td><td>Open-Meteo Weather API</td><td>CC BY 4.0</td><td>Permitted</td></tr><tr><td>Destination Descriptions</td>
+              <td>Live Weather Atmosphere</td><td>Open-Meteo Weather API</td><td>CC BY 4.0</td><td>Permitted</td></tr><tr><td>Indonesia Flat Map Vector</td><td>Natural Earth 1:50m</td><td>Public Domain</td><td>Permitted</td></tr><tr><td>Destination Descriptions</td>
               <td>Wikipedia &amp; Wikivoyage / UNESCO Public Summaries</td>
               <td>CC BY-SA 4.0</td>
               <td>Permitted</td>
@@ -397,7 +397,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
               <td>Diizinkan</td>
             </tr>
             <tr>
-              <td>Sinkronisasi Cuaca Langit</td><td>Open-Meteo Weather API</td><td>CC BY 4.0</td><td>Diizinkan</td></tr><tr><td>Deskripsi Destinasi</td>
+              <td>Sinkronisasi Cuaca Langit</td><td>Open-Meteo Weather API</td><td>CC BY 4.0</td><td>Diizinkan</td></tr><tr><td>Vektor Peta Flat Indonesia</td><td>Natural Earth 1:50m</td><td>Public Domain</td><td>Diizinkan</td></tr><tr><td>Deskripsi Destinasi</td>
               <td>Wikipedia &amp; Wikivoyage / Ringkasan Publik UNESCO</td>
               <td>CC BY-SA 4.0</td>
               <td>Diizinkan</td>
@@ -550,6 +550,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=60" defer></script>
+<script src="/assets/app.js?v=61" defer></script>
 </body>
 </html>

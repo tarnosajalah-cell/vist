@@ -149,10 +149,12 @@ footerEl.prepend(sav);
 }
 }
 function syncOpenMeteoWeather() {
-const cacheKey = 'vist_sky_weather_v1';
-const applyWeather = (code, isDay) => {
+const cacheKey = 'vist_sky_weather_v2';
+const rainCodes = [61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
+const applyWeather = (code, isDay, rainMm, precip) => {
 let w = 'clear';
-if (code >= 51) w = 'rain';
+const hasRealRain = rainCodes.includes(code) && (rainMm >= 0.4 || precip >= 0.5);
+if (hasRealRain) w = 'rain';
 else if (code >= 3 || code === 45 || code === 48) w = 'cloudy';
 else if (code === 2) w = 'partly';
 document.documentElement.setAttribute('data-weather', w);
@@ -166,8 +168,8 @@ document.documentElement.setAttribute('data-theme', 'dark');
 };
 try {
 const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
-if (cached && Date.now() - cached.ts < 1800000) {
-applyWeather(cached.code, cached.isDay);
+if (cached && Date.now() - cached.ts < 600000) {
+applyWeather(cached.code, cached.isDay, cached.rainMm || 0, cached.precip || 0);
 return;
 }
 } catch (_) {}
@@ -191,24 +193,43 @@ let tz = 'Asia/Jakarta';
 try {
 tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz;
 } catch (_) {}
-const coord = tzCoords[tz] || [-6.21, 106.85];
+const fallbackCoord = tzCoords[tz] || [-6.21, 106.85];
+const fetchWithCoord = (lat, lon) => {
 const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
 const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
-fetch('https://api.open-meteo.com/v1/forecast?latitude=' + coord[0] + '&longitude=' + coord[1] + '&current=weather_code,is_day&timezone=auto', ctrl ? { signal: ctrl.signal } : {})
+fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=weather_code,precipitation,rain,showers,is_day&timezone=auto', ctrl ? { signal: ctrl.signal } : {})
 .then((r) => (r.ok ? r.json() : null))
 .then((data) => {
 if (timer) clearTimeout(timer);
 if (!data || !data.current) return;
 const code = Number(data.current.weather_code || 0);
 const isDay = Number(data.current.is_day ?? 1);
+const precip = Number(data.current.precipitation || 0);
+const rainMm = Number(data.current.rain || 0) + Number(data.current.showers || 0);
 try {
-sessionStorage.setItem(cacheKey, JSON.stringify({ code, isDay, ts: Date.now() }));
+sessionStorage.setItem(cacheKey, JSON.stringify({ code, isDay, rainMm, precip, ts: Date.now() }));
 } catch (_) {}
-applyWeather(code, isDay);
+applyWeather(code, isDay, rainMm, precip);
 })
 .catch(() => {
 if (timer) clearTimeout(timer);
 });
+};
+if (navigator.permissions && navigator.permissions.query && navigator.geolocation) {
+navigator.permissions.query({ name: 'geolocation' }).then((st) => {
+if (st.state === 'granted') {
+navigator.geolocation.getCurrentPosition(
+(pos) => fetchWithCoord(Number(pos.coords.latitude.toFixed(2)), Number(pos.coords.longitude.toFixed(2))),
+() => fetchWithCoord(fallbackCoord[0], fallbackCoord[1]),
+{ maximumAge: 600000, timeout: 2500 }
+);
+} else {
+fetchWithCoord(fallbackCoord[0], fallbackCoord[1]);
+}
+}).catch(() => fetchWithCoord(fallbackCoord[0], fallbackCoord[1]));
+} else {
+fetchWithCoord(fallbackCoord[0], fallbackCoord[1]);
+}
 }
 function initTheme() {
 mountLivingSkyStage();
