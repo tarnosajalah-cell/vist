@@ -95,7 +95,7 @@ function boot_security(): void {
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " .
         "font-src 'self' https://fonts.gstatic.com; " .
         "img-src 'self' data: blob:; " .
-        "connect-src 'self' https://challenges.cloudflare.com; " .
+        "connect-src 'self' https://challenges.cloudflare.com https://api.open-meteo.com; " .
         "frame-src 'self' https://challenges.cloudflare.com; " .
         "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     if ($isHttps) {

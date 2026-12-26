@@ -1373,6 +1373,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=56" defer></script>
+<script src="/assets/app.js?v=57" defer></script>
 </body>
 </html>

@@ -124,28 +124,124 @@ const items = document.querySelectorAll('.reveal');
 if (!items.length) return;
 items.forEach((el) => el.classList.add('is-visible'));
 }
-function initTheme() {
+function getLocalSkyPhase() {
+const h = new Date().getHours();
+if (h >= 5 && h < 8) return 'dawn';
+if (h >= 8 && h < 16) return 'day';
+if (h >= 16 && h < 18.5) return 'dusk';
+return 'night';
+}
+function mountLivingSkyStage() {
+if (document.querySelector('.vist-sky-stage')) return;
+const stage = document.createElement('div');
+stage.className = 'vist-sky-stage';
+stage.setAttribute('aria-hidden', 'true');
+stage.innerHTML = '<div class="sky-stars"></div><div class="sky-stars-2"></div><div class="sky-clouds"></div><svg class="sky-birds" viewBox="0 0 140 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 24 Q14 17 20 22 Q26 17 32 24"/><path d="M36 14 Q41 8 46 13 Q51 8 56 14"/><path d="M58 29 Q63 23 68 27 Q73 23 78 29"/><path d="M84 18 Q88 13 92 17 Q96 13 100 18"/><path d="M104 31 Q108 26 112 30 Q116 26 120 31"/><path d="M122 14 Q125 10 128 13 Q131 10 134 14"/></svg><div class="sky-rain"></div><div class="sky-savana"><svg viewBox="0 0 1440 160" preserveAspectRatio="none"><path class="sky-savana-back" d="M0 160 L0 108 Q180 72 370 96 T760 88 T1140 102 T1440 84 L1440 160 Z"/><path class="sky-savana-front" d="M0 160 L0 122 Q85 106 140 118 Q195 96 245 120 Q310 104 375 118 Q445 92 510 116 Q580 102 645 122 Q725 94 795 118 Q865 102 930 120 Q1010 90 1085 118 Q1165 104 1235 120 Q1315 96 1385 116 L1440 108 L1440 160 Z"/></svg></div>';
+document.body.prepend(stage);
+}
+function syncOpenMeteoWeather() {
+const cacheKey = 'vist_sky_weather_v1';
+const applyWeather = (code, isDay) => {
+let w = 'clear';
+if (code >= 51) w = 'rain';
+else if (code >= 3 || code === 45 || code === 48) w = 'cloudy';
+else if (code === 2) w = 'partly';
+document.documentElement.setAttribute('data-weather', w);
 const saved = localStorage.getItem(THEME_KEY);
-if (saved === 'dark') {
+if (!saved || saved === 'auto') {
+if (isDay === 0) {
+document.documentElement.setAttribute('data-sky', 'night');
 document.documentElement.setAttribute('data-theme', 'dark');
 }
+}
+};
+try {
+const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+if (cached && Date.now() - cached.ts < 1800000) {
+applyWeather(cached.code, cached.isDay);
+return;
+}
+} catch (_) {}
+const tzCoords = {
+'Asia/Jakarta': [-6.21, 106.85],
+'Asia/Makassar': [-5.14, 119.43],
+'Asia/Jayapura': [-2.53, 140.72],
+'Asia/Pontianak': [-0.02, 109.34],
+'Asia/Singapore': [1.35, 103.82],
+'Asia/Tokyo': [35.68, 139.69],
+'America/New_York': [40.71, -74.01],
+'America/Chicago': [41.88, -87.63],
+'America/Denver': [39.74, -104.99],
+'America/Los_Angeles': [34.05, -118.24],
+'Europe/London': [51.51, -0.13],
+'Europe/Paris': [48.86, 2.35],
+'Europe/Berlin': [52.52, 13.40],
+'Australia/Sydney': [-33.87, 151.21]
+};
+let tz = 'Asia/Jakarta';
+try {
+tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz;
+} catch (_) {}
+const coord = tzCoords[tz] || [-6.21, 106.85];
+const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+fetch('https://api.open-meteo.com/v1/forecast?latitude=' + coord[0] + '&longitude=' + coord[1] + '&current=weather_code,is_day&timezone=auto', ctrl ? { signal: ctrl.signal } : {})
+.then((r) => (r.ok ? r.json() : null))
+.then((data) => {
+if (timer) clearTimeout(timer);
+if (!data || !data.current) return;
+const code = Number(data.current.weather_code || 0);
+const isDay = Number(data.current.is_day ?? 1);
+try {
+sessionStorage.setItem(cacheKey, JSON.stringify({ code, isDay, ts: Date.now() }));
+} catch (_) {}
+applyWeather(code, isDay);
+})
+.catch(() => {
+if (timer) clearTimeout(timer);
+});
+}
+function initTheme() {
+mountLivingSkyStage();
+const applyMode = (mode) => {
+const sky = getLocalSkyPhase();
+if (mode === 'dark') {
+document.documentElement.setAttribute('data-theme', 'dark');
+document.documentElement.setAttribute('data-sky', 'night');
+} else if (mode === 'light') {
+document.documentElement.removeAttribute('data-theme');
+document.documentElement.setAttribute('data-sky', sky === 'night' ? 'day' : sky);
+} else {
+document.documentElement.setAttribute('data-sky', sky);
+if (sky === 'night') {
+document.documentElement.setAttribute('data-theme', 'dark');
+} else {
+document.documentElement.removeAttribute('data-theme');
+}
+}
+};
+let mode = localStorage.getItem(THEME_KEY) || 'auto';
+applyMode(mode);
+syncOpenMeteoWeather();
+setInterval(() => {
+const cur = localStorage.getItem(THEME_KEY) || 'auto';
+if (cur === 'auto') applyMode('auto');
+}, 300000);
 const btn = document.getElementById('themeToggleBtn');
 if (!btn) return;
 const syncLabel = () => {
+const cur = localStorage.getItem(THEME_KEY) || 'auto';
 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
 btn.innerHTML = isDark ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-btn.setAttribute('aria-label', isDark ? 'Mode Terang' : 'Mode Gelap');
+btn.setAttribute('aria-label', cur === 'auto' ? 'Tema Otomatis (Klik untuk ubah)' : (isDark ? 'Mode Malam (Klik untuk Terang)' : 'Mode Siang (Klik untuk Otomatis)'));
+btn.setAttribute('title', cur === 'auto' ? 'Auto · Siang/Malam Perangkat' : (isDark ? 'Malam Berbintang' : 'Siang Cerah'));
 };
 syncLabel();
 btn.addEventListener('click', () => {
-const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-if (isDark) {
-document.documentElement.removeAttribute('data-theme');
-localStorage.setItem(THEME_KEY, 'light');
-} else {
-document.documentElement.setAttribute('data-theme', 'dark');
-localStorage.setItem(THEME_KEY, 'dark');
-}
+const cur = localStorage.getItem(THEME_KEY) || 'auto';
+const next = cur === 'auto' ? 'dark' : (cur === 'dark' ? 'light' : 'auto');
+localStorage.setItem(THEME_KEY, next);
+applyMode(next);
 syncLabel();
 });
 }
