@@ -184,12 +184,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashOk = 'Foto produk asli kartu afiliasi berhasil diperbarui.';
         }
     } elseif ($act === 'fetch_affiliate_photo' && verify_signed_action('fetch_affiliate_photo', $targetId, $sig)) {
-        $curRow = $pdo->prepare('SELECT affiliate_url, image_url FROM affiliate_offers WHERE id = ?');
+        $curRow = $pdo->prepare('SELECT affiliate_url, image_url, title, partner_name FROM affiliate_offers WHERE id = ?');
         $curRow->execute([(int)$targetId]);
         $rowData = $curRow->fetch();
         if (is_array($rowData) && !empty($rowData['affiliate_url'])) {
-            $pCtx = fetch_affiliate_page_context((string)$rowData['affiliate_url']);
-            $dl = !empty($pCtx['image_url']) ? affiliate_download_image((string)$pCtx['image_url']) : '';
+            $dl = affiliate_fetch_photo_smart((string)$rowData['affiliate_url'], (string)($rowData['title'] ?? ''), (string)($rowData['partner_name'] ?? ''));
             if ($dl !== '') {
                 $pdo->prepare('UPDATE affiliate_offers SET image_url = ? WHERE id = ?')->execute([$dl, (int)$targetId]);
                 if (!empty($rowData['image_url']) && $rowData['image_url'] !== $dl) {
@@ -1237,7 +1236,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         $srcTotal = max(1, array_sum($ga['sources']));
         $devTotal = max(1, array_sum($ga['devices']));
         $hasGsc = trim((string)($cfg['google_site_verification'] ?? '')) !== '';
-        $hasGa4 = trim((string)($cfg['ga4_measurement_id'] ?? '')) !== '';
       ?>
       <div class="section-head" style="margin-bottom:16px;">
         <div>
@@ -1343,7 +1341,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
           <span class="pill <?= $hasGsc ? 'pill-ok' : '' ?>">Verifikasi Google: <?= $hasGsc ? 'Terverifikasi' : 'Belum terhubung' ?></span>
-          <span class="pill <?= $hasGa4 ? 'pill-ok' : '' ?>">Analitik Eksternal: <?= $hasGa4 ? e((string)$cfg['ga4_measurement_id']) : 'Analitik Internal Aktif' ?></span>
+          <span class="pill pill-ok">Analitik Internal Mandiri Aktif (0 Pelacak Eksternal)</span>
           <span class="pill pill-ok">Indeks Pencarian: Aktif</span>
         </div>
         <div class="table-wrap">

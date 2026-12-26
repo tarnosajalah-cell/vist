@@ -90,15 +90,12 @@ function boot_security(): void {
     header('Origin-Agent-Cluster: ?1');
     header('X-DNS-Prefetch-Control: off');
 
-    $gaId = trim((string)($cfg['ga4_measurement_id'] ?? ''));
-    $gaScript = $gaId !== '' ? ' https://www.googletagmanager.com' : '';
-    $gaConnect = $gaId !== '' ? ' https://www.google-analytics.com https://region1.google-analytics.com' : '';
     $csp = "default-src 'self'; " .
-        "script-src 'self' 'nonce-" . $nonce . "' https://challenges.cloudflare.com" . $gaScript . "; " .
+        "script-src 'self' 'nonce-" . $nonce . "' https://challenges.cloudflare.com; " .
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " .
         "font-src 'self' https://fonts.gstatic.com; " .
         "img-src 'self' data: blob:; " .
-        "connect-src 'self' https://challenges.cloudflare.com" . $gaConnect . "; " .
+        "connect-src 'self' https://challenges.cloudflare.com; " .
         "frame-src 'self' https://challenges.cloudflare.com; " .
         "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     if ($isHttps) {

@@ -16,7 +16,6 @@ $base = [
     'db_pass' => '',
     'google_site_verification' => '',
     'bing_site_verification' => '',
-    'ga4_measurement_id' => '',
     'gemini_api_key' => '',
     'gemini_model' => 'gemini-2.5-flash',
     'social_instagram' => '',

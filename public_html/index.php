@@ -942,7 +942,7 @@ $destShowAllLabel = match ($cat) {
       </div>
     </div>
     <div class="grid-3">
-      <?php foreach ($visibleAffiliateOffers as $ao): $aoImg = affiliate_safe_image_path((string)($ao['image_url'] ?? '')); ?>
+      <?php foreach ($visibleAffiliateOffers as $ao): $aoImg = affiliate_smart_image_for_offer($ao); ?>
       <a class="guide-card dest-card" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$ao['partner_name']) ?>">
         <?php if ($aoImg !== ''): ?>
         <div class="dest-media">

@@ -28,7 +28,7 @@ function seo_render_head(array $meta): string {
     $canonical = (string)($meta['canonical'] ?? ($base . '/'));
     $ogImage = (string)($meta['image'] ?? ($base . '/assets/og-default.webp'));
     $ogType = (string)($meta['type'] ?? 'website');
-    $robots = (string)($meta['robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1');
+    $robots = (string)($meta['robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
     $sep = str_contains($canonical, '?') ? '&' : '?';
 
     $html = '<meta charset="UTF-8">' . "\n";
@@ -61,6 +61,7 @@ function seo_render_head(array $meta): string {
     $html .= '<meta property="og:description" content="' . e($desc) . '">' . "\n";
     $html .= '<meta property="og:url" content="' . e($canonical) . '">' . "\n";
     $html .= '<meta property="og:locale" content="' . (current_lang() === 'en' ? 'en_US' : 'id_ID') . '">' . "\n";
+    $html .= '<meta property="og:locale:alternate" content="' . (current_lang() === 'en' ? 'id_ID' : 'en_US') . '">' . "\n";
     $html .= '<meta property="og:image" content="' . e($ogImage) . '">' . "\n";
     $html .= '<meta property="og:image:secure_url" content="' . e($ogImage) . '">' . "\n";
     $html .= '<meta property="og:image:type" content="image/webp">' . "\n";
@@ -91,11 +92,6 @@ function seo_render_head(array $meta): string {
                 $html .= '<script type="application/ld+json" nonce="' . e(csp_nonce()) . '">' . $json . '</script>' . "\n";
             }
         }
-    }
-    $gaId = trim((string)($cfg['ga4_measurement_id'] ?? ''));
-    if ($gaId !== '' && preg_match('/^G-[A-Z0-9]+$/', $gaId)) {
-        $html .= '<script async src="https://www.googletagmanager.com/gtag/js?id=' . e($gaId) . '" nonce="' . e(csp_nonce()) . '"></script>' . "\n";
-        $html .= '<script nonce="' . e(csp_nonce()) . '">window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","' . e($gaId) . '",{anonymize_ip:true});</script>' . "\n";
     }
     return $html;
 }

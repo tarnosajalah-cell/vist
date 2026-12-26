@@ -14,8 +14,17 @@ echo "Disallow: /dashboard.php\n";
 echo "Disallow: /dashboard\n";
 echo "Disallow: /masuk\n";
 echo "Disallow: /daftar\n";
+echo "Disallow: /2fa\n";
+echo "Disallow: /2fa.php\n";
+echo "Disallow: /keluar\n";
+echo "Disallow: /logout.php\n";
+echo "Disallow: /partner/\n";
+echo "Disallow: /go.php\n";
 echo "Disallow: /upload_photo.php\n";
 echo "Disallow: /delete_photo.php\n";
-echo "Disallow: /track.php\n";
-echo "Disallow: /logout.php\n";
+echo "Disallow: /track.php\n\n";
+foreach (['Bytespider', 'PetalBot', 'AhrefsBot', 'SemrushBot', 'DotBot', 'MJ12bot', 'BLEXBot', 'HTTrack'] as $bot) {
+    echo "User-agent: " . $bot . "\n";
+    echo "Disallow: /\n\n";
+}
 echo "Sitemap: " . $base . "/sitemap.xml\n";

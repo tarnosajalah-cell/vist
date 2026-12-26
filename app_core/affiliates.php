@@ -288,6 +288,66 @@ function affiliate_safe_image_path(string $raw): string {
     return '';
 }
 
+function affiliate_smart_image_for_offer(array $ao): string {
+    $own = affiliate_safe_image_path((string)($ao['image_url'] ?? ''));
+    if ($own !== '') {
+        return $own;
+    }
+    $hay = strtolower(trim(
+        (string)($ao['title'] ?? '') . ' ' .
+        (string)($ao['subtitle'] ?? '') . ' ' .
+        (string)($ao['badge_text'] ?? '') . ' ' .
+        (string)($ao['target_city'] ?? '') . ' ' .
+        (string)($ao['category'] ?? '')
+    ));
+    $kwMap = [
+        'bakpia' => '/assets/dest/kuliner-bakpia.webp',
+        'pie susu' => '/assets/dest/kuliner-pie-susu.webp',
+        'bika ambon' => '/assets/dest/kuliner-bika-ambon.webp',
+        'bandeng' => '/assets/dest/kuliner-bandeng-presto.webp',
+        'amplang' => '/assets/dest/kuliner-amplang.webp',
+        'klappertaart' => '/assets/dest/kuliner-klappertaart.webp',
+        'kopi' => '/assets/dest/kuliner-kopi-nusantara.webp',
+        'pala' => '/assets/dest/kuliner-pala-kenari.webp',
+        'kenari' => '/assets/dest/kuliner-pala-kenari.webp',
+        'batik' => '/assets/dest/oleh-batik.webp',
+        'kebaya' => '/assets/dest/oleh-kebaya.webp',
+        'songket' => '/assets/dest/oleh-songket-ulos.webp',
+        'ulos' => '/assets/dest/oleh-songket-ulos.webp',
+        'tenun' => '/assets/dest/oleh-tenun-anyaman.webp',
+        'anyaman' => '/assets/dest/oleh-tenun-anyaman.webp',
+        'sprei' => '/assets/dest/hunian-tidur.webp',
+        'bantal' => '/assets/dest/hunian-tidur.webp',
+        'kasur' => '/assets/dest/hunian-tidur.webp',
+        'meja' => '/assets/dest/hunian-meja-organizer.webp',
+        'rak' => '/assets/dest/hunian-meja-organizer.webp',
+        'kipas' => '/assets/dest/hunian-elektronik.webp',
+        'rice cooker' => '/assets/dest/hunian-elektronik.webp',
+        'elektronik' => '/assets/dest/hunian-elektronik.webp',
+        'jogja' => '/assets/dest/jogja-prambanan.webp',
+        'yogyakarta' => '/assets/dest/jogja-prambanan.webp',
+        'bali' => '/assets/dest/bali-tanah-lot.webp',
+        'lombok' => '/assets/dest/lombok-gili.webp',
+        'labuan bajo' => '/assets/dest/labuan-bajo.webp',
+        'raja ampat' => '/assets/dest/raja-ampat.webp',
+    ];
+    foreach ($kwMap as $kw => $path) {
+        if (str_contains($hay, $kw)) {
+            return $path;
+        }
+    }
+    $cat = strtolower((string)($ao['category'] ?? ''));
+    return match ($cat) {
+        'oleh-oleh', 'kuliner' => '/assets/dest/kuliner-kopi-nusantara.webp',
+        'kerajinan' => '/assets/dest/oleh-batik.webp',
+        'keperluan-hunian' => '/assets/dest/hunian-tidur.webp',
+        'atraksi' => '/assets/dest/bali-tanah-lot.webp',
+        'hotel' => '/assets/dest/outing-resort.webp',
+        'pesawat', 'kereta', 'sewa-mobil' => '/assets/dest/labuan-bajo.webp',
+        default => '/assets/dest/yogyakarta.webp',
+    };
+}
+
 function affiliate_resolve_url(string $cand, string $baseUrl): string {
     $c = trim(html_entity_decode($cand, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     if ($c === '' || str_starts_with($c, 'data:')) {
@@ -360,16 +420,27 @@ function affiliate_download_image(string $imgUrl): string {
     }
     $maxBytes = 5 * 1024 * 1024;
     $buf = '';
+    $imgHost = strtolower((string)(parse_url($url, PHP_URL_HOST) ?? ''));
+    $referer = 'https://' . $imgHost . '/';
+    if (str_contains($imgHost, 'static-src.com') || str_contains($imgHost, 'blibli')) {
+        $referer = 'https://www.blibli.com/';
+    } elseif (str_contains($imgHost, 'tiket')) {
+        $referer = 'https://www.tiket.com/';
+    }
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => false,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_MAXREDIRS => 5,
         CURLOPT_CONNECTTIMEOUT => 6,
-        CURLOPT_TIMEOUT => 10,
+        CURLOPT_TIMEOUT => 12,
         CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        CURLOPT_HTTPHEADER => ['Accept: image/avif,image/webp,image/apng,image/*,*/*;q=0.8'],
+        CURLOPT_REFERER => $referer,
+        CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+        CURLOPT_HTTPHEADER => [
+            'Accept: image/jpeg,image/png,image/webp,*/*;q=0.8',
+            'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8',
+        ],
         CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$buf, $maxBytes): int {
             $len = strlen($chunk);
             if (strlen($buf) + $len > $maxBytes) {
@@ -713,7 +784,7 @@ function call_gemini_affiliate_api(string $endpoint, array $payloadArr): array {
         CURLOPT_POSTFIELDS => json_encode($payloadArr, JSON_UNESCAPED_UNICODE),
         CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 18,
+        CURLOPT_TIMEOUT => 20,
         CURLOPT_CONNECTTIMEOUT => 6,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
@@ -721,7 +792,7 @@ function call_gemini_affiliate_api(string $endpoint, array $payloadArr): array {
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
     if (!is_string($rawResp) || $httpCode < 200 || $httpCode >= 300) {
-        return ['ok' => false, 'http_code' => $httpCode, 'parsed' => null];
+        return ['ok' => false, 'http_code' => $httpCode, 'parsed' => null, 'raw_text' => ''];
     }
     $decoded = json_decode($rawResp, true);
     $parts = $decoded['candidates'][0]['content']['parts'] ?? [];
@@ -733,7 +804,86 @@ function call_gemini_affiliate_api(string $endpoint, array $payloadArr): array {
             }
         }
     }
-    return ['ok' => true, 'http_code' => $httpCode, 'parsed' => parse_gemini_json_object($textOut)];
+    return ['ok' => true, 'http_code' => $httpCode, 'parsed' => parse_gemini_json_object($textOut), 'raw_text' => $textOut];
+}
+
+function gemini_free_model_cascade(string $preferred): array {
+    $list = [];
+    if ($preferred !== '' && preg_match('/^[a-zA-Z0-9._\-]+$/', $preferred)) {
+        $list[] = $preferred;
+    }
+    foreach (['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'] as $m) {
+        if (!in_array($m, $list, true)) {
+            $list[] = $m;
+        }
+    }
+    return $list;
+}
+
+function call_gemini_free_cascade(string $apiKey, string $preferredModel, array $payloadArr): array {
+    $models = gemini_free_model_cascade($preferredModel);
+    foreach ($models as $m) {
+        $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($m) . ':generateContent?key=' . rawurlencode($apiKey);
+        $tryPayload = $payloadArr;
+        if (!str_starts_with($m, 'gemini-2.5') && isset($tryPayload['generationConfig']['thinkingConfig'])) {
+            unset($tryPayload['generationConfig']['thinkingConfig']);
+        }
+        $res = call_gemini_affiliate_api($endpoint, $tryPayload);
+        if (!empty($res['parsed'])) {
+            $res['model_used'] = $m;
+            return $res;
+        }
+        if (!$res['ok'] && isset($tryPayload['generationConfig']['thinkingConfig'])) {
+            unset($tryPayload['generationConfig']['thinkingConfig']);
+            $retry = call_gemini_affiliate_api($endpoint, $tryPayload);
+            if (!empty($retry['parsed'])) {
+                $retry['model_used'] = $m;
+                return $retry;
+            }
+        }
+    }
+    return ['ok' => false, 'http_code' => 0, 'parsed' => null, 'raw_text' => '', 'model_used' => ''];
+}
+
+function affiliate_fetch_photo_smart(string $url, string $titleHint = '', string $partnerName = ''): string {
+    $pCtx = fetch_affiliate_page_context($url);
+    if (!empty($pCtx['image_url'])) {
+        $dl = affiliate_download_image((string)$pCtx['image_url']);
+        if ($dl !== '') {
+            return $dl;
+        }
+    }
+    $cfg = app_config();
+    $apiKey = trim((string)($cfg['gemini_api_key'] ?? ''));
+    if ($apiKey === '' || !function_exists('curl_init')) {
+        return '';
+    }
+    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash'));
+    $searchHint = trim($titleHint !== '' ? $titleHint : (string)($pCtx['url_product'] ?? ''));
+    $imgPrompt = "Cari URL gambar produk resmi beresolusi baik (format JPG/PNG/WebP, diawali https://) untuk produk berikut:
+"
+        . "- Partner: {$partnerName}
+"
+        . "- Produk: {$searchHint}
+"
+        . "- URL Tujuan: {$pCtx['final_url']}
+"
+        . 'Balas HANYA satu objek JSON valid: {"title": "ok", "subtitle": "ok", "image_url": "https://... atau string kosong jika tidak ditemukan pasti"}';
+    $payload = [
+        'contents' => [['parts' => [['text' => $imgPrompt]]]],
+        'tools' => [['google_search' => new stdClass()]],
+        'generationConfig' => [
+            'temperature' => 0.1,
+            'maxOutputTokens' => 512,
+            'thinkingConfig' => ['thinkingBudget' => 0],
+        ],
+    ];
+    $res = call_gemini_free_cascade($apiKey, $preferred, $payload);
+    $candImg = trim((string)($res['parsed']['image_url'] ?? ''));
+    if ($candImg !== '' && str_starts_with($candImg, 'https://')) {
+        return affiliate_download_image($candImg);
+    }
+    return '';
 }
 
 function gemini_generate_affiliate_copy(string $url, string $category, string $partnerName, string $hint = ''): array {
@@ -764,54 +914,62 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     $isCraft = ($category === 'kerajinan');
     $isLiving = ($category === 'keperluan-hunian');
     $domainGuide = $isFood
-        ? "FOKUS KULINER & OLEH-OLEH: Tonjolkan nama makanan/minuman aslinya, cita rasa atau keunikan khas daerahnya, kepraktisan dibawa pulang/dikirim sebagai oleh-oleh dari {$partnerName}."
+        ? "GAYA KULINER & OLEH-OLEH: Sebutkan nama makanan/merek asli, karakter rasa atau tekstur khas daerahnya, lalu tekankan kepraktisan dipesan/dikirim lewat {$partnerName} untuk buah tangan."
         : ($isCraft
-            ? "FOKUS WASTRA & KERAJINAN DAERAH: Tonjolkan nama produk aslinya (batik, kebaya, songket, ulos, tenun, tas anyaman), motif atau bahan khas daerahnya, serta nilai elegannya sebagai koleksi atau buah tangan dari {$partnerName}."
+            ? "GAYA WASTRA & KERAJINAN DAERAH: Sebutkan jenis dan motif/bahan khas daerahnya, lalu jelaskan nilai elegannya untuk koleksi atau hadiah melalui {$partnerName}."
             : ($isLiving
-                ? "FOKUS PERLENGKAPAN KOS & APARTEMEN: Tonjolkan nama produk & merek aslinya, keunggulan praktisnya (hemat daya/low watt, hemat ruang, mudah dipasang/dibawa pindah) bagi mahasiswa, pekerja, dan penghuni apartemen yang belanja lewat {$partnerName}."
-                : "FOKUS PERJALANAN & PRODUK: Tonjolkan nama produk/rute/atraksi aslinya serta manfaat praktis bagi traveler Indonesia yang memesan lewat {$partnerName}."));
+                ? "GAYA PERLENGKAPAN KOS & APARTEMEN: Sebutkan nama produk/merek asli dan manfaat praktisnya (hemat ruang, hemat daya, mudah dipakai sehari-hari) bagi penghuni kos atau apartemen lewat {$partnerName}."
+                : "GAYA PERJALANAN & ATRAKSI: Sebutkan produk/destinasi/rute asli dan nilai nyatanya (jadwal jelas, akses mudah, transaksi aman di {$partnerName}) untuk melengkapi rencana menginap."));
 
     $contextBlock = "- URL Awal: {$validUrl}\n"
         . "- URL Tujuan Akhir: {$pageCtx['final_url']}\n"
-        . ($pageCtx['url_product'] !== '' ? "- Nama Produk dari Slug URL: {$pageCtx['url_product']}\n" : '')
+        . ($pageCtx['url_product'] !== '' ? "- Nama Produk dari URL: {$pageCtx['url_product']}\n" : '')
         . ($pageCtx['url_merchant'] !== '' ? "- Toko/Brand dari URL: {$pageCtx['url_merchant']}\n" : '')
         . ($pageCtx['title'] !== '' ? "- Judul Halaman Asli: {$pageCtx['title']}\n" : '')
-        . ($pageCtx['description'] !== '' ? "- Deskripsi Meta Halaman: {$pageCtx['description']}\n" : '')
-        . ($pageCtx['headings'] !== '' ? "- Tajuk Utama Halaman: {$pageCtx['headings']}\n" : '')
+        . ($pageCtx['description'] !== '' ? "- Deskripsi Halaman: {$pageCtx['description']}\n" : '')
+        . ($pageCtx['headings'] !== '' ? "- Tajuk Utama: {$pageCtx['headings']}\n" : '')
         . ($pageCtx['structured'] !== '' ? "- Data Produk Terstruktur: {$pageCtx['structured']}\n" : '')
-        . ($pageCtx['price_hint'] !== '' ? "- Referensi Harga di Halaman: {$pageCtx['price_hint']}\n" : '')
-        . ($pageCtx['snippet'] !== '' ? "- Cuplikan Isi Halaman: {$pageCtx['snippet']}\n" : '');
+        . ($pageCtx['price_hint'] !== '' ? "- Referensi Harga: {$pageCtx['price_hint']}\n" : '')
+        . ($pageCtx['snippet'] !== '' ? "- Cuplikan Isi: {$pageCtx['snippet']}\n" : '');
 
-    $prompt = "Kamu adalah senior editorial copywriter untuk VIST (Kunjungi Indonesiaku / vist.my.id), direktori penginapan, wisata, dan oleh-oleh khas Nusantara.\n"
-        . "TUGAS UTAMA: Pelajari secara mendalam produk/layanan dari tautan partner berikut. WAJIB sebutkan nama produk, merek, rasa, destinasi, atau keunikan nyatanya agar terasa spesifik, menggugah selera/minat, hangat, dan tidak generik. DILARANG mengarang harga atau diskon yang tidak ada di data.\n"
+    $prompt = "Kamu adalah Senior Editorial Copywriter untuk VIST (Kunjungi Indonesiaku / vist.my.id), direktori penginapan, wisata, dan oleh-oleh khas Indonesia.\n"
+        . "STANDAR COPYWRITING INDUSTRI (WAJIB DIPATUHI):\n"
+        . "1. ADAPTIF & SPESIFIK: Sesuaikan gaya bahasa dengan produk asli dari tautan. Wajib sebutkan nama produk, merek, rasa, atau destinasi nyatanya. Dilarang mengarang diskon/harga yang tidak ada di data.\n"
+        . "2. PANJANG PAS STANDAR INDUSTRI (TIDAK PENDEK, TIDAK PANJANG):\n"
+        . "   - title: WAJIB antara 42 hingga 68 karakter (6-10 kata, pas 2 baris rapi di kartu mobile, tanpa huruf kapital semua, tanpa clickbait berlebihan).\n"
+        . "   - subtitle: WAJIB antara 135 hingga 175 karakter (tepat 2 kalimat utuh & natural seperti Traveloka/Booking/Blibli: kalimat 1 menjelaskan keunikan/manfaat nyata produk, kalimat 2 menjelaskan kepraktisan pesan atau kecocokannya untuk perjalanan/hunian).\n"
+        . "   - badge_text: 16 hingga 30 karakter (format: {$partnerName} · Kategori/Kota).\n"
+        . "   - cta_label: 12 hingga 22 karakter (2-3 kata ajakan klik aktif, contoh: Beli Oleh-Oleh, Cek Tiket Wisata).\n"
+        . "3. BAHASA MANUSIAWI & BEBAS JARGON: Gunakan bahasa Indonesia alami yang hangat, sopan, meyakinkan, tanpa jargon teknis.\n"
         . $domainGuide . "\n\n"
         . "Data Partner:\n"
         . "- Nama Partner: {$partnerName}\n"
         . "- Kategori: {$catLabel}\n"
-        . "- Catatan/Kota dari Pemilik: " . ($hint !== '' ? $hint : ($pageCtx['url_city'] !== '' ? $pageCtx['url_city'] : 'Deteksi otomatis dari produk/halaman')) . "\n"
+        . "- Catatan/Kota: " . ($hint !== '' ? $hint : ($pageCtx['url_city'] !== '' ? $pageCtx['url_city'] : 'Deteksi otomatis dari produk')) . "\n"
         . $contextBlock . "\n"
-        . "Balas HANYA satu objek JSON valid tanpa markdown dengan tepat 5 kunci string:\n"
-        . "{\"title\": \"maksimal 75 karakter, wajib sebut nama produk/keunggulan nyata dari link, memikat untuk diklik\", \"subtitle\": \"maksimal 185 karakter, jelaskan keunggulan produk/rasa/manfaat nyata bagi pengunjung secara natural\", \"badge_text\": \"maksimal 32 karakter, contoh: Blibli · Oleh-Oleh Jogja\", \"cta_label\": \"maksimal 24 karakter, ajakan klik spesifik\", \"target_city\": \"nama kota Indonesia yang relevan dengan produk atau string kosong\"}";
+        . "Balas HANYA satu objek JSON valid tanpa markdown dengan tepat 6 kunci string:\n"
+        . "{\"title\": \"...\", \"subtitle\": \"...\", \"badge_text\": \"...\", \"cta_label\": \"...\", \"target_city\": \"nama kota Indonesia atau string kosong\", \"image_url\": \"URL langsung https:// foto produk resmi dari halaman/pencarian atau string kosong\"}";
 
-    $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent?key=' . rawurlencode($apiKey);
     $usedSearch = false;
     $parsed = null;
+    $modelUsed = '';
 
-    if (empty($pageCtx['fetched'])) {
-        $searchPrompt = $prompt . "\n\nCatatan: Halaman asal membatasi pembacaan langsung, jadi gunakan pencarian web untuk mengenali produk asli dari URL tujuan akhir di atas sebelum menulis JSON.";
+    if (empty($pageCtx['fetched']) || $cachedImg === '') {
+        $searchPrompt = $prompt . "\n\nCatatan: Gunakan pencarian web untuk mengenali detail produk asli dan temukan URL gambar produk resminya (JPG/PNG/WebP https://) jika tersedia.";
         $searchPayload = [
             'contents' => [['parts' => [['text' => $searchPrompt]]]],
             'tools' => [['google_search' => new stdClass()]],
             'generationConfig' => [
-                'temperature' => 0.55,
+                'temperature' => 0.48,
                 'maxOutputTokens' => 1536,
                 'thinkingConfig' => ['thinkingBudget' => 0],
             ],
         ];
-        $resSearch = call_gemini_affiliate_api($endpoint, $searchPayload);
+        $resSearch = call_gemini_free_cascade($apiKey, $model, $searchPayload);
         if (!empty($resSearch['parsed'])) {
             $parsed = $resSearch['parsed'];
             $usedSearch = true;
+            $modelUsed = (string)($resSearch['model_used'] ?? $model);
         }
     }
 
@@ -819,21 +977,16 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $stdPayload = [
             'contents' => [['parts' => [['text' => $prompt]]]],
             'generationConfig' => [
-                'temperature' => 0.65,
+                'temperature' => 0.55,
                 'maxOutputTokens' => 1536,
                 'responseMimeType' => 'application/json',
                 'thinkingConfig' => ['thinkingBudget' => 0],
             ],
         ];
-        $resStd = call_gemini_affiliate_api($endpoint, $stdPayload);
+        $resStd = call_gemini_free_cascade($apiKey, $model, $stdPayload);
         if (!empty($resStd['parsed'])) {
             $parsed = $resStd['parsed'];
-        } elseif (!$resStd['ok']) {
-            unset($stdPayload['generationConfig']['thinkingConfig']);
-            $resRetry = call_gemini_affiliate_api($endpoint, $stdPayload);
-            if (!empty($resRetry['parsed'])) {
-                $parsed = $resRetry['parsed'];
-            }
+            $modelUsed = (string)($resStd['model_used'] ?? $model);
         }
     }
 
@@ -845,15 +998,25 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         return $fb;
     }
 
+    $sourceImg = (string)($pageCtx['image_url'] ?? '');
+    if ($cachedImg === '' && !empty($parsed['image_url']) && is_string($parsed['image_url'])) {
+        $candImg = trim($parsed['image_url']);
+        if (str_starts_with($candImg, 'https://')) {
+            $sourceImg = $candImg;
+            $cachedImg = affiliate_download_image($candImg);
+        }
+    }
+
     $detectedLabel = trim((string)($pageCtx['title'] ?: $pageCtx['url_product'] ?: ''));
+    $modelNote = $modelUsed !== '' ? ' (' . $modelUsed . ')' : '';
     if (!empty($pageCtx['fetched'])) {
-        $notice = 'Gemini AI membaca isi halaman produk' . ($detectedLabel !== '' ? ': "' . mb_substr($detectedLabel, 0, 52) . '"' : '') . '.';
+        $notice = 'Gemini AI' . $modelNote . ' membaca halaman produk' . ($detectedLabel !== '' ? ': "' . mb_substr($detectedLabel, 0, 48) . '"' : '') . ($cachedImg !== '' ? ' + foto resmi.' : '.');
         $mode = 'gemini_link_aware';
     } elseif ($usedSearch) {
-        $notice = 'Gemini AI menelusuri produk tautan via Google Search dan menyusun copywriting spesifik.';
+        $notice = 'Gemini AI' . $modelNote . ' menelusuri produk tautan & menyusun copywriting standar industri' . ($cachedImg !== '' ? ' + foto resmi.' : '.');
         $mode = 'gemini_search_grounded';
     } else {
-        $notice = 'Gemini AI menyusun copywriting dari detail produk tautan' . ($detectedLabel !== '' ? ': "' . mb_substr($detectedLabel, 0, 52) . '"' : '') . '.';
+        $notice = 'Gemini AI' . $modelNote . ' menyusun copywriting adaptif standar industri' . ($detectedLabel !== '' ? ': "' . mb_substr($detectedLabel, 0, 48) . '"' : '') . '.';
         $mode = 'gemini_slug_aware';
     }
 
@@ -862,12 +1025,12 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         'mode' => $mode,
         'detected_product' => $detectedLabel,
         'notice' => $notice,
-        'title' => mb_substr(strip_tags(trim((string)$parsed['title'])), 0, 150),
-        'subtitle' => mb_substr(strip_tags(trim((string)$parsed['subtitle'])), 0, 240),
-        'badge_text' => mb_substr(strip_tags(trim((string)($parsed['badge_text'] ?? ($partnerName . ' · ' . $catLabel)))), 0, 55),
-        'cta_label' => mb_substr(strip_tags(trim((string)($parsed['cta_label'] ?? 'Cek Promo'))), 0, 50),
+        'title' => mb_substr(strip_tags(trim((string)$parsed['title'])), 0, 120),
+        'subtitle' => mb_substr(strip_tags(trim((string)$parsed['subtitle'])), 0, 210),
+        'badge_text' => mb_substr(strip_tags(trim((string)($parsed['badge_text'] ?? ($partnerName . ' · ' . $catLabel)))), 0, 48),
+        'cta_label' => mb_substr(strip_tags(trim((string)($parsed['cta_label'] ?? 'Cek Promo'))), 0, 40),
         'target_city' => mb_substr(strip_tags(trim((string)($parsed['target_city'] ?? ($hint !== '' ? $hint : $pageCtx['url_city'])))), 0, 75),
         'image_url' => $cachedImg,
-        'source_image_url' => (string)($pageCtx['image_url'] ?? ''),
+        'source_image_url' => $sourceImg,
     ];
 }
