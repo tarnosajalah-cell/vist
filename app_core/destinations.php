@@ -1553,24 +1553,34 @@ function match_living_essential_affiliate(array $item, array $offers): ?array
         return null;
     }
     $keys = $item['keywords'] ?? [];
-    $catFallback = null;
+    $genericFallback = null;
+    $narrowWords = ['selimut', 'sprei', 'bantal', 'guling', 'kasur', 'bedcover', 'bardi', 'cctv', 'rice cooker', 'kipas', 'setrika', 'vacuum', 'meja', 'lemari', 'handuk'];
     foreach ($offers as $of) {
         $cat = function_exists('affiliate_effective_category') ? affiliate_effective_category($of) : strtolower((string)($of['category'] ?? ''));
         $isLivingCat = ($cat === 'keperluan-hunian' || str_contains($cat, 'hunian') || str_contains($cat, 'kos'));
         if (!$isLivingCat) {
             continue;
         }
-        if ($catFallback === null) {
-            $catFallback = $of;
-        }
-        $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['badge_text'] ?? ''));
+        $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['badge_text'] ?? '') . ' ' . (string)($of['cta_label'] ?? ''));
         foreach ($keys as $kw) {
             if ($kw !== '' && str_contains($hay, strtolower($kw))) {
                 return $of;
             }
         }
+        if ($genericFallback === null) {
+            $isNarrow = false;
+            foreach ($narrowWords as $nw) {
+                if (str_contains($hay, $nw)) {
+                    $isNarrow = true;
+                    break;
+                }
+            }
+            if (!$isNarrow) {
+                $genericFallback = $of;
+            }
+        }
     }
-    return $catFallback;
+    return $genericFallback;
 }
 
 function seed_nusantara_locations(PDO $pdo): void

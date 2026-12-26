@@ -111,6 +111,112 @@ function affiliate_cta_label_en(string $cat): string {
     };
 }
 
+function affiliate_consistent_cta_label(array $of, string $lang = 'id'): string {
+    $effCat = affiliate_effective_category($of);
+    $contentHay = strtolower(trim(
+        (string)($of['title'] ?? '') . ' ' .
+        (string)($of['subtitle'] ?? '') . ' ' .
+        (string)($of['affiliate_url'] ?? '')
+    ));
+    $rawCta = trim((string)($of['cta_label'] ?? ''));
+    $ctaLow = strtolower($rawCta);
+
+    $smartHomeKws = ['bardi', 'smart home', 'smart bulb', 'lampu pintar', 'stop kontak', 'cctv', 'ip cam'];
+    $applianceKws = ['rice cooker', 'magic com', 'panci listrik', 'teko listrik', 'setrika', 'kipas angin', 'vacuum', 'dispenser', 'ac portable', 'air cooler', 'humidifier', 'diffuser', 'elektronik', 'kulkas', 'microwave', 'blender', 'charger', 'powerbank'];
+    $beddingKws = ['selimut', 'sprei', 'bantal', 'guling', 'kasur', 'matras', 'bedcover'];
+    $furnitureKws = ['meja lipat', 'meja laptop', 'meja belajar', 'rak susun', 'rak buku', 'rak sepatu', 'storage box', 'lemari', 'jemuran', 'gantungan baju', 'hanger'];
+
+    $hasAny = static function (string $hay, array $kws): bool {
+        foreach ($kws as $kw) {
+            if ($kw !== '' && str_contains($hay, $kw)) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    $derivedId = match ($effCat) {
+        'bus' => 'Cek Tiket Bus',
+        'pesawat' => 'Cek Tiket Pesawat',
+        'kereta' => 'Cek Tiket Kereta',
+        'hotel' => 'Cek Promo Hotel',
+        'atraksi' => 'Cek Tiket Wisata',
+        'sewa-mobil' => 'Cek Sewa Mobil',
+        'oleh-oleh' => 'Cek Oleh-Oleh',
+        'kerajinan' => 'Cek Batik & Wastra',
+        'kuliner' => 'Cek Promo Kuliner',
+        'keperluan-hunian' => (
+            $hasAny($contentHay, $smartHomeKws) ? 'Cek Smart Home' : (
+                $hasAny($contentHay, $applianceKws) ? 'Cek Elektronik Kos' : (
+                    str_contains($contentHay, 'selimut') ? 'Cek Selimut' : (
+                        $hasAny($contentHay, $beddingKws) ? 'Cek Perlengkapan Tidur' : (
+                            $hasAny($contentHay, $furnitureKws) ? 'Cek Perlengkapan Kamar' : 'Cek Perlengkapan Kos'
+                        )
+                    )
+                )
+            )
+        ),
+        default => 'Lihat Promo',
+    };
+
+    $derivedEn = match ($effCat) {
+        'keperluan-hunian' => (
+            $hasAny($contentHay, $smartHomeKws) ? 'Shop Smart Home' : (
+                $hasAny($contentHay, $applianceKws) ? 'Shop Room Appliances' : (
+                    $hasAny($contentHay, $beddingKws) ? 'Shop Bedding' : 'Shop Room Essentials'
+                )
+            )
+        ),
+        default => affiliate_cta_label_en($effCat),
+    };
+
+    if ($lang === 'en') {
+        return $derivedEn;
+    }
+
+    if ($rawCta === '' || mb_strlen($rawCta) > 40) {
+        return $derivedId;
+    }
+
+    $hasTextContext = trim((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '')) !== '';
+
+    // Strict contradiction checks: never allow a mismatched product/category CTA to leak
+    $beddingCta = $hasAny($ctaLow, ['selimut', 'sprei', 'bantal', 'guling', 'kasur', 'bedcover']);
+    if ($beddingCta && ($effCat !== 'keperluan-hunian' || ($hasTextContext && !$hasAny($contentHay, $beddingKws)))) {
+        return $derivedId;
+    }
+    $electronicCta = $hasAny($ctaLow, ['bardi', 'smart home', 'elektronik', 'kipas', 'rice cooker', 'cctv', 'lampu']);
+    if ($electronicCta && ($effCat !== 'keperluan-hunian' || ($hasTextContext && !$hasAny($contentHay, array_merge($smartHomeKws, $applianceKws))))) {
+        return $derivedId;
+    }
+    $hotelCta = $hasAny($ctaLow, ['hotel', 'vila', 'menginap', 'stay']);
+    if ($hotelCta && $effCat !== 'hotel') {
+        return $derivedId;
+    }
+    $flightCta = $hasAny($ctaLow, ['pesawat', 'flight']);
+    if ($flightCta && $effCat !== 'pesawat') {
+        return $derivedId;
+    }
+    $trainCta = $hasAny($ctaLow, ['kereta', 'train']);
+    if ($trainCta && $effCat !== 'kereta') {
+        return $derivedId;
+    }
+    $busCta = $hasAny($ctaLow, ['tiket bus', 'shuttle']);
+    if ($busCta && $effCat !== 'bus') {
+        return $derivedId;
+    }
+    $souvenirCta = $hasAny($ctaLow, ['oleh-oleh', 'oleh oleh', 'batik', 'wastra', 'kuliner']);
+    if ($souvenirCta && !in_array($effCat, ['oleh-oleh', 'kerajinan', 'kuliner'], true)) {
+        return $derivedId;
+    }
+    $livingCta = $hasAny($ctaLow, ['kos', 'kost', 'kamar', 'apartemen', 'hunian']);
+    if ($livingCta && $effCat !== 'keperluan-hunian') {
+        return $derivedId;
+    }
+
+    return $rawCta;
+}
+
 
 function detect_affiliate_category(string $url, string $title = '', string $subtitle = '', string $hint = '', string $fallback = ''): string {
     $hay = strtolower(trim($url . ' ' . $title . ' ' . $subtitle . ' ' . $hint));

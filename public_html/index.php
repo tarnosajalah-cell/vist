@@ -1003,14 +1003,12 @@ $destShowAllLabel = match ($cat) {
       </div>
     </div>
     <?php if (!empty($livingAffiliateOffers)): ?>
-    <div class="aff-embedded-wrap">
-      <div class="aff-embedded-kicker"><?= $lang === 'en' ? 'Partner Deals for Your Room' : 'Promo Perlengkapan Kamar' ?></div>
-      <div class="aff-stage-rail<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
+    <div class="aff-stage-rail<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
       <?php foreach ($livingAffiliateOffers as $ao):
         $aoImg = affiliate_smart_image_for_offer($ao);
         $aoPoster = affiliate_is_poster_mode($ao);
         $aoEffCat = affiliate_effective_category($ao);
-        $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
+        $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
         $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
         $aoTitle = trim((string)($ao['title'] ?? ''));
       ?>
@@ -1027,9 +1025,8 @@ $destShowAllLabel = match ($cat) {
         </div>
       </a>
       <?php endforeach; ?>
-      </div>
     </div>
-    <?php endif; ?>
+    <?php else: ?>
     <div class="grid-4 m-rail" data-mobile-carousel="auto">
       <?php foreach ($livingEssentials as $le):
         $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
@@ -1044,7 +1041,7 @@ $destShowAllLabel = match ($cat) {
         <p><?= e($lang === 'en' ? $le['desc_en'] : $le['desc_id']) ?></p>
         <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
           <?php if ($matchedLiving !== null): ?>
-            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedLiving['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedLiving['partner_name']) ?>"><?= e((string)($matchedLiving['cta_label'] ?: ($lang === 'en' ? 'Shop on Partner' : 'Beli di Partner'))) ?> ↗</a>
+            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedLiving['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedLiving['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedLiving, $lang)) ?> ↗</a>
           <?php else: ?>
             <a class="btn btn-sm" href="/?cat=<?= e($le['fallback_cat']) ?>"><?= $le['fallback_cat'] === 'kos' ? ($lang === 'en' ? 'Browse Boarding Rooms' : 'Lihat Daftar Kos') : ($lang === 'en' ? 'Browse Apartments' : 'Lihat Apartemen') ?></a>
           <?php endif; ?>
@@ -1052,6 +1049,7 @@ $destShowAllLabel = match ($cat) {
       </article>
       <?php endforeach; ?>
     </div>
+    <?php endif; ?>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
         ? 'Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
@@ -1075,14 +1073,12 @@ $destShowAllLabel = match ($cat) {
       </div>
     </div>
     <?php if (!empty($souvenirAffiliateOffers)): ?>
-    <div class="aff-embedded-wrap">
-      <div class="aff-embedded-kicker"><?= $lang === 'en' ? 'Partner Deals on Local Goods' : 'Promo Oleh-Oleh & Produk Lokal' ?></div>
-      <div class="aff-stage-rail<?= count($souvenirAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="souvenirAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Regional souvenirs and culinary partner offers' : 'Penawaran partner oleh-oleh, kuliner, dan wastra daerah' ?>">
+    <div class="aff-stage-rail<?= count($souvenirAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="souvenirAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Regional souvenirs and culinary partner offers' : 'Penawaran partner oleh-oleh, kuliner, dan wastra daerah' ?>">
       <?php foreach ($souvenirAffiliateOffers as $ao):
         $aoImg = affiliate_smart_image_for_offer($ao);
         $aoPoster = affiliate_is_poster_mode($ao);
         $aoEffCat = affiliate_effective_category($ao);
-        $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
+        $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
         $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
         $aoTitle = trim((string)($ao['title'] ?? ''));
       ?>
@@ -1099,9 +1095,8 @@ $destShowAllLabel = match ($cat) {
         </div>
       </a>
       <?php endforeach; ?>
-      </div>
     </div>
-    <?php endif; ?>
+    <?php else: ?>
     <div class="chip-row" id="souvenirTabs" style="margin-bottom:18px;">
       <button type="button" class="chip active" data-souvenir-filter="all"><?= $lang === 'en' ? 'All (' . $souvenirTotal . ')' : 'Semua (' . $souvenirTotal . ')' ?></button>
       <button type="button" class="chip" data-souvenir-filter="kuliner"><?= $lang === 'en' ? 'Food & Coffee (' . $kulinerCount . ')' : 'Kuliner & Minuman (' . $kulinerCount . ')' ?></button>
@@ -1126,7 +1121,7 @@ $destShowAllLabel = match ($cat) {
         <p><?= e($lang === 'en' ? $sv['desc_en'] : $sv['desc_id']) ?></p>
         <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
           <?php if ($matchedAff !== null): ?>
-            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= e($lang === 'en' ? affiliate_cta_label_en((string)($matchedAff['category'] ?? 'oleh-oleh')) : (string)($matchedAff['cta_label'] ?: 'Cek Partner Resmi')) ?> ↗</a>
+            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedAff, $lang)) ?> ↗</a>
           <?php else: ?>
             <a class="btn btn-sm" href="/lokasi/<?= e($sv['city_slug']) ?>"><?= $lang === 'en' ? 'Explore ' . $sv['city'] : 'Jelajahi ' . $sv['city'] ?></a>
           <?php endif; ?>
@@ -1137,11 +1132,19 @@ $destShowAllLabel = match ($cat) {
     <div id="souvenirMoreWrap" style="text-align:center;margin-top:18px;">
       <button type="button" id="souvenirShowAllBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Show All Specialties (' . $souvenirTotal . ')' : 'Tampilkan Semua Oleh-Oleh (' . $souvenirTotal . ')' ?></button>
     </div>
+    <?php endif; ?>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
-      <?= $lang === 'en'
-        ? 'Regional culinary photos use open public sources. Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
-        : 'Foto memakai sumber terbuka. Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
-      <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure & open-source table' : 'Baca ketentuan & tabel sumber terbuka' ?></a>
+      <?php if (!empty($souvenirAffiliateOffers)): ?>
+        <?= $lang === 'en'
+          ? 'Partner links may earn us a commission at no extra cost to you. '
+          : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
+        <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
+      <?php else: ?>
+        <?= $lang === 'en'
+          ? 'Regional culinary photos use open public sources. Partner links may earn us a commission at no extra cost to you. '
+          : 'Foto memakai sumber terbuka. Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
+        <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure &amp; open-source table' : 'Baca ketentuan &amp; tabel sumber terbuka' ?></a>
+      <?php endif; ?>
     </p>
   </section>
   <?php endif; ?>
@@ -1160,7 +1163,7 @@ $destShowAllLabel = match ($cat) {
         $aoImg = affiliate_smart_image_for_offer($ao);
         $aoPoster = affiliate_is_poster_mode($ao);
         $aoEffCat = affiliate_effective_category($ao);
-        $aoCtaText = $lang === 'en' ? affiliate_cta_label_en($aoEffCat) : (string)($ao['cta_label'] ?: 'Cek Promo');
+        $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
         $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
         $aoTitle = trim((string)($ao['title'] ?? ''));
       ?>
@@ -1178,6 +1181,12 @@ $destShowAllLabel = match ($cat) {
       </a>
       <?php endforeach; ?>
     </div>
+    <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
+      <?= $lang === 'en'
+        ? 'Partner links may earn us a commission at no extra cost to you. '
+        : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
+      <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
+    </p>
   </section>
   <?php endif; ?>
 
