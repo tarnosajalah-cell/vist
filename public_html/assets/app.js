@@ -773,14 +773,21 @@ const subEl = document.getElementById('affSubtitle');
 const badgeEl = document.getElementById('affBadge');
 const ctaEl = document.getElementById('affCta');
 const csrfEl = form.querySelector('input[name="_csrf"]');
-if (catEl && partnerEl) {
-catEl.addEventListener('change', () => {
-const cur = partnerEl.value.trim();
-const isShop = ['oleh-oleh', 'kerajinan', 'keperluan-hunian', 'kuliner', 'belanja'].includes(catEl.value);
-if (isShop && (cur === '' || cur === 'Blibli Tiket')) partnerEl.value = 'Blibli';
-if (!isShop && (cur === '' || cur === 'Blibli')) partnerEl.value = 'Blibli Tiket';
-if (badgeEl && isShop && badgeEl.value.startsWith('Blibli Tiket')) badgeEl.value = catEl.value === 'kerajinan' ? 'Blibli · Wastra & Kerajinan' : (catEl.value === 'keperluan-hunian' ? 'Blibli · Perlengkapan Hunian' : 'Blibli · Oleh-Oleh');
-if (ctaEl && isShop && ctaEl.value === 'Cek Tiket & Promo') ctaEl.value = 'Beli di Blibli';
+const detectPartnerFromUrl = (rawUrl) => {
+try {
+const h = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '');
+const pairs = [['tokopedia', 'Tokopedia'], ['shopee', 'Shopee'], ['shp.ee', 'Shopee'], ['blibli', 'Blibli'], ['blib.li', 'Blibli'], ['tiket.com', 'tiket.com'], ['tkt.to', 'tiket.com'], ['traveloka', 'Traveloka'], ['trv.lk', 'Traveloka'], ['lazada', 'Lazada'], ['tiktok', 'TikTok Shop'], ['agoda', 'Agoda'], ['booking.com', 'Booking.com'], ['klook', 'Klook'], ['redbus', 'redBus'], ['bukalapak', 'Bukalapak'], ['zalora', 'Zalora'], ['sociolla', 'Sociolla'], ['amazon.', 'Amazon'], ['amzn.to', 'Amazon']];
+for (const [k, v] of pairs) { if (h.includes(k)) return v; }
+const parts = h.split('.');
+let core = parts[0] || '';
+if (['m', 's', 'id', 'go', 'r', 'l', 'shop', 'store', 'app', 'link'].includes(core) && parts[1]) core = parts[1];
+return core ? core.charAt(0).toUpperCase() + core.slice(1) : 'Partner Resmi';
+} catch (_) { return ''; }
+};
+if (urlEl && partnerEl) {
+urlEl.addEventListener('change', () => {
+const det = detectPartnerFromUrl(urlEl.value.trim());
+if (det && (!partnerEl.value.trim() || partnerEl.value.trim() === 'Partner Resmi')) partnerEl.value = det;
 });
 }
 btn.addEventListener('click', async () => {
@@ -800,7 +807,7 @@ body.set('_csrf', csrfEl ? csrfEl.value : '');
 body.set('act', 'ai_generate_affiliate');
 body.set('affiliate_url', urlVal);
 body.set('category', catEl ? catEl.value : 'auto');
-body.set('partner_name', partnerEl ? partnerEl.value : 'Blibli Tiket');
+body.set('partner_name', partnerEl ? partnerEl.value : '');
 body.set('hint', hintEl ? hintEl.value : '');
 const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
 const timer = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
@@ -820,6 +827,7 @@ if (statusEl) statusEl.textContent = data.error || 'Gagal membuat copywriting.';
 return;
 }
 if (catEl && data.detected_category && Array.from(catEl.options).some((o) => o.value === data.detected_category)) { catEl.value = data.detected_category; catEl.dispatchEvent(new Event('change')); }
+if (partnerEl && data.detected_partner) partnerEl.value = data.detected_partner;
 if (titleEl && data.title) titleEl.value = data.title;
 if (subEl && data.subtitle) subEl.value = data.subtitle;
 if (badgeEl && data.badge_text) badgeEl.value = data.badge_text;
@@ -829,11 +837,15 @@ const imgUrlEl = document.getElementById('affImageUrl');
 const srcImgEl = document.getElementById('affSourceImg');
 const prevWrap = document.getElementById('affPhotoPreviewWrap');
 const prevImg = document.getElementById('affPhotoPreview');
+const sharedB64El = document.getElementById('affSharedPhotoB64');
+const hasSharedPhoto = !!(sharedB64El && sharedB64El.value.startsWith('data:image/'));
+if (!hasSharedPhoto) {
 if (imgUrlEl && data.image_url) {
 imgUrlEl.value = data.image_url;
 if (prevImg && prevWrap) { prevImg.src = data.image_url; prevWrap.style.display = 'flex'; }
 } else if (srcImgEl && data.source_image_url && !srcImgEl.value.trim()) {
 srcImgEl.value = data.source_image_url;
+}
 }
 if (statusEl) statusEl.textContent = data.notice || 'Copywriting siap ditinjau dan ditayangkan.';
 } catch (err) {
@@ -843,6 +855,56 @@ btn.disabled = false;
 btn.textContent = origText;
 }
 });
+
+window.vistReceiveAndroidShare = function(payload) {
+if (!payload || typeof payload !== 'object') return;
+const sharedB64El = document.getElementById('affSharedPhotoB64');
+const photoFileEl = document.getElementById('affPhotoFile');
+const prevWrap = document.getElementById('affPhotoPreviewWrap');
+const prevImg = document.getElementById('affPhotoPreview');
+let notes = [];
+if (payload.url && urlEl) {
+const cleanUrl = String(payload.url).trim();
+urlEl.value = cleanUrl;
+if (catEl && Array.from(catEl.options).some((o) => o.value === 'auto')) catEl.value = 'auto';
+if (partnerEl) {
+const detPartner = detectPartnerFromUrl(cleanUrl);
+if (detPartner) partnerEl.value = detPartner;
+}
+notes.push('Tautan partner terisi otomatis');
+}
+if (payload.title && hintEl) {
+hintEl.value = String(payload.title).trim();
+}
+if (payload.photoDataUrl && typeof payload.photoDataUrl === 'string' && payload.photoDataUrl.startsWith('data:image/')) {
+if (sharedB64El) sharedB64El.value = payload.photoDataUrl;
+if (prevImg && prevWrap) {
+prevImg.src = payload.photoDataUrl;
+prevWrap.style.display = 'flex';
+}
+if (photoFileEl && typeof DataTransfer !== 'undefined') {
+try {
+const parts = payload.photoDataUrl.split(',');
+const binStr = atob(parts[1] || '');
+const u8 = new Uint8Array(binStr.length);
+for (let i = 0; i < binStr.length; i++) u8[i] = binStr.charCodeAt(i);
+const file = new File([u8], payload.photoName || 'shared_product.jpg', { type: 'image/jpeg' });
+const dt = new DataTransfer();
+dt.items.add(file);
+photoFileEl.files = dt.files;
+} catch (_) {}
+}
+notes.push('Foto produk siap diunggah');
+}
+if (statusEl && notes.length) {
+statusEl.textContent = notes.join(' · ') + '.';
+}
+form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+if (payload.url && btn && !btn.disabled) {
+setTimeout(() => btn.click(), 250);
+}
+};
+
 const testBtn = document.getElementById('btnGeminiTest');
 if (testBtn) {
 testBtn.addEventListener('click', async () => {

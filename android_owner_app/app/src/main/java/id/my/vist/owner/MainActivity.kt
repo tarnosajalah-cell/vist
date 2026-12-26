@@ -5,6 +5,12 @@ import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.core.content.IntentCompat
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import android.os.Bundle
 import android.os.Environment
 import android.os.SystemClock
@@ -49,6 +55,10 @@ class MainActivity : AppCompatActivity() {
     private var isUnlocked = false
     private var lastPausedAt = 0L
     private var suppressNavSelection = false
+    private var pendingShareUrl: String? = null
+    private var pendingShareTitle: String? = null
+    private var pendingSharePhotoDataUrl: String? = null
+    private var pendingSharePhotoName: String = "shared_product.jpg"
 
     private val allowedHosts = setOf(
         "vist.my.id",
@@ -100,8 +110,110 @@ class MainActivity : AppCompatActivity() {
             webView.reload()
         }
 
-        webView.loadUrl(panelUrl("overview"))
+        if (!handleShareIntent(intent)) {
+            webView.loadUrl(panelUrl("overview"))
+        }
         promptUnlock()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    private fun handleShareIntent(intent: Intent?): Boolean {
+        if (intent == null || intent.action != Intent.ACTION_SEND) return false
+        var foundAny = false
+
+        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+        if (sharedText.isNotEmpty() || sharedSubject.isNotEmpty()) {
+            val urlRegex = Regex("https://[^\\s<>]+", RegexOption.IGNORE_CASE)
+            val match = urlRegex.find(sharedText) ?: urlRegex.find(sharedSubject)
+            if (match != null) {
+                val rawUrl = match.value.trimEnd { ch -> ch == '.' || ch == ',' || ch == ')' || ch == ']' }
+                pendingShareUrl = rawUrl
+                foundAny = true
+            }
+            val cleanedTitle = (if (sharedSubject.isNotEmpty()) sharedSubject else sharedText)
+                .replace(urlRegex, "")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .take(120)
+            if (cleanedTitle.length >= 3) {
+                pendingShareTitle = cleanedTitle
+                foundAny = true
+            }
+        }
+
+        val streamUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        if (streamUri != null) {
+            val encoded = encodeSharedImage(streamUri)
+            if (encoded != null) {
+                pendingSharePhotoDataUrl = encoded
+                pendingSharePhotoName = "vist_share_${System.currentTimeMillis()}.jpg"
+                foundAny = true
+            }
+        }
+
+        if (!foundAny) return false
+        Toast.makeText(this, "Membuka tab Partner VIST...", Toast.LENGTH_SHORT).show()
+        webView.loadUrl(panelUrl("partner"))
+        return true
+    }
+
+    private fun encodeSharedImage(uri: Uri): String? {
+        return try {
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+            if (bytes.isEmpty() || bytes.size > 12 * 1024 * 1024) return null
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+            var sample = 1
+            while (opts.outWidth / sample > 1920 || opts.outHeight / sample > 1920) {
+                sample *= 2
+            }
+            val decOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+            val rawBmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decOpts) ?: return null
+            val maxDim = 960
+            val bmp = if (rawBmp.width > maxDim || rawBmp.height > maxDim) {
+                val scale = maxDim.toFloat() / maxOf(rawBmp.width, rawBmp.height).toFloat()
+                val w = maxOf(1, (rawBmp.width * scale).toInt())
+                val h = maxOf(1, (rawBmp.height * scale).toInt())
+                val scaled = Bitmap.createScaledBitmap(rawBmp, w, h, true)
+                if (scaled !== rawBmp) rawBmp.recycle()
+                scaled
+            } else {
+                rawBmp
+            }
+            val out = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.JPEG, 86, out)
+            bmp.recycle()
+            val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            "data:image/jpeg;base64,$b64"
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun dispatchPendingShareIfReady(view: WebView?, url: String?) {
+        if (view == null || url.isNullOrBlank()) return
+        val tab = Uri.parse(url).getQueryParameter("tab") ?: ""
+        if (tab != "partner") return
+        if (pendingShareUrl == null && pendingShareTitle == null && pendingSharePhotoDataUrl == null) return
+        val payload = JSONObject().apply {
+            pendingShareUrl?.let { put("url", it) }
+            pendingShareTitle?.let { put("title", it) }
+            pendingSharePhotoDataUrl?.let {
+                put("photoDataUrl", it)
+                put("photoName", pendingSharePhotoName)
+            }
+        }
+        pendingShareUrl = null
+        pendingShareTitle = null
+        pendingSharePhotoDataUrl = null
+        val jsCall = "window.vistReceiveAndroidShare && window.vistReceiveAndroidShare(${payload});"
+        view.evaluateJavascript(jsCall, null)
     }
 
     override fun onPause() {
@@ -204,7 +316,7 @@ class MainActivity : AppCompatActivity() {
         settings.setSupportMultipleWindows(false)
         settings.builtInZoomControls = false
         settings.displayZoomControls = false
-        settings.userAgentString = "${settings.userAgentString} VistOwnerApp/1.0"
+        settings.userAgentString = "${settings.userAgentString} VistOwnerApp/1.2"
 
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)
@@ -234,6 +346,7 @@ class MainActivity : AppCompatActivity() {
                 progressBar.visibility = View.GONE
                 CookieManager.getInstance().flush()
                 syncTabFromUrl(url)
+                dispatchPendingShareIfReady(view, url)
             }
 
             override fun onReceivedError(

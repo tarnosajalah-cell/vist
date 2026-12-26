@@ -74,7 +74,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=62" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=63" defer></script></body></html>';
     exit;
 }
 
@@ -118,10 +118,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Content-Type: application/json; charset=UTF-8');
         $affUrl = (string)($_POST['affiliate_url'] ?? '');
         $affCat = sanitize_url_slug((string)($_POST['category'] ?? 'auto'));
-        $affPartner = trim(strip_tags((string)($_POST['partner_name'] ?? 'Blibli Tiket')));
-        if ($affPartner === '') {
-            $affPartner = 'Blibli Tiket';
-        }
+        $affPartner = trim(strip_tags((string)($_POST['partner_name'] ?? '')));
+        $affPartner = detect_affiliate_partner($affUrl, $affPartner);
         $affHint = trim(strip_tags((string)($_POST['hint'] ?? '')));
         $aiRes = gemini_generate_affiliate_copy($affUrl, $affCat, $affPartner, $affHint);
         log_security_event((int)$admin['id'], 'admin_gemini_copy', 'mode=' . ($aiRes['mode'] ?? 'err'));
@@ -130,7 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($act === 'add_affiliate') {
         $validUrl = validate_affiliate_url((string)($_POST['affiliate_url'] ?? ''));
-        $partnerName = mb_substr(trim(strip_tags((string)($_POST['partner_name'] ?? 'Blibli Tiket'))), 0, 80);
+        $partnerName = mb_substr(trim(strip_tags((string)($_POST['partner_name'] ?? ''))), 0, 80);
         $affCat = sanitize_url_slug((string)($_POST['category'] ?? 'auto'));
         $affTitle = mb_substr(trim(strip_tags((string)($_POST['title'] ?? ''))), 0, 160);
         $affSub = mb_substr(trim(strip_tags((string)($_POST['subtitle'] ?? ''))), 0, 260);
@@ -139,12 +137,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $affCity = mb_substr(trim(strip_tags((string)($_POST['target_city'] ?? ''))), 0, 80);
         $affImg = affiliate_safe_image_path((string)($_POST['image_url'] ?? ''));
         $srcImgUrl = trim((string)($_POST['source_image_url'] ?? ''));
+        $sharedPhotoB64 = trim((string)($_POST['shared_photo_b64'] ?? ''));
         if (!empty($_FILES['affiliate_photo']['tmp_name'])) {
             $up = affiliate_upload_image($_FILES['affiliate_photo']);
             if (!empty($up['ok'])) {
                 $affImg = (string)$up['path'];
             } else {
                 $flashErr = (string)$up['error'];
+            }
+        } elseif ($sharedPhotoB64 !== '') {
+            $upB64 = affiliate_save_base64_image($sharedPhotoB64);
+            if (!empty($upB64['ok'])) {
+                $affImg = (string)$upB64['path'];
+            } else {
+                $flashErr = (string)$upB64['error'];
             }
         } elseif ($affImg === '' && $srcImgUrl !== '') {
             $affImg = affiliate_download_image($srcImgUrl);
@@ -159,7 +165,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($flashErr === '') {
             $resolvedCat = detect_affiliate_category($validUrl, $affTitle, $affSub, $affBadge . ' ' . $affCta . ' ' . $affCity, $affCat);
             $stmt = $pdo->prepare('INSERT INTO affiliate_offers (partner_name, category, title, subtitle, badge_text, cta_label, affiliate_url, image_url, target_city) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
-            $stmt->execute([$partnerName !== '' ? $partnerName : 'Blibli Tiket', $resolvedCat, $affTitle, $affSub, $affBadge !== '' ? $affBadge : 'Partner Perjalanan', $affCta !== '' ? $affCta : 'Cek Promo', $validUrl, $affImg, $affCity]);
+            $resolvedPartner = detect_affiliate_partner($validUrl, $partnerName);
+            $stmt->execute([$resolvedPartner, $resolvedCat, $affTitle, $affSub, $affBadge !== '' ? $affBadge : 'Partner Perjalanan', $affCta !== '' ? $affCta : 'Cek Promo', $validUrl, $affImg, $affCity]);
             log_security_event((int)$admin['id'], 'admin_add_affiliate', $affTitle);
             $flashOk = 'Kartu afiliasi berhasil ditayangkan' . ($affImg !== '' ? ' dengan foto produk asli.' : ' di beranda VIST.');
         }
@@ -1483,18 +1490,18 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <div class="grid-2">
             <div>
               <label class="stat-label" for="affPartner">Nama Partner</label>
-              <input class="input" id="affPartner" type="text" name="partner_name" value="Blibli Tiket" required placeholder="Blibli / Blibli Tiket">
+              <input class="input" id="affPartner" type="text" name="partner_name" value="" placeholder="Otomatis dari link (Tokopedia, Shopee, Blibli, Traveloka, TikTok Shop, dll.)">
             </div>
             <div>
               <label class="stat-label" for="affCat">Kategori Partner</label>
               <select class="select" id="affCat" name="category">
                 <option value="auto" selected>Otomatis Deteksi dari Link &amp; Produk</option>
                 <option value="bus">Tiket Bus &amp; Travel</option>
-                <option value="oleh-oleh">Makanan &amp; Oleh-Oleh Khas (Blibli)</option>
-                <option value="kerajinan">Batik, Kebaya &amp; Kerajinan Daerah (Blibli)</option>
-                <option value="keperluan-hunian">Perlengkapan Kos &amp; Apartemen (Blibli)</option>
+                <option value="oleh-oleh">Makanan &amp; Oleh-Oleh Khas</option>
+                <option value="kerajinan">Batik, Kebaya &amp; Kerajinan Daerah</option>
+                <option value="keperluan-hunian">Perlengkapan Kos &amp; Apartemen</option>
                 <option value="kuliner">Kuliner &amp; Voucher Resto</option>
-                <option value="belanja">Belanja &amp; Perlengkapan Wisata (Blibli)</option>
+                <option value="belanja">Belanja &amp; Perlengkapan Wisata</option>
                 <option value="pesawat">Tiket Pesawat</option>
                 <option value="kereta">Tiket Kereta Api</option>
                 <option value="hotel">Hotel &amp; Vila</option>
@@ -1505,7 +1512,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           </div>
           <div>
             <label class="stat-label" for="affUrl">Tempel Tautan Partner</label>
-            <input class="input" id="affUrl" type="url" name="affiliate_url" required placeholder="Tempel tautan produk Blibli / Blibli Tiket (shortlink atau link lengkap)">
+            <input class="input" id="affUrl" type="url" name="affiliate_url" required placeholder="Tempel tautan afiliasi dari marketplace atau toko resmi mana pun (https://...)">
           </div>
           <div class="grid-2">
             <div>
@@ -1528,7 +1535,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <div class="grid-2">
             <div>
               <label class="stat-label" for="affBadge">Label Badge</label>
-              <input class="input" id="affBadge" type="text" name="badge_text" value="Blibli Tiket · Partner" required>
+              <input class="input" id="affBadge" type="text" name="badge_text" value="Partner Resmi" required>
             </div>
             <div>
               <label class="stat-label" for="affCta">Teks Tombol</label>
@@ -1536,6 +1543,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             </div>
           </div>
           <input type="hidden" id="affImageUrl" name="image_url" value="">
+          <input type="hidden" id="affSharedPhotoB64" name="shared_photo_b64" value="">
           <div id="affPhotoPreviewWrap" style="display:none;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--line);">
             <img id="affPhotoPreview" src="" alt="Pratinjau foto produk partner" style="width:96px;height:60px;object-fit:cover;border-radius:10px;border:1px solid var(--line);">
             <div style="font-size:.8rem;color:var(--muted);"><strong style="color:var(--ink);display:block;">Foto Produk Asli Terdeteksi</strong>Otomatis disimpan lokal agar tampil tajam &amp; cepat.</div>
@@ -1892,6 +1900,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=62" defer></script>
+<script src="/assets/app.js?v=63" defer></script>
 </body>
 </html>

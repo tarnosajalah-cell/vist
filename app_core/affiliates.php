@@ -517,6 +517,14 @@ function affiliate_download_image(string $imgUrl): string {
         $referer = 'https://www.blibli.com/';
     } elseif (str_contains($imgHost, 'tiket')) {
         $referer = 'https://www.tiket.com/';
+    } elseif (str_contains($imgHost, 'tokopedia') || str_contains($imgHost, 'ecs7.tokopedia')) {
+        $referer = 'https://www.tokopedia.com/';
+    } elseif (str_contains($imgHost, 'shopee') || str_contains($imgHost, 'susercontent')) {
+        $referer = 'https://shopee.co.id/';
+    } elseif (str_contains($imgHost, 'lazcdn') || str_contains($imgHost, 'lazada')) {
+        $referer = 'https://www.lazada.co.id/';
+    } elseif (str_contains($imgHost, 'traveloka')) {
+        $referer = 'https://www.traveloka.com/';
     }
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -584,6 +592,86 @@ function affiliate_upload_image(array $file): array {
     imagedestroy($img);
     if ($saved === '') {
         return ['ok' => false, 'path' => '', 'error' => 'Gagal menyimpan foto ke server.'];
+    }
+    return ['ok' => true, 'path' => $saved, 'error' => ''];
+}
+
+
+function detect_affiliate_partner(string $url, string $fallback = ''): string {
+    $host = strtolower((string)(parse_url(trim($url), PHP_URL_HOST) ?? ''));
+    $host = preg_replace('/^www\./', '', $host) ?? $host;
+    $map = [
+        'tokopedia' => 'Tokopedia',
+        'shopee' => 'Shopee',
+        'shp.ee' => 'Shopee',
+        'blibli' => 'Blibli',
+        'blib.li' => 'Blibli',
+        'tiket.com' => 'tiket.com',
+        'tkt.to' => 'tiket.com',
+        'traveloka' => 'Traveloka',
+        'trv.lk' => 'Traveloka',
+        'lazada' => 'Lazada',
+        'tiktok' => 'TikTok Shop',
+        'agoda' => 'Agoda',
+        'booking.com' => 'Booking.com',
+        'klook' => 'Klook',
+        'redbus' => 'redBus',
+        'bukalapak' => 'Bukalapak',
+        'zalora' => 'Zalora',
+        'sociolla' => 'Sociolla',
+        'amazon.' => 'Amazon',
+        'amzn.to' => 'Amazon',
+        'trip.com' => 'Trip.com',
+        'pegipegi' => 'Pegipegi',
+        'invol.co' => 'Partner Resmi',
+        'invl.io' => 'Partner Resmi',
+        'ecosia' => 'Partner Resmi',
+    ];
+    foreach ($map as $needle => $label) {
+        if ($host !== '' && str_contains($host, $needle)) {
+            return $label;
+        }
+    }
+    $fb = trim($fallback);
+    if ($fb !== '' && !in_array(strtolower($fb), ['auto', 'otomatis', 'partner resmi'], true)) {
+        return mb_substr($fb, 0, 80);
+    }
+    if ($host !== '') {
+        $parts = explode('.', $host);
+        $core = $parts[0] ?? '';
+        if (in_array($core, ['m', 's', 'id', 'go', 'r', 'l', 'shop', 'store', 'app', 'link'], true) && isset($parts[1])) {
+            $core = $parts[1];
+        }
+        $clean = trim(preg_replace('/[^a-z0-9]+/i', ' ', $core) ?? '');
+        if (strlen($clean) >= 2) {
+            return mb_convert_case($clean, MB_CASE_TITLE, 'UTF-8');
+        }
+    }
+    return 'Partner Resmi';
+}
+
+function affiliate_save_base64_image(string $dataUrl): array {
+    $raw = trim($dataUrl);
+    if (!preg_match('#^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$#i', $raw, $m)) {
+        return ['ok' => false, 'path' => '', 'error' => 'Format foto share tidak valid.'];
+    }
+    $bin = base64_decode($m[2], true);
+    if ($bin === false || strlen($bin) < 200 || strlen($bin) > 5 * 1024 * 1024) {
+        return ['ok' => false, 'path' => '', 'error' => 'Ukuran foto share tidak valid (maks 5 MB).'];
+    }
+    $info = @getimagesizefromstring($bin);
+    $allowed = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
+    if (!is_array($info) || !in_array((int)($info[2] ?? 0), $allowed, true)) {
+        return ['ok' => false, 'path' => '', 'error' => 'Berkas bukan gambar JPG/PNG/WebP yang sah.'];
+    }
+    $img = @imagecreatefromstring($bin);
+    if (!$img) {
+        return ['ok' => false, 'path' => '', 'error' => 'Foto share tidak dapat diproses.'];
+    }
+    $saved = affiliate_save_gd_webp($img);
+    imagedestroy($img);
+    if ($saved === '') {
+        return ['ok' => false, 'path' => '', 'error' => 'Gagal menyimpan foto share ke server.'];
     }
     return ['ok' => true, 'path' => $saved, 'error' => ''];
 }
@@ -1051,6 +1139,10 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     }
 
     $pageCtx = fetch_affiliate_page_context($validUrl);
+    $detectedPartner = detect_affiliate_partner((string)($pageCtx['final_url'] ?: $validUrl), $partnerName);
+    if ($partnerName === '' || in_array(strtolower($partnerName), ['auto', 'otomatis', 'partner resmi', 'blibli tiket'], true)) {
+        $partnerName = $detectedPartner;
+    }
     $autoCat = detect_affiliate_category(
         $validUrl . ' ' . (string)($pageCtx['final_url'] ?? ''),
         (string)($pageCtx['title'] ?: $pageCtx['url_product'] ?: ''),
@@ -1074,6 +1166,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $fb['image_url'] = $cachedImg;
         $fb['source_image_url'] = (string)($pageCtx['image_url'] ?? '');
         $fb['detected_category'] = $category;
+        $fb['detected_partner'] = $partnerName;
         $fb['notice'] = 'Gemini API Key belum diisi — menggunakan draft pintar otomatis' . ($cachedImg !== '' ? ' beserta foto produk asli.' : '.');
         return $fb;
     }
@@ -1139,6 +1232,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $fb['image_url'] = $cachedImg;
         $fb['source_image_url'] = (string)($pageCtx['image_url'] ?? '');
         $fb['detected_category'] = $category;
+        $fb['detected_partner'] = $partnerName;
         $reason = '';
         if ($lastHttp === 429) {
             $reason = ' (kuota gratis Gemini sedang penuh sementara)';
@@ -1177,6 +1271,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         'mode' => $mode,
         'detected_product' => $detectedLabel,
         'detected_category' => $category,
+        'detected_partner' => $partnerName,
         'notice' => $notice,
         'title' => mb_substr(strip_tags(trim((string)$parsed['title'])), 0, 120),
         'subtitle' => mb_substr(strip_tags(trim((string)$parsed['subtitle'])), 0, 210),
