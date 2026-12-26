@@ -74,7 +74,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=48" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=49" defer></script></body></html>';
     exit;
 }
 
@@ -1513,7 +1513,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
               <div style="display:flex;gap:8px;width:100%;flex-wrap:wrap;"><button type="button" id="btnGeminiAffCopy" class="btn btn-primary" data-endpoint="<?= e($adminPath) ?>?tab=partner" style="flex:1 1 200px;">Lengkapi Teks Otomatis (Gemini AI)</button><button type="button" id="btnGeminiTest" class="btn btn-ghost" data-endpoint="<?= e($adminPath) ?>?tab=partner" style="flex:0 0 auto;">Uji Koneksi</button></div>
             </div>
           </div>
-          <div id="geminiAffStatus" class="section-sub" style="min-height:18px;font-weight:600;color:var(--accent);"></div>
+          <div id="geminiAffStatus" role="status" aria-live="polite" class="section-sub" style="min-height:18px;font-weight:600;color:var(--accent);"></div>
           <div>
             <label class="stat-label" for="affTitle">Judul Promo (Selaras Tema VIST)</label>
             <input class="input" id="affTitle" type="text" name="title" required placeholder="Akan terisi otomatis oleh Gemini AI...">
@@ -1889,6 +1889,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=48" defer></script>
+<script src="/assets/app.js?v=49" defer></script>
 </body>
 </html>

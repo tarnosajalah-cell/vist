@@ -33,6 +33,8 @@ if (!el) {
 el = document.createElement('div');
 el.id = 'hnToast';
 el.className = 'toast';
+el.setAttribute('role', 'status');
+el.setAttribute('aria-live', 'polite');
 document.body.appendChild(el);
 }
 el.textContent = msg;
@@ -1050,6 +1052,7 @@ safeInit(initQuickJumpAndSurprise);
 safeInit(initRecentlyViewed);
 safeInit(initStoryViewerAndWishlist);
 safeInit(initSmartAutocompleteAndTabSync);
+safeInit(initDedsSpotlight);
 });
 })();
 
@@ -1597,3 +1600,13 @@ document.addEventListener('submit', (ev) => {
     }
   }
 });
+function initDedsSpotlight() {
+if (window.matchMedia && (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(hover: hover) and (pointer: fine)').matches)) return;
+document.addEventListener('pointermove', (e) => {
+const card = e.target && e.target.closest ? e.target.closest('.card, .guide-card, .trust-card') : null;
+if (!card) return;
+const r = card.getBoundingClientRect();
+card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+}, { passive: true });
+}
