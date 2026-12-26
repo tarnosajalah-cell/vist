@@ -550,6 +550,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=61" defer></script>
+<script src="/assets/app.js?v=62" defer></script>
 </body>
 </html>

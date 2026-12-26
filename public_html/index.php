@@ -846,7 +846,7 @@ $destPartnerLabel = $lang === 'en' ? 'Partner Tickets ↗' : 'Tiket & Promo Part
 if (!empty($affiliateOffers)) {
     if ($isLivingTab) {
         foreach ($affiliateOffers as $candAff) {
-            $candCat = strtolower((string)($candAff['category'] ?? ''));
+            $candCat = affiliate_effective_category($candAff);
             if ($candCat === 'keperluan-hunian' || str_contains($candCat, 'hunian')) {
                 $destPartnerOffer = $candAff;
                 $destPartnerLabel = $cat === 'apartemen'
@@ -857,8 +857,8 @@ if (!empty($affiliateOffers)) {
         }
     } else {
         foreach ($affiliateOffers as $candAff) {
-            $candCat = strtolower((string)($candAff['category'] ?? ''));
-            if (in_array($candCat, ['pesawat', 'kereta', 'hotel', 'atraksi', 'sewa-mobil', 'attractions', 'wisata', 'flight', 'train', 'transport'], true)) {
+            $candCat = affiliate_effective_category($candAff);
+            if (in_array($candCat, ['bus', 'pesawat', 'kereta', 'hotel', 'atraksi', 'sewa-mobil', 'attractions', 'wisata', 'flight', 'train', 'transport'], true)) {
                 $destPartnerOffer = $candAff;
                 break;
             }
@@ -1077,7 +1077,7 @@ $destShowAllLabel = match ($cat) {
 
   <?php
   $visibleAffiliateOffers = array_values(array_filter($affiliateOffers, static function (array $ao) use ($isLivingTab, $isTravelTab): bool {
-      $c = strtolower((string)($ao['category'] ?? ''));
+      $c = affiliate_effective_category($ao);
       $isLivingOffer = ($c === 'keperluan-hunian' || str_contains($c, 'hunian'));
       if ($isLivingTab) {
           return $isLivingOffer;
@@ -1367,6 +1367,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=61" defer></script>
+<script src="/assets/app.js?v=62" defer></script>
 </body>
 </html>

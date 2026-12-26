@@ -58,6 +58,7 @@ function validate_affiliate_url(string $raw): ?string {
 
 function affiliate_category_label(string $cat): string {
     return match ($cat) {
+        'bus' => 'Tiket Bus & Travel',
         'pesawat' => 'Tiket Pesawat',
         'kereta' => 'Tiket Kereta Api',
         'hotel' => 'Hotel & Vila',
@@ -75,6 +76,7 @@ function affiliate_category_label(string $cat): string {
 
 function affiliate_category_label_en(string $cat): string {
     return match ($cat) {
+        'bus' => 'Bus & Shuttle Tickets',
         'pesawat' => 'Flights',
         'kereta' => 'Trains',
         'hotel' => 'Hotels & Villas',
@@ -91,6 +93,7 @@ function affiliate_category_label_en(string $cat): string {
 
 function affiliate_cta_label_en(string $cat): string {
     return match ($cat) {
+        'bus' => 'Check Bus Tickets',
         'pesawat' => 'Check Flights',
         'kereta' => 'Check Train Tickets',
         'hotel' => 'Explore Stays',
@@ -102,6 +105,62 @@ function affiliate_cta_label_en(string $cat): string {
         'kuliner' => 'View Culinary Deals',
         default => 'View Partner Offer',
     };
+}
+
+
+function detect_affiliate_category(string $url, string $title = '', string $subtitle = '', string $hint = '', string $fallback = ''): string {
+    $hay = strtolower(trim($url . ' ' . $title . ' ' . $subtitle . ' ' . $hint));
+    $rules = [
+        'bus' => ['tiket bus', 'bus & travel', 'bus travel', 'shuttle', 'redbus', 'cititrans', 'jackal', 'daytrans', 'xtrans', 'primajasa', 'rosalia', 'sinar jaya', 'harapan jaya', 'pahala kencana', 'po bus', '/bus', 'bus-travel', 'sleeper bus', 'bus akap', 'tiket bis'],
+        'kereta' => ['tiket kereta', 'kereta api', 'whoosh', 'kcic', 'kai access', 'stasiun', '/kereta', '/train'],
+        'pesawat' => ['tiket pesawat', 'pesawat', 'flight', 'maskapai', 'garuda indonesia', 'citilink', 'airasia', 'lion air', 'batik air', 'pelita air', 'super air jet', '/pesawat', '/flight'],
+        'sewa-mobil' => ['sewa mobil', 'rental mobil', 'car rental', 'airport transfer', 'antar jemput bandara', '/sewa-mobil'],
+        'hotel' => ['hotel', 'vila', 'villa', 'resort', 'penginapan', 'homestay', 'glamping', 'staycation', '/hotel'],
+        'atraksi' => ['atraksi', 'tiket wisata', 'tiket masuk', 'things-to-do', '/to-do', 'dufan', 'waterbom', 'jatim park', 'taman safari', 'open trip', 'snorkeling', 'tur wisata'],
+        'keperluan-hunian' => ['sprei', 'bantal', 'guling', 'kasur', 'matras', 'selimut', 'bedcover', 'rice cooker', 'magic com', 'panci listrik', 'teko listrik', 'setrika', 'kipas angin', 'meja lipat', 'meja laptop', 'rak susun', 'storage box', 'jemuran', 'vacuum', 'handuk', 'keset', 'perlengkapan kos', 'keperluan hunian', 'apartemen'],
+        'kerajinan' => ['batik', 'kebaya', 'songket', 'ulos', 'tenun', 'anyaman', 'kerajinan', 'wastra', 'wayang', 'ukiran'],
+        'oleh-oleh' => ['oleh-oleh', 'oleh oleh', 'bakpia', 'pie susu', 'bika ambon', 'pempek', 'bandeng presto', 'amplang', 'klappertaart', 'dodol', 'wingko', 'lapis legit', 'bolu', 'kerupuk', 'keripik', 'sambal', 'kopi', 'madu', 'camilan', 'snack', 'makanan khas', 'kue khas'],
+        'kuliner' => ['kuliner', 'voucher makan', 'voucher resto', 'restoran', 'buffet', 'all you can eat', 'dining'],
+    ];
+    foreach ($rules as $cat => $kws) {
+        foreach ($kws as $kw) {
+            if (str_contains($hay, $kw)) {
+                return $cat;
+            }
+        }
+    }
+    if (preg_match('/\b(bus|bis)\b/i', $hay)) {
+        return 'bus';
+    }
+    $valid = ['bus', 'pesawat', 'kereta', 'hotel', 'atraksi', 'sewa-mobil', 'oleh-oleh', 'kerajinan', 'keperluan-hunian', 'kuliner', 'belanja'];
+    $fb = strtolower(trim($fallback));
+    if ($fb !== '' && $fb !== 'auto' && in_array($fb, $valid, true)) {
+        return $fb;
+    }
+    return 'belanja';
+}
+
+function affiliate_effective_category(array $of): string {
+    $rawCat = strtolower(trim((string)($of['category'] ?? '')));
+    $detected = detect_affiliate_category(
+        (string)($of['affiliate_url'] ?? ''),
+        (string)($of['title'] ?? ''),
+        (string)($of['subtitle'] ?? ''),
+        (string)($of['badge_text'] ?? '') . ' ' . (string)($of['cta_label'] ?? ''),
+        $rawCat
+    );
+    $transportCats = ['bus', 'pesawat', 'kereta', 'sewa-mobil', 'hotel', 'atraksi'];
+    $foodCraftCats = ['oleh-oleh', 'kuliner', 'kerajinan'];
+    if (in_array($detected, $transportCats, true)) {
+        return $detected;
+    }
+    if ($detected === 'keperluan-hunian') {
+        return 'keperluan-hunian';
+    }
+    if (in_array($detected, $foodCraftCats, true)) {
+        return $detected;
+    }
+    return $rawCat !== '' && $rawCat !== 'auto' ? $rawCat : $detected;
 }
 
 function active_affiliate_offers(PDO $pdo, int $limit = 12): array {
@@ -375,7 +434,7 @@ function affiliate_smart_image_for_offer(array $ao): string {
         'keperluan-hunian' => '/assets/dest/hunian-tidur.webp',
         'atraksi' => '/assets/dest/bali-tanah-lot.webp',
         'hotel' => '/assets/dest/outing-resort.webp',
-        'pesawat', 'kereta', 'sewa-mobil' => '/assets/dest/labuan-bajo.webp',
+        'bus', 'pesawat', 'kereta', 'sewa-mobil' => '/assets/dest/labuan-bajo.webp',
         default => '/assets/dest/yogyakarta.webp',
     };
 }
@@ -751,6 +810,7 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
     } else {
         $locSuffix = $city !== '' ? ' ' . $city : ' Nusantara';
         $title = match ($category) {
+            'bus' => 'Pesan ' . $catLabel . ($city !== '' ? ' ke ' . $city : ' Antar Kota Indonesia'),
             'pesawat' => 'Pesan ' . $catLabel . ($city !== '' ? ' ke ' . $city : ' ke Seluruh Indonesia'),
             'kereta' => 'Jadwal & ' . $catLabel . ($city !== '' ? ' ke ' . $city : ' Tanpa Antre'),
             'hotel' => 'Rekomendasi ' . $catLabel . ($city !== '' ? ' di ' . $city : ' Pilihan Nusantara'),
@@ -991,6 +1051,16 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     }
 
     $pageCtx = fetch_affiliate_page_context($validUrl);
+    $autoCat = detect_affiliate_category(
+        $validUrl . ' ' . (string)($pageCtx['final_url'] ?? ''),
+        (string)($pageCtx['title'] ?: $pageCtx['url_product'] ?: ''),
+        (string)($pageCtx['description'] ?? ''),
+        $hint,
+        $category
+    );
+    if ($category === '' || $category === 'auto' || in_array($autoCat, ['bus', 'pesawat', 'kereta', 'sewa-mobil', 'hotel', 'atraksi', 'keperluan-hunian', 'kerajinan', 'oleh-oleh', 'kuliner'], true)) {
+        $category = $autoCat;
+    }
     $cfg = app_config();
     $apiKey = trim((string)($cfg['gemini_api_key'] ?? ''));
     $model = trim((string)($cfg['gemini_model'] ?? 'gemini-3.5-flash-lite'));
@@ -1003,6 +1073,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint, $pageCtx);
         $fb['image_url'] = $cachedImg;
         $fb['source_image_url'] = (string)($pageCtx['image_url'] ?? '');
+        $fb['detected_category'] = $category;
         $fb['notice'] = 'Gemini API Key belum diisi — menggunakan draft pintar otomatis' . ($cachedImg !== '' ? ' beserta foto produk asli.' : '.');
         return $fb;
     }
@@ -1067,6 +1138,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $fb = fallback_affiliate_copy($validUrl, $category, $partnerName, $hint, $pageCtx);
         $fb['image_url'] = $cachedImg;
         $fb['source_image_url'] = (string)($pageCtx['image_url'] ?? '');
+        $fb['detected_category'] = $category;
         $reason = '';
         if ($lastHttp === 429) {
             $reason = ' (kuota gratis Gemini sedang penuh sementara)';
@@ -1104,6 +1176,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         'ok' => true,
         'mode' => $mode,
         'detected_product' => $detectedLabel,
+        'detected_category' => $category,
         'notice' => $notice,
         'title' => mb_substr(strip_tags(trim((string)$parsed['title'])), 0, 120),
         'subtitle' => mb_substr(strip_tags(trim((string)$parsed['subtitle'])), 0, 210),

@@ -1432,12 +1432,12 @@ function match_destination_affiliate(array $spot, array $offers, bool $isLiving 
     }
     $cityLow = strtolower((string)($spot['city'] ?? ''));
     $provLow = strtolower((string)($spot['province'] ?? ''));
-    $livingCats = ['keperluan-hunian', 'hunian', 'kos', 'belanja'];
-    $travelCats = ['pesawat', 'kereta', 'hotel', 'atraksi', 'sewa-mobil', 'attractions', 'wisata', 'flight', 'train', 'transport'];
+    $livingCats = ['keperluan-hunian', 'hunian', 'kos'];
+    $travelCats = ['bus', 'pesawat', 'kereta', 'hotel', 'atraksi', 'sewa-mobil', 'attractions', 'wisata', 'flight', 'train', 'transport'];
 
     $catFallback = null;
     foreach ($offers as $of) {
-        $cat = strtolower((string)($of['category'] ?? ''));
+        $cat = function_exists('affiliate_effective_category') ? affiliate_effective_category($of) : strtolower((string)($of['category'] ?? ''));
         $targetCity = strtolower((string)($of['target_city'] ?? ''));
         $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . $targetCity);
         $inPrimary = $isLiving
@@ -1452,16 +1452,7 @@ function match_destination_affiliate(array $spot, array $offers, bool $isLiving 
             }
         }
     }
-    if ($catFallback !== null) {
-        return $catFallback;
-    }
-    foreach ($offers as $of) {
-        $targetCity = strtolower((string)($of['target_city'] ?? ''));
-        if ($cityLow !== '' && $targetCity !== '' && str_contains($targetCity, $cityLow)) {
-            return $of;
-        }
-    }
-    return $offers[0];
+    return $catFallback;
 }
 
 function match_souvenir_affiliate(array $souvenir, array $offers): ?array
@@ -1474,18 +1465,22 @@ function match_souvenir_affiliate(array $souvenir, array $offers): ?array
     $groupFallback = null;
     $catFallback = null;
     foreach ($offers as $of) {
-        $cat = strtolower((string)($of['category'] ?? ''));
-        $isFoodCat = (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'belanja') || str_contains($cat, 'makan') || str_contains($cat, 'kerajinan') || str_contains($cat, 'wastra'));
-        if (!$isFoodCat) {
+        $cat = function_exists('affiliate_effective_category') ? affiliate_effective_category($of) : strtolower((string)($of['category'] ?? ''));
+        $isCraftCat = (str_contains($cat, 'kerajinan') || str_contains($cat, 'wastra'));
+        $isFoodCat = (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'makan'));
+        if (!$isFoodCat && !$isCraftCat) {
             continue;
         }
-        if ($catFallback === null) {
-            $catFallback = $of;
+        if ($isWastra && !$isCraftCat) {
+            if ($catFallback === null && $isFoodCat) {
+                $catFallback = $of;
+            }
+            continue;
         }
-        if ($isWastra && (str_contains($cat, 'kerajinan') || str_contains($cat, 'wastra')) && $groupFallback === null) {
-            $groupFallback = $of;
+        if (!$isWastra && !$isFoodCat) {
+            continue;
         }
-        if (!$isWastra && (str_contains($cat, 'oleh') || str_contains($cat, 'kuliner') || str_contains($cat, 'makan')) && $groupFallback === null) {
+        if ($groupFallback === null) {
             $groupFallback = $of;
         }
         $hay = strtolower((string)($of['title'] ?? '') . ' ' . (string)($of['subtitle'] ?? '') . ' ' . (string)($of['badge_text'] ?? ''));
@@ -1495,9 +1490,8 @@ function match_souvenir_affiliate(array $souvenir, array $offers): ?array
             }
         }
     }
-    return $groupFallback ?? $catFallback ?? $offers[0];
+    return $groupFallback ?? ($isWastra ? $catFallback : null);
 }
-
 
 function kos_apartemen_essentials(): array
 {
@@ -1561,8 +1555,8 @@ function match_living_essential_affiliate(array $item, array $offers): ?array
     $keys = $item['keywords'] ?? [];
     $catFallback = null;
     foreach ($offers as $of) {
-        $cat = strtolower((string)($of['category'] ?? ''));
-        $isLivingCat = (str_contains($cat, 'hunian') || str_contains($cat, 'kos') || str_contains($cat, 'belanja'));
+        $cat = function_exists('affiliate_effective_category') ? affiliate_effective_category($of) : strtolower((string)($of['category'] ?? ''));
+        $isLivingCat = ($cat === 'keperluan-hunian' || str_contains($cat, 'hunian') || str_contains($cat, 'kos'));
         if (!$isLivingCat) {
             continue;
         }
@@ -1576,7 +1570,7 @@ function match_living_essential_affiliate(array $item, array $offers): ?array
             }
         }
     }
-    return $catFallback ?? $offers[0];
+    return $catFallback;
 }
 
 function seed_nusantara_locations(PDO $pdo): void

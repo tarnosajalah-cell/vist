@@ -14,7 +14,7 @@ return l.startsWith('en') ? enText : idText;
 const PREF_KEY = 'hn_user_prefs_v3';
 const FAV_KEY = 'hn_favs_v3';
 const CMP_KEY = 'hn_compare_v3';
-const THEME_KEY = 'hn_theme_v3';
+const THEME_KEY = 'vist_sky_mode_v1';
 function readJson(key, fallback) {
 try {
 const raw = localStorage.getItem(key);
@@ -125,10 +125,11 @@ if (!items.length) return;
 items.forEach((el) => el.classList.add('is-visible'));
 }
 function getLocalSkyPhase() {
-const h = new Date().getHours();
+const now = new Date();
+const h = now.getHours() + (now.getMinutes() / 60);
 if (h >= 5 && h < 8) return 'dawn';
 if (h >= 8 && h < 16) return 'day';
-if (h >= 16 && h < 18.5) return 'dusk';
+if (h >= 16 && h < 18.25) return 'dusk';
 return 'night';
 }
 function mountLivingSkyStage() {
@@ -798,7 +799,7 @@ const body = new URLSearchParams();
 body.set('_csrf', csrfEl ? csrfEl.value : '');
 body.set('act', 'ai_generate_affiliate');
 body.set('affiliate_url', urlVal);
-body.set('category', catEl ? catEl.value : 'pesawat');
+body.set('category', catEl ? catEl.value : 'auto');
 body.set('partner_name', partnerEl ? partnerEl.value : 'Blibli Tiket');
 body.set('hint', hintEl ? hintEl.value : '');
 const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -818,6 +819,7 @@ if (!res.ok || !data.ok) {
 if (statusEl) statusEl.textContent = data.error || 'Gagal membuat copywriting.';
 return;
 }
+if (catEl && data.detected_category && Array.from(catEl.options).some((o) => o.value === data.detected_category)) { catEl.value = data.detected_category; catEl.dispatchEvent(new Event('change')); }
 if (titleEl && data.title) titleEl.value = data.title;
 if (subEl && data.subtitle) subEl.value = data.subtitle;
 if (badgeEl && data.badge_text) badgeEl.value = data.badge_text;
