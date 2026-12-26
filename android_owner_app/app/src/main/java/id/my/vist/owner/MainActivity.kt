@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -59,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingShareTitle: String? = null
     private var pendingSharePhotoDataUrl: String? = null
     private var pendingSharePhotoName: String = "shared_product.jpg"
+    @Volatile private var currentHost: String = ""
 
     private val allowedHosts = setOf(
         "vist.my.id",
@@ -122,21 +124,73 @@ class MainActivity : AppCompatActivity() {
         handleShareIntent(intent)
     }
 
+    inner class ShareBridge {
+        @JavascriptInterface
+        fun hasPendingShare(): Boolean {
+            if (currentHost != "vist.my.id" && currentHost != "www.vist.my.id") return false
+            return pendingShareUrl != null || pendingShareTitle != null || pendingSharePhotoDataUrl != null
+        }
+
+        @JavascriptInterface
+        fun consumePendingShare(): String {
+            if (!hasPendingShare()) return ""
+            val payload = JSONObject().apply {
+                pendingShareUrl?.let { put("url", it) }
+                pendingShareTitle?.let { put("title", it) }
+                pendingSharePhotoDataUrl?.let {
+                    put("photoDataUrl", it)
+                    put("photoName", pendingSharePhotoName)
+                }
+            }
+            pendingShareUrl = null
+            pendingShareTitle = null
+            pendingSharePhotoDataUrl = null
+            return payload.toString()
+        }
+    }
+
     private fun handleShareIntent(intent: Intent?): Boolean {
-        if (intent == null || intent.action != Intent.ACTION_SEND) return false
+        if (intent == null || (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE)) return false
         var foundAny = false
 
-        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-        val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
-        if (sharedText.isNotEmpty() || sharedSubject.isNotEmpty()) {
-            val urlRegex = Regex("https://[^\\s<>]+", RegexOption.IGNORE_CASE)
-            val match = urlRegex.find(sharedText) ?: urlRegex.find(sharedSubject)
+        val textParts = mutableListOf<String>()
+        intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()?.takeIf { it.isNotEmpty() }?.let { textParts.add(it) }
+        intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }?.let { textParts.add(it) }
+        val clip = intent.clipData
+        var imageUri: Uri? = if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.firstOrNull()
+        } else {
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        }
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                val item = clip.getItemAt(i)
+                if (imageUri == null && item.uri != null) {
+                    val mime = contentResolver.getType(item.uri)?.lowercase().orEmpty()
+                    if (mime.startsWith("image/") || intent.type?.startsWith("image/") == true) {
+                        imageUri = item.uri
+                    }
+                }
+                val txt = item.coerceToText(this)?.toString()?.trim().orEmpty()
+                if (txt.isNotEmpty() && !textParts.contains(txt)) {
+                    textParts.add(txt)
+                }
+            }
+        }
+
+        val combinedText = textParts.joinToString(" ").trim()
+        if (combinedText.isNotEmpty()) {
+            val urlRegex = Regex("https?://[^\\s<>]+", RegexOption.IGNORE_CASE)
+            val match = urlRegex.find(combinedText)
             if (match != null) {
-                val rawUrl = match.value.trimEnd { ch -> ch == '.' || ch == ',' || ch == ')' || ch == ']' }
+                var rawUrl = match.value.trimEnd { ch -> ch == '.' || ch == ',' || ch == ')' || ch == ']' }
+                if (rawUrl.startsWith("http://", ignoreCase = true)) {
+                    rawUrl = "https://" + rawUrl.substring(7)
+                }
                 pendingShareUrl = rawUrl
                 foundAny = true
             }
-            val cleanedTitle = (if (sharedSubject.isNotEmpty()) sharedSubject else sharedText)
+            val cleanedTitle = combinedText
                 .replace(urlRegex, "")
                 .replace(Regex("\\s+"), " ")
                 .trim()
@@ -147,9 +201,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val streamUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-        if (streamUri != null) {
-            val encoded = encodeSharedImage(streamUri)
+        if (imageUri != null) {
+            val encoded = encodeSharedImage(imageUri)
             if (encoded != null) {
                 pendingSharePhotoDataUrl = encoded
                 pendingSharePhotoName = "vist_share_${System.currentTimeMillis()}.jpg"
@@ -158,8 +211,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (!foundAny) return false
-        Toast.makeText(this, "Membuka tab Partner VIST...", Toast.LENGTH_SHORT).show()
-        webView.loadUrl(panelUrl("partner"))
+        Toast.makeText(this, "Menerima data ke tab Partner VIST...", Toast.LENGTH_SHORT).show()
+        val curUrl = webView.url.orEmpty()
+        if (curUrl.contains("tab=partner")) {
+            dispatchPendingShareIfReady(webView, curUrl)
+        } else {
+            webView.loadUrl(panelUrl("partner"))
+        }
         return true
     }
 
@@ -198,22 +256,64 @@ class MainActivity : AppCompatActivity() {
 
     private fun dispatchPendingShareIfReady(view: WebView?, url: String?) {
         if (view == null || url.isNullOrBlank()) return
-        val tab = Uri.parse(url).getQueryParameter("tab") ?: ""
-        if (tab != "partner") return
+        val parsed = Uri.parse(url)
+        val tab = parsed.getQueryParameter("tab") ?: ""
+        if (tab != "partner" && !url.contains(getPanelSlug())) return
         if (pendingShareUrl == null && pendingShareTitle == null && pendingSharePhotoDataUrl == null) return
-        val payload = JSONObject().apply {
-            pendingShareUrl?.let { put("url", it) }
-            pendingShareTitle?.let { put("title", it) }
-            pendingSharePhotoDataUrl?.let {
-                put("photoDataUrl", it)
-                put("photoName", pendingSharePhotoName)
-            }
-        }
-        pendingShareUrl = null
-        pendingShareTitle = null
-        pendingSharePhotoDataUrl = null
-        val jsCall = "window.vistReceiveAndroidShare && window.vistReceiveAndroidShare(${payload});"
-        view.evaluateJavascript(jsCall, null)
+        val jsScript = """
+            (function(){
+              var tries = 0;
+              function applyShare(){
+                tries++;
+                var urlEl = document.getElementById('affUrl');
+                if(!urlEl){
+                  if(tries < 20) setTimeout(applyShare, 250);
+                  return;
+                }
+                if(!window.VistAndroidShare || !window.VistAndroidShare.hasPendingShare()) return;
+                var raw = window.VistAndroidShare.consumePendingShare();
+                if(!raw) return;
+                var p = JSON.parse(raw);
+                if(typeof window.vistReceiveAndroidShare === 'function'){
+                  window.vistReceiveAndroidShare(p);
+                  return;
+                }
+                var catEl = document.getElementById('affCat');
+                var hintEl = document.getElementById('affHint');
+                var b64El = document.getElementById('affSharedPhotoB64');
+                var fileEl = document.getElementById('affPhotoFile');
+                var prevWrap = document.getElementById('affPhotoPreviewWrap');
+                var prevImg = document.getElementById('affPhotoPreview');
+                var stEl = document.getElementById('geminiAffStatus');
+                var btn = document.getElementById('btnGeminiAffCopy');
+                if(p.url){
+                  urlEl.value = p.url;
+                  urlEl.dispatchEvent(new Event('change', {bubbles:true}));
+                  if(catEl) catEl.value = 'auto';
+                }
+                if(p.title && hintEl) hintEl.value = p.title;
+                if(p.photoDataUrl){
+                  if(b64El) b64El.value = p.photoDataUrl;
+                  if(prevImg && prevWrap){ prevImg.src = p.photoDataUrl; prevWrap.style.display = 'flex'; }
+                  if(fileEl && typeof DataTransfer !== 'undefined'){
+                    try{
+                      var bin = atob(p.photoDataUrl.split(',')[1] || '');
+                      var u8 = new Uint8Array(bin.length);
+                      for(var i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+                      var dt = new DataTransfer();
+                      dt.items.add(new File([u8], p.photoName || 'shared_product.jpg', {type:'image/jpeg'}));
+                      fileEl.files = dt.files;
+                    }catch(e){}
+                  }
+                }
+                if(stEl) stEl.textContent = 'Data dari Share Android berhasil diisi otomatis.';
+                urlEl.scrollIntoView({behavior:'smooth', block:'center'});
+                if(p.url && btn && !btn.disabled) setTimeout(function(){ btn.click(); }, 300);
+              }
+              applyShare();
+            })();
+        """.trimIndent()
+        view.evaluateJavascript(jsScript, null)
     }
 
     override fun onPause() {
@@ -316,7 +416,8 @@ class MainActivity : AppCompatActivity() {
         settings.setSupportMultipleWindows(false)
         settings.builtInZoomControls = false
         settings.displayZoomControls = false
-        settings.userAgentString = "${settings.userAgentString} VistOwnerApp/1.2"
+        settings.userAgentString = "${settings.userAgentString} VistOwnerApp/1.2.1"
+        webView.addJavascriptInterface(ShareBridge(), "VistAndroidShare")
 
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)
@@ -345,6 +446,7 @@ class MainActivity : AppCompatActivity() {
                 swipeRefresh.isRefreshing = false
                 progressBar.visibility = View.GONE
                 CookieManager.getInstance().flush()
+                currentHost = Uri.parse(url ?: "").host?.lowercase().orEmpty()
                 syncTabFromUrl(url)
                 dispatchPendingShareIfReady(view, url)
             }
