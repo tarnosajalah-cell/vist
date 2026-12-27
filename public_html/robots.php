@@ -22,7 +22,15 @@ echo "Disallow: /partner/\n";
 echo "Disallow: /go.php\n";
 echo "Disallow: /upload_photo.php\n";
 echo "Disallow: /delete_photo.php\n";
-echo "Disallow: /track.php\n\n";
+echo "Disallow: /track.php\n";
+echo "Disallow: /api_\n";
+echo "Disallow: /feed.xml\n";
+echo "Disallow: /*?*cat=\n";
+echo "Disallow: /*?*city_slug=\n";
+echo "Disallow: /*?*q=\n";
+echo "Disallow: /*?*min_price=\n";
+echo "Disallow: /*?*max_price=\n";
+echo "Disallow: /*?*sort=\n\n";
 foreach (['Bytespider', 'PetalBot', 'AhrefsBot', 'SemrushBot', 'DotBot', 'MJ12bot', 'BLEXBot', 'HTTrack'] as $bot) {
     echo "User-agent: " . $bot . "\n";
     echo "Disallow: /\n\n";
