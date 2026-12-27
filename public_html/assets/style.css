@@ -2164,3 +2164,8 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(167,196,202
 html:not([data-theme="dark"]) ::-webkit-scrollbar-track { background: #F4F9F9; }
 html:not([data-theme="dark"]) ::-webkit-scrollbar-thumb { background: rgba(11,31,36,0.20); border-radius: 999px; }
 @media (prefers-reduced-motion: no-preference) { .card, .guide-card, .gps-spot-card, .btn, .tool-fab { transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), box-shadow 0.22s cubic-bezier(0.22,1,0.36,1), border-color 0.22s ease, background-color 0.22s ease, color 0.18s ease; } }
+
+/* === VIST v10.24.0: Live Audit Polish === */
+.story-item{flex:0 0 88px;max-width:88px;}
+.story-lbl{max-width:88px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;line-height:1.24;text-align:center;word-break:break-word;}
+.arch-bar,.arch-chips,.arch-tabs,.story-rail{padding-inline-end:32px;scroll-padding-inline-end:32px;}

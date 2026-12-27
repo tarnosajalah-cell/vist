@@ -83,7 +83,11 @@ loadSlideImg(current);
 loadSlideImg(current + 1);
 slides.forEach((s, i) => s.classList.toggle('active', i === current));
 dots.forEach((d, i) => d.classList.toggle('active', i === current));
+const hc = document.getElementById('heroCounter');
+if (hc) hc.textContent = String(current + 1).padStart(2, '0');
 }
+const initHc = document.getElementById('heroCounter');
+if (initHc) initHc.textContent = String(current + 1).padStart(2, '0');
 window.addEventListener('load', () => {
 setTimeout(() => loadSlideImg(current + 1), 1500);
 }, { once: true });

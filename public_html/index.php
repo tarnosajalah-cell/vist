@@ -476,7 +476,7 @@ $schemas = [
         <img src="<?= $initialSlide === 0 ? '/assets/hero-beach.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async">
         <div class="hero-badges">
           <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
-          <span class="glass-pill"><?= $lang === 'en' ? 'Beachfront & Villas' : 'Pantai & Vila Tropis' ?></span>
+          <span class="glass-pill"><?= $activeCityName !== '' ? ($lang === 'en' ? 'Explore ' . e($activeCityName) : 'Jelajah ' . e($activeCityName)) : ($lang === 'en' ? 'Beachfront & Villas' : 'Pantai & Vila Tropis') ?></span>
         </div>
         <?php if ($activeCityName !== ''): ?>
           <h1><?= $lang === 'en' ? 'Stays in ' . e($activeCityName) . '.' : 'Tempat tinggal di ' . e($activeCityName) . '.' ?></h1>
@@ -661,7 +661,7 @@ $schemas = [
         data-story-cta="<?= e((string)$recPack['cta']) ?>"
         data-story-map="<?= e($stMap) ?>">
         <span class="story-ring">
-          <img src="<?= e($stPhoto) ?>" alt="<?= e((string)$st['name']) ?>" width="64" height="64" loading="lazy" decoding="async">
+          <img src="<?= e($stPhoto) ?>" alt="<?= e((string)$st['name']) ?>" width="64" height="64" loading="<?= $sIdx < 8 ? 'eager' : 'lazy' ?>"<?= $sIdx < 4 ? ' fetchpriority="high"' : '' ?> decoding="async">
           <?php if ($sIdx === ($dailyPickIdx % max(1, count($storyItems)))): ?>
             <span class="story-live-dot" aria-hidden="true">✦</span>
           <?php endif; ?>
@@ -1972,7 +1972,7 @@ $destShowAllLabel = match ($cat) {
       <p id="storyViewerDesc" class="story-desc"></p>
       <div class="story-actions">
         <a id="storyViewerCta" class="btn btn-primary btn-sm" href="/" aria-label="<?= $lang === 'en' ? 'View destination' : 'Lihat destinasi' ?>"></a>
-        <a id="storyViewerMap" class="btn btn-sm story-map-btn" href="#" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
+        <a id="storyViewerMap" class="btn btn-sm story-map-btn" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
       </div>
     </div>
   </div>
@@ -2106,6 +2106,6 @@ $destShowAllLabel = match ($cat) {
   </section>
 </div>
 
-<script src="/assets/app.js?v=85" defer></script>
+<script src="/assets/app.js?v=86" defer></script>
 </body>
 </html>
