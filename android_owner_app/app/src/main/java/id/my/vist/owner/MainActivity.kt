@@ -76,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_refresh -> { loadActiveTab(); true }
-                R.id.action_lock -> { confirmLogout(); true }
+                R.id.action_lock, R.id.action_logout -> { confirmLogout(); true }
                 else -> false
             }
         }
@@ -276,7 +276,6 @@ class MainActivity : AppCompatActivity() {
         val hero = makeCard("#0B1F24")
         addText(hero, "Halo, ${data.optString("admin_name", "Owner")}", 18f, true, "#FFFFFF")
         addText(hero, "Pantauan Realtime vist.my.id · $upd", 12f, false, "#94A3B8")
-        contentList.addView(hero)
 
         val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row1.addView(kpiTile("Kunjungan 24j", stats.optInt("views_24h").toString(), "#0F766E"), weightParams(1f, 6))
@@ -304,7 +303,6 @@ class MainActivity : AppCompatActivity() {
                 addText(c, "${r.optString("event_type").uppercase()} · ${r.optString("actor_name")}", 13f, true, "#0F172A")
                 addText(c, "${r.optString("card_key")} — ${r.optString("note")}", 12f, false, "#52676D")
                 addText(c, r.optString("created_at"), 11f, false, "#94A3B8")
-                contentList.addView(c)
             }
         }
     }
@@ -341,7 +339,6 @@ class MainActivity : AppCompatActivity() {
             }
             btnRow.addView(actionBtn("Hapus", "#DC2626") { mutateProp(pid, "delete") })
             c.addView(btnRow)
-            contentList.addView(c)
         }
     }
 
@@ -400,7 +397,6 @@ class MainActivity : AppCompatActivity() {
                 }
             })
             c.addView(row)
-            contentList.addView(c)
         }
     }
 
@@ -463,7 +459,6 @@ class MainActivity : AppCompatActivity() {
             row.addView(actionBtn("Hapus", "#D97706") { mutateComment(cid, "comment_delete") })
             row.addView(actionBtn("Hapus + Ban IP", "#DC2626") { mutateComment(cid, "comment_delete_ban") })
             c.addView(row)
-            contentList.addView(c)
         }
     }
 
@@ -491,7 +486,6 @@ class MainActivity : AppCompatActivity() {
             addText(c, "$ev · ${s.optString("ip_address")}", 13f, true, col)
             if (s.optString("detail").isNotEmpty()) addText(c, s.optString("detail"), 12f, false, "#52676D")
             addText(c, s.optString("created_at"), 11f, false, "#94A3B8")
-            contentList.addView(c)
         }
     }
 
@@ -501,7 +495,7 @@ class MainActivity : AppCompatActivity() {
         val subj = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().trim()
         var found = false
         if (txt.isNotEmpty()) {
-            val urlMatch = Regex("https?://\S+").find(txt)?.value
+            val urlMatch = Regex("https?://\\S+").find(txt)?.value
             pendingShareUrl = urlMatch ?: ""
             pendingShareTitle = subj.ifEmpty { txt.replace(urlMatch.orEmpty(), "").trim().take(120) }
             found = true
