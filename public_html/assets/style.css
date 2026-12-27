@@ -1742,7 +1742,7 @@ body.has-bottom-nav .back-to-top {
 .card-body .card-interact-bar {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .aff-top-pill {
   position: absolute;
@@ -1767,4 +1767,140 @@ body.has-bottom-nav .back-to-top {
     transition: none !important;
     transform: none !important;
   }
+}
+
+/* === VIST v10.18.2: All-Tabs Parity, Zero-Overflow & Uncropped Fit Spotlights === */
+.search-panel {
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.search-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: visible;
+  padding: 0 0 12px 0;
+  margin-bottom: 12px;
+}
+.search-tab {
+  flex: 0 1 auto;
+  padding: 7px 13px;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.chip-row,
+.quick-jump-dock,
+.lf-chips {
+  padding-right: 28px;
+  scroll-padding-inline: 8px;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+}
+.auto-spot-card {
+  grid-template-columns: 236px minmax(0, 1fr);
+  align-items: stretch;
+}
+.auto-spot-grid.is-single .auto-spot-card {
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+.auto-spot-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 168px;
+  padding: 8px;
+  background: var(--surface-alt);
+}
+.auto-spot-media img {
+  width: 100%;
+  height: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 12px;
+  display: block;
+}
+.auto-spot-badge {
+  position: static;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 10px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.auto-spot-body {
+  padding: 14px 16px 14px 2px;
+}
+.pancoh-photo-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-alt);
+}
+.pancoh-photo-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  max-height: 380px;
+  object-fit: contain;
+  object-position: center;
+  background: var(--surface-alt);
+}
+.aff-story-card.is-poster {
+  background: var(--surface-alt);
+}
+.aff-story-card.is-poster .aff-story-img {
+  object-fit: contain;
+  object-position: center;
+  background: var(--surface-alt);
+}
+@media (max-width: 720px) {
+  .search-tabs {
+    gap: 5px;
+    padding-bottom: 10px;
+  }
+  .search-tab {
+    padding: 6px 11px;
+    font-size: 0.77rem;
+  }
+  .auto-spot-card,
+  .auto-spot-grid.is-single .auto-spot-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .auto-spot-media {
+    min-height: 0;
+    aspect-ratio: auto;
+    padding: 10px 10px 4px;
+  }
+  .auto-spot-media img {
+    height: auto;
+    max-height: 280px;
+  }
+  .auto-spot-body {
+    padding: 12px 14px 14px;
+  }
+}
+
+/* === VIST v10.18.3: Global Placeholder Opacity 60% === */
+input::placeholder,
+textarea::placeholder,
+.input::placeholder,
+.vbot-input::placeholder,
+.vcm-input::placeholder,
+.vcm-textarea::placeholder {
+  opacity: 0.6;
+}
+
+/* === VIST v10.18.4: Strict Dark Mode Badge Contrast Lock === */
+[data-theme="dark"] .auto-spot-badge {
+  color: #042422;
 }

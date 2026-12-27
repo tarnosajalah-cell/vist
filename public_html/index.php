@@ -105,11 +105,11 @@ $initialHeroSrc = match ($initialSlide) {
     default => '/assets/hero-beach.webp',
 };
 $searchPlaceholder = match ($cat) {
-    'kos' => $lang === 'en' ? 'Search campus, industrial park, or city (UI, Cikarang, UGM)...' : 'Cari kampus, kawasan pabrik, atau kota (UI, Cikarang, UGM)...',
-    'apartemen' => $lang === 'en' ? 'Search CBD, MRT/LRT, or city (SCBD, BSD, Bandung)...' : 'Cari pusat bisnis, MRT/LRT, atau kota (SCBD, BSD, Bandung)...',
-    'homestay' => $lang === 'en' ? 'Search tourism village or city (Ubud, Borobudur, Toba)...' : 'Cari desa wisata atau kota (Ubud, Borobudur, Danau Toba)...',
-    'penginapan' => $lang === 'en' ? 'Search destination, beach, or city (Bali, Lombok, Raja Ampat)...' : 'Cari destinasi wisata, pantai, atau kota (Bali, Lombok, Raja Ampat)...',
-    default => t('search_placeholder'),
+    'kos' => $lang === 'en' ? 'Search boarding rooms, campus, city...' : 'Cari kos, kampus, atau kota...',
+    'apartemen' => $lang === 'en' ? 'Search apartments, CBD, or city...' : 'Cari apartemen, CBD, atau kota...',
+    'homestay' => $lang === 'en' ? 'Search homestay, village, or city...' : 'Cari homestay, desa wisata, kota...',
+    'penginapan' => $lang === 'en' ? 'Search lodging, destination, city...' : 'Cari penginapan, wisata, atau kota...',
+    default => $lang === 'en' ? 'Search stays, tourism, or city...' : 'Cari wisata, kos, apartemen, kota...',
 };
 
 $where = ["p.status = 'published'"];
@@ -580,12 +580,21 @@ $schemas = [
       <a class="qj-pill" href="#faqVist" data-qj-target="faqVist">FAQ</a>
     </nav>
     <div id="storyRail" class="story-rail" aria-label="<?= $lang === 'en' ? 'Daily highlights' : 'Sorotan hari ini' ?>">
-      <?php foreach ($storyItems as $sIdx => $st):
+      <?php
+        $seenStoryLabels = [];
+        foreach ($storyItems as $sIdx => $st):
         $stPhoto = '/assets/dest/' . (string)($st['photo'] ?? $st['city_slug']) . '.webp';
         $stHref = '/?cat=' . rawurlencode((string)$recPack['target_cat']) . '&city_slug=' . rawurlencode((string)$st['city_slug']);
         $stMap = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$st['lat']) . '&mlon=' . rawurlencode((string)$st['lon']) . '#map=15/' . rawurlencode((string)$st['lat']) . '/' . rawurlencode((string)$st['lon']);
         $stKey = ($cat !== '' ? $cat : 'all') . ':' . (string)$st['city_slug'] . ':' . $sIdx;
-        $stShort = mb_strlen((string)$st['city']) > 12 ? mb_substr((string)$st['city'], 0, 11) . '…' : (string)$st['city'];
+        $rawCityLbl = trim((string)($st['city'] ?? ''));
+        $rawAreaLbl = trim(explode('·', explode('–', explode('-', (string)($st['name'] ?? ''))[0])[0])[0]);
+        $chosenLbl = ($isLivingTab && $rawAreaLbl !== '') ? $rawAreaLbl : $rawCityLbl;
+        if (isset($seenStoryLabels[strtolower($chosenLbl)]) && $rawAreaLbl !== '') {
+            $chosenLbl = $rawAreaLbl;
+        }
+        $seenStoryLabels[strtolower($chosenLbl)] = true;
+        $stShort = mb_strlen($chosenLbl) > 13 ? mb_substr($chosenLbl, 0, 12) . '…' : $chosenLbl;
       ?>
       <button type="button" class="story-item"
         data-story-idx="<?= $sIdx ?>"
@@ -815,10 +824,10 @@ $schemas = [
       ?>
       <article class="auto-spot-card">
         <a class="auto-spot-media" href="/properti/<?= e((string)$sp['slug']) ?>">
-          <img src="<?= e($spImg) ?>" alt="<?= e((string)$sp['title']) ?>" width="360" height="240" loading="lazy" decoding="async">
-          <span class="auto-spot-badge"><?= e($sc['label']) ?></span>
+          <img src="<?= e($spImg) ?>" alt="<?= e((string)$sp['title']) ?>" width="480" height="300" loading="lazy" decoding="async">
         </a>
         <div class="auto-spot-body">
+          <span class="auto-spot-badge"><?= e($sc['label']) ?></span>
           <div class="auto-spot-meta">
             <span><?= e((string)$sp['city']) ?>, <?= e((string)$sp['province']) ?></span>
             <span><?= number_format($spViews, 0, ',', '.') ?> <?= $lang === 'en' ? 'views' : 'kunjungan' ?></span>
@@ -1610,10 +1619,10 @@ $destShowAllLabel = match ($cat) {
     <div class="auto-spot-grid is-single" style="margin-bottom:16px;">
       <article class="auto-spot-card auto-spot-partner">
         <a class="auto-spot-media" href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>">
-          <?php if ($taImg !== ''): ?><img src="<?= e($taImg) ?>" alt="<?= e($taTitle !== '' ? $taTitle : $taCta) ?>" width="360" height="240" loading="lazy" decoding="async"><?php endif; ?>
-          <span class="auto-spot-badge"><?= $lang === 'en' ? 'Most Visited Partner' : 'Sorotan Paling Ramai' ?> · <?= e($taPartner) ?></span>
+          <?php if ($taImg !== ''): ?><img src="<?= e($taImg) ?>" alt="<?= e($taTitle !== '' ? $taTitle : $taCta) ?>" width="480" height="300" loading="lazy" decoding="async"><?php endif; ?>
         </a>
         <div class="auto-spot-body">
+          <span class="auto-spot-badge"><?= $lang === 'en' ? 'Most Visited Partner' : 'Sorotan Paling Ramai' ?> · <?= e($taPartner) ?></span>
           <div class="auto-spot-meta">
             <span>Partner · <?= e($taPartner) ?></span>
             <?php if ($taClicks > 0): ?><span><?= number_format($taClicks, 0, ',', '.') ?> <?= $lang === 'en' ? 'visits' : 'kunjungan' ?></span><?php endif; ?>
@@ -1997,6 +2006,6 @@ $destShowAllLabel = match ($cat) {
   </section>
 </div>
 
-<script src="/assets/app.js?v=82" defer></script>
+<script src="/assets/app.js?v=83" defer></script>
 </body>
 </html>
