@@ -1731,7 +1731,7 @@ $destShowAllLabel = match ($cat) {
   <div class="consent-card vcm-card">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:4px;"><?= $lang === 'en' ? 'AI-Moderated Discussion' : 'Komentar Terjaga AI Gemini' ?></span>
+        <span class="pill pill-ok" style="margin-bottom:4px;"><?= $lang === 'en' ? 'Visitor Notes' : 'Ruang Komentar' ?></span>
         <h3 id="vcmTitle" style="margin:0;font-size:1.05rem;">Komentar Pengunjung</h3>
       </div>
       <button type="button" id="vcmClose" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Close comments' : 'Tutup komentar' ?>">✕</button>
@@ -1749,8 +1749,8 @@ $destShowAllLabel = match ($cat) {
       <label class="consent-check" for="vcmTermsAgree">
         <input type="checkbox" id="vcmTermsAgree">
         <span><?= $lang === 'en'
-          ? 'I agree to VIST <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>: max 160 characters, no links/URLs allowed (auto-removed), no profanity/insults/provocation, 1 comment per card (max 1 edit), and spam/clickbait results in permanent IP ban.'
-          : 'Saya menyetujui <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan</a> VIST: maksimal 160 karakter, dilarang menulis tautan/link apa pun (otomatis dihapus), dilarang kata kasar/hinaan/provokasi, maksimal 1 komentar per kartu (edit 1×), dan pelanggaran spam/clickbait langsung diblokir &amp; ban IP permanen.' ?></span>
+          ? 'I agree to VIST <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>: max 160 characters, no links, keep it polite and respectful, 1 comment per card (1 edit), and no spam.'
+          : 'Saya menyetujui <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan</a> VIST: maksimal 160 karakter, tanpa tautan/link, gunakan bahasa yang sopan, 1 komentar per kartu (edit 1×), dan tanpa spam.' ?></span>
       </label>
     </div>
 
@@ -1777,7 +1777,7 @@ $destShowAllLabel = match ($cat) {
 
 
 <div id="vistBotWrap" class="vist-bot-wrap" data-lang="<?= e($lang) ?>">
-  <button type="button" id="vistBotFab" class="vist-bot-fab" aria-label="<?= $lang === 'en' ? 'Ask VIST AI Assistant' : 'Tanya Asisten Pintar VIST' ?>" aria-expanded="false" aria-controls="vistBotPanel" title="<?= $lang === 'en' ? 'Ask VIST AI (Tourism, Kos, Apartments & Hotels)' : 'Tanya VIST AI (Wisata, Kos, Apartemen & Hotel)' ?>">
+  <button type="button" id="vistBotFab" class="vist-bot-fab" aria-label="<?= $lang === 'en' ? 'Ask VIST Guide' : 'Tanya Pemandu VIST' ?>" aria-expanded="false" aria-controls="vistBotPanel" title="<?= $lang === 'en' ? 'Ask about tourism, kos, apartments & hotels' : 'Tanya wisata, kos, apartemen & hotel' ?>">
     <span class="vist-bot-orb" aria-hidden="true">
       <img src="/assets/vist-bot-3d.webp" alt="" width="50" height="50" decoding="async">
     </span>
@@ -1789,24 +1789,24 @@ $destShowAllLabel = match ($cat) {
       <div class="vist-bot-head-id">
         <img src="/assets/vist-bot-3d.webp" alt="" width="34" height="34" class="vist-bot-mini-avatar" decoding="async">
         <div>
-          <h3 id="vistBotTitle"><?= $lang === 'en' ? 'VIST Smart Guide' : 'Asisten Pintar VIST' ?></h3>
+          <h3 id="vistBotTitle"><?= $lang === 'en' ? 'VIST Guide' : 'Pemandu VIST' ?></h3>
           <small><?= $lang === 'en' ? 'Tourism · Kos · Apartments · Hotels' : 'Wisata · Kos · Apartemen · Hotel' ?></small>
         </div>
       </div>
-      <button type="button" id="vistBotClose" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Close assistant' : 'Tutup asisten' ?>">✕</button>
+      <button type="button" id="vistBotClose" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">✕</button>
     </div>
 
     <div id="vistBotMessages" class="vist-bot-messages" aria-live="polite">
       <div class="vist-bot-msg is-bot">
         <p><?= $lang === 'en'
           ? 'Hi! Ask me anything about tourism spots, kos, apartments, homestays, or hotels on VIST.'
-          : 'Halo! Tanyakan apa saja seputar wisata, desa wisata, kos, apartemen, homestay, atau hotel di VIST.' ?></p>
+          : 'Halo! Mau tanya apa soal wisata, desa wisata, kos, apartemen, homestay, atau hotel di VIST?' ?></p>
       </div>
     </div>
 
-    <div class="vist-bot-chips" aria-label="<?= $lang === 'en' ? 'Quick questions' : 'Pertanyaan cepat' ?>">
+    <div class="vist-bot-chips" aria-label="<?= $lang === 'en' ? 'Quick topics' : 'Topik cepat' ?>">
       <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'Popular tourism spots in VIST?' : 'Rekomendasi wisata populer di VIST?' ?>"><?= $lang === 'en' ? 'Tourism' : 'Wisata populer' ?></button>
-      <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'How to find kos on VIST?' : 'Cari kos tersedia di VIST' ?>"><?= $lang === 'en' ? 'Kos' : 'Cari kos' ?></button>
+      <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'Available kos on VIST?' : 'Cari kos tersedia di VIST' ?>"><?= $lang === 'en' ? 'Kos' : 'Cari kos' ?></button>
       <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'Apartments and hotels on VIST?' : 'Pilihan apartemen dan hotel di VIST' ?>"><?= $lang === 'en' ? 'Apartments & Hotels' : 'Apartemen & Hotel' ?></button>
       <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'Tell me about Desa Ekowisata Pancoh Sleman' : 'Info Desa Ekowisata Pancoh Sleman' ?>">Desa Pancoh</button>
     </div>
@@ -1814,14 +1814,11 @@ $destShowAllLabel = match ($cat) {
     <form id="vistBotForm" class="vist-bot-form" novalidate>
       <label class="sr-only" for="vistBotInput"><?= $lang === 'en' ? 'Type your question' : 'Tulis pertanyaan kamu' ?></label>
       <input type="text" id="vistBotInput" class="input vist-bot-input" maxlength="240" autocomplete="off" placeholder="<?= $lang === 'en' ? 'Ask about tourism, kos, apartments, hotels...' : 'Tanya wisata, kos, apartemen, atau hotel...' ?>">
-      <button type="submit" id="vistBotSend" class="btn btn-primary btn-sm"><?= $lang === 'en' ? 'Ask' : 'Kirim' ?></button>
+      <button type="submit" id="vistBotSend" class="btn btn-primary btn-sm"><?= $lang === 'en' ? 'Send' : 'Kirim' ?></button>
     </form>
-    <div class="vist-bot-note"><?= $lang === 'en'
-      ? 'AI Gemini · Tourism, kos, apartments &amp; hotels on VIST only (no affiliate).'
-      : 'AI Gemini · Khusus wisata, kos, apartemen &amp; hotel di VIST (tanpa afiliasi).' ?></div>
   </section>
 </div>
 
-<script src="/assets/app.js?v=79" defer></script>
+<script src="/assets/app.js?v=80" defer></script>
 </body>
 </html>

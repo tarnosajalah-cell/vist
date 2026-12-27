@@ -2839,7 +2839,7 @@ selectRegion(el.getAttribute('data-arch-id'));
           return;
         }
         if (mSubmit) mSubmit.disabled = true;
-        setStatus('Memeriksa kesopanan komentar bersama AI Gemini...', '');
+        setStatus('Mengirim komentar...', '');
         try {
           const r = await fetch('/api_interactions.php', {
             method: 'POST',
@@ -2995,7 +2995,7 @@ selectRegion(el.getAttribute('data-arch-id'));
       appendBubble(q, 'user', []);
       input.value = '';
       if (sendBtn) sendBtn.disabled = true;
-      const loadingEl = appendBubble(lang === 'en' ? 'Thinking...' : 'Sedang menyiapkan jawaban...', 'bot', []);
+      const loadingEl = appendBubble(lang === 'en' ? 'Checking...' : 'Sebentar ya...', 'bot', []);
       try {
         const r = await fetch('/api_bot.php', {
           method: 'POST',

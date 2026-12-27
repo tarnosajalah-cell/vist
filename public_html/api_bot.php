@@ -8,7 +8,7 @@ header('Content-Type: application/json; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, no-cache, must-revalidate, private');
 
-function bot_json_out(array $data, int $code = 200): never {
+function bot_json_out(array $data, int $code = 200): void {
     http_response_code($code);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
     exit;
@@ -17,6 +17,7 @@ function bot_json_out(array $data, int $code = 200): never {
 if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
     bot_json_out(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
+verify_same_origin();
 
 $raw = file_get_contents('php://input');
 if (is_string($raw) && strlen($raw) > 4096) {
@@ -29,7 +30,7 @@ if (!is_array($input)) {
 
 $hdrToken = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($input['csrf_token'] ?? ''));
 if (!hash_equals(csrf_token(), $hdrToken)) {
-    bot_json_out(['ok' => false, 'error' => 'Sesi keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.'], 403);
+    bot_json_out(['ok' => false, 'error' => 'Halaman perlu dimuat ulang sebentar, lalu coba kirim lagi ya.'], 403);
 }
 
 $ip = client_ip();
@@ -61,7 +62,7 @@ if (empty($localMod['allow'])) {
         bot_json_out(['ok' => false, 'error' => 'Pesan spam/clickbait diblokir otomatis.'], 403);
     }
     interaction_log_event($pdo, 'vist:bot', 'bot_blocked', 'blocked', 'Pengunjung', $ip, $cleanQ, (string)$localMod['reason']);
-    bot_json_out(['ok' => false, 'error' => 'Gunakan bahasa yang sopan saat bertanya ke asisten VIST.'], 422);
+    bot_json_out(['ok' => false, 'error' => 'Yuk gunakan bahasa yang sopan saat bertanya ya.'], 422);
 }
 
 $res = bot_ask_gemini($pdo, $cleanQ, $lang);

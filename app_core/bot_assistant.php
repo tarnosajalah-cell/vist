@@ -42,7 +42,7 @@ function bot_collect_site_context(PDO $pdo, string $q, string $lang): array {
             continue;
         }
         $seenDest[$name] = true;
-        $hay = mb_strtolower($name . ' ' . ($d['city'] ?? '') . ' ' . ($d['province'] ?? '') . ' ' . ($d['tag'] ?? '') . ' ' . ($d['summary_id'] ?? '') . ' ' . ($d['summary_en'] ?? ''), 'UTF-8');
+        $hay = mb_strtolower($name . ' ' . ($d['city'] ?? '') . ' ' . ($d['province'] ?? '') . ' ' . ($d['tag'] ?? '') . ' ' . ($d['desc_id'] ?? $d['summary_id'] ?? '') . ' ' . ($d['desc_en'] ?? $d['summary_en'] ?? ''), 'UTF-8');
         $score = 0;
         foreach ($words as $w) {
             if (str_contains($hay, $w)) {
@@ -171,8 +171,8 @@ function bot_ask_gemini(PDO $pdo, string $question, string $lang = 'id'): array 
         return [
             'ok' => true,
             'reply' => $lang === 'en'
-                ? 'Hi! I am the VIST assistant focused strictly on tourism destinations, kos, apartments, and hotels/lodging on this site. I do not cover affiliate or third-party partner promos. Which destination or stay are you looking for?'
-                : 'Halo! Saya asisten pintar VIST khusus informasi wisata, kos, apartemen, dan hotel/penginapan di situs ini. Saya tidak membahas bagian afiliasi atau promo partner eksternal. Destinasi wisata atau hunian mana yang sedang kamu cari?',
+                ? 'Hi! I can help you explore tourism spots, kos, apartments, homestays, and hotels on VIST. Which destination or stay are you looking for?'
+                : 'Halo! Di sini aku bisa bantu jawab seputar tempat wisata, kos, apartemen, homestay, dan hotel yang ada di VIST. Lagi cari tujuan wisata atau tempat menginap di kota mana?',
             'links' => [
                 ['label' => 'Wisata Sekitar', 'url' => '#wisataSekitarGps'],
                 ['label' => 'Kos', 'url' => '/kategori/kos'],
@@ -194,7 +194,7 @@ function bot_ask_gemini(PDO $pdo, string $question, string $lang = 'id'): array 
 
     $destLines = [];
     foreach ($ctx['destinations'] as $d) {
-        $sum = $lang === 'en' ? (string)($d['summary_en'] ?? $d['summary_id'] ?? '') : (string)($d['summary_id'] ?? '');
+        $sum = $lang === 'en' ? (string)($d['desc_en'] ?? $d['summary_en'] ?? $d['desc_id'] ?? '') : (string)($d['desc_id'] ?? $d['summary_id'] ?? '');
         $destLines[] = '- ' . $d['name'] . ' (' . $d['city'] . ', ' . $d['province'] . '): ' . mb_substr($sum, 0, 140, 'UTF-8');
     }
     $propLines = [];

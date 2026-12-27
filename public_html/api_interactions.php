@@ -14,7 +14,7 @@ $visitorHash = interaction_visitor_hash();
 $ip = client_ip();
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
-function json_out(array $data, int $code = 200): never {
+function json_out(array $data, int $code = 200): void {
     http_response_code($code);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
     exit;
@@ -104,6 +104,7 @@ if ($method === 'GET') {
 if ($method !== 'POST') {
     json_out(['ok' => false, 'error' => 'Metode tidak diizinkan.'], 405);
 }
+verify_same_origin();
 
 // Verify CSRF from JSON body or header
 $rawBody = file_get_contents('php://input');
@@ -116,7 +117,7 @@ if (!is_array($input)) {
 }
 $hdrToken = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($input['csrf_token'] ?? ''));
 if (!hash_equals(csrf_token(), $hdrToken)) {
-    json_out(['ok' => false, 'error' => 'Sesi keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.'], 403);
+    json_out(['ok' => false, 'error' => 'Halaman perlu dimuat ulang sebentar, lalu coba lagi ya.'], 403);
 }
 
 $action = preg_replace('/[^a-z0-9_]/', '', strtolower(trim((string)($input['action'] ?? '')))) ?? '';
@@ -176,7 +177,7 @@ if ($action === 'add_comment' || $action === 'edit_comment') {
             json_out([
                 'ok' => false,
                 'banned' => true,
-                'error' => 'Tautan tidak diizinkan sama sekali. Komentar dihapus dan IP kamu diblokir permanen karena spam.',
+                'error' => 'Tautan tidak diperbolehkan di kolom komentar dan akses dibatasi karena spam.',
             ], 403);
         }
         json_out(['ok' => false, 'error' => 'Komentar minimal 3 karakter (tanpa tautan/link).'], 400);
@@ -196,7 +197,7 @@ if ($action === 'add_comment' || $action === 'edit_comment') {
             json_out([
                 'ok' => false,
                 'banned' => true,
-                'error' => 'Komentar diblokir & dihapus otomatis karena terdeteksi spam/clickbait. Akses IP diblokir permanen.',
+                'error' => 'Komentar tidak dapat diterbitkan karena terdeteksi sebagai spam.',
             ], 403);
         }
         interaction_log_event($pdo, $cardKey, 'comment_blocked', 'blocked', $actorRaw, $ip, $cleanBody, 'AI Gemini (' . (string)$mod['category'] . '): ' . (string)$mod['reason']);

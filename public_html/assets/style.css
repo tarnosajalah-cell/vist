@@ -1326,10 +1326,10 @@ html[data-theme="dark"] .footer-savana{opacity:0.38}
 [data-theme="dark"] .vcm-status.is-err { color: #fca5a5; }
 
 
-/* === VIST v10.17.0: Left-Corner Back-to-Top & Floating 3D Silver-Ocean Gemini Bot (Above Back-to-Top) === */
+/* === VIST v10.17.3: Right-Corner Back-to-Top & Floating 3D Silver-Ocean Bot (Above Back-to-Top) === */
 .back-to-top {
-  left: 18px !important;
-  right: auto !important;
+  right: 18px !important;
+  left: auto !important;
   bottom: 22px !important;
 }
 body.has-mobile-bar .back-to-top,
@@ -1338,7 +1338,8 @@ body.has-bottom-nav .back-to-top {
 }
 .vist-bot-fab {
   position: fixed;
-  left: 12px;
+  right: 12px;
+  left: auto;
   bottom: 78px;
   z-index: 56;
   width: 60px;
@@ -1403,11 +1404,12 @@ body.has-bottom-nav .back-to-top {
 }
 .vist-bot-panel {
   position: fixed;
-  left: 14px;
+  right: 14px;
+  left: auto;
   bottom: 148px;
   z-index: 65;
   width: min(360px, calc(100vw - 28px));
-  max-height: min(68vh, 470px);
+  max-height: min(68vh, 460px);
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -1426,6 +1428,7 @@ body.has-bottom-nav .back-to-top {
   padding: 12px 14px;
   background: linear-gradient(135deg, rgba(226, 232, 240, 0.55) 0%, rgba(15, 118, 110, 0.14) 55%, rgba(2, 132, 199, 0.14) 100%);
   border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
 }
 .vist-bot-head-id {
   display: flex;
@@ -1456,13 +1459,13 @@ body.has-bottom-nav .back-to-top {
   color: var(--accent);
 }
 .vist-bot-messages {
-  flex: 1;
+  flex: 1 1 auto;
   overflow-y: auto;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 9px;
-  min-height: 140px;
+  min-height: 110px;
 }
 .vist-bot-msg {
   max-width: 90%;
@@ -1501,7 +1504,7 @@ body.has-bottom-nav .back-to-top {
 .vist-bot-link {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--accent);
@@ -1516,22 +1519,29 @@ body.has-bottom-nav .back-to-top {
 }
 .vist-bot-chips {
   display: flex;
+  align-items: center;
   gap: 6px;
   overflow-x: auto;
-  padding: 6px 12px 8px;
+  padding: 9px 12px;
+  min-height: 46px;
+  flex-shrink: 0;
   border-top: 1px solid var(--line);
   scrollbar-width: none;
 }
 .vist-bot-chips::-webkit-scrollbar { display: none; }
 .vist-bot-chip {
   flex: 0 0 auto;
-  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: var(--surface-alt);
   color: var(--ink);
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
 }
 .vist-bot-chip:hover {
@@ -1544,6 +1554,7 @@ body.has-bottom-nav .back-to-top {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
+  flex-shrink: 0;
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
@@ -1552,7 +1563,7 @@ body.has-bottom-nav .back-to-top {
   min-width: 0;
   padding: 9px 12px !important;
   font-size: 0.84rem !important;
-  min-height: 38px !important;
+  min-height: 40px !important;
 }
 [data-theme="dark"] .vist-bot-fab {
   border-color: rgba(148, 163, 184, 0.7);
@@ -1572,8 +1583,8 @@ body.has-bottom-nav .back-to-top {
 }
 @media (max-width: 640px) {
   .back-to-top {
-    left: 14px !important;
-    right: auto !important;
+    right: 14px !important;
+    left: auto !important;
     bottom: 18px !important;
   }
   body.has-bottom-nav .back-to-top,
@@ -1581,7 +1592,8 @@ body.has-bottom-nav .back-to-top {
     bottom: 78px !important;
   }
   .vist-bot-fab {
-    left: 10px;
+    right: 10px;
+    left: auto;
     bottom: 70px;
     width: 56px;
     height: 56px;
@@ -1594,15 +1606,15 @@ body.has-bottom-nav .back-to-top {
     left: 12px;
     right: 12px;
     width: auto;
-    bottom: 134px;
-    max-height: min(58vh, 420px);
+    bottom: 76px;
+    max-height: min(64dvh, 430px);
   }
   body.has-bottom-nav .vist-bot-panel,
   body.has-mobile-bar .vist-bot-panel {
-    bottom: 194px;
+    bottom: 136px;
+    max-height: min(56dvh, 410px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .vist-bot-fab { animation: none !important; }
 }
-.vist-bot-note{padding:4px 12px 8px;font-size:0.67rem;color:var(--muted);text-align:center;background:var(--surface);}

@@ -56,7 +56,7 @@ function verify_entrypoint_integrity(): void {
     $script = basename((string)($_SERVER['SCRIPT_FILENAME'] ?? ''));
     $allowedScripts = [
         'index.php', 'properti.php', 'auth.php', '2fa.php', 'dashboard.php', 'admin.php',
-        'logout.php', 'legal.php', 'upload_photo.php', 'delete_photo.php', 'track.php',
+        'logout.php', 'legal.php', 'upload_photo.php', 'delete_photo.php', 'track.php', 'api_interactions.php', 'api_bot.php',
         'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php', 'go.php',
     ];
     if ($script !== '' && !in_array($script, $allowedScripts, true)) {
