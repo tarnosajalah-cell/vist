@@ -94,7 +94,7 @@ function boot_security(): void {
         "script-src 'self' 'nonce-" . $nonce . "' https://challenges.cloudflare.com; " .
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " .
         "font-src 'self' https://fonts.gstatic.com; " .
-        "img-src 'self' data: blob:; " .
+        "img-src 'self' data: blob: https://i.ytimg.com; " .
         "connect-src 'self' https://challenges.cloudflare.com https://api.open-meteo.com https://overpass-api.de; " .
         "frame-src 'self' https://challenges.cloudflare.com https://www.youtube-nocookie.com; " .
         "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";

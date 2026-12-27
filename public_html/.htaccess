@@ -90,4 +90,8 @@ ServerSignature Off
   RewriteRule ^lokasi/([a-z0-9\-]+)/?$ index.php?city_slug=$1 [L,QSA]
   RewriteRule ^kategori/(kos|homestay|apartemen|penginapan)/?$ index.php?cat=$1 [L,QSA]
   RewriteRule ^partner/([0-9]+)/?$ go.php?id=$1 [L,QSA]
+
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^([a-z0-9][a-z0-9_\-]{2,39})/?$ properti.php?short=$1 [L,QSA]
 </IfModule>

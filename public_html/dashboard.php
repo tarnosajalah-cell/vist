@@ -3,12 +3,14 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
+require_once dirname(__DIR__) . '/app_core/inquiries.php';
 boot_security();
 
 $user = require_auth();
 $cfg = app_config();
 $lang = current_lang();
 $pdo = db();
+ensure_property_plan_columns($pdo);
 $flashOk = '';
 $flashErr = '';
 $editProp = null;
@@ -40,11 +42,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan'];
         $allowedUnits = ['malam', 'bulan', 'tahun'];
 
+        $isAdminHost = (($user['role'] ?? '') === 'admin');
+        $targetTier = 'free';
+        if ($act === 'update_property') {
+            $tmpOwned = require_owned_property((int)($_POST['property_id'] ?? 0), (int)$user['id']);
+            $targetTier = normalize_plan_tier((string)($tmpOwned['plan_tier'] ?? ''), (int)($tmpOwned['is_featured'] ?? 0));
+        }
+        $targetLim = property_plan_limits($isAdminHost ? 'pro' : $targetTier);
+        $rawShort = $targetLim['allow_shortlink'] ? (string)($_POST['short_slug'] ?? '') : '';
+        $shortCheck = validate_property_short_slug($pdo, $rawShort, $act === 'update_property' ? (int)($_POST['property_id'] ?? 0) : 0);
+        $shortSlugVal = $shortCheck['ok'] ? $shortCheck['slug'] : null;
+
+        $rawYt = $targetLim['allow_youtube'] ? trim((string)($_POST['youtube_url'] ?? '')) : '';
+        $ytErr = '';
+        $ytClean = null;
+        if ($rawYt !== '') {
+            $ytId = extract_youtube_video_id($rawYt);
+            if ($ytId === null) {
+                $ytErr = 'Tautan YouTube tidak valid. Gunakan tautan youtube.com/watch?v=... atau youtu.be/...';
+            } else {
+                $ytClean = 'https://youtu.be/' . $ytId;
+            }
+        }
+
         $legalAck = (string)($_POST['listing_legal_ack'] ?? '') === '1';
         if (!$legalAck) {
             $flashErr = 'Centang pernyataan keabsahan data dan hak cipta foto terlebih dahulu.';
         } elseif (!in_array($cat, $allowedCats, true) || !in_array($unit, $allowedUnits, true)) {
             $flashErr = 'Kategori atau satuan harga tidak valid.';
+        } elseif (!$shortCheck['ok']) {
+            $flashErr = (string)$shortCheck['error'];
+        } elseif ($ytErr !== '') {
+            $flashErr = $ytErr;
         } elseif (mb_strlen($title) < 6 || $city === '' || $province === '' || $landmark === '' || $price < 10000) {
             $flashErr = 'Lengkapi judul, provinsi, kota, patokan terdekat, dan harga yang valid.';
         } elseif ($act === 'update_property') {
@@ -52,12 +81,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $owned = require_owned_property($propId, (int)$user['id']);
             $citySlug = make_slug($city);
             $upd = $pdo->prepare(
-                'UPDATE properties SET category = ?, title = ?, province = ?, city = ?, city_slug = ?, landmark = ?, price_amount = ?, price_unit = ?, whatsapp = ?, facilities = ?, description = ?
+                'UPDATE properties SET category = ?, title = ?, short_slug = ?, province = ?, city = ?, city_slug = ?, landmark = ?, price_amount = ?, price_unit = ?, whatsapp = ?, facilities = ?, description = ?, youtube_url = ?
                  WHERE id = ? AND owner_id = ?'
             );
             $upd->execute([
                 $cat,
                 $title,
+                $shortSlugVal,
                 $province,
                 $city,
                 $citySlug,
@@ -67,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $wa,
                 mb_substr($facilities, 0, 255),
                 $desc,
+                $ytClean,
                 $propId,
                 (int)$user['id'],
             ]);
@@ -79,14 +110,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $citySlug = make_slug($city);
             $slug = make_slug($title . '-' . $city) . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
             $ins = $pdo->prepare(
-                'INSERT INTO properties (owner_id, category, title, slug, province, city, city_slug, landmark, price_amount, price_unit, whatsapp, facilities, description)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO properties (owner_id, category, title, slug, short_slug, province, city, city_slug, landmark, price_amount, price_unit, whatsapp, facilities, description, youtube_url)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $ins->execute([
                 (int)$user['id'],
                 $cat,
                 $title,
                 $slug,
+                $shortSlugVal,
                 $province,
                 $city,
                 $citySlug,
@@ -96,6 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $wa,
                 mb_substr($facilities, 0, 255),
                 $desc,
+                $ytClean,
             ]);
             log_security_event((int)$user['id'], 'property_created', $slug);
             $base = seo_base_url();
@@ -112,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $del = $pdo->prepare('DELETE FROM properties WHERE id = ? AND owner_id = ?');
         $del->execute([$propId, (int)$user['id']]);
         log_security_event((int)$user['id'], 'property_deleted', 'id=' . $propId);
-        $flashOk = 'Listing properti berhasil dihapus.';
+        $flashOk = 'Iklan properti berhasil dihapus.';
     } elseif ($act === 'submit_verification') {
         $propId = (int)($_POST['property_id'] ?? 0);
         $gpsCoords = trim((string)($_POST['gps_coords'] ?? ''));
@@ -122,6 +155,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashOk = 'Bukti verifikasi terkirim (kode ' . $res['code'] . '). Menunggu peninjauan admin tanpa perlu KTP atau video call.';
         } else {
             $flashErr = (string)($res['error'] ?? 'Gagal mengirim bukti verifikasi.');
+        }
+    } elseif ($act === 'owner_reply_inquiry') {
+        $inqId = (int)($_POST['inquiry_id'] ?? 0);
+        $replyTxt = (string)($_POST['owner_reply'] ?? '');
+        $res = owner_reply_inquiry($pdo, (int)$user['id'], (string)$user['name'], $inqId, $replyTxt);
+        if (!empty($res['ok'])) {
+            $flashOk = 'Balasan pribadi berhasil dikirim ke calon penyewa.';
+        } else {
+            $flashErr = (string)($res['error'] ?? 'Gagal mengirim balasan.');
+        }
+    } elseif ($act === 'owner_status_inquiry') {
+        $inqId = (int)($_POST['inquiry_id'] ?? 0);
+        $newSt = (string)($_POST['new_status'] ?? 'closed');
+        $res = owner_update_inquiry_status($pdo, (int)$user['id'], $inqId, $newSt);
+        if (!empty($res['ok'])) {
+            $flashOk = $newSt === 'closed' ? 'Percakapan ditandai selesai.' : 'Status percakapan diperbarui.';
+        } else {
+            $flashErr = (string)($res['error'] ?? 'Gagal memperbarui status percakapan.');
         }
     }
 }
@@ -142,6 +193,24 @@ foreach ($myProps as $mp) {
     $photosByProp[(int)$mp['id']] = $ps->fetchAll();
     $verifyByProp[(int)$mp['id']] = get_or_create_property_verification((int)$mp['id'], (int)$user['id']);
 }
+
+$totalPhotosOwned = 0;
+foreach ($photosByProp as $pl) {
+    $totalPhotosOwned += count($pl);
+}
+$maxPhotosPerProp = (int)($cfg['max_photos_per_property'] ?? 6);
+$maxPhotosPerOwner = (int)($cfg['max_photos_per_owner'] ?? 30);
+$maxUploadBytes = (int)($cfg['max_upload_bytes'] ?? (3 * 1024 * 1024));
+$maxUploadMbLabel = rtrim(rtrim(number_format($maxUploadBytes / (1024 * 1024), 1, '.', ''), '0'), '.');
+
+$myInquiries = list_owner_inquiries($pdo, (int)$user['id'], 40);
+$unreadInquiries = 0;
+foreach ($myInquiries as $mi) {
+    if ((int)($mi['unread_for_owner'] ?? 0) === 1) {
+        $unreadInquiries++;
+    }
+}
+$inqDurMap = inquiry_allowed_durations('id');
 
 $logStmt = $pdo->prepare('SELECT event_type, ip_address, detail, created_at FROM security_logs WHERE user_id = ? AND event_type NOT LIKE "admin_%" ORDER BY id DESC LIMIT 8');
 $logStmt->execute([(int)$user['id']]);
@@ -188,7 +257,7 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </div>
 
-  <div class="stat-row">
+  <div class="stat-row is-4">
     <div class="stat-card">
       <div class="stat-label"><?= $lang === 'en' ? 'Active Listings' : 'Total Properti Aktif' ?></div>
       <div class="stat-val"><?= count($myProps) ?></div>
@@ -201,12 +270,109 @@ $recentLogs = $logStmt->fetchAll();
       <div class="stat-label">Klik Tombol WhatsApp</div>
       <div class="stat-val" style="color:var(--ok);"><?= $totalWa ?></div>
     </div>
+    <div class="stat-card">
+      <div class="stat-label">Pesan Pribadi Masuk</div>
+      <div class="stat-val" style="color:var(--accent);"><?= count($myInquiries) ?><?php if ($unreadInquiries > 0): ?> <span class="pill pill-ok" style="font-size:.72rem;vertical-align:middle;"><?= $unreadInquiries ?> Baru</span><?php endif; ?></div>
+    </div>
   </div>
+
+  <nav class="dash-quick-nav" aria-label="Navigasi cepat dashboard pemilik">
+    <a class="chip" href="#kotakMasukPemilik">Kotak Masuk Pribadi<?= $unreadInquiries > 0 ? ' (' . $unreadInquiries . ')' : '' ?></a>
+    <a class="chip" href="#formPropertiPemilik"><?= $editProp ? 'Edit Properti' : 'Pasang Iklan Baru' ?></a>
+    <a class="chip" href="#daftarPropertiPemilik">Properti Saya (<?= count($myProps) ?>)</a>
+    <a class="chip" href="#keamananAkunPemilik">Keamanan Akun</a>
+    <a class="chip" href="/#pasangIklanSorotan">Tingkatkan ke Iklan Sorotan</a>
+  </nav>
 
   <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?= e($flashOk) ?></div><?php endif; ?>
   <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?= e($flashErr) ?></div><?php endif; ?>
 
-  <div class="panel" style="margin-bottom:26px;">
+  <section class="panel" id="kotakMasukPemilik" style="margin-bottom:26px;" aria-labelledby="kotakMasukHeading">
+    <div class="section-head" style="margin-bottom:14px;">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:6px;">Interaksi Pribadi · Khusus Properti Anda</span>
+        <h2 id="kotakMasukHeading" class="section-title" style="font-size:1.25rem;">Kotak Masuk Calon Penyewa (<?= count($myInquiries) ?>)</h2>
+        <p class="section-sub" style="margin:4px 0 0;">Pesan yang dikirim calon penyewa dari halaman properti Anda masuk secara privat ke sini. Balas langsung dari dashboard atau lanjutkan lewat WhatsApp.</p>
+      </div>
+    </div>
+
+    <?php if (empty($myInquiries)): ?>
+      <div class="inq-empty">Belum ada pesan pribadi masuk. Saat pengunjung mengisi formulir <strong>Tanya Langsung ke Pemilik</strong> di halaman properti Anda, percakapan akan muncul di sini.</div>
+    <?php else: ?>
+      <div class="inq-list">
+        <?php foreach ($myInquiries as $iq):
+          $iqId = (int)$iq['id'];
+          $iqSt = (string)$iq['status'];
+          $iqUnread = (int)($iq['unread_for_owner'] ?? 0) === 1;
+          $iqWa = sanitize_whatsapp((string)$iq['guest_whatsapp']);
+          $iqWaGreet = 'Halo ' . $iq['guest_name'] . ', terima kasih sudah menanyakan ' . $iq['property_title'] . ' di VIST. ';
+          $iqWaHref = 'https://wa.me/' . $iqWa . '?text=' . rawurlencode($iqWaGreet);
+          $iqStText = match ($iqSt) {
+              'replied' => 'Dibalas',
+              'closed' => 'Selesai',
+              default => 'Baru',
+          };
+        ?>
+        <article class="inq-card<?= $iqUnread ? ' is-unread' : '' ?>">
+          <div class="inq-card-head">
+            <div>
+              <strong><?= e((string)$iq['guest_name']) ?></strong>
+              <span class="inq-meta-line">
+                Properti: <a href="/properti/<?= e((string)$iq['property_slug']) ?>" target="_blank" rel="noopener noreferrer"><?= e((string)$iq['property_title']) ?></a>
+                <?php if (!empty($iq['checkin_date'])): ?> · Masuk: <?= e((string)$iq['checkin_date']) ?><?php endif; ?>
+                · <?= e($inqDurMap[(string)$iq['stay_duration']] ?? (string)$iq['stay_duration']) ?>
+              </span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <?php if ($iqUnread): ?><span class="pill pill-accent">Belum Dibaca</span><?php endif; ?>
+              <span class="pill<?= $iqSt === 'replied' ? ' pill-ok' : '' ?>"><?= e($iqStText) ?></span>
+            </div>
+          </div>
+
+          <div class="inq-thread">
+            <?php foreach ($iq['messages'] as $msg):
+              $isOwn = ($msg['sender_role'] ?? '') === 'owner';
+            ?>
+            <div class="inq-bubble <?= $isOwn ? 'is-owner' : 'is-guest' ?>">
+              <div class="inq-bubble-meta">
+                <strong><?= e((string)$msg['sender_name']) ?><?= $isOwn ? ' (Anda)' : '' ?></strong>
+                <time datetime="<?= e((string)$msg['created_at']) ?>"><?= e(format_date_indo((string)$msg['created_at'])) ?></time>
+              </div>
+              <p><?= nl2br(e((string)$msg['body'])) ?></p>
+            </div>
+            <?php endforeach; ?>
+          </div>
+
+          <div class="inq-owner-actions">
+            <a class="btn btn-wa btn-sm" href="<?= e($iqWaHref) ?>" target="_blank" rel="noopener noreferrer">Balas via WhatsApp (<?= e($iqWa) ?>)</a>
+            <form method="post" action="/dashboard#kotakMasukPemilik" style="margin:0;">
+              <?= csrf_field() ?>
+              <input type="hidden" name="act" value="owner_status_inquiry">
+              <input type="hidden" name="inquiry_id" value="<?= $iqId ?>">
+              <input type="hidden" name="new_status" value="<?= $iqSt === 'closed' ? 'replied' : 'closed' ?>">
+              <button type="submit" class="btn btn-sm"><?= $iqSt === 'closed' ? 'Buka Lagi' : 'Tandai Selesai' ?></button>
+            </form>
+          </div>
+
+          <?php if ($iqSt !== 'closed'): ?>
+          <form method="post" action="/dashboard#kotakMasukPemilik" class="inq-reply-form">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="owner_reply_inquiry">
+            <input type="hidden" name="inquiry_id" value="<?= $iqId ?>">
+            <label class="stat-label" for="ownerReply_<?= $iqId ?>">Balas langsung di ruang pesan pribadi</label>
+            <div class="inq-reply-row">
+              <textarea id="ownerReply_<?= $iqId ?>" class="textarea" name="owner_reply" rows="2" maxlength="1000" required placeholder="Tulis balasan ramah, info ketersediaan kamar, atau jadwal survei..."></textarea>
+              <button type="submit" class="btn btn-primary btn-sm">Kirim Balasan</button>
+            </div>
+          </form>
+          <?php endif; ?>
+        </article>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
+
+  <div class="panel" id="formPropertiPemilik" style="margin-bottom:26px;">
     <div class="section-head" style="margin-bottom:14px;">
       <div>
         <h2 class="section-title" style="font-size:1.25rem;">
@@ -309,6 +475,30 @@ $recentLogs = $logStmt->fetchAll();
         <div id="seoAssistantStatus" class="stat-label" style="margin-top:4px;"></div>
       </div>
 
+      <?php
+        $editTier = $editProp ? normalize_plan_tier((string)($editProp['plan_tier'] ?? ''), (int)($editProp['is_featured'] ?? 0)) : 'free';
+        $editLim = property_plan_limits((($user['role'] ?? '') === 'admin') ? 'pro' : $editTier);
+      ?>
+      <div class="grid-2">
+        <div>
+          <label class="stat-label" for="f_short_slug">Tautan Singkat Siap Bagikan (Opsional · Gratis)</label>
+          <div class="shortlink-input-wrap">
+            <span class="shortlink-prefix">vist.my.id/</span>
+            <input id="f_short_slug" class="input" type="text" name="short_slug" maxlength="40" pattern="[a-zA-Z0-9_\-]{3,40}" value="<?= e((string)($editProp['short_slug'] ?? '')) ?>" placeholder="kos_a">
+          </div>
+          <small class="stat-label">Gunakan 3–40 huruf kecil, angka, garis bawah (_), atau tanda hubung (-). Mudah dibagikan ke WhatsApp, bio Instagram, atau spanduk.</small>
+        </div>
+        <div>
+          <label class="stat-label" for="f_youtube_url">Video Tur YouTube Ringan (Khusus Paket Pro Video)</label>
+          <input id="f_youtube_url" class="input" type="url" name="youtube_url" maxlength="255" value="<?= e((string)($editProp['youtube_url'] ?? '')) ?>" placeholder="https://youtu.be/xxxxxxxxxxx"<?= $editLim['allow_youtube'] ? '' : ' disabled' ?>>
+          <?php if (!$editLim['allow_youtube']): ?>
+            <small class="stat-label">Tersedia di paket <strong>Pro Video (Rp75.000/30 hari)</strong>. Video baru dimuat saat diklik agar situs tetap cepat. <a href="/#pasangIklanSorotan" style="color:var(--accent);text-decoration:underline;">Tingkatkan ke Pro</a></small>
+          <?php else: ?>
+            <small class="stat-label">Tempel tautan YouTube/Shorts. Menggunakan mode ringan youtube-nocookie tanpa memperlambat halaman.</small>
+          <?php endif; ?>
+        </div>
+      </div>
+
       <label class="consent-box">
         <input type="checkbox" name="listing_legal_ack" value="1" required>
         <span>Saya menyatakan data properti ini akurat, saya berwenang menayangkannya, dan foto yang diunggah tidak melanggar hak cipta pihak lain sesuai <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat & Ketentuan</a>.</span>
@@ -323,7 +513,7 @@ $recentLogs = $logStmt->fetchAll();
     </form>
   </div>
 
-  <section style="margin-bottom:28px;">
+  <section id="daftarPropertiPemilik" style="margin-bottom:28px;">
     <h2 class="section-title" style="margin-bottom:14px;">Properti Anda (<?= count($myProps) ?>)</h2>
     <?php if (empty($myProps)): ?>
       <div class="panel">Belum ada properti yang diterbitkan.</div>
@@ -335,17 +525,31 @@ $recentLogs = $logStmt->fetchAll();
         <div class="panel">
           <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
             <div>
+              <?php
+                $pTier = normalize_plan_tier((string)($p['plan_tier'] ?? ''), (int)($p['is_featured'] ?? 0));
+                $pLim = property_plan_limits($pTier);
+              ?>
               <span class="fac-tag"><?= e(seo_category_label((string)$p['category'])) ?></span>
               <span class="fac-tag"><?= e($p['status']) ?></span>
+              <span class="pill<?= $pTier !== 'free' ? ' pill-ok' : '' ?>" style="font-size:.72rem;">Paket <?= e($pLim['label']) ?></span>
               <h3 style="margin:6px 0 4px;font-size:1.05rem;">
                 <a href="/properti/<?= e($p['slug']) ?>" target="_blank" rel="noopener noreferrer"><?= e($p['title']) ?></a>
               </h3>
               <div class="card-loc"><?= e($p['city']) ?> · <?= e(format_rupiah((int)$p['price_amount'])) ?>/<?= e($p['price_unit']) ?></div>
               <div class="card-loc" style="margin-top:4px;">Dilihat <?= (int)$p['views_count'] ?>× · Klik WA <?= (int)$p['wa_clicks'] ?>× · <?= e(format_date_indo((string)$p['created_at'])) ?></div>
+              <?php
+                $propBaseUrl = seo_base_url();
+                $propShareLink = !empty($p['short_slug']) ? ($propBaseUrl . '/' . $p['short_slug']) : ($propBaseUrl . '/properti/' . $p['slug']);
+              ?>
+              <div class="dash-share-row">
+                <a class="dash-share-url" href="<?= e($propShareLink) ?>" target="_blank" rel="noopener noreferrer"><?= e(str_replace('https://', '', $propShareLink)) ?></a>
+                <button type="button" class="btn btn-sm" data-copy-link="<?= e($propShareLink) ?>">Salin Tautan</button>
+                <a class="btn btn-sm" href="https://wa.me/?text=<?= rawurlencode($p['title'] . ': ' . $propShareLink) ?>" target="_blank" rel="noopener noreferrer">Bagikan WA</a>
+              </div>
             </div>
             <div style="display:flex;gap:6px;">
               <a class="btn btn-sm" href="/dashboard?edit=<?= (int)$p['id'] ?>">Edit</a>
-              <form method="post" action="/dashboard" style="margin:0;">
+              <form method="post" action="/dashboard" style="margin:0;" onsubmit="return confirm('Hapus properti ini beserta seluruh fotonya?');">
                 <?= csrf_field() ?>
                 <input type="hidden" name="act" value="delete_property">
                 <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
@@ -355,8 +559,23 @@ $recentLogs = $logStmt->fetchAll();
           </div>
 
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
-            <label class="stat-label" style="display:block;margin-bottom:6px;">Unggah Foto dari HP (Otomatis Dioptimalkan · Maks <?= (int)$cfg['max_photos_per_property'] ?> foto)</label>
-            <input class="photo-input input" type="file" accept="image/jpeg,image/png,image/webp" data-upload-prop="<?= (int)$p['id'] ?>">
+            <?php
+              $propMaxPhotos = (int)$pLim['max_photos'];
+              $photoCountNow = count($pPhotos);
+              $photoPct = min(100, (int)round(($photoCountNow / max(1, $propMaxPhotos)) * 100));
+              $photoFull = $photoCountNow >= $propMaxPhotos || $totalPhotosOwned >= $maxPhotosPerOwner;
+            ?>
+            <div class="media-quota-box">
+              <div class="media-quota-head">
+                <label class="stat-label" for="photoInput_<?= (int)$p['id'] ?>" style="margin:0;">Unggah Foto Paket <?= e($pLim['label']) ?> (<?= $photoCountNow ?> / <?= $propMaxPhotos ?> foto)</label>
+                <span class="stat-label">Maks <?= e($maxUploadMbLabel) ?> MB · JPG, PNG, WebP · Kuota akun <?= $totalPhotosOwned ?>/<?= $maxPhotosPerOwner ?></span>
+              </div>
+              <div class="media-quota-bar" aria-hidden="true"><div class="media-quota-fill" style="width:<?= $photoPct ?>%;"></div></div>
+            </div>
+            <input id="photoInput_<?= (int)$p['id'] ?>" class="photo-input input" type="file" accept="image/jpeg,image/png,image/webp" data-upload-prop="<?= (int)$p['id'] ?>" data-max-bytes="<?= $maxUploadBytes ?>"<?= $photoFull ? ' disabled' : '' ?>>
+            <?php if ($photoFull): ?>
+              <div class="stat-label" style="margin-top:4px;color:var(--danger);">Batas foto tercapai. Hapus salah satu foto lama jika ingin mengganti.</div>
+            <?php endif; ?>
             <div id="status_<?= (int)$p['id'] ?>" class="stat-label" style="margin-top:6px;"></div>
 
             <?php if (!empty($pPhotos)): ?>
@@ -403,7 +622,7 @@ $recentLogs = $logStmt->fetchAll();
                   <input type="hidden" name="act" value="submit_verification">
                   <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
                   <input type="hidden" name="gps_coords" id="gps_<?= (int)$p['id'] ?>" value="">
-                  <input class="input" type="file" name="verify_photo" accept="image/*" capture="environment" required style="padding:8px;">
+                  <input class="input" type="file" name="verify_photo" accept="image/jpeg,image/png,image/webp" capture="environment" required style="padding:8px;" aria-label="Foto bukti verifikasi maksimal 3 MB format JPG, PNG, atau WebP">
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <input class="input" type="url" name="maps_url" placeholder="Tautan Google Maps properti (opsional)" style="flex:1;min-width:180px;">
                     <button type="button" class="btn btn-sm" data-gps-btn="<?= (int)$p['id'] ?>">Ambil GPS</button>
@@ -420,7 +639,7 @@ $recentLogs = $logStmt->fetchAll();
     <?php endif; ?>
   </section>
 
-  <section class="panel">
+  <section id="keamananAkunPemilik" class="panel">
     <h2 class="section-title" style="font-size:1.15rem;margin-bottom:10px;">Riwayat Keamanan Akun</h2>
     <div class="table-wrap">
       <table class="table">
@@ -441,6 +660,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=86" defer></script>
+<script src="/assets/app.js?v=89" defer></script>
 </body>
 </html>

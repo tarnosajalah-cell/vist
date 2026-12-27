@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/inquiries.php';
 
 function verify_image_magic_bytes(string $path, string $mime): bool {
     $fh = @fopen($path, 'rb');
@@ -33,19 +34,29 @@ function contains_polyglot_payload(string $path): bool {
 }
 
 function handle_property_photo_upload(int $propertyId, int $ownerId, array $file): array {
-    require_owned_property($propertyId, $ownerId);
+    $ownedProp = require_owned_property($propertyId, $ownerId);
 
     $cfg = app_config();
     $pdo = db();
+    ensure_property_plan_columns($pdo);
 
+    $tier = normalize_plan_tier((string)($ownedProp['plan_tier'] ?? ''), (int)($ownedProp['is_featured'] ?? 0));
+    $planLim = property_plan_limits($tier);
+    $maxPerProp = (int)$planLim['max_photos'];
+    $maxPerOwner = (int)($cfg['max_photos_per_owner'] ?? 30);
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM property_photos WHERE property_id = ?');
     $stmt->execute([$propertyId]);
-    if ((int)$stmt->fetchColumn() >= (int)$cfg['max_photos_per_property']) {
-        return ['ok' => false, 'error' => 'Batas maksimal foto untuk properti ini sudah tercapai.'];
+    if ((int)$stmt->fetchColumn() >= $maxPerProp) {
+        return ['ok' => false, 'error' => 'Paket ' . $planLim['label'] . ' dibatasi maksimal ' . $maxPerProp . ' foto per properti. Tingkatkan paket untuk menambah kuota foto, atau hapus foto lama terlebih dahulu.'];
+    }
+    $ownStmt = $pdo->prepare('SELECT COUNT(*) FROM property_photos ph JOIN properties p ON p.id = ph.property_id WHERE p.owner_id = ?');
+    $ownStmt->execute([$ownerId]);
+    if ((int)$ownStmt->fetchColumn() >= $maxPerOwner) {
+        return ['ok' => false, 'error' => 'Kuota total media akun Anda (' . $maxPerOwner . ' foto) sudah penuh. Hapus foto lama yang tidak diperlukan.'];
     }
 
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        return ['ok' => false, 'error' => 'Upload gagal atau file tidak ditemukan.'];
+        return ['ok' => false, 'error' => 'Unggahan gagal atau berkas tidak ditemukan.'];
     }
 
     $tmpPath = (string)($file['tmp_name'] ?? '');
@@ -53,9 +64,11 @@ function handle_property_photo_upload(int $propertyId, int $ownerId, array $file
         return ['ok' => false, 'error' => 'Sumber upload tidak sah.'];
     }
 
+    $maxBytes = (int)($cfg['max_upload_bytes'] ?? (3 * 1024 * 1024));
+    $maxMbLabel = rtrim(rtrim(number_format($maxBytes / (1024 * 1024), 1, '.', ''), '0'), '.');
     $size = (int)($file['size'] ?? 0);
-    if ($size <= 0 || $size > (int)$cfg['max_upload_bytes']) {
-        return ['ok' => false, 'error' => 'Ukuran file melebihi batas 5 MB.'];
+    if ($size <= 0 || $size > $maxBytes) {
+        return ['ok' => false, 'error' => 'Ukuran file melebihi batas maksimal ' . $maxMbLabel . ' MB.'];
     }
 
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
@@ -82,8 +95,11 @@ function handle_property_photo_upload(int $propertyId, int $ownerId, array $file
 
     $srcW = (int)$imgInfo[0];
     $srcH = (int)$imgInfo[1];
-    if ($srcW <= 0 || $srcH <= 0 || $srcW > 6000 || $srcH > 6000 || ($srcW * $srcH) > 25000000) {
-        return ['ok' => false, 'error' => 'Dimensi gambar melebihi batas aman.'];
+    if ($srcW < 320 || $srcH < 240) {
+        return ['ok' => false, 'error' => 'Resolusi foto terlalu kecil (minimal 320 × 240 piksel) agar tampilan properti tetap tajam.'];
+    }
+    if ($srcW > 4500 || $srcH > 4500 || ($srcW * $srcH) > 20250000) {
+        return ['ok' => false, 'error' => 'Dimensi gambar melebihi batas aman maksimal 4500 × 4500 piksel.'];
     }
 
     $srcImg = match ($mime) {

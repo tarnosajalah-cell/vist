@@ -3,17 +3,26 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
+require_once dirname(__DIR__) . '/app_core/inquiries.php';
 boot_security();
 track_page_visit('property');
 
 $cfg = app_config();
 $pdo = db();
 $lang = current_lang();
+ensure_property_plan_columns($pdo);
 $slug = sanitize_url_slug((string)($_GET['slug'] ?? ''));
+$shortParam = sanitize_short_slug((string)($_GET['short'] ?? ''));
 
-$stmt = $pdo->prepare("SELECT p.*, u.name AS owner_name FROM properties p JOIN users u ON u.id = p.owner_id WHERE p.slug = ? AND p.status = 'published' LIMIT 1");
-$stmt->execute([$slug]);
-$prop = $stmt->fetch();
+if ($shortParam !== '') {
+    $stmt = $pdo->prepare("SELECT p.*, u.name AS owner_name FROM properties p JOIN users u ON u.id = p.owner_id WHERE (p.short_slug = ? OR p.slug = ?) AND p.status = 'published' LIMIT 1");
+    $stmt->execute([$shortParam, $shortParam]);
+    $prop = $stmt->fetch();
+} else {
+    $stmt = $pdo->prepare("SELECT p.*, u.name AS owner_name FROM properties p JOIN users u ON u.id = p.owner_id WHERE p.slug = ? AND p.status = 'published' LIMIT 1");
+    $stmt->execute([$slug]);
+    $prop = $stmt->fetch();
+}
 
 if (!$prop) {
     http_response_code(404);
@@ -46,11 +55,57 @@ $base = seo_base_url();
 $catLabel = seo_category_label((string)$prop['category']);
 $unitLabel = seo_unit_label((string)$prop['price_unit']);
 $canonical = $base . '/properti/' . $prop['slug'];
+$shareUrl = !empty($prop['short_slug']) ? ($base . '/' . $prop['short_slug']) : $canonical;
 $ogImage = !empty($photos[0]['file_path']) ? ($base . '/' . ltrim((string)$photos[0]['file_path'], '/')) : ($base . '/assets/studio-vist.webp');
 $waDigits = sanitize_whatsapp((string)$prop['whatsapp']);
 $waText = 'Halo ' . $prop['owner_name'] . ', saya melihat ' . $prop['title'] . ' (' . format_rupiah((int)$prop['price_amount']) . '/' . $prop['price_unit'] . ') di VIST (vist.my.id). Apakah masih tersedia?';
 $waUrl = 'https://wa.me/' . $waDigits . '?text=' . rawurlencode($waText);
 $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facilities'] ?? ''))));
+$mainPhoto = !empty($photos[0]['file_path']) ? '/' . ltrim((string)$photos[0]['file_path'], '/') : '/assets/studio-vist.webp';
+
+$inqOk = '';
+$inqErr = '';
+$activeToken = trim((string)($_GET['pesan'] ?? ''));
+if ($activeToken === '' && !empty($_SESSION['vist_inquiry_tokens'][(int)$prop['id']])) {
+    $activeToken = (string)$_SESSION['vist_inquiry_tokens'][(int)$prop['id']];
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    verify_honeypot();
+    $inqAct = (string)($_POST['act'] ?? '');
+    if ($inqAct === 'create_inquiry') {
+        $res = create_property_inquiry($pdo, $prop, $_POST);
+        if (!empty($res['ok'])) {
+            header('Location: /properti/' . rawurlencode((string)$prop['slug']) . '?pesan=' . rawurlencode((string)$res['thread_token']) . '&sent=1#tanyaPemilik');
+            exit;
+        }
+        $inqErr = (string)($res['error'] ?? 'Gagal mengirim pesan.');
+    } elseif ($inqAct === 'guest_reply_inquiry') {
+        $postTok = trim((string)($_POST['thread_token'] ?? ''));
+        $res = add_guest_inquiry_reply($pdo, (int)$prop['id'], $postTok, (string)($_POST['reply_message'] ?? ''));
+        if (!empty($res['ok'])) {
+            header('Location: /properti/' . rawurlencode((string)$prop['slug']) . '?pesan=' . rawurlencode($postTok) . '&replied=1#tanyaPemilik');
+            exit;
+        }
+        $inqErr = (string)($res['error'] ?? 'Gagal mengirim balasan.');
+        $activeToken = $postTok;
+    }
+}
+
+if (isset($_GET['sent']) && $_GET['sent'] === '1') {
+    $inqOk = $lang === 'en'
+        ? 'Your private message has been sent directly to the property owner. Save this private link to check replies anytime.'
+        : 'Pesan pribadi Anda berhasil dikirim langsung ke pemilik properti. Simpan tautan ruang pesan di bawah untuk mengecek balasan kapan saja.';
+} elseif (isset($_GET['replied']) && $_GET['replied'] === '1') {
+    $inqOk = $lang === 'en' ? 'Your follow-up message has been sent to the owner.' : 'Balasan lanjutan Anda berhasil dikirim ke pemilik.';
+}
+
+$activeInquiry = $activeToken !== '' ? get_inquiry_by_token($pdo, (int)$prop['id'], $activeToken) : null;
+$propTier = normalize_plan_tier((string)($prop['plan_tier'] ?? ''), (int)($prop['is_featured'] ?? 0));
+$propYtId = ($propTier === 'pro') ? extract_youtube_video_id((string)($prop['youtube_url'] ?? '')) : null;
+$inqDurations = inquiry_allowed_durations($lang);
+
 ?>
 <!DOCTYPE html>
 <html lang="<?= e($lang) ?>">
@@ -178,18 +233,18 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
 
       <?php
         $shareText = $prop['title'] . ' di ' . $prop['city'] . ' — ' . format_rupiah((int)$prop['price_amount']) . ' / ' . $unitLabel;
-        $encUrl = rawurlencode($canonical);
+        $encUrl = rawurlencode($shareUrl);
         $encText = rawurlencode($shareText);
       ?>
       <div class="social-share-box">
         <div class="stat-label" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Share this stay' : 'Bagikan Hunian Ini' ?></div>
         <div class="social-share-row">
-          <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode($shareText . ' ' . $canonical) ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?>">WhatsApp</a>
+          <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode($shareText . ' ' . $shareUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?>">WhatsApp</a>
           <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= $encUrl ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on Facebook' : 'Bagikan ke Facebook' ?>">Facebook</a>
           <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= $encText ?>&amp;url=<?= $encUrl ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on X' : 'Bagikan ke X' ?>">X</a>
           <a class="social-pill" href="https://t.me/share/url?url=<?= $encUrl ?>&amp;text=<?= $encText ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Share on Telegram' : 'Bagikan ke Telegram' ?>">Telegram</a>
-          <button type="button" class="social-pill" data-copy-link="<?= e($canonical) ?>"><?= $lang === 'en' ? 'Copy Link' : 'Salin Tautan' ?></button>
-          <button type="button" class="social-pill" data-native-share data-share-title="<?= e($prop['title']) ?>" data-share-text="<?= e($shareText) ?>" data-share-url="<?= e($canonical) ?>"><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></button>
+          <button type="button" class="social-pill" data-copy-link="<?= e($shareUrl) ?>"><?= $lang === 'en' ? 'Copy Link' : 'Salin Tautan' ?></button>
+          <button type="button" class="social-pill" data-native-share data-share-title="<?= e($prop['title']) ?>" data-share-text="<?= e($shareText) ?>" data-share-url="<?= e($shareUrl) ?>"><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></button>
         </div>
       </div>
 
@@ -203,6 +258,132 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
       </div>
     </aside>
   </div>
+
+  <?php if ($propYtId !== null): ?>
+  <section class="section yt-tour-section" id="videoTurProperti" aria-labelledby="ytTourHeading">
+    <div class="section-head" style="margin-bottom:12px;">
+      <div>
+        <span class="pill pill-accent" style="margin-bottom:6px;"><?= $lang === 'en' ? 'Pro Property Video Tour' : 'Video Tur Properti · Paket Pro' ?></span>
+        <h2 id="ytTourHeading" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Watch Video Tour' : 'Lihat Video Tur Lokasi & Kamar' ?></h2>
+        <p class="section-sub" style="margin:4px 0 0;"><?= $lang === 'en' ? 'Click play to load the YouTube tour on demand (privacy-enhanced, zero page slowdown).' : 'Klik tombol putar untuk menonton video YouTube langsung tanpa memperlambat halaman.' ?></p>
+      </div>
+    </div>
+    <div class="yt-facade" data-yt-id="<?= e($propYtId) ?>" data-yt-title="<?= e($prop['title']) ?>">
+      <img src="https://i.ytimg.com/vi/<?= e($propYtId) ?>/hqdefault.jpg" alt="<?= e(($lang === 'en' ? 'Video tour of ' : 'Cuplikan video tur ') . $prop['title']) ?>" loading="lazy" decoding="async">
+      <button type="button" class="yt-play-btn" aria-label="<?= e(($lang === 'en' ? 'Play YouTube video tour for ' : 'Putar video tur YouTube ') . $prop['title']) ?>">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <span><?= $lang === 'en' ? 'Play Video Tour' : 'Putar Video Tur' ?></span>
+      </button>
+    </div>
+  </section>
+  <?php endif; ?>
+
+  <section class="section inq-panel" id="tanyaPemilik" aria-labelledby="tanyaPemilikHeading">
+    <div class="section-head" style="margin-bottom:14px;">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'Private Inquiry · Guest & Owner Only' : 'Pesan Pribadi · Hanya Anda & Pemilik' ?></span>
+        <h2 id="tanyaPemilikHeading" class="section-title" style="font-size:1.25rem;"><?= $lang === 'en' ? 'Message the Property Owner Privately' : 'Tanya Langsung ke Pemilik Properti' ?></h2>
+        <p class="section-sub" style="margin:4px 0 0;"><?= $lang === 'en'
+          ? 'Ask about room availability, survey schedules, or monthly rates. Your WhatsApp number and chat stay private.'
+          : 'Tanyakan ketersediaan kamar, jadwal survei lokasi, atau rincian biaya. Nomor WhatsApp dan isi pesan Anda bersifat pribadi serta tidak tampil di publik.' ?></p>
+      </div>
+    </div>
+
+    <?php if ($inqOk !== ''): ?><div class="alert alert-ok" role="status"><?= e($inqOk) ?></div><?php endif; ?>
+    <?php if ($inqErr !== ''): ?><div class="alert alert-err" role="alert"><?= e($inqErr) ?></div><?php endif; ?>
+
+    <?php if ($activeInquiry !== null):
+      $privateThreadUrl = $canonical . '?pesan=' . rawurlencode((string)$activeInquiry['thread_token']) . '#tanyaPemilik';
+      $inqSt = (string)$activeInquiry['status'];
+      $inqStLbl = match ($inqSt) {
+          'replied' => $lang === 'en' ? 'Owner Replied' : 'Sudah Dibalas Pemilik',
+          'closed' => $lang === 'en' ? 'Completed' : 'Selesai',
+          default => $lang === 'en' ? 'Waiting for Owner Reply' : 'Menunggu Balasan Pemilik',
+      };
+    ?>
+    <div class="inq-card">
+      <div class="inq-card-head">
+        <div>
+          <strong><?= e((string)$activeInquiry['guest_name']) ?></strong>
+          <span class="inq-meta-line">
+            <?php if (!empty($activeInquiry['checkin_date'])): ?><?= $lang === 'en' ? 'Planned check-in: ' : 'Rencana masuk: ' ?><?= e((string)$activeInquiry['checkin_date']) ?> · <?php endif; ?>
+            <?= e($inqDurations[(string)$activeInquiry['stay_duration']] ?? (string)$activeInquiry['stay_duration']) ?>
+          </span>
+        </div>
+        <span class="pill<?= $inqSt === 'replied' ? ' pill-ok' : '' ?>"><?= e($inqStLbl) ?></span>
+      </div>
+
+      <div class="inq-thread" aria-live="polite">
+        <?php foreach ($activeInquiry['messages'] as $msg):
+          $isOwnerMsg = ($msg['sender_role'] ?? '') === 'owner';
+        ?>
+        <div class="inq-bubble <?= $isOwnerMsg ? 'is-owner' : 'is-guest' ?>">
+          <div class="inq-bubble-meta">
+            <strong><?= e((string)$msg['sender_name']) ?><?= $isOwnerMsg ? ($lang === 'en' ? ' (Owner)' : ' (Pemilik)') : '' ?></strong>
+            <time datetime="<?= e((string)$msg['created_at']) ?>"><?= e(format_date_indo((string)$msg['created_at'])) ?></time>
+          </div>
+          <p><?= nl2br(e((string)$msg['body'])) ?></p>
+        </div>
+        <?php endforeach; ?>
+      </div>
+
+      <div class="inq-privacy-bar">
+        <span><?= $lang === 'en' ? 'Bookmark or copy this private link to read owner replies later:' : 'Salin tautan ruang pesan pribadi ini agar Anda bisa mengecek balasan pemilik nanti:' ?></span>
+        <button type="button" class="btn btn-sm" data-copy-link="<?= e($privateThreadUrl) ?>"><?= $lang === 'en' ? 'Copy Private Link' : 'Salin Tautan Pribadi' ?></button>
+      </div>
+
+      <?php if ($inqSt !== 'closed'): ?>
+      <form method="post" action="<?= e($canonical) ?>#tanyaPemilik" class="inq-reply-form">
+        <?= csrf_field() ?>
+        <?= honeypot_field() ?>
+        <input type="hidden" name="act" value="guest_reply_inquiry">
+        <input type="hidden" name="thread_token" value="<?= e((string)$activeInquiry['thread_token']) ?>">
+        <label class="stat-label" for="guestReplyBody"><?= $lang === 'en' ? 'Send a follow-up message' : 'Kirim pesan lanjutan ke pemilik' ?></label>
+        <div class="inq-reply-row">
+          <textarea id="guestReplyBody" class="textarea" name="reply_message" rows="2" maxlength="1000" required placeholder="<?= $lang === 'en' ? 'Write your follow-up question...' : 'Tulis pertanyaan lanjutan Anda di sini...' ?>"></textarea>
+          <button type="submit" class="btn btn-primary"><?= $lang === 'en' ? 'Send Reply' : 'Kirim Balasan' ?></button>
+        </div>
+      </form>
+      <?php endif; ?>
+    </div>
+    <?php else: ?>
+    <form method="post" action="<?= e($canonical) ?>#tanyaPemilik" class="inq-card inq-form">
+      <?= csrf_field() ?>
+      <?= honeypot_field() ?>
+      <input type="hidden" name="act" value="create_inquiry">
+      <div class="inq-form-grid">
+        <div>
+          <label class="stat-label" for="inqGuestName"><?= $lang === 'en' ? 'Your Name' : 'Nama Anda' ?> *</label>
+          <input id="inqGuestName" class="input" type="text" name="guest_name" maxlength="80" autocomplete="name" required placeholder="<?= $lang === 'en' ? 'Example: Budi Santoso' : 'Contoh: Budi Santoso' ?>">
+        </div>
+        <div>
+          <label class="stat-label" for="inqGuestWa"><?= $lang === 'en' ? 'Active WhatsApp Number' : 'Nomor WhatsApp Aktif' ?> *</label>
+          <input id="inqGuestWa" class="input" type="tel" name="guest_whatsapp" maxlength="20" autocomplete="tel" required placeholder="0812xxxxxxxx">
+        </div>
+        <div>
+          <label class="stat-label" for="inqCheckin"><?= $lang === 'en' ? 'Planned Move-in / Survey Date' : 'Rencana Tanggal Masuk / Survei' ?></label>
+          <input id="inqCheckin" class="input" type="date" name="checkin_date">
+        </div>
+        <div>
+          <label class="stat-label" for="inqDuration"><?= $lang === 'en' ? 'Estimated Stay Duration' : 'Perkiraan Lama Sewa / Inap' ?></label>
+          <select id="inqDuration" class="select" name="stay_duration">
+            <?php foreach ($inqDurations as $dk => $dl): ?>
+              <option value="<?= e($dk) ?>"><?= e($dl) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="stat-label" for="inqMessage"><?= $lang === 'en' ? 'Private Message to Owner' : 'Pesan Pribadi untuk Pemilik' ?> *</label>
+        <textarea id="inqMessage" class="textarea" name="inquiry_message" rows="3" maxlength="1000" required placeholder="<?= $lang === 'en' ? 'Hello, is this room available for next month? Can I schedule a viewing?' : 'Halo, apakah kamar ini masih tersedia untuk bulan depan? Apakah boleh survei lokasi?' ?>"></textarea>
+      </div>
+      <div class="inq-form-foot">
+        <span class="stat-label"><?= $lang === 'en' ? 'Protected against spam · Delivered directly to the owner dashboard.' : 'Dilindungi dari spam · Terkirim langsung ke dashboard pribadi pemilik.' ?></span>
+        <button type="submit" class="btn btn-primary"><?= $lang === 'en' ? 'Send Private Message' : 'Kirim Pesan Pribadi' ?> →</button>
+      </div>
+    </form>
+    <?php endif; ?>
+  </section>
 
   <?php if (!empty($related)): ?>
   <section class="section" style="margin-top:24px;">
@@ -305,6 +486,6 @@ $facilities = array_filter(array_map('trim', explode(',', (string)($prop['facili
   <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
 </div>
 
-<script src="/assets/app.js?v=86" defer></script>
+<script src="/assets/app.js?v=89" defer></script>
 </body>
 </html>

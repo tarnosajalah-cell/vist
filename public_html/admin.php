@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
+require_once dirname(__DIR__) . '/app_core/inquiries.php';
 require_once dirname(__DIR__) . '/app_core/totp.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
@@ -75,7 +76,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=86" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=89" defer></script></body></html>';
     exit;
 }
 
@@ -92,6 +93,7 @@ if (empty($_SESSION['2fa_verified'])) {
     exit;
 }
 $pdo = db();
+ensure_property_plan_columns($pdo);
 $flashOk = '';
 $flashErr = '';
 $allowedTabs = ['overview', 'properti', 'konten', 'interaksi', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
@@ -405,6 +407,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('UPDATE properties SET is_featured = IF(is_featured = 1, 0, 1) WHERE id = ?')->execute([$pid]);
         log_security_event((int)$admin['id'], 'admin_toggle_featured', 'prop=' . $pid);
         $flashOk = 'Status unggulan properti diperbarui.';
+    } elseif ($act === 'set_plan_tier') {
+        $pid = (int)$targetId;
+        $newTier = normalize_plan_tier((string)($_POST['plan_tier'] ?? 'free'));
+        $isFeat = $newTier === 'free' ? 0 : 1;
+        $pdo->prepare('UPDATE properties SET plan_tier = ?, is_featured = ? WHERE id = ?')->execute([$newTier, $isFeat, $pid]);
+        log_security_event((int)$admin['id'], 'admin_set_plan_tier', 'prop=' . $pid . ':' . $newTier);
+        $flashOk = 'Paket properti berhasil diubah ke ' . property_plan_limits($newTier)['label'] . '.';
     } elseif ($act === 'set_status') {
         $pid = (int)$targetId;
         $newStatus = (string)($_POST['status'] ?? 'published');
@@ -932,7 +941,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             <option value="pending" <?= $propFilter === 'pending' ? 'selected' : '' ?>>Pending</option>
             <option value="rejected" <?= $propFilter === 'rejected' ? 'selected' : '' ?>>Rejected</option>
             <option value="featured" <?= $propFilter === 'featured' ? 'selected' : '' ?>>Unggulan</option>
-            <option value="verified" <?= $propFilter === 'verified' ? 'selected' : '' ?>>Verified</option>
+            <option value="verified" <?= $propFilter === 'verified' ? 'selected' : '' ?>>Terverifikasi</option>
           </select>
           <button class="btn btn-primary btn-sm" type="submit">Filter</button>
           <a class="btn btn-sm" href="<?= e($adminPath) ?>?tab=properti">Reset</a>
@@ -974,14 +983,20 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                       <input type="hidden" name="act" value="toggle_verified">
                       <input type="hidden" name="target_id" value="<?= e($pid) ?>">
                       <input type="hidden" name="sig" value="<?= e(sign_action('toggle_verified', $pid)) ?>">
-                      <button class="btn btn-sm" type="submit"><?= (int)$p['is_verified'] === 1 ? 'Cabut Verified' : 'Verifikasi' ?></button>
+                      <button class="btn btn-sm" type="submit"><?= (int)$p['is_verified'] === 1 ? 'Cabut Verifikasi' : 'Verifikasi' ?></button>
                     </form>
-                    <form method="post" action="<?= e($adminPath) ?>?tab=properti" style="margin:0;">
+                    <form method="post" action="<?= e($adminPath) ?>?tab=properti" style="margin:0;display:flex;gap:4px;align-items:center;">
                       <?= csrf_field() ?>
-                      <input type="hidden" name="act" value="toggle_featured">
+                      <input type="hidden" name="act" value="set_plan_tier">
                       <input type="hidden" name="target_id" value="<?= e($pid) ?>">
-                      <input type="hidden" name="sig" value="<?= e(sign_action('toggle_featured', $pid)) ?>">
-                      <button class="btn btn-sm" type="submit"><?= (int)$p['is_featured'] === 1 ? 'Turunkan' : 'Unggulkan' ?></button>
+                      <input type="hidden" name="sig" value="<?= e(sign_action('set_plan_tier', $pid)) ?>">
+                      <?php $curPTier = normalize_plan_tier((string)($p['plan_tier'] ?? ''), (int)($p['is_featured'] ?? 0)); ?>
+                      <select name="plan_tier" class="select" style="padding:4px 8px;font-size:.78rem;min-width:105px;" aria-label="Pilih paket properti">
+                        <option value="free"<?= $curPTier === 'free' ? ' selected' : '' ?>>Gratis (4 foto)</option>
+                        <option value="featured"<?= $curPTier === 'featured' ? ' selected' : '' ?>>Sorotan (8 foto)</option>
+                        <option value="pro"<?= $curPTier === 'pro' ? ' selected' : '' ?>>Pro Video (12 foto)</option>
+                      </select>
+                      <button class="btn btn-sm" type="submit">Simpan Paket</button>
                     </form>
                     <form method="post" action="<?= e($adminPath) ?>?tab=properti" style="margin:0;">
                       <?= csrf_field() ?>
@@ -1119,8 +1134,8 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             <div class="cms-field">
               <label for="live_gps_enabled">Fitur Wisata Sekitar Live GPS</label>
               <select id="live_gps_enabled" name="live_gps_enabled" class="input">
-                <option value="1"<?= ($uiCardSettings['live_gps_enabled'] ?? '1') === '1' ? ' selected' : '' ?>>Aktif (Tampil di Beranda)</option>
-                <option value="0"<?= ($uiCardSettings['live_gps_enabled'] ?? '1') === '0' ? ' selected' : '' ?>>Nonaktif (Disembunyikan)</option>
+                <option value="1"<?= ($uiCardSettings['live_gps_enabled'] ?? '1') === '1' ? ' selected' : '' ?>>Aktif (Buka Modal Pilihan Paket)</option>
+                <option value="0"<?= ($uiCardSettings['live_gps_enabled'] ?? '1') === '0' ? ' selected' : '' ?>>Nonaktif (Langsung ke Halaman Masuk)</option>
               </select>
               <small class="cms-hint">GPS hanya diminta saat pengunjung menekan tombol (opt-in eksplisit, tidak disimpan ke server).</small>
             </div>
@@ -1165,10 +1180,10 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <input type="hidden" name="sig" value="<?= e(sign_action('save_monetization_settings', 'all')) ?>">
           <div class="cms-form-grid">
             <div class="cms-field">
-              <label for="sponsor_enabled">Tampilkan Blok Iklan Sorotan di Beranda</label>
+              <label for="sponsor_enabled">Aktifkan Modal Paket Iklan (Saat Klik Pasang Iklan)</label>
               <select id="sponsor_enabled" name="sponsor_enabled" class="input">
-                <option value="1"<?= ($monetSettings['sponsor_enabled'] ?? '1') === '1' ? ' selected' : '' ?>>Aktif (Tampil di Beranda)</option>
-                <option value="0"<?= ($monetSettings['sponsor_enabled'] ?? '1') === '0' ? ' selected' : '' ?>>Nonaktif (Disembunyikan)</option>
+                <option value="1"<?= ($monetSettings['sponsor_enabled'] ?? '1') === '1' ? ' selected' : '' ?>>Aktif (Buka Modal Pilihan Paket)</option>
+                <option value="0"<?= ($monetSettings['sponsor_enabled'] ?? '1') === '0' ? ' selected' : '' ?>>Nonaktif (Langsung ke Halaman Masuk)</option>
               </select>
             </div>
             <div class="cms-field">
@@ -1193,7 +1208,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <div>
             <span class="pill pill-accent" style="margin-bottom:6px;">Khusus Pemilik · Terpisah dari Tema Harian</span>
             <h2 id="holidayThemeHeading" class="section-title" style="font-size:1.1rem;">Tema Kartu Khusus Hari Libur &amp; Hari Raya Semua Agama</h2>
-            <p class="section-sub" style="margin:4px 0 0;">Tema perayaan sopan dan elegan untuk seluruh agama resmi di Indonesia (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu) serta Hari Libur Nasional. Tidak masuk rotasi otomatis harian—hanya aktif jika diaktifkan langsung oleh pemilik di sini.</p>
+            <p class="section-sub" style="margin:4px 0 0;">Tema perayaan sopan dan elegan untuk seluruh agama resmi di Indonesia (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu) serta Hari Libur Nasional. Tidak masuk rotasi otomatis harian, dan hanya aktif jika diaktifkan langsung oleh pemilik di sini.</p>
           </div>
         </div>
         <form method="post" action="<?= e($adminPath) ?>?tab=konten" class="cms-form">
@@ -2373,6 +2388,6 @@ if ($ownerWidgetToken === '') {
   } catch (_) {}
 })();
 </script>
-<script src="/assets/app.js?v=86" defer></script>
+<script src="/assets/app.js?v=89" defer></script>
 </body>
 </html>

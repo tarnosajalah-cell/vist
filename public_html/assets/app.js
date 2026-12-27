@@ -707,6 +707,22 @@ const file = e.target.files[0];
 const propId = e.target.dataset.uploadProp;
 const statusEl = document.getElementById('status_' + propId);
 if (!file) return;
+const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+const maxBytes = parseInt(input.dataset.maxBytes || '3145728', 10);
+if (!allowedMimes.includes(file.type)) {
+  statusEl.style.color = 'var(--danger)';
+  statusEl.textContent = uiTxt('Format ditolak. Gunakan hanya foto JPG, PNG, atau WebP (bukan video/GIF/dokumen).', 'Unsupported format. Use JPG, PNG, or WebP images only.');
+  input.value = '';
+  return;
+}
+if (file.size > maxBytes) {
+  const mb = (maxBytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '');
+  statusEl.style.color = 'var(--danger)';
+  statusEl.textContent = uiTxt('Ukuran file terlalu besar (maksimal ' + mb + ' MB per foto).', 'File is too large (max ' + mb + ' MB per photo).');
+  input.value = '';
+  return;
+}
+statusEl.style.color = '';
 statusEl.textContent = uiTxt('Memproses & mengunggah foto...', 'Optimizing & uploading photo...');
 try {
 const compressed = await compressToWebp(file, 1280, 0.82);
@@ -3270,4 +3286,54 @@ selectRegion(el.getAttribute('data-arch-id'));
     });
   });
 
+})();
+
+(() => {
+  const mModal = document.getElementById('monetizeModal');
+  if (!mModal) return;
+  const closeBtn = document.getElementById('closeMonetizeModal');
+  const openModal = () => {
+    mModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    if (closeBtn) closeBtn.focus();
+  };
+  const closeModal = () => {
+    mModal.classList.add('hidden');
+    document.body.style.overflow = '';
+  };
+  document.addEventListener('click', (ev) => {
+    const trigger = ev.target && ev.target.closest ? ev.target.closest('[data-open-monetize-modal]') : null;
+    if (!trigger) return;
+    ev.preventDefault();
+    openModal();
+  });
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  mModal.addEventListener('click', (ev) => {
+    if (ev.target === mModal) closeModal();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !mModal.classList.contains('hidden')) closeModal();
+  });
+  if (window.location.hash === '#pasangIklanSorotan') {
+    openModal();
+  }
+})();
+
+(() => {
+  document.addEventListener('click', (ev) => {
+    const facade = ev.target && ev.target.closest ? ev.target.closest('.yt-facade[data-yt-id]') : null;
+    if (!facade || facade.dataset.ytLoaded === '1') return;
+    const vid = (facade.dataset.ytId || '').replace(/[^A-Za-z0-9_\-]/g, '');
+    if (vid.length !== 11) return;
+    facade.dataset.ytLoaded = '1';
+    const iframe = document.createElement('iframe');
+    iframe.src = 'https://www.youtube-nocookie.com/embed/' + vid + '?autoplay=1&rel=0';
+    iframe.title = facade.dataset.ytTitle || 'Video Tur Properti';
+    iframe.loading = 'lazy';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    iframe.allowFullscreen = true;
+    iframe.className = 'yt-iframe';
+    facade.innerHTML = '';
+    facade.appendChild(iframe);
+  });
 })();
