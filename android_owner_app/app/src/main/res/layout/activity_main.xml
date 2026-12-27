@@ -3,327 +3,161 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/vist_surface_alt">
+    android:background="@color/vist_surface">
 
     <LinearLayout
-        android:id="@+id/mainAppContainer"
+        android:id="@+id/mainContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:visibility="gone">
 
         <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/topAppBar"
+            android:id="@+id/topToolbar"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="52dp"
             android:background="@color/vist_surface"
             android:elevation="0dp"
-            app:title="VIST"
-            app:titleTextColor="@color/vist_ink"
-            app:subtitle="Panel Pemilik · vist.my.id"
-            app:subtitleTextColor="@color/vist_muted" />
+            app:menu="@menu/top_menu"
+            app:subtitle="Panel Owner · vist.my.id"
+            app:subtitleTextColor="@color/vist_muted"
+            app:title="VIST Owner"
+            app:titleTextColor="@color/vist_ink" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/vist_line" />
 
-        <HorizontalScrollView
-            android:id="@+id/pillNavScroll"
+        <ProgressBar
+            android:id="@+id/webProgress"
+            style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/vist_surface"
-            android:paddingStart="12dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="8dp"
-            android:scrollbars="none">
+            android:layout_height="3dp"
+            android:indeterminate="false"
+            android:max="100"
+            android:progressTint="@color/vist_teal"
+            android:progressBackgroundTint="@color/vist_teal_soft"
+            android:visibility="gone" />
 
-            <LinearLayout
-                android:id="@+id/pillNavRow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/vist_line" />
-
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/swipeRefresh"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <ScrollView
-                android:id="@+id/mainScroll"
+            <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                android:id="@+id/swipeRefresh"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <WebView
+                    android:id="@+id/webView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/vist_surface" />
+            </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+            <LinearLayout
+                android:id="@+id/errorOverlay"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:fillViewport="true">
+                android:background="@color/vist_surface"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="28dp"
+                android:visibility="gone">
 
-                <LinearLayout
-                    android:id="@+id/contentList"
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp" />
-            </ScrollView>
-        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+                    android:text="Koneksi Terputus"
+                    android:textColor="@color/vist_ink"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/vist_line" />
+                <TextView
+                    android:id="@+id/tvErrorDetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="Tidak dapat memuat panel vist.my.id. Periksa koneksi internet lalu coba lagi."
+                    android:textColor="@color/vist_muted"
+                    android:textSize="14sp" />
 
-        <com.google.android.material.bottomnavigation.BottomNavigationView
-            android:id="@+id/bottomNav"
-            style="@style/Widget.VistOwner.BottomNav"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/vist_surface"
-            app:itemIconTint="@color/nav_item_color"
-            app:itemTextColor="@color/nav_item_color"
-            app:labelVisibilityMode="labeled"
-            app:menu="@menu/bottom_nav_menu" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRetryWeb"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="20dp"
+                    android:text="Muat Ulang"
+                    android:textAllCaps="false"
+                    app:backgroundTint="@color/vist_teal"
+                    app:cornerRadius="999dp" />
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/lockOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/vist_surface_alt"
+        android:background="@color/vist_surface"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="28dp"
-        android:visibility="gone">
+        android:padding="32dp"
+        android:visibility="visible">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
+        <ImageView
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:background="@color/vist_teal_soft"
+            android:contentDescription="Kunci Sidik Jari VIST Owner"
+            android:padding="18dp"
+            android:src="@drawable/ic_lock"
+            app:tint="@color/vist_teal" />
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/vist_surface"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="2dp"
-            app:strokeColor="@color/vist_line"
-            app:strokeWidth="1dp">
+            android:layout_marginTop="20dp"
+            android:text="VIST OWNER"
+            android:textColor="@color/vist_teal"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.06" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="28dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="-0.03"
-                    android:text="VIST"
-                    android:textColor="@color/vist_teal"
-                    android:textSize="28sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/locked_title"
-                    android:textColor="@color/vist_ink"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvLockHint"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="@string/locked_sub"
-                    android:textColor="@color/vist_muted"
-                    android:textSize="13sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnUnlockBio"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="20dp"
-                    android:text="Masuk dengan Sidik Jari"
-                    android:textAllCaps="false"
-                    android:textStyle="bold"
-                    app:backgroundTint="@color/vist_teal"
-                    app:cornerRadius="999dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSwitchToPassword"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="10dp"
-                    android:text="Masuk dengan Email &amp; Sandi"
-                    android:textAllCaps="false"
-                    android:textColor="@color/vist_ink"
-                    app:cornerRadius="999dp"
-                    app:strokeColor="@color/vist_line_strong" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-    </LinearLayout>
-
-    <ScrollView
-        android:id="@+id/loginContainer"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/vist_surface_alt"
-        android:fillViewport="true">
-
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/tvLockHint"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:orientation="vertical"
-            android:padding="22dp">
+            android:text="Verifikasi sidik jari atau kunci layar untuk membuka panel admin vist.my.id"
+            android:textColor="@color/vist_muted"
+            android:textSize="14sp" />
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/vist_surface"
-                app:cardCornerRadius="22dp"
-                app:cardElevation="2dp"
-                app:strokeColor="@color/vist_line"
-                app:strokeWidth="1dp">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnUnlockBio"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="28dp"
+            android:text="Buka dengan Sidik Jari"
+            android:textAllCaps="false"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/vist_teal"
+            app:cornerRadius="999dp" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="24dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="-0.03"
-                        android:text="VIST"
-                        android:textColor="@color/vist_teal"
-                        android:textSize="26sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Masuk Pemilik"
-                        android:textColor="@color/vist_ink"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginBottom="20dp"
-                        android:text="Panel Eksekutif Native · vist.my.id"
-                        android:textColor="@color/vist_muted"
-                        android:textSize="13sp" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="Email Owner"
-                        app:boxBackgroundColor="@color/vist_surface_alt"
-                        app:boxCornerRadiusBottomEnd="14dp"
-                        app:boxCornerRadiusBottomStart="14dp"
-                        app:boxCornerRadiusTopEnd="14dp"
-                        app:boxCornerRadiusTopStart="14dp"
-                        app:boxStrokeColor="@color/vist_teal">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etEmail"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textEmailAddress"
-                            android:textColor="@color/vist_ink" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:hint="Kata Sandi"
-                        app:boxBackgroundColor="@color/vist_surface_alt"
-                        app:boxCornerRadiusBottomEnd="14dp"
-                        app:boxCornerRadiusBottomStart="14dp"
-                        app:boxCornerRadiusTopEnd="14dp"
-                        app:boxCornerRadiusTopStart="14dp"
-                        app:boxStrokeColor="@color/vist_teal"
-                        app:endIconMode="password_toggle">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etPassword"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textPassword"
-                            android:textColor="@color/vist_ink" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilTotp"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:hint="Kode 2FA (6 digit, jika aktif)"
-                        app:boxBackgroundColor="@color/vist_surface_alt"
-                        app:boxCornerRadiusBottomEnd="14dp"
-                        app:boxCornerRadiusBottomStart="14dp"
-                        app:boxCornerRadiusTopEnd="14dp"
-                        app:boxCornerRadiusTopStart="14dp"
-                        app:boxStrokeColor="@color/vist_teal">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etTotp"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="number"
-                            android:maxLength="6"
-                            android:textColor="@color/vist_ink" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <TextView
-                        android:id="@+id/tvLoginError"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:textColor="@color/vist_danger"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnLogin"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="18dp"
-                        android:text="Masuk ke VIST Owner"
-                        android:textAllCaps="false"
-                        android:textStyle="bold"
-                        app:backgroundTint="@color/vist_teal"
-                        app:cornerRadius="999dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnBioLogin"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="10dp"
-                        android:text="Masuk Cepat dengan Sidik Jari"
-                        android:textAllCaps="false"
-                        android:textColor="@color/vist_teal"
-                        android:textStyle="bold"
-                        android:visibility="gone"
-                        app:cornerRadius="999dp"
-                        app:strokeColor="@color/vist_teal" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
-    </ScrollView>
+        <TextView
+            android:id="@+id/tvLockStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center"
+            android:text=""
+            android:textColor="@color/vist_danger"
+            android:textSize="13sp" />
+    </LinearLayout>
 
 </FrameLayout>
