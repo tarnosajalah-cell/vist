@@ -2871,6 +2871,20 @@ selectRegion(el.getAttribute('data-arch-id'));
 
     bars.forEach((bar) => {
       const cardKey = bar.getAttribute('data-interact-key') || '';
+      const parentCard = bar.closest('.dest-card, .pancoh-spotlight-grid, .card, .auto-spot-card');
+      if (parentCard && cardKey) {
+        parentCard.querySelectorAll('a[href]').forEach((lnk) => {
+          lnk.addEventListener('click', () => {
+            fetch('/api_interactions.php', {
+              method: 'POST',
+              credentials: 'same-origin',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+              body: JSON.stringify({ action: 'track_view', card_key: cardKey })
+            }).catch(() => {});
+          });
+        });
+      }
       const title = bar.getAttribute('data-interact-title') || 'VIST';
       const relUrl = bar.getAttribute('data-interact-url') || '/';
       const fullUrl = new URL(relUrl, window.location.origin).href;

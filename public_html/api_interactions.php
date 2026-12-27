@@ -157,6 +157,13 @@ if ($action === 'track_share') {
     json_out(['ok' => true, 'card_key' => $cardKey]);
 }
 
+if ($action === 'track_view') {
+    if (check_rate_limit('card_view', $ip . '|' . $cardKey, 1, 300)) {
+        interaction_log_event($pdo, $cardKey, 'view', 'ok', 'Pengunjung', $ip, '', 'Melihat kartu');
+    }
+    json_out(['ok' => true, 'card_key' => $cardKey]);
+}
+
 if ($action === 'add_comment' || $action === 'edit_comment') {
     if (!check_rate_limit('card_comment', $ip, 10, 300)) {
         json_out(['ok' => false, 'error' => 'Terlalu banyak percobaan komentar. Tunggu beberapa menit.'], 429);

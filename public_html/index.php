@@ -14,6 +14,8 @@ $pdo = db();
 $user = current_user();
 $lang = current_lang();
 $affiliateOffers = active_affiliate_offers($pdo, 24);
+require_once dirname(__DIR__) . '/app_core/interactions.php';
+$autoSpotlights = interaction_get_top_spotlights($pdo, array_merge(homestay_village_recommendations(), nusantara_destinations()), $affiliateOffers);
 $uiCardSettings = get_ui_card_settings($pdo);
 $uiCardResolved = resolve_active_card_style($uiCardSettings);
 $uiCardStyle = (string)$uiCardResolved['key'];
@@ -566,7 +568,7 @@ $schemas = [
       <?php endif; ?>
       <a class="qj-pill" href="#destinasiNusantara" data-qj-target="destinasiNusantara"><?= $isLivingTab ? ($lang === 'en' ? 'Top Areas' : 'Kawasan Pilihan') : ($lang === 'en' ? 'Destinations' : 'Destinasi') ?></a>
       <?php if ($isTravelTab || $isAllTab): ?>
-      <a class="qj-pill" href="#sorotanPancoh" data-qj-target="sorotanPancoh"><?= $lang === 'en' ? 'Pancoh Village' : 'Ekowisata Pancoh' ?></a>
+      <a class="qj-pill" href="#sorotanPancoh" data-qj-target="sorotanPancoh"><?= $lang === 'en' ? 'Top Spotlight' : 'Sorotan Populer' ?></a>
       <?php endif; ?>
       <?php if ($isLivingTab || $isAllTab): ?>
       <a class="qj-pill" href="#keperluanHunian" data-qj-target="keperluanHunian"><?= $lang === 'en' ? 'Room Essentials' : 'Perlengkapan Kamar' ?></a>
@@ -789,6 +791,48 @@ $schemas = [
       <?php endif; ?>
     </div>
     <?php endif; ?>
+    <?php
+      $spotShowCards = [];
+      if ($isLivingTab && !empty($autoSpotlights['kos_apartemen'])) {
+          $spotShowCards[] = ['label' => ($lang === 'en' ? 'Most Visited · Kos & Apartment' : 'Sorotan Paling Ramai · Kos & Apartemen'), 'row' => $autoSpotlights['kos_apartemen']];
+      } elseif (in_array($cat, ['penginapan', 'homestay'], true) && !empty($autoSpotlights['penginapan'])) {
+          $spotShowCards[] = ['label' => ($lang === 'en' ? 'Most Visited · Lodging & Homestay' : 'Sorotan Paling Ramai · Penginapan & Homestay'), 'row' => $autoSpotlights['penginapan']];
+      } elseif ($isAllTab) {
+          if (!empty($autoSpotlights['kos_apartemen'])) {
+              $spotShowCards[] = ['label' => ($lang === 'en' ? 'Most Visited · Kos & Apartment' : 'Paling Banyak Dikunjungi · Kos & Apartemen'), 'row' => $autoSpotlights['kos_apartemen']];
+          }
+          if (!empty($autoSpotlights['penginapan'])) {
+              $spotShowCards[] = ['label' => ($lang === 'en' ? 'Most Visited · Lodging & Homestay' : 'Paling Banyak Dikunjungi · Penginapan & Homestay'), 'row' => $autoSpotlights['penginapan']];
+          }
+      }
+      if (!empty($spotShowCards) && !$hasActiveFilter):
+    ?>
+    <div class="auto-spot-grid<?= count($spotShowCards) === 1 ? ' is-single' : '' ?>" aria-label="<?= $lang === 'en' ? 'Most visited stays spotlight' : 'Sorotan hunian paling banyak dikunjungi' ?>">
+      <?php foreach ($spotShowCards as $sc):
+        $sp = $sc['row'];
+        $spImg = !empty($sp['cover_photo']) ? '/' . ltrim((string)$sp['cover_photo'], '/') : '/assets/hero-home.webp';
+        $spViews = (int)($sp['views_count'] ?? 0);
+      ?>
+      <article class="auto-spot-card">
+        <a class="auto-spot-media" href="/properti/<?= e((string)$sp['slug']) ?>">
+          <img src="<?= e($spImg) ?>" alt="<?= e((string)$sp['title']) ?>" width="360" height="240" loading="lazy" decoding="async">
+          <span class="auto-spot-badge"><?= e($sc['label']) ?></span>
+        </a>
+        <div class="auto-spot-body">
+          <div class="auto-spot-meta">
+            <span><?= e((string)$sp['city']) ?>, <?= e((string)$sp['province']) ?></span>
+            <span><?= number_format($spViews, 0, ',', '.') ?> <?= $lang === 'en' ? 'views' : 'kunjungan' ?></span>
+          </div>
+          <h3><a href="/properti/<?= e((string)$sp['slug']) ?>"><?= e((string)$sp['title']) ?></a></h3>
+          <div class="auto-spot-foot">
+            <strong class="price">Rp <?= number_format((int)$sp['price_amount'], 0, ',', '.') ?> <small>/<?= e((string)$sp['price_unit']) ?></small></strong>
+            <a class="btn btn-primary btn-sm" href="/properti/<?= e((string)$sp['slug']) ?>"><?= $lang === 'en' ? 'View Details' : 'Lihat Detail' ?></a>
+          </div>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
     <?php if ($isLivingTab):
       $buildLivingUrl = static function (array $overrides) use ($cat, $citySlug, $q, $sort, $minPrice, $maxPrice, $facFilter): string {
           $qp = array_merge([
@@ -943,6 +987,20 @@ $schemas = [
                 <a class="btn btn-sm" href="/partner/<?= (int)$propPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$propPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$propPartnerOffer['partner_name'] . ' — ' . ($lang === 'en' ? 'Sponsored partner link' : 'Tautan partner resmi')) ?>"><?= e($propPartnerLbl) ?></a>
                 <?php endif; ?>
               </div>
+            </div>
+            <div class="card-interact-bar" data-interact-key="<?= e('prop:' . (int)$p['id']) ?>" data-interact-title="<?= e((string)$p['title']) ?>" data-interact-url="<?= e($propUrl) ?>">
+              <button type="button" class="ci-btn ci-like" data-ci-like aria-pressed="false" aria-label="<?= $lang === 'en' ? 'Like ' . e((string)$p['title']) : 'Sukai ' . e((string)$p['title']) ?>">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span class="ci-count" data-ci-likes>0</span>
+              </button>
+              <button type="button" class="ci-btn ci-comment" data-ci-comment aria-label="<?= $lang === 'en' ? 'Comments for ' . e((string)$p['title']) : 'Komentar untuk ' . e((string)$p['title']) ?>">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="ci-count" data-ci-comments>0</span>
+              </button>
+              <button type="button" class="ci-btn ci-share" data-ci-share aria-label="<?= $lang === 'en' ? 'Share ' . e((string)$p['title']) : 'Bagikan ' . e((string)$p['title']) ?>">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <span><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></span>
+              </button>
             </div>
           </div>
         </article>
@@ -1144,11 +1202,74 @@ $destShowAllLabel = match ($cat) {
     </p>
   </section>
 
-  <?php if ($isTravelTab || $isAllTab): ?>
+  <?php if ($isTravelTab || $isAllTab):
+    $topW = $autoSpotlights['wisata'] ?? null;
+    $topWHits = (int)($autoSpotlights['wisata_hits'] ?? 0);
+    $isPancohTop = ($topW === null || (string)($topW['photo'] ?? '') === 'pancoh-sleman' || (string)($topW['city_slug'] ?? '') === 'sleman');
+  ?>
   <section class="section reveal" id="sorotanPancoh"<?= $sectionThemeAttr ?> aria-labelledby="pancohHeading">
+  <?php if (!$isPancohTop && is_array($topW)):
+    $twName = (string)($topW['name'] ?? 'Destinasi Populer');
+    $twCity = (string)($topW['city'] ?? '');
+    $twProv = (string)($topW['province'] ?? '');
+    $twSlug = (string)($topW['city_slug'] ?? '');
+    $twPhotoSlug = preg_replace('/[^a-z0-9\-]/', '', strtolower((string)($topW['photo'] ?? 'danau-toba'))) ?: 'danau-toba';
+    $twPhoto = '/assets/dest/' . $twPhotoSlug . '.webp';
+    $twDesc = $lang === 'en' ? (string)($topW['desc_en'] ?? $topW['desc_id'] ?? '') : (string)($topW['desc_id'] ?? '');
+    $twLand = (string)($topW['landmark'] ?? '');
+    $twSeason = $lang === 'en' ? (string)($topW['season_en'] ?? '') : (string)($topW['season_id'] ?? '');
+    $twAccess = $lang === 'en' ? (string)($topW['access_en'] ?? '') : (string)($topW['access_id'] ?? '');
+    $twKey = 'dest:' . ($twSlug !== '' ? strtolower($twSlug) . ':' . $twPhotoSlug : $twPhotoSlug);
+    $twUrl = $twSlug !== '' ? '/lokasi/' . rawurlencode($twSlug) : '/#destinasiNusantara';
+  ?>
     <div class="section-head">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Featured Ecotourism Village · Sleman' : 'Sorotan Desa Wisata · Sleman, DIY' ?></span>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Most Visited Destination Spotlight' : 'Sorotan Wisata Paling Banyak Dikunjungi' ?><?= $topWHits > 0 ? ' · ' . number_format($topWHits, 0, ',', '.') . ($lang === 'en' ? ' visits' : ' kunjungan') : '' ?></span>
+        <h2 class="section-title" id="pancohHeading"><?= e($twName) ?></h2>
+        <p class="section-sub"><?= e($twCity) ?><?= $twProv !== '' ? ', ' . e($twProv) : '' ?></p>
+      </div>
+    </div>
+    <div class="pancoh-spotlight-grid">
+      <div class="pancoh-media-col">
+        <figure class="pancoh-photo-card">
+          <img src="<?= e($twPhoto) ?>" alt="<?= e($twName) ?>" width="1020" height="612" loading="lazy" decoding="async">
+          <figcaption class="pancoh-photo-cap">
+            <span><?= e($twCity) ?><?= $twProv !== '' ? ', ' . e($twProv) : '' ?></span>
+            <span class="pancoh-rating-pill"><?= $lang === 'en' ? 'Top Visited' : 'Paling Ramai' ?></span>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="pancoh-copy-col">
+        <p class="pancoh-lead"><?= e($twDesc) ?></p>
+        <div class="pancoh-facts-grid">
+          <?php if ($twLand !== ''): ?><div class="pancoh-fact"><span class="pancoh-fact-k"><?= $lang === 'en' ? 'Highlights' : 'Daya Tarik' ?></span><strong class="pancoh-fact-v"><?= e($twLand) ?></strong></div><?php endif; ?>
+          <?php if ($twSeason !== ''): ?><div class="pancoh-fact"><span class="pancoh-fact-k"><?= $lang === 'en' ? 'Best Time' : 'Waktu Terbaik' ?></span><strong class="pancoh-fact-v"><?= e($twSeason) ?></strong></div><?php endif; ?>
+          <?php if ($twAccess !== ''): ?><div class="pancoh-fact"><span class="pancoh-fact-k"><?= $lang === 'en' ? 'Access' : 'Akses' ?></span><strong class="pancoh-fact-v"><?= e($twAccess) ?></strong></div><?php endif; ?>
+        </div>
+        <div class="pancoh-cta-row">
+          <a class="btn btn-primary" href="<?= e($twUrl) ?>"><?= $lang === 'en' ? 'Explore Stays Nearby' : 'Lihat Penginapan Sekitar' ?></a>
+          <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=<?= rawurlencode($twName . ' ' . $twCity) ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Google Maps ↗' : 'Buka Google Maps ↗' ?></a>
+        </div>
+        <div class="card-interact-bar" data-interact-key="<?= e($twKey) ?>" data-interact-title="<?= e($twName) ?>" data-interact-url="<?= e($twUrl) ?>">
+          <button type="button" class="ci-btn ci-like" data-ci-like aria-pressed="false" aria-label="Sukai <?= e($twName) ?>">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span class="ci-count" data-ci-likes>0</span>
+          </button>
+          <button type="button" class="ci-btn ci-comment" data-ci-comment aria-label="Komentar untuk <?= e($twName) ?>">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="ci-count" data-ci-comments>0</span>
+          </button>
+          <button type="button" class="ci-btn ci-share" data-ci-share aria-label="Bagikan <?= e($twName) ?>">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  <?php else: ?>
+    <div class="section-head">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Most Visited Spotlight · Sleman' : 'Sorotan Wisata Paling Ramai · Sleman, DIY' ?><?= $topWHits > 0 ? ' · ' . number_format($topWHits, 0, ',', '.') . ($lang === 'en' ? ' visits' : ' kunjungan') : '' ?></span>
         <h2 class="section-title" id="pancohHeading"><?= $lang === 'en' ? 'Desa Ekowisata Pancoh, Living with Merapi’s Rhythm' : 'Desa Ekowisata Pancoh, Lereng Merapi yang Hidup Bersama Warga' ?></h2>
         <p class="section-sub"><?= $lang === 'en'
           ? 'About 45 minutes north of central Yogyakarta, Dusun Pancoh in Girikerto, Turi keeps a cool ~20°C breeze and community-led village life going strong since rebuilding after the 2010 Merapi eruption.'
@@ -1252,6 +1373,7 @@ $destShowAllLabel = match ($cat) {
 
       </div>
     </div>
+  <?php endif; ?>
   </section>
   <?php endif; ?>
 
@@ -1293,7 +1415,15 @@ $destShowAllLabel = match ($cat) {
         <p class="section-sub"><?= $lang === 'en' ? 'Bedding, low-watt cookers, folding desks, and smart-room gear from partner stores.' : 'Sprei, kasur lipat, rice cooker mini, sampai meja laptop dari toko partner.' ?></p>
       </div>
     </div>
-    <?php if (!empty($livingAffiliateOffers)): ?>
+    <?php if (!empty($livingAffiliateOffers)):
+      $topLivingAffId = 0; $topLivingClicks = 0;
+      foreach ($livingAffiliateOffers as $lao) {
+          if ((int)($lao['clicks_count'] ?? 0) > $topLivingClicks) {
+              $topLivingClicks = (int)$lao['clicks_count'];
+              $topLivingAffId = (int)$lao['id'];
+          }
+      }
+    ?>
     <div class="aff-stage-rail<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
       <?php foreach ($livingAffiliateOffers as $ao):
         $aoImg = affiliate_smart_image_for_offer($ao);
@@ -1308,6 +1438,7 @@ $destShowAllLabel = match ($cat) {
           <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
+        <?php if ($topLivingAffId > 0 && (int)$ao['id'] === $topLivingAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
         <div class="aff-story-scrim">
           <?php if (!$aoPoster && $aoTitle !== ''): ?>
             <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
@@ -1363,7 +1494,15 @@ $destShowAllLabel = match ($cat) {
         <p class="section-sub"><?= $lang === 'en' ? 'Order regional snacks, local coffee, batik, and handwoven crafts via partner stores.' : 'Bisa langsung pesan makanan khas, kopi lokal, batik, atau tenun lewat toko partner.' ?></p>
       </div>
     </div>
-    <?php if (!empty($souvenirAffiliateOffers)): ?>
+    <?php if (!empty($souvenirAffiliateOffers)):
+      $topSouvenirAffId = 0; $topSouvenirClicks = 0;
+      foreach ($souvenirAffiliateOffers as $sao) {
+          if ((int)($sao['clicks_count'] ?? 0) > $topSouvenirClicks) {
+              $topSouvenirClicks = (int)$sao['clicks_count'];
+              $topSouvenirAffId = (int)$sao['id'];
+          }
+      }
+    ?>
     <div class="aff-stage-rail<?= count($souvenirAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="souvenirAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Regional souvenirs and culinary partner offers' : 'Penawaran partner oleh-oleh, kuliner, dan wastra daerah' ?>">
       <?php foreach ($souvenirAffiliateOffers as $ao):
         $aoImg = affiliate_smart_image_for_offer($ao);
@@ -1378,6 +1517,7 @@ $destShowAllLabel = match ($cat) {
           <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
+        <?php if ($topSouvenirAffId > 0 && (int)$ao['id'] === $topSouvenirAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
         <div class="aff-story-scrim">
           <?php if (!$aoPoster && $aoTitle !== ''): ?>
             <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
@@ -1449,6 +1589,44 @@ $destShowAllLabel = match ($cat) {
         <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, hotels, and attraction tickets from our partners.' : 'Tiket pesawat, kereta, hotel, dan tiket wisata dari partner resmi.' ?></p>
       </div>
     </div>
+    <?php
+      $topAffOffer = null;
+      $bestAffClicks = -1;
+      foreach ($travelAffiliateOffers as $candAff) {
+          $cc = (int)($candAff['clicks_count'] ?? 0);
+          if ($cc > $bestAffClicks) {
+              $bestAffClicks = $cc;
+              $topAffOffer = $candAff;
+          }
+      }
+      if (is_array($topAffOffer) && count($travelAffiliateOffers) > 1):
+        $taImg = affiliate_smart_image_for_offer($topAffOffer);
+        $taPartner = (string)($topAffOffer['partner_name'] ?? 'Partner Resmi');
+        $taTitle = trim((string)($topAffOffer['title'] ?? ''));
+        $taSub = trim((string)($topAffOffer['subtitle'] ?? ''));
+        $taCta = affiliate_consistent_cta_label($topAffOffer, $lang);
+        $taClicks = (int)($topAffOffer['clicks_count'] ?? 0);
+    ?>
+    <div class="auto-spot-grid is-single" style="margin-bottom:16px;">
+      <article class="auto-spot-card auto-spot-partner">
+        <a class="auto-spot-media" href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>">
+          <?php if ($taImg !== ''): ?><img src="<?= e($taImg) ?>" alt="<?= e($taTitle !== '' ? $taTitle : $taCta) ?>" width="360" height="240" loading="lazy" decoding="async"><?php endif; ?>
+          <span class="auto-spot-badge"><?= $lang === 'en' ? 'Most Visited Partner' : 'Sorotan Paling Ramai' ?> · <?= e($taPartner) ?></span>
+        </a>
+        <div class="auto-spot-body">
+          <div class="auto-spot-meta">
+            <span>Partner · <?= e($taPartner) ?></span>
+            <?php if ($taClicks > 0): ?><span><?= number_format($taClicks, 0, ',', '.') ?> <?= $lang === 'en' ? 'visits' : 'kunjungan' ?></span><?php endif; ?>
+          </div>
+          <h3><a href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>"><?= e($taTitle !== '' ? $taTitle : $taCta) ?></a></h3>
+          <?php if ($taSub !== ''): ?><p class="auto-spot-sub"><?= e($taSub) ?></p><?php endif; ?>
+          <div class="auto-spot-foot">
+            <a class="btn btn-primary btn-sm" href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>"><?= e($taCta) ?> →</a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <?php endif; ?>
     <div class="aff-stage-rail<?= count($travelAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="affStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Official travel partner offers' : 'Penawaran partner perjalanan resmi' ?>">
       <?php foreach ($travelAffiliateOffers as $ao):
         $aoImg = affiliate_smart_image_for_offer($ao);
@@ -1819,6 +1997,6 @@ $destShowAllLabel = match ($cat) {
   </section>
 </div>
 
-<script src="/assets/app.js?v=80" defer></script>
+<script src="/assets/app.js?v=82" defer></script>
 </body>
 </html>

@@ -345,3 +345,129 @@ function interaction_owner_dashboard_stats(PDO $pdo): array {
         'top_cards' => $topCards,
     ];
 }
+
+function interaction_get_top_spotlights(PDO $pdo, array $allDestinations, array $affiliateOffers = []): array {
+    ensure_interactions_tables($pdo);
+
+    // 1. Top Wisata / Destinasi by live visitor views, likes, comments & shares
+    $topDest = null;
+    $topDestVisits = 0;
+    try {
+        $rows = $pdo->query(
+            "SELECT card_key, SUM(score) AS total_score, SUM(raw_hits) AS total_hits
+             FROM (
+                SELECT card_key,
+                       SUM(CASE WHEN event_type = 'view' THEN 3 WHEN event_type IN ('comment_add','share') THEN 2 ELSE 1 END) AS score,
+                       COUNT(*) AS raw_hits
+                FROM card_interaction_logs
+                WHERE card_key LIKE 'dest:%' OR card_key LIKE 'spot:%'
+                GROUP BY card_key
+                UNION ALL
+                SELECT card_key, COUNT(*) * 2 AS score, COUNT(*) AS raw_hits
+                FROM card_likes
+                WHERE card_key LIKE 'dest:%' OR card_key LIKE 'spot:%'
+                GROUP BY card_key
+                UNION ALL
+                SELECT card_key, COUNT(*) * 3 AS score, COUNT(*) AS raw_hits
+                FROM card_comments
+                WHERE card_key LIKE 'dest:%' OR card_key LIKE 'spot:%'
+                GROUP BY card_key
+             ) agg
+             GROUP BY card_key
+             ORDER BY total_score DESC, total_hits DESC
+             LIMIT 20"
+        )->fetchAll();
+        $destByKey = [];
+        foreach ($allDestinations as $d) {
+            $cs = strtolower(trim((string)($d['city_slug'] ?? '')));
+            $ph = strtolower(trim((string)($d['photo'] ?? '')));
+            if ($cs !== '' && $ph !== '') {
+                $destByKey['dest:' . $cs . ':' . $ph] = $d;
+            }
+            if ($cs !== '' && !isset($destByKey['dest:' . $cs])) {
+                $destByKey['dest:' . $cs] = $d;
+            }
+            if ($ph !== '' && !isset($destByKey['dest:' . $ph])) {
+                $destByKey['dest:' . $ph] = $d;
+            }
+            if ($ph === 'pancoh-sleman' || $cs === 'sleman') {
+                $destByKey['spot:desa-ekowisata-pancoh'] = $d;
+            }
+        }
+        foreach ($rows as $r) {
+            $ck = strtolower(trim((string)$r['card_key']));
+            $matched = $destByKey[$ck] ?? null;
+            if ($matched === null && str_starts_with($ck, 'dest:')) {
+                $parts = explode(':', $ck);
+                if (isset($parts[2]) && isset($destByKey['dest:' . $parts[2]])) {
+                    $matched = $destByKey['dest:' . $parts[2]];
+                } elseif (isset($parts[1]) && isset($destByKey['dest:' . $parts[1]])) {
+                    $matched = $destByKey['dest:' . $parts[1]];
+                }
+            }
+            if ($matched !== null) {
+                $topDest = $matched;
+                $topDestVisits = (int)$r['total_hits'];
+                break;
+            }
+        }
+    } catch (Throwable $e) {
+    }
+
+    // 2. Top Kos & Apartemen by views_count -> wa_clicks
+    $topKosApt = null;
+    try {
+        $st = $pdo->query(
+            "SELECT p.id, p.title, p.slug, p.category, p.city, p.province, p.price_amount, p.price_unit, p.views_count, p.wa_clicks, p.is_verified,
+                    (SELECT file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo,
+                    (p.views_count + (p.wa_clicks * 3) + (SELECT COUNT(*) FROM card_likes cl WHERE cl.card_key = CONCAT('prop:', p.id)) * 2 + (SELECT COUNT(*) FROM card_comments cc WHERE cc.card_key = CONCAT('prop:', p.id)) * 3) AS interact_score
+             FROM properties p
+             WHERE p.status = 'published' AND p.category IN ('kos','apartemen')
+             ORDER BY interact_score DESC, p.is_featured DESC, p.id DESC
+             LIMIT 1"
+        );
+        $row = $st->fetch();
+        if (is_array($row) && !empty($row['id'])) {
+            $topKosApt = $row;
+        }
+    } catch (Throwable $e) {
+    }
+
+    // 3. Top Penginapan & Homestay by views_count -> wa_clicks
+    $topStay = null;
+    try {
+        $st = $pdo->query(
+            "SELECT p.id, p.title, p.slug, p.category, p.city, p.province, p.price_amount, p.price_unit, p.views_count, p.wa_clicks, p.is_verified,
+                    (SELECT file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo,
+                    (p.views_count + (p.wa_clicks * 3) + (SELECT COUNT(*) FROM card_likes cl WHERE cl.card_key = CONCAT('prop:', p.id)) * 2 + (SELECT COUNT(*) FROM card_comments cc WHERE cc.card_key = CONCAT('prop:', p.id)) * 3) AS interact_score
+             FROM properties p
+             WHERE p.status = 'published' AND p.category IN ('penginapan','homestay')
+             ORDER BY interact_score DESC, p.is_featured DESC, p.id DESC
+             LIMIT 1"
+        );
+        $row = $st->fetch();
+        if (is_array($row) && !empty($row['id'])) {
+            $topStay = $row;
+        }
+    } catch (Throwable $e) {
+    }
+
+    // 4. Top Affiliate by clicks_count
+    $topAff = null;
+    $bestClicks = -1;
+    foreach ($affiliateOffers as $ao) {
+        $cl = (int)($ao['clicks_count'] ?? 0);
+        if ($cl > $bestClicks) {
+            $bestClicks = $cl;
+            $topAff = $ao;
+        }
+    }
+
+    return [
+        'wisata' => $topDest,
+        'wisata_hits' => $topDestVisits,
+        'kos_apartemen' => $topKosApt,
+        'penginapan' => $topStay,
+        'affiliate' => $topAff,
+    ];
+}
