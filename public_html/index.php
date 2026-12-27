@@ -494,7 +494,7 @@ $schemas = [
       </div>
       <div class="search-grid">
         <div class="field-wrap suggest-wrap">
-          <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="<?= e($searchPlaceholder) ?>" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="qSuggest" aria-expanded="false">
+          <input id="qInput" class="input" type="text" name="q" value="<?= e($q) ?>" placeholder="<?= e($searchPlaceholder) ?>" aria-label="<?= e($searchPlaceholder) ?>" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="qSuggest" aria-expanded="false">
           <button type="button" class="clear-btn hidden" data-clear-target="qInput" aria-label="Clear">×</button>
           <div id="qSuggest" class="suggest-menu hidden" role="listbox"></div>
         </div>
@@ -650,7 +650,7 @@ $schemas = [
     </div>
     <div class="arch-grid">
       <div class="arch-map-stage">
-        <svg class="arch-svg" viewBox="0 0 800 320" role="img" aria-label="<?= $lang === 'en' ? 'Interactive flat map of Indonesia showing seven signature regions' : 'Peta flat interaktif Indonesia menampilkan tujuh kawasan utama' ?>">
+        <svg class="arch-svg" viewBox="0 0 800 320" role="group" aria-label="<?= $lang === 'en' ? 'Interactive flat map of Indonesia showing seven signature regions' : 'Peta flat interaktif Indonesia menampilkan tujuh kawasan utama' ?>">
           <defs>
             <linearGradient id="archLand" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#0F766E" stop-opacity="0.24"/>
@@ -674,37 +674,37 @@ $schemas = [
             <path d="M428.5 255.4 Q513.1 208.2 597.8 129.1"/>
           </g>
           <g class="arch-pins">
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sumatra" transform="translate(97.3,85.1)">
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Sumatra" data-arch-id="sumatra" transform="translate(97.3,85.1)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="16" y="4">Sumatra</text>
             </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="jakarta" transform="translate(220.9,219.1)">
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Jakarta" data-arch-id="jakarta" transform="translate(220.9,219.1)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="-8" y="-14">Jakarta</text>
             </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="jogja" transform="translate(276.8,244.4)">
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Yogyakarta" data-arch-id="jogja" transform="translate(276.8,244.4)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="-26" y="24">Yogyakarta</text>
             </g>
-            <g class="arch-pin is-active" tabindex="0" role="button" aria-pressed="true" data-arch-id="bali" transform="translate(353.8,254.2)">
+            <g class="arch-pin is-active" tabindex="0" role="button" aria-pressed="true" aria-label="Bali" data-arch-id="bali" transform="translate(353.8,254.2)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="16"/><circle class="arch-dot" r="6"/>
               <text x="0" y="26">Bali</text>
             </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="komodo" transform="translate(428.5,255.4)">
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Labuan Bajo" data-arch-id="komodo" transform="translate(428.5,255.4)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="14" y="24">Labuan Bajo</text>
             </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="sulawesi" transform="translate(433.6,171.1)">
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Sulawesi" data-arch-id="sulawesi" transform="translate(433.6,171.1)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="16" y="4">Sulawesi</text>
             </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" data-arch-id="papua" transform="translate(597.8,129.1)">
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Raja Ampat" data-arch-id="papua" transform="translate(597.8,129.1)">
               <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
               <text x="16" y="-10">Raja Ampat</text>
             </g>
           </g>
         </svg>
-        <div class="arch-pills" role="tablist" aria-label="<?= $lang === 'en' ? 'Select Indonesian region' : 'Pilih kawasan Indonesia' ?>">
+        <div class="arch-pills" role="group" aria-label="<?= $lang === 'en' ? 'Select Indonesian region' : 'Pilih kawasan Indonesia' ?>">
           <button type="button" class="arch-chip" data-arch-id="sumatra">Sumatra</button>
           <button type="button" class="arch-chip" data-arch-id="jakarta">Jakarta</button>
           <button type="button" class="arch-chip" data-arch-id="jogja">Yogyakarta</button>
@@ -1393,7 +1393,7 @@ $destShowAllLabel = match ($cat) {
       <h2 id="storyViewerTitle" class="story-title"></h2>
       <p id="storyViewerDesc" class="story-desc"></p>
       <div class="story-actions">
-        <a id="storyViewerCta" class="btn btn-primary btn-sm" href="/"></a>
+        <a id="storyViewerCta" class="btn btn-primary btn-sm" href="/" aria-label="<?= $lang === 'en' ? 'View destination' : 'Lihat destinasi' ?>"></a>
         <a id="storyViewerMap" class="btn btn-sm story-map-btn" href="#" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
       </div>
     </div>
@@ -1415,26 +1415,26 @@ $destShowAllLabel = match ($cat) {
 
 <nav id="mobileAppNav" class="mobile-app-nav" aria-label="<?= $lang === 'en' ? 'Bottom navigation' : 'Navigasi bawah' ?>">
   <a class="mnav-item active" href="/" data-mnav="home">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
     <span><?= $lang === 'en' ? 'Home' : 'Beranda' ?></span>
   </a>
   <button type="button" class="mnav-item" id="mnavExploreBtn" data-mnav="explore">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10 10 16 8 14 14 8 16 10 10"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 10 16 8 14 14 8 16 10 10"/></svg>
     <span><?= $lang === 'en' ? 'Explore' : 'Jelajah' ?></span>
   </button>
   <button type="button" class="mnav-item" id="mnavSavedBtn" data-mnav="saved">
     <span class="mnav-icon-wrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5 4.8 13.7a4.8 4.8 0 0 1 6.8-6.8L12 7.3l.4-.4a4.8 4.8 0 0 1 6.8 6.8L12 20.5Z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20.5 4.8 13.7a4.8 4.8 0 0 1 6.8-6.8L12 7.3l.4-.4a4.8 4.8 0 0 1 6.8 6.8L12 20.5Z"/></svg>
       <span id="mnavSavedBadge" class="mnav-badge hidden">0</span>
     </span>
     <span><?= $lang === 'en' ? 'Saved' : 'Tersimpan' ?></span>
   </button>
   <a class="mnav-item" href="<?= $user ? '/dashboard' : '/masuk' ?>" data-mnav="host">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
     <span><?= $user ? e(t('btn_dashboard')) : ($lang === 'en' ? 'Post' : 'Pasang') ?></span>
   </a>
 </nav>
 
-<script src="/assets/app.js?v=71" defer></script>
+<script src="/assets/app.js?v=72" defer></script>
 </body>
 </html>
