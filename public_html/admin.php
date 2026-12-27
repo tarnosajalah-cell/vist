@@ -479,6 +479,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $savedUi = save_ui_card_settings($pdo, $_POST, (int)$admin['id']);
         log_security_event((int)$admin['id'], 'admin_ui_card_settings', 'style=' . $savedUi['card_style'] . ';gps=' . $savedUi['live_gps_enabled'] . ';r=' . $savedUi['live_gps_radius_km']);
         $flashOk = 'Tampilan kartu artistik dan pengaturan Wisata Live GPS berhasil disimpan.';
+    } elseif ($act === 'save_monetization_settings' && verify_signed_action('save_monetization_settings', 'all', $sig)) {
+        $savedMonet = cms_save_monetization_settings($pdo, $_POST, (int)$admin['id']);
+        log_security_event((int)$admin['id'], 'admin_monetization_settings', 'enabled=' . $savedMonet['sponsor_enabled'] . ';wa=' . ($savedMonet['sponsor_whatsapp'] !== '' ? 'set' : 'empty'));
+        $flashOk = 'Pengaturan Monetisasi, Iklan Sorotan, dan WhatsApp Bisnis berhasil disimpan.';
     } elseif ($act === 'cms_sync_defaults' && verify_signed_action('cms_sync_defaults', 'all', $sig)) {
         $synced = cms_seed_defaults($pdo, true);
         cms_record_audit($pdo, null, (int)$admin['id'], 'create', 'all', 'Sinkronisasi konten bawaan (' . $synced . ' item)', 1);
@@ -1141,6 +1145,44 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 
           <div class="cms-form-actions" style="margin-top:12px;">
             <button type="submit" class="btn btn-primary">Simpan Gaya Kartu &amp; GPS</button>
+          </div>
+        </form>
+      </section>
+
+      <?php $monetSettings = cms_get_monetization_settings($pdo); ?>
+      <section class="panel" style="margin-bottom:18px;" aria-labelledby="monetizationSettingsHeading">
+        <div class="section-head" style="margin-bottom:12px;">
+          <div>
+            <span class="pill pill-ok" style="margin-bottom:6px;">Monetisasi Langsung · Rp0 Modal</span>
+            <h2 id="monetizationSettingsHeading" class="section-title" style="font-size:1.1rem;">Pengaturan Iklan Sorotan, Jasa Terima Beres &amp; WhatsApp Bisnis</h2>
+            <p class="section-sub" style="margin:4px 0 0;">Isi nomor WhatsApp bisnis Anda di sini agar seluruh tombol pemesanan Iklan Sorotan, Jasa Terima Beres, dan Kerja Sama Sponsor di beranda langsung membuka chat WhatsApp Anda.</p>
+          </div>
+        </div>
+        <form method="post" action="<?= e($adminPath) ?>?tab=konten" class="cms-form">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="save_monetization_settings">
+          <input type="hidden" name="target_id" value="all">
+          <input type="hidden" name="sig" value="<?= e(sign_action('save_monetization_settings', 'all')) ?>">
+          <div class="cms-form-grid">
+            <div class="cms-field">
+              <label for="sponsor_enabled">Tampilkan Blok Iklan Sorotan di Beranda</label>
+              <select id="sponsor_enabled" name="sponsor_enabled" class="input">
+                <option value="1"<?= ($monetSettings['sponsor_enabled'] ?? '1') === '1' ? ' selected' : '' ?>>Aktif (Tampil di Beranda)</option>
+                <option value="0"<?= ($monetSettings['sponsor_enabled'] ?? '1') === '0' ? ' selected' : '' ?>>Nonaktif (Disembunyikan)</option>
+              </select>
+            </div>
+            <div class="cms-field">
+              <label for="sponsor_whatsapp">Nomor WhatsApp Bisnis / Pemilik</label>
+              <input id="sponsor_whatsapp" name="sponsor_whatsapp" type="tel" class="input" maxlength="20" value="<?= e((string)($monetSettings['sponsor_whatsapp'] ?? '')) ?>" placeholder="Contoh: 0812xxxxxxxx atau 62812xxxxxxxx">
+              <small class="cms-hint">Otomatis diformat ke tautan wa.me. Jika dikosongkan, tombol akan diarahkan ke halaman daftar pemilik.</small>
+            </div>
+            <div class="cms-field" style="grid-column:1 / -1;">
+              <label for="sponsor_payment_note">Catatan Metode Pembayaran (QRIS / Rekening)</label>
+              <input id="sponsor_payment_note" name="sponsor_payment_note" type="text" class="input" maxlength="240" value="<?= e((string)($monetSettings['sponsor_payment_note'] ?? '')) ?>" placeholder="Pembayaran via QRIS atau transfer bank setelah slot dikonfirmasi melalui WhatsApp.">
+            </div>
+          </div>
+          <div class="cms-form-actions" style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">Simpan Pengaturan Monetisasi</button>
           </div>
         </form>
       </section>

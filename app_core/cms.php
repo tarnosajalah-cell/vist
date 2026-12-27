@@ -1199,22 +1199,134 @@ function reset_owner_theme_override(PDO $pdo, int $adminId): void {
 // === VIST v10.24.2: Neil Patel Long-Tail SEO City Guides (One-Time Idempotent Seeder) ===
 function cms_seed_seo_city_guides(PDO $pdo): void {
     try {
-        if (function_exists('ensure_site_settings_table')) { ensure_site_settings_table($pdo); }
-        if (function_exists('cms_get_setting') && cms_get_setting($pdo, 'seo_city_guides_seeded_v1', '') === '1') { return; }
+        if (function_exists('ensure_site_settings_table')) {
+            ensure_site_settings_table($pdo);
+        }
+        if (function_exists('cms_get_setting') && cms_get_setting($pdo, 'seo_city_guides_seeded_v1', '') === '1') {
+            return;
+        }
         $guides = [
-            ['slug'=>'panduan-homestay-dieng','title'=>'Panduan Homestay Nyaman Dekat Dieng & Bukit Sikunir','subtitle'=>'Tips memilih homestay berair hangat dan akses cepat ke Kawah Sikidang serta Golden Sunrise Sikunir.','badge_text'=>'Panduan Dieng','body'=>'Suhu malam di dataran tinggi Dieng sering turun di bawah 12 derajat Celsius, jadi pastikan homestay pilihan Anda menyediakan pemanas air, selimut tebal, dan parkir aman. Pilih lokasi sekitar Desa Sembungan atau jalur utama Dieng Kulon agar Anda bisa berangkat ke Bukit Sikunir sebelum subuh tanpa macet.','image_path'=>'/assets/dest/dieng-2.webp','image_alt'=>'Pemandangan dataran tinggi dan homestay dekat Dieng Wonosobo','cta_label'=>'Lihat Hunian di Dieng','cta_url'=>'/lokasi/dieng','tab_scope'=>'homestay','sort_order'=>11],
-            ['slug'=>'panduan-kos-tangerang','title'=>'Cara Memilih Kos & Apartemen Strategis di Tangerang','subtitle'=>'Panduan hunian bulanan dekat kawasan BSD, Karawaci, kampus, serta akses KRL dan Bandara Soekarno-Hatta.','badge_text'=>'Panduan Tangerang','body'=>'Bagi pekerja dan mahasiswa di Tangerang, jarak ke stasiun KRL, shuttle bus BSD, atau pintu tol sangat menentukan kenyamanan harian. Periksa juga sirkulasi udara kamar, kecepatan Wi-Fi, jam bertamu, dan kebijakan parkir sebelum Anda menyepakati sewa langsung dengan pemilik.','image_path'=>'/assets/dest/kos-tangerang.webp','image_alt'=>'Pilihan kos dan apartemen strategis di area Tangerang dan BSD','cta_label'=>'Lihat Hunian di Tangerang','cta_url'=>'/lokasi/tangerang','tab_scope'=>'kos','sort_order'=>12],
-            ['slug'=>'panduan-homestay-yogyakarta','title'=>'Rekomendasi Homestay Yogyakarta Dekat Malioboro & Kaliurang','subtitle'=>'Pilihan menginap tenang untuk keluarga, rombongan wisata desa, hingga perjalanan singkat di Jogja.','badge_text'=>'Panduan Yogyakarta','body'=>'Jika agenda utama Anda kulineran dan belanja, area Prawirotaman dan sekitar Malioboro memudahkan mobilitas tanpa perlu kendaraan besar. Untuk suasana sejuk dan wisata alam, kawasan Turi, Kaliurang, serta Desa Ekowisata Pancoh menawarkan rumah singgah warga yang ramah dan asri.','image_path'=>'/assets/dest/yogyakarta-2.webp','image_alt'=>'Suasana wisata dan homestay ramah keluarga di Yogyakarta','cta_label'=>'Lihat Hunian di Yogyakarta','cta_url'=>'/lokasi/yogyakarta','tab_scope'=>'semua','sort_order'=>13],
-            ['slug'=>'panduan-vila-bali','title'=>'Tips Memilih Vila & Homestay Tenang di Ubud dan Pesisir Bali','subtitle'=>'Bandingkan suasana sawah Ubud, akses pantai Canggu, hingga ketenangan Uluwatu sesuai gaya liburan Anda.','badge_text'=>'Panduan Bali','body'=>'Menentukan area menginap di Bali sebaiknya disesuaikan dengan ritme perjalanan Anda. Ubud cocok untuk relaksasi dan kerja jarak jauh, sedangkan Sanur dan Nusa Dua ramah bagi keluarga dengan anak kecil. Hubungi pemilik langsung untuk menanyakan antar-jemput bandara dan tarif menginap mingguan.','image_path'=>'/assets/dest/bali-2.webp','image_alt'=>'Pemandangan tropis untuk pilihan vila dan homestay di Bali','cta_label'=>'Lihat Hunian di Bali','cta_url'=>'/lokasi/bali','tab_scope'=>'penginapan','sort_order'=>14],
-            ['slug'=>'panduan-penginapan-bandung','title'=>'Panduan Penginapan Bandung Dekat Stasiun Whoosh, Dago & Lembang','subtitle'=>'Pilih titik menginap strategis agar akhir pekan Anda di Bandung bebas lelah di perjalanan.','badge_text'=>'Panduan Bandung','body'=>'Untuk kunjungan singkat menggunakan kereta cepat Whoosh, pilih apartemen atau penginapan di sekitar pusat kota dan koridor Pasteur agar transfer lebih singkat. Bila tujuan Anda udara sejuk dan wisata alam keluarga, kawasan Dago Atas, Ciumbuleuit, dan Lembang tetap menjadi favorit sepanjang tahun.','image_path'=>'/assets/dest/apt-kcic-bandung.webp','image_alt'=>'Apartemen dan penginapan nyaman di Bandung dekat akses transportasi','cta_label'=>'Lihat Hunian di Bandung','cta_url'=>'/lokasi/bandung','tab_scope'=>'apartemen','sort_order'=>15],
+            [
+                'slug' => 'panduan-homestay-dieng',
+                'title' => 'Panduan Homestay Nyaman Dekat Dieng & Bukit Sikunir',
+                'subtitle' => 'Tips memilih homestay berair hangat dan akses cepat ke Kawah Sikidang serta Golden Sunrise Sikunir.',
+                'badge_text' => 'Panduan Dieng',
+                'body' => 'Suhu malam di dataran tinggi Dieng sering turun di bawah 12 derajat Celsius, jadi pastikan homestay pilihan Anda menyediakan pemanas air, selimut tebal, dan parkir aman. Pilih lokasi sekitar Desa Sembungan atau jalur utama Dieng Kulon agar Anda bisa berangkat ke Bukit Sikunir sebelum subuh tanpa macet.',
+                'image_path' => '/assets/dest/dieng-2.webp',
+                'image_alt' => 'Pemandangan dataran tinggi dan homestay dekat Dieng Wonosobo',
+                'cta_label' => 'Lihat Hunian di Dieng',
+                'cta_url' => '/lokasi/dieng',
+                'tab_scope' => 'homestay',
+                'sort_order' => 11,
+            ],
+            [
+                'slug' => 'panduan-kos-tangerang',
+                'title' => 'Cara Memilih Kos & Apartemen Strategis di Tangerang',
+                'subtitle' => 'Panduan hunian bulanan dekat kawasan BSD, Karawaci, kampus, serta akses KRL dan Bandara Soekarno-Hatta.',
+                'badge_text' => 'Panduan Tangerang',
+                'body' => 'Bagi pekerja dan mahasiswa di Tangerang, jarak ke stasiun KRL, shuttle bus BSD, atau pintu tol sangat menentukan kenyamanan harian. Periksa juga sirkulasi udara kamar, kecepatan Wi-Fi, jam bertamu, dan kebijakan parkir sebelum Anda menyepakati sewa langsung dengan pemilik.',
+                'image_path' => '/assets/dest/kos-tangerang.webp',
+                'image_alt' => 'Pilihan kos dan apartemen strategis di area Tangerang dan BSD',
+                'cta_label' => 'Lihat Hunian di Tangerang',
+                'cta_url' => '/lokasi/tangerang',
+                'tab_scope' => 'kos',
+                'sort_order' => 12,
+            ],
+            [
+                'slug' => 'panduan-homestay-yogyakarta',
+                'title' => 'Rekomendasi Homestay Yogyakarta Dekat Malioboro & Kaliurang',
+                'subtitle' => 'Pilihan menginap tenang untuk keluarga, rombongan wisata desa, hingga perjalanan singkat di Jogja.',
+                'badge_text' => 'Panduan Yogyakarta',
+                'body' => 'Jika agenda utama Anda kulineran dan belanja, area Prawirotaman dan sekitar Malioboro memudahkan mobilitas tanpa perlu kendaraan besar. Untuk suasana sejuk dan wisata alam, kawasan Turi, Kaliurang, serta Desa Ekowisata Pancoh menawarkan rumah singgah warga yang ramah dan asri.',
+                'image_path' => '/assets/dest/yogyakarta-2.webp',
+                'image_alt' => 'Suasana wisata dan homestay ramah keluarga di Yogyakarta',
+                'cta_label' => 'Lihat Hunian di Yogyakarta',
+                'cta_url' => '/lokasi/yogyakarta',
+                'tab_scope' => 'semua',
+                'sort_order' => 13,
+            ],
+            [
+                'slug' => 'panduan-vila-bali',
+                'title' => 'Tips Memilih Vila & Homestay Tenang di Ubud dan Pesisir Bali',
+                'subtitle' => 'Bandingkan suasana sawah Ubud, akses pantai Canggu, hingga ketenangan Uluwatu sesuai gaya liburan Anda.',
+                'badge_text' => 'Panduan Bali',
+                'body' => 'Menentukan area menginap di Bali sebaiknya disesuaikan dengan ritme perjalanan Anda. Ubud cocok untuk relaksasi dan kerja jarak jauh, sedangkan Sanur dan Nusa Dua ramah bagi keluarga dengan anak kecil. Hubungi pemilik langsung untuk menanyakan antar-jemput bandara dan tarif menginap mingguan.',
+                'image_path' => '/assets/dest/bali-2.webp',
+                'image_alt' => 'Pemandangan tropis untuk pilihan vila dan homestay di Bali',
+                'cta_label' => 'Lihat Hunian di Bali',
+                'cta_url' => '/lokasi/bali',
+                'tab_scope' => 'penginapan',
+                'sort_order' => 14,
+            ],
+            [
+                'slug' => 'panduan-penginapan-bandung',
+                'title' => 'Panduan Penginapan Bandung Dekat Stasiun Whoosh, Dago & Lembang',
+                'subtitle' => 'Pilih titik menginap strategis agar akhir pekan Anda di Bandung bebas lelah di perjalanan.',
+                'badge_text' => 'Panduan Bandung',
+                'body' => 'Untuk kunjungan singkat menggunakan kereta cepat Whoosh, pilih apartemen atau penginapan di sekitar pusat kota dan koridor Pasteur agar transfer lebih singkat. Bila tujuan Anda udara sejuk dan wisata alam keluarga, kawasan Dago Atas, Ciumbuleuit, dan Lembang tetap menjadi favorit sepanjang tahun.',
+                'image_path' => '/assets/dest/apt-kcic-bandung.webp',
+                'image_alt' => 'Apartemen dan penginapan nyaman di Bandung dekat akses transportasi',
+                'cta_label' => 'Lihat Hunian di Bandung',
+                'cta_url' => '/lokasi/bandung',
+                'tab_scope' => 'apartemen',
+                'sort_order' => 15,
+            ],
         ];
         $chk = $pdo->prepare('SELECT id FROM cms_items WHERE section_type = ? AND slug = ? LIMIT 1');
-        $ins = $pdo->prepare('INSERT INTO cms_items (section_type, slug, title, subtitle, badge_text, body, image_path, image_alt, cta_label, cta_url, tab_scope, sort_order, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $ins = $pdo->prepare(
+            'INSERT INTO cms_items (section_type, slug, title, subtitle, badge_text, body, image_path, image_alt, cta_label, cta_url, tab_scope, sort_order, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
         foreach ($guides as $g) {
             $chk->execute(['destinasi', $g['slug']]);
-            if ($chk->fetchColumn()) { continue; }
-            $ins->execute(['destinasi', $g['slug'], $g['title'], $g['subtitle'], $g['badge_text'], $g['body'], $g['image_path'], $g['image_alt'], $g['cta_label'], $g['cta_url'], $g['tab_scope'], $g['sort_order'], 'published']);
+            if ($chk->fetchColumn()) {
+                continue;
+            }
+            $ins->execute([
+                'destinasi',
+                $g['slug'],
+                $g['title'],
+                $g['subtitle'],
+                $g['badge_text'],
+                $g['body'],
+                $g['image_path'],
+                $g['image_alt'],
+                $g['cta_label'],
+                $g['cta_url'],
+                $g['tab_scope'],
+                $g['sort_order'],
+                'published',
+            ]);
         }
-        if (function_exists('cms_set_setting')) { cms_set_setting($pdo, 'seo_city_guides_seeded_v1', '1', null); }
-    } catch (Throwable $e) {}
+        if (function_exists('cms_set_setting')) {
+            cms_set_setting($pdo, 'seo_city_guides_seeded_v1', '1', null);
+        }
+    } catch (Throwable $e) {
+    }
+}
+
+function cms_get_monetization_settings(PDO $pdo): array {
+    $waRaw = trim(cms_get_setting($pdo, 'sponsor_whatsapp', ''));
+    $waDigits = function_exists('sanitize_whatsapp') ? sanitize_whatsapp($waRaw) : preg_replace('/[^0-9]/', '', $waRaw);
+    $payNote = trim(cms_get_setting($pdo, 'sponsor_payment_note', ''));
+    if ($payNote === '') {
+        $payNote = 'Pembayaran via QRIS atau transfer bank setelah slot dikonfirmasi melalui WhatsApp.';
+    }
+    $enabled = cms_get_setting($pdo, 'sponsor_enabled', '1') === '0' ? '0' : '1';
+    return [
+        'sponsor_enabled' => $enabled,
+        'sponsor_whatsapp' => $waDigits,
+        'sponsor_payment_note' => $payNote,
+    ];
+}
+
+function cms_save_monetization_settings(PDO $pdo, array $post, ?int $adminId = null): array {
+    ensure_site_settings_table($pdo);
+    $enabled = ((string)($post['sponsor_enabled'] ?? '1') === '0') ? '0' : '1';
+    $waRaw = trim((string)($post['sponsor_whatsapp'] ?? ''));
+    $waDigits = $waRaw !== '' ? (function_exists('sanitize_whatsapp') ? sanitize_whatsapp($waRaw) : preg_replace('/[^0-9]/', '', $waRaw)) : '';
+    $payNote = mb_substr(trim(strip_tags((string)($post['sponsor_payment_note'] ?? ''))), 0, 240);
+    cms_set_setting($pdo, 'sponsor_enabled', $enabled, $adminId);
+    cms_set_setting($pdo, 'sponsor_whatsapp', $waDigits, $adminId);
+    cms_set_setting($pdo, 'sponsor_payment_note', $payNote, $adminId);
+    return cms_get_monetization_settings($pdo);
 }

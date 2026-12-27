@@ -830,7 +830,7 @@ $schemas = [
           <span class="arch-tag" id="archTag"><?= $lang === 'en' ? 'Island of Stays' : 'Pulau Penginapan' ?></span>
         </div>
         <h3 class="arch-title" id="archTitle"><?= $lang === 'en' ? 'Bali: Ubud Terraces & Coastal Villas' : 'Bali: Vila Tropis Ubud & Pesisir Selatan' ?></h3>
-        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Homestays by the rice fields in Ubud and coastal villas in Canggu and Uluwatu. Message local hosts directly with 0% commission.' : 'Homestay di pinggir sawah Ubud sampai vila pantai di Canggu dan Uluwatu — langsung chat pemilik tanpa komisi.' ?></p>
+        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Homestays by the rice fields in Ubud and coastal villas in Canggu and Uluwatu. Message local hosts directly with 0% commission.' : 'Homestay di pinggir sawah Ubud sampai vila pantai di Canggu dan Uluwatu, langsung chat pemilik tanpa komisi.' ?></p>
         <div class="arch-meta-row">
           <div><small><?= $lang === 'en' ? 'Best For' : 'Cocok Untuk' ?></small><strong id="archBest"><?= $lang === 'en' ? 'Villas, Homestays & Remote Work' : 'Vila, Homestay & Workation' ?></strong></div>
           <div><small><?= $lang === 'en' ? 'Typical Range' : 'Kisaran Tarif' ?></small><strong id="archRate"><?= $lang === 'en' ? 'Rp 350K – Rp 1.8M / night' : 'Rp350 rb – Rp1,8 jt / malam' ?></strong></div>
@@ -991,6 +991,57 @@ $schemas = [
       </div>
       <?php endif; ?>
     </div>
+
+    <?php if ($citySlug !== '' && !empty($affiliateOffers)):
+      $cityAffList = [];
+      $seenAffIds = [];
+      $primaryCityAff = match_destination_affiliate(['city' => $activeCityName, 'province' => ''], $affiliateOffers, $isLivingTab);
+      if ($primaryCityAff !== null) {
+          $cityAffList[] = $primaryCityAff;
+          $seenAffIds[(int)$primaryCityAff['id']] = true;
+      }
+      foreach ($affiliateOffers as $aoCand) {
+          if (count($cityAffList) >= 3) break;
+          $cid = (int)($aoCand['id'] ?? 0);
+          if ($cid <= 0 || isset($seenAffIds[$cid])) continue;
+          $effC = affiliate_effective_category($aoCand);
+          if ($isLivingTab) {
+              if ($effC === 'keperluan-hunian' || str_contains($effC, 'hunian') || $effC === 'elektronik' || $effC === 'rumah') {
+                  $cityAffList[] = $aoCand;
+                  $seenAffIds[$cid] = true;
+              }
+          } else {
+              if (in_array($effC, ['hotel', 'penginapan', 'pesawat', 'kereta', 'bus', 'atraksi', 'sewa-mobil', 'wisata', 'flight', 'train', 'transport'], true)) {
+                  $cityAffList[] = $aoCand;
+                  $seenAffIds[$cid] = true;
+              }
+          }
+      }
+      if (empty($cityAffList)) {
+          $cityAffList = array_slice($affiliateOffers, 0, 2);
+      }
+    ?>
+    <aside class="city-partner-strip" aria-label="<?= $lang === 'en' ? 'Partner deals for ' . e($activeCityName) : 'Promo partner untuk ' . e($activeCityName) ?>">
+      <div class="city-partner-copy">
+        <span class="pill pill-accent"><?= $lang === 'en' ? 'Partner Deals · ' . e($activeCityName) : 'Promo Partner · ' . e($activeCityName) ?></span>
+        <h3><?= $isLivingTab
+          ? ($lang === 'en' ? 'Room Essentials & Deals for ' . e($activeCityName) : 'Perlengkapan Kos & Hunian di ' . e($activeCityName))
+          : ($lang === 'en' ? 'Hotels, Tickets & Promo Deals in ' . e($activeCityName) : 'Cek Hotel, Tiket & Promo di ' . e($activeCityName)) ?></h3>
+        <p><?= $lang === 'en'
+          ? 'Compare verified partner rates for stays, transport, or essentials while exploring ' . e($activeCityName) . '. Sponsored links carry no extra cost to you.'
+          : 'Bandingkan tarif hotel, tiket perjalanan, atau perlengkapan pilihan dari partner resmi saat merencanakan kunjungan ke ' . e($activeCityName) . '. Tanpa biaya tambahan bagi Anda.' ?></p>
+      </div>
+      <div class="city-partner-actions">
+        <?php foreach ($cityAffList as $ca):
+          $caPartner = (string)($ca['partner_name'] ?? 'Partner Resmi');
+          $caLabel = affiliate_consistent_cta_label($ca, $lang);
+        ?>
+        <a class="btn btn-primary btn-sm" href="/partner/<?= (int)$ca['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($caPartner) ?>"><?= e($caLabel) ?> ↗</a>
+        <?php endforeach; ?>
+        <a class="btn btn-sm" href="#pasangIklanSorotan"><?= $lang === 'en' ? 'Promote Your Property' : 'Promosikan Properti Anda' ?></a>
+      </div>
+    </aside>
+    <?php endif; ?>
 
     <?php if (empty($properties)): ?>
       <div class="editorial-host-cta">
@@ -1814,6 +1865,91 @@ $destShowAllLabel = match ($cat) {
     </div>
   </section>
 
+  <?php
+  $monetCfg = function_exists('cms_get_monetization_settings') ? cms_get_monetization_settings($pdo) : ['sponsor_enabled' => '1', 'sponsor_whatsapp' => '', 'sponsor_payment_note' => ''];
+  if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
+    $sponsorWa = (string)($monetCfg['sponsor_whatsapp'] ?? '');
+    $sponsorPayNote = (string)($monetCfg['sponsor_payment_note'] ?? '');
+    $waSorotanUrl = $sponsorWa !== ''
+      ? 'https://wa.me/' . $sponsorWa . '?text=' . rawurlencode($lang === 'en'
+          ? 'Hello VIST, I would like to book a Featured Listing (Rp35.000/30 days) for my property.'
+          : 'Halo VIST, saya ingin pesan paket Iklan Sorotan (Rp35.000/30 hari) untuk properti saya.')
+      : '/daftar';
+    $waTerimaBeresUrl = $sponsorWa !== ''
+      ? 'https://wa.me/' . $sponsorWa . '?text=' . rawurlencode($lang === 'en'
+          ? 'Hello VIST, I would like the Full Setup + Featured Listing package (Rp75.000) for my property.'
+          : 'Halo VIST, saya ingin pesan paket Jasa Terima Beres + Sorotan (Rp75.000) untuk properti saya.')
+      : '/daftar';
+    $waSponsorUrl = $sponsorWa !== ''
+      ? 'https://wa.me/' . $sponsorWa . '?text=' . rawurlencode($lang === 'en'
+          ? 'Hello VIST, I would like to discuss a local tourism or brand sponsorship on vist.my.id.'
+          : 'Halo VIST, saya tertarik kerja sama sponsor wisata lokal atau promosi UMKM di vist.my.id.')
+      : '/daftar';
+    $waExtAttr = $sponsorWa !== '' ? ' target="_blank" rel="noopener noreferrer"' : '';
+  ?>
+  <section class="section reveal" id="pasangIklanSorotan" aria-labelledby="monetizeHeading">
+    <div class="section-head">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'For Property Owners & Local Partners' : 'Untuk Pemilik Properti & Mitra Wisata' ?></span>
+        <h2 id="monetizeHeading" class="section-title"><?= $lang === 'en' ? 'Promote Your Property & Partner with VIST' : 'Pasang Iklan Sorotan & Kerja Sama Sponsor' ?></h2>
+        <p class="section-sub"><?= $lang === 'en'
+          ? 'Start free with 0% booking commission, or boost visibility at the top of city searches with transparent flat rates.'
+          : 'Mulai gratis dengan 0% komisi booking, atau tampilkan kos, homestay, dan penginapan Anda di posisi teratas halaman kota dengan tarif transparan.' ?></p>
+      </div>
+    </div>
+
+    <div class="monetize-grid">
+      <article class="monetize-card">
+        <span class="monetize-tier"><?= $lang === 'en' ? 'Starter' : 'Mandiri' ?></span>
+        <h3><?= $lang === 'en' ? 'Free Listing' : 'Iklan Gratis' ?></h3>
+        <div class="monetize-price"><strong>Rp0</strong><span>/ <?= $lang === 'en' ? 'forever' : 'selamanya' ?></span></div>
+        <ul class="monetize-list">
+          <li><?= $lang === 'en' ? 'Listed in city & category directory' : 'Tampil di direktori kota dan kategori' ?></li>
+          <li><?= $lang === 'en' ? 'Direct WhatsApp chat button to owner' : 'Tombol chat WhatsApp langsung ke pemilik' ?></li>
+          <li><?= $lang === 'en' ? '0% booking commission' : 'Bebas potongan komisi booking (0%)' ?></li>
+        </ul>
+        <a class="btn" href="/daftar"><?= $lang === 'en' ? 'List for Free' : 'Pasang Iklan Gratis' ?></a>
+      </article>
+
+      <article class="monetize-card is-featured">
+        <span class="monetize-tier is-featured"><?= $lang === 'en' ? 'Most Popular' : 'Paling Diminati' ?></span>
+        <h3><?= $lang === 'en' ? 'Featured Listing' : 'Iklan Sorotan' ?></h3>
+        <div class="monetize-price"><strong>Rp35.000</strong><span>/ <?= $lang === 'en' ? '30 days' : '30 hari' ?></span></div>
+        <ul class="monetize-list">
+          <li><?= $lang === 'en' ? 'Top position on homepage & city pages' : 'Posisi teratas di beranda dan halaman kota' ?></li>
+          <li><?= $lang === 'en' ? 'Highlighted badge to increase WhatsApp clicks' : 'Lencana Sorotan untuk menaikkan klik WhatsApp' ?></li>
+          <li><?= $lang === 'en' ? 'Priority placement in search results' : 'Prioritas tampil di hasil pencarian pengunjung' ?></li>
+        </ul>
+        <a class="btn btn-primary" href="<?= e($waSorotanUrl) ?>"<?= $waExtAttr ?>><?= $sponsorWa !== '' ? ($lang === 'en' ? 'Book via WhatsApp' : 'Pesan via WhatsApp') : ($lang === 'en' ? 'Register Property' : 'Daftar & Aktifkan') ?> →</a>
+      </article>
+
+      <article class="monetize-card">
+        <span class="monetize-tier"><?= $lang === 'en' ? 'Done-For-You' : 'Terima Beres' ?></span>
+        <h3><?= $lang === 'en' ? 'Full Setup + Featured' : 'Jasa Terima Beres + Sorotan' ?></h3>
+        <div class="monetize-price"><strong>Rp75.000</strong><span>/ <?= $lang === 'en' ? 'package' : 'paket' ?></span></div>
+        <ul class="monetize-list">
+          <li><?= $lang === 'en' ? 'Send room photos & details via WhatsApp' : 'Cukup kirim foto dan info kamar lewat WhatsApp' ?></li>
+          <li><?= $lang === 'en' ? 'We tidy photos & write SEO-ready copy' : 'Tim VIST bantu rapikan foto dan deskripsi ramah Google' ?></li>
+          <li><?= $lang === 'en' ? 'Includes 30-day Featured Listing placement' : 'Sudah termasuk tayang Iklan Sorotan selama 30 hari' ?></li>
+        </ul>
+        <a class="btn" href="<?= e($waTerimaBeresUrl) ?>"<?= $waExtAttr ?>><?= $sponsorWa !== '' ? ($lang === 'en' ? 'Order via WhatsApp' : 'Pesan Jasa via WhatsApp') : ($lang === 'en' ? 'Contact via Host Panel' : 'Daftar Pemilik') ?></a>
+      </article>
+    </div>
+
+    <div class="monetize-sponsor-bar">
+      <div>
+        <strong><?= $lang === 'en' ? 'Local Tourism, Tour Operator, or Culinary Brand?' : 'Pengelola Wisata Lokal, Travel, atau Kuliner Daerah?' ?></strong>
+        <p><?= $lang === 'en'
+          ? 'Sponsor a city guide or place a native highlight card for visitors planning their trip.'
+          : 'Tampilkan usaha Anda di panduan kota atau kartu sorotan yang dibaca calon wisatawan.' ?>
+          <?php if ($sponsorPayNote !== ''): ?> <span class="monetize-pay-note"><?= e($sponsorPayNote) ?></span><?php endif; ?>
+        </p>
+      </div>
+      <a class="btn btn-sm" href="<?= e($waSponsorUrl) ?>"<?= $waExtAttr ?>><?= $lang === 'en' ? 'Discuss Sponsorship' : 'Tanya Kerja Sama Sponsor' ?> →</a>
+    </div>
+  </section>
+  <?php endif; ?>
+
   <section class="section reveal" id="faqVist">
     <div class="panel">
       <h2 class="section-title" style="font-size:1.25rem;margin-bottom:10px;"><?= e(t('faq_title')) ?></h2>
@@ -1862,6 +1998,7 @@ $destShowAllLabel = match ($cat) {
       <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
       <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
       <a class="footer-tag" href="/masuk"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
+      <a class="footer-tag" href="/#pasangIklanSorotan"><?= $lang === 'en' ? 'Featured Ads' : 'Iklan Sorotan' ?></a>
     </div>
   </div>
 
@@ -1891,9 +2028,9 @@ $destShowAllLabel = match ($cat) {
   </div>
 
   <div class="container footer-share">
-    <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode(($lang === 'en' ? 'Discover curated stays, homestays, and apartments across Indonesia — ' : 'Temukan kos, homestay, apartemen, dan penginapan pilihan di Indonesia — ') . $base . '/') ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?></a>
+    <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode(($lang === 'en' ? 'Discover curated stays, homestays, and apartments across Indonesia — ' : 'Temukan kos, homestay, apartemen, dan penginapan pilihan di Indonesia: ') . $base . '/') ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?></a>
     <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">Facebook</a>
-    <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= rawurlencode($lang === 'en' ? 'VIST — Visit My Indonesia: Curated Stays, Homestays & Apartments' : 'VIST — Kunjungi Indonesiaku: Direktori Penginapan & Homestay Pilihan') ?>&amp;url=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">X</a>
+    <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= rawurlencode($lang === 'en' ? 'VIST — Visit My Indonesia: Curated Stays, Homestays & Apartments' : 'VIST, Kunjungi Indonesiaku: Direktori Penginapan & Homestay Pilihan') ?>&amp;url=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">X</a>
     <button type="button" class="social-pill" data-copy-link="<?= e($base . '/') ?>"><?= $lang === 'en' ? 'Copy Link' : 'Salin Tautan' ?></button>
     <?php foreach (['social_instagram' => 'Instagram', 'social_tiktok' => 'TikTok', 'social_facebook' => ($lang === 'en' ? 'Facebook Page' : 'Halaman FB'), 'social_youtube' => 'YouTube'] as $sk => $sl):
       $surl = trim((string)($cfg[$sk] ?? ''));
