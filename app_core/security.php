@@ -84,7 +84,7 @@ function boot_security(): void {
     header('X-Frame-Options: DENY');
     header('X-Permitted-Cross-Domain-Policies: none');
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()');
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Cross-Origin-Resource-Policy: same-origin');
     header('Origin-Agent-Cluster: ?1');
@@ -95,8 +95,8 @@ function boot_security(): void {
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " .
         "font-src 'self' https://fonts.gstatic.com; " .
         "img-src 'self' data: blob:; " .
-        "connect-src 'self' https://challenges.cloudflare.com https://api.open-meteo.com; " .
-        "frame-src 'self' https://challenges.cloudflare.com; " .
+        "connect-src 'self' https://challenges.cloudflare.com https://api.open-meteo.com https://overpass-api.de; " .
+        "frame-src 'self' https://challenges.cloudflare.com https://www.youtube-nocookie.com; " .
         "worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     if ($isHttps) {
         $csp .= '; upgrade-insecure-requests';

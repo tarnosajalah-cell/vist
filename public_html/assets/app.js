@@ -2128,7 +2128,8 @@ selectRegion(el.getAttribute('data-arch-id'));
       const mode = rail.getAttribute('data-mobile-carousel') || 'auto';
       const dotsWrap = document.createElement('div');
       dotsWrap.className = 'm-rail-dots';
-      dotsWrap.setAttribute('aria-hidden', 'true');
+      dotsWrap.setAttribute('role', 'group');
+      dotsWrap.setAttribute('aria-label', 'Carousel controls');
       if (rail.parentNode) rail.parentNode.insertBefore(dotsWrap, rail.nextSibling);
       let autoTimer = null;
       let resumeTimer = null;
@@ -2312,8 +2313,8 @@ selectRegion(el.getAttribute('data-arch-id'));
           for (let i = 0; i < maxDots; i++) {
             const b = document.createElement('button');
             b.type = 'button';
-            b.tabIndex = -1;
             b.className = 'm-rail-dot';
+            b.setAttribute('aria-label', 'Slide ' + (i + 1));
             b.dataset.idx = String(i);
             b.addEventListener('click', () => {
               pauseOnInteract();
@@ -2397,4 +2398,210 @@ selectRegion(el.getAttribute('data-arch-id'));
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
+})();
+
+(() => {
+  const initYtFacades = () => {
+    document.querySelectorAll('.yt-facade[data-yt-embed]').forEach((box) => {
+      if (box.dataset.ytBound === '1') return;
+      box.dataset.ytBound = '1';
+      const activate = () => {
+        const vid = (box.getAttribute('data-yt-embed') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!vid) return;
+        const title = box.getAttribute('data-yt-title') || 'YouTube Video';
+        const ifr = document.createElement('iframe');
+        ifr.src = 'https://www.youtube-nocookie.com/embed/' + vid + '?autoplay=1&rel=0';
+        ifr.title = title;
+        ifr.loading = 'lazy';
+        ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        ifr.allowFullscreen = true;
+        box.innerHTML = '';
+        box.appendChild(ifr);
+      };
+      const btn = box.querySelector('.yt-play-btn');
+      if (btn) btn.addEventListener('click', activate);
+      box.addEventListener('click', (e) => {
+        if (e.target.closest('.yt-play-btn')) return;
+        activate();
+      });
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initYtFacades);
+  else initYtFacades();
+})();
+
+(() => {
+  const initLiveNearbyGps = () => {
+    const sec = document.getElementById('wisataSekitarGps');
+    const btn = document.getElementById('liveGpsTriggerBtn');
+    const statusEl = document.getElementById('liveGpsStatus');
+    const resWrap = document.getElementById('liveGpsResults');
+    const grid = document.getElementById('liveGpsGrid');
+    if (!sec || !btn || !statusEl || !resWrap || !grid) return;
+
+    const isEn = (sec.getAttribute('data-lang') || 'id') === 'en';
+    const radiusKm = Math.max(5, Math.min(30, parseInt(sec.getAttribute('data-gps-radius') || '15', 10) || 15));
+    const radiusM = radiusKm * 1000;
+
+    const haversineKm = (lat1, lon1, lat2, lon2) => {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const fmtKm = (km) => km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(km < 10 ? 1 : 0).replace('.', ',') + ' km';
+
+    const sortVistDestinations = (uLat, uLon) => {
+      const destGrid = document.getElementById('destGrid');
+      if (!destGrid) return 0;
+      const cards = Array.from(destGrid.querySelectorAll('.dest-card[data-lat][data-lon]'));
+      if (!cards.length) return 0;
+      const scored = cards.map((card) => {
+        const lat = parseFloat(card.getAttribute('data-lat') || '0');
+        const lon = parseFloat(card.getAttribute('data-lon') || '0');
+        const km = haversineKm(uLat, uLon, lat, lon);
+        return { card, km };
+      }).sort((a, b) => a.km - b.km);
+
+      scored.forEach(({ card, km }, idx) => {
+        if (idx < 6) card.classList.remove('hidden', 'dest-hidden');
+        destGrid.appendChild(card);
+        const media = card.querySelector('.dest-media');
+        if (media) {
+          let b = media.querySelector('.dest-gps-badge');
+          if (!b) {
+            b = document.createElement('span');
+            b.className = 'dest-gps-badge';
+            media.appendChild(b);
+          }
+          b.textContent = (isEn ? '±' : '±') + fmtKm(km) + (isEn ? ' away' : ' dari posisimu');
+        }
+      });
+      return scored.length;
+    };
+
+    const tagCategory = (tags) => {
+      if (tags.natural === 'beach') return isEn ? 'Beach' : 'Pantai';
+      if (tags.natural === 'waterfall') return isEn ? 'Waterfall' : 'Air Terjun';
+      if (tags.natural === 'peak') return isEn ? 'Peak / Hill' : 'Bukit / Puncak';
+      if (tags.tourism === 'museum' || tags.tourism === 'gallery') return isEn ? 'Museum & Art' : 'Museum & Seni';
+      if (tags.tourism === 'viewpoint') return isEn ? 'Viewpoint' : 'Gardu Pandang';
+      if (tags.tourism === 'theme_park' || tags.tourism === 'zoo') return isEn ? 'Family Park' : 'Taman Rekreasi';
+      if (tags.historic) return isEn ? 'Heritage' : 'Sejarah & Budaya';
+      if (tags.leisure === 'nature_reserve' || tags.leisure === 'park') return isEn ? 'Nature Park' : 'Taman & Alam';
+      return isEn ? 'Attraction' : 'Wisata Lokal';
+    };
+
+    const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const fetchOverpassSpots = async (uLat, uLon) => {
+      const q = '[out:json][timeout:10];('
+        + 'nwr["tourism"~"^(attraction|viewpoint|museum|theme_park|zoo|gallery)$"]["name"](around:' + radiusM + ',' + uLat + ',' + uLon + ');'
+        + 'nwr["natural"~"^(beach|waterfall|peak|hot_spring)$"]["name"](around:' + radiusM + ',' + uLat + ',' + uLon + ');'
+        + 'nwr["historic"~"^(monument|castle|archaeological_site|memorial)$"]["name"](around:' + radiusM + ',' + uLat + ',' + uLon + ');'
+        + ');out center 30;';
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9500);
+      try {
+        const resp = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(q),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (!resp.ok) return [];
+        const data = await resp.json();
+        const els = Array.isArray(data && data.elements) ? data.elements : [];
+        const seen = new Set();
+        const items = [];
+        for (const el of els) {
+          const tags = el.tags || {};
+          const name = (tags.name || '').trim();
+          if (!name || name.length < 3) continue;
+          const key = name.toLowerCase();
+          if (seen.has(key)) continue;
+          const lat = el.lat ?? (el.center && el.center.lat);
+          const lon = el.lon ?? (el.center && el.center.lon);
+          if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+          seen.add(key);
+          const km = haversineKm(uLat, uLon, lat, lon);
+          items.push({ name, lat, lon, km, cat: tagCategory(tags) });
+        }
+        items.sort((a, b) => a.km - b.km);
+        return items.slice(0, 8);
+      } catch (_) {
+        clearTimeout(timer);
+        return [];
+      }
+    };
+
+    btn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        statusEl.textContent = isEn ? 'Your browser does not support GPS location.' : 'Browser di perangkat ini belum mendukung lokasi GPS.';
+        return;
+      }
+      btn.disabled = true;
+      statusEl.textContent = isEn ? 'Reading your GPS position (stays private in browser)...' : 'Membaca posisi GPS ponselmu (diproses di browser saja)...';
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const uLat = pos.coords.latitude;
+          const uLon = pos.coords.longitude;
+          const sortedCount = sortVistDestinations(uLat, uLon);
+          statusEl.textContent = isEn
+            ? 'Sorted ' + sortedCount + ' VIST destinations by distance. Scanning nearby spots within ' + radiusKm + ' km...'
+            : sortedCount + ' destinasi VIST sudah diurutkan dari yang terdekat. Memindai wisata sekitar radius ' + radiusKm + ' km...';
+
+          const spots = await fetchOverpassSpots(uLat, uLon);
+          btn.disabled = false;
+          if (!spots.length) {
+            resWrap.classList.add('hidden');
+            statusEl.textContent = isEn
+              ? 'VIST destinations below are now sorted nearest to you! No extra OpenStreetMap spots responded within ' + radiusKm + ' km right now.'
+              : 'Daftar destinasi VIST di bawah sudah diurutkan dari yang paling dekat dengan posisimu. Belum ada titik tambahan dari OpenStreetMap dalam radius ' + radiusKm + ' km saat ini.';
+            return;
+          }
+
+          grid.innerHTML = spots.map((sp) => {
+            const estMin = Math.max(3, Math.round((sp.km / 32) * 60));
+            const gmaps = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(sp.lat + ',' + sp.lon);
+            const osm = 'https://www.openstreetmap.org/?mlat=' + encodeURIComponent(sp.lat) + '&mlon=' + encodeURIComponent(sp.lon) + '#map=15/' + encodeURIComponent(sp.lat) + '/' + encodeURIComponent(sp.lon);
+            return '<article class="gps-spot-card">'
+              + '<div>'
+              + '<div class="gps-spot-top"><span class="gps-cat-pill">' + escapeHtml(sp.cat) + '</span><span class="gps-dist-pill">' + escapeHtml(fmtKm(sp.km)) + '</span></div>'
+              + '<h4 class="gps-spot-title">' + escapeHtml(sp.name) + '</h4>'
+              + '<p class="gps-spot-meta">' + (isEn ? '~' + estMin + ' min drive from your position' : 'Sekitar ±' + estMin + ' menit berkendara dari posisimu') + '</p>'
+              + '</div>'
+              + '<div class="gps-spot-actions">'
+              + '<a class="btn btn-sm btn-primary" href="' + gmaps + '" target="_blank" rel="noopener noreferrer">' + (isEn ? 'Directions' : 'Rute Maps') + '</a>'
+              + '<a class="btn btn-sm" href="' + osm + '" target="_blank" rel="noopener noreferrer">' + (isEn ? 'OSM Map' : 'Peta OSM') + '</a>'
+              + '</div>'
+              + '</article>';
+          }).join('');
+          resWrap.classList.remove('hidden');
+          statusEl.textContent = isEn
+            ? 'Found ' + spots.length + ' nearby spots within ' + radiusKm + ' km, and VIST destinations below are now sorted by distance.'
+            : 'Ditemukan ' + spots.length + ' titik wisata nyata dalam radius ' + radiusKm + ' km, dan destinasi VIST di bawah sudah diurutkan dari yang terdekat.';
+        },
+        (err) => {
+          btn.disabled = false;
+          if (err && err.code === 1) {
+            statusEl.textContent = isEn
+              ? 'Location permission was declined. You can still browse all destinations below.'
+              : 'Izin lokasi belum diberikan. Kamu tetap bisa menjelajahi semua destinasi di bawah secara manual.';
+          } else {
+            statusEl.textContent = isEn
+              ? 'Could not get a GPS lock right now. Please check device location and try again.'
+              : 'Sinyal GPS belum terbaca. Pastikan lokasi HP aktif lalu coba tekan tombol lagi.';
+          }
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 180000 }
+      );
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLiveNearbyGps);
+  else initLiveNearbyGps();
 })();

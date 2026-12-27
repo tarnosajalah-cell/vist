@@ -74,7 +74,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=71" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=75" defer></script></body></html>';
     exit;
 }
 
@@ -433,6 +433,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $flashErr = 'Konten tidak ditemukan.';
         }
+    } elseif ($act === 'reset_owner_theme_override' && verify_signed_action('reset_owner_theme_override', 'all', $sig)) {
+        reset_owner_theme_override($pdo, (int)$admin['id']);
+        log_security_event((int)$admin['id'], 'admin_reset_theme_override', 'mode=auto-daily');
+        $flashOk = 'Otoritas manual pemilik dinonaktifkan. Situs otomatis kembali ke rotasi harian 24 tema.';
+    } elseif ($act === 'save_holiday_card_theme' && verify_signed_action('save_holiday_card_theme', 'all', $sig)) {
+        $savedHol = save_holiday_card_theme($pdo, $_POST, (int)$admin['id']);
+        log_security_event((int)$admin['id'], 'admin_holiday_card_theme', 'theme=' . $savedHol['key']);
+        $flashOk = $savedHol['key'] === 'none'
+            ? 'Tema khusus hari raya dinonaktifkan. Situs kembali menggunakan rotasi 24 tema harian.'
+            : 'Tema khusus hari raya (' . $savedHol['key'] . ') berhasil diaktifkan untuk seluruh pengunjung.';
+    } elseif ($act === 'save_ui_card_settings' && verify_signed_action('save_ui_card_settings', 'all', $sig)) {
+        $savedUi = save_ui_card_settings($pdo, $_POST, (int)$admin['id']);
+        log_security_event((int)$admin['id'], 'admin_ui_card_settings', 'style=' . $savedUi['card_style'] . ';gps=' . $savedUi['live_gps_enabled'] . ';r=' . $savedUi['live_gps_radius_km']);
+        $flashOk = 'Tampilan kartu artistik dan pengaturan Wisata Live GPS berhasil disimpan.';
     } elseif ($act === 'cms_sync_defaults' && verify_signed_action('cms_sync_defaults', 'all', $sig)) {
         $synced = cms_seed_defaults($pdo, true);
         cms_record_audit($pdo, null, (int)$admin['id'], 'create', 'all', 'Sinkronisasi konten bawaan (' . $synced . ' item)', 1);
@@ -471,6 +485,12 @@ $kpiCtr = $kpiViews > 0 ? round(($kpiWa / $kpiViews) * 100, 1) : 0.0;
 $ga = analytics_summary($pdo, $kpiPublished, $kpiWa, $kpiViews);
 ensure_cms_table($pdo);
 cms_seed_defaults($pdo);
+$uiCardSettings = get_ui_card_settings($pdo);
+$uiCardStyles = site_card_styles();
+$uiCardResolved = resolve_active_card_style($uiCardSettings);
+$holidayCardThemes = holiday_card_themes();
+$holidayCardState = get_holiday_card_theme($pdo);
+$ownerThemeOverrideActive = is_owner_theme_override_active($uiCardSettings, $holidayCardState);
 $kpiCms = (int)$pdo->query('SELECT COUNT(*) FROM cms_items')->fetchColumn();
 $cmsFilterSection = sanitize_url_slug((string)($_GET['cms_sec'] ?? ''));
 $cmsFilterStatus = sanitize_url_slug((string)($_GET['cms_st'] ?? ''));
@@ -976,6 +996,156 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           </form>
         </div>
       </div>
+
+
+      <section class="panel" style="margin-bottom:18px;" aria-labelledby="uiStyleHeading">
+        <div class="section-head" style="margin-bottom:12px;">
+          <div>
+            <h2 id="uiStyleHeading" class="section-title" style="font-size:1.1rem;">Gaya Kartu Artistik &amp; Wisata Live GPS</h2>
+            <p class="section-sub" style="margin:4px 0 0;">Ubah tampilan kartu destinasi dan rekomendasi wisata sekitar berbasis GPS ponsel langsung dari panel pemilik. Semua gaya mematuhi kontras WCAG AA, tanpa pop-up izin otomatis (UU PDP).</p>
+          </div>
+        </div>
+
+        <div class="owner-authority-bar<?= $ownerThemeOverrideActive ? ' is-manual' : ' is-auto' ?>" role="status" aria-live="polite">
+          <div class="owner-authority-info">
+            <span class="pill <?= $ownerThemeOverrideActive ? 'pill-accent' : 'pill-ok' ?>">
+              <?= $ownerThemeOverrideActive ? 'Otoritas Manual Pemilik: AKTIF' : 'Mode Otomatis Harian: AKTIF' ?>
+            </span>
+            <p style="margin:6px 0 0;font-size:.82rem;color:var(--muted);">
+              <?php if (!empty($holidayCardState['is_active'])): ?>
+                Saat ini situs terkunci pada Tema Hari Raya <strong><?= e((string)$holidayCardState['label']) ?></strong> (otoritas tertinggi pemilik).
+              <?php elseif (($uiCardSettings['card_style'] ?? 'auto-daily') !== 'auto-daily'): ?>
+                Saat ini situs terkunci manual pada tema <strong><?= e((string)$uiCardResolved['label']) ?></strong> (rotasi harian dijeda).
+              <?php else: ?>
+                Rotasi otomatis 24 tema berjalan normal. Tema aktif hari ini (WIB): <strong><?= e((string)$uiCardResolved['label']) ?></strong> (<?= (int)$uiCardResolved['day_index'] ?>/<?= (int)$uiCardResolved['total'] ?>).
+              <?php endif; ?>
+            </p>
+          </div>
+          <?php if ($ownerThemeOverrideActive): ?>
+          <form method="post" action="<?= e($adminPath) ?>?tab=konten" style="margin:0;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="reset_owner_theme_override">
+            <input type="hidden" name="target_id" value="all">
+            <input type="hidden" name="sig" value="<?= e(sign_action('reset_owner_theme_override', 'all')) ?>">
+            <button type="submit" class="btn btn-primary btn-sm">Nonaktifkan Otoritas Pemilik → Kembali ke Otomatis Harian</button>
+          </form>
+          <?php endif; ?>
+        </div>
+
+        <form method="post" action="<?= e($adminPath) ?>?tab=konten" class="cms-form">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="save_ui_card_settings">
+          <input type="hidden" name="target_id" value="all">
+          <input type="hidden" name="sig" value="<?= e(sign_action('save_ui_card_settings', 'all')) ?>">
+
+          <fieldset style="border:0;padding:0;margin:0 0 14px;">
+            <legend style="font-weight:700;font-size:.86rem;margin-bottom:10px;color:var(--ink);">Pilih Gaya Tampilan Kartu (<?= count($uiCardStyles) ?> Tema Artistik Modern)</legend>
+            <div class="owner-style-grid">
+              <?php $isAutoDaily = ($uiCardSettings['card_style'] ?? 'auto-daily') === 'auto-daily'; ?>
+              <label class="owner-style-opt owner-style-auto<?= $isAutoDaily ? ' is-selected' : '' ?>">
+                <input type="radio" name="card_style" value="auto-daily"<?= $isAutoDaily ? ' checked' : '' ?>>
+                <span class="owner-style-preview prev-auto-daily" aria-hidden="true">
+                  <span class="prev-img"></span>
+                  <span class="prev-lines"><i></i><b></b></span>
+                </span>
+                <strong>Otomatis Ganti Tiap Hari (24 Tema)</strong>
+                <small>Berputar otomatis tiap 00.00 WIB. Hari ini aktif: <b><?= e((string)$uiCardResolved['label']) ?></b> (<?= (int)$uiCardResolved['day_index'] ?>/<?= (int)$uiCardResolved['total'] ?>).</small>
+              </label>
+              <?php foreach ($uiCardStyles as $stKey => $stMeta):
+                $isPicked = ($uiCardSettings['card_style'] ?? 'auto-daily') === $stKey;
+              ?>
+              <label class="owner-style-opt<?= $isPicked ? ' is-selected' : '' ?>">
+                <input type="radio" name="card_style" value="<?= e($stKey) ?>"<?= $isPicked ? ' checked' : '' ?>>
+                <span class="owner-style-preview prev-<?= e($stKey) ?>" aria-hidden="true">
+                  <span class="prev-img"></span>
+                  <span class="prev-lines"><i></i><b></b></span>
+                </span>
+                <strong><?= e($stMeta['label']) ?></strong>
+                <small><?= e($stMeta['desc']) ?></small>
+              </label>
+              <?php endforeach; ?>
+            </div>
+          </fieldset>
+
+          <div class="cms-form-grid">
+            <div class="cms-field">
+              <label for="live_gps_enabled">Fitur Wisata Sekitar Live GPS</label>
+              <select id="live_gps_enabled" name="live_gps_enabled" class="input">
+                <option value="1"<?= ($uiCardSettings['live_gps_enabled'] ?? '1') === '1' ? ' selected' : '' ?>>Aktif (Tampil di Beranda)</option>
+                <option value="0"<?= ($uiCardSettings['live_gps_enabled'] ?? '1') === '0' ? ' selected' : '' ?>>Nonaktif (Disembunyikan)</option>
+              </select>
+              <small class="cms-hint">GPS hanya diminta saat pengunjung menekan tombol (opt-in eksplisit, tidak disimpan ke server).</small>
+            </div>
+            <div class="cms-field">
+              <label for="live_gps_radius_km">Radius Pencarian Live GPS</label>
+              <select id="live_gps_radius_km" name="live_gps_radius_km" class="input">
+                <?php foreach (['5' => '5 km (Sekitar Dekat)', '10' => '10 km (Dalam Kota)', '15' => '15 km (Standar Rekomendasi)', '25' => '25 km (Jangkauan Luas)'] as $rk => $rl): ?>
+                  <option value="<?= e($rk) ?>"<?= ($uiCardSettings['live_gps_radius_km'] ?? '15') === $rk ? ' selected' : '' ?>><?= e($rl) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <small class="cms-hint">Menggunakan OpenStreetMap Overpass API gratis (ODbL) + katalog destinasi VIST.</small>
+            </div>
+            <div class="cms-field">
+              <label for="live_gps_title">Judul Kustom Wisata Sekitar (Opsional)</label>
+              <input id="live_gps_title" name="live_gps_title" type="text" class="input" maxlength="120" value="<?= e((string)($uiCardSettings['live_gps_title'] ?? '')) ?>" placeholder="Kosongkan untuk judul bawaan natural">
+            </div>
+            <div class="cms-field">
+              <label for="live_gps_sub">Subjudul Kustom (Opsional)</label>
+              <input id="live_gps_sub" name="live_gps_sub" type="text" class="input" maxlength="220" value="<?= e((string)($uiCardSettings['live_gps_sub'] ?? '')) ?>" placeholder="Kosongkan untuk subjudul bawaan">
+            </div>
+          </div>
+
+          <div class="cms-form-actions" style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">Simpan Gaya Kartu &amp; GPS</button>
+          </div>
+        </form>
+      </section>
+
+
+      <section class="panel" style="margin-bottom:18px;" aria-labelledby="holidayThemeHeading">
+        <div class="section-head" style="margin-bottom:12px;">
+          <div>
+            <span class="pill pill-accent" style="margin-bottom:6px;">Khusus Pemilik · Terpisah dari Tema Harian</span>
+            <h2 id="holidayThemeHeading" class="section-title" style="font-size:1.1rem;">Tema Kartu Khusus Hari Libur &amp; Hari Raya Semua Agama</h2>
+            <p class="section-sub" style="margin:4px 0 0;">Tema perayaan sopan dan elegan untuk seluruh agama resmi di Indonesia (Islam, Kristen, Katolik, Hindu, Buddha, Konghucu) serta Hari Libur Nasional. Tidak masuk rotasi otomatis harian—hanya aktif jika diaktifkan langsung oleh pemilik di sini.</p>
+          </div>
+        </div>
+        <form method="post" action="<?= e($adminPath) ?>?tab=konten" class="cms-form">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="save_holiday_card_theme">
+          <input type="hidden" name="target_id" value="all">
+          <input type="hidden" name="sig" value="<?= e(sign_action('save_holiday_card_theme', 'all')) ?>">
+
+          <fieldset style="border:0;padding:0;margin:0 0 14px;">
+            <legend style="font-weight:700;font-size:.86rem;margin-bottom:10px;color:var(--ink);">Pilih Tema Hari Libur / Hari Raya (<?= count($holidayCardThemes) - 1 ?> Tema Resmi)</legend>
+            <div class="owner-style-grid">
+              <?php foreach ($holidayCardThemes as $hKey => $hMeta):
+                $hPicked = ($holidayCardState['key'] ?? 'none') === $hKey;
+              ?>
+              <label class="owner-style-opt<?= $hKey === 'none' ? ' owner-style-auto' : '' ?><?= $hPicked ? ' is-selected' : '' ?>">
+                <input type="radio" name="holiday_card_theme" value="<?= e($hKey) ?>"<?= $hPicked ? ' checked' : '' ?>>
+                <span class="owner-style-preview prev-hol-<?= e($hKey) ?>" aria-hidden="true">
+                  <span class="prev-img"></span>
+                  <span class="prev-lines"><i></i><b></b></span>
+                </span>
+                <strong><?= e($hMeta['label']) ?> <small style="font-weight:600;color:var(--accent);">· <?= e($hMeta['group']) ?></small></strong>
+                <small><?= e($hMeta['desc']) ?></small>
+              </label>
+              <?php endforeach; ?>
+            </div>
+          </fieldset>
+
+          <div class="cms-field" style="max-width:560px;">
+            <label for="holiday_card_greeting">Ucapan Singkat Kustom di Kartu (Opsional)</label>
+            <input id="holiday_card_greeting" name="holiday_card_greeting" type="text" class="input" maxlength="140" value="<?= e((string)($holidayCardState['custom_greeting'] ?? '')) ?>" placeholder="Kosongkan untuk ucapan sopan bawaan sesuai hari raya yang dipilih">
+            <small class="cms-hint">Tampil sebagai pita ucapan halus di atas kartu destinasi selama tema hari raya aktif.</small>
+          </div>
+
+          <div class="cms-form-actions" style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">Terapkan Tema Hari Raya</button>
+          </div>
+        </form>
+      </section>
 
       <section class="panel" style="margin-bottom:18px;" aria-labelledby="cmsFormHeading">
         <div class="section-head" style="margin-bottom:12px;">
@@ -1941,6 +2111,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=71" defer></script>
+<script src="/assets/app.js?v=75" defer></script>
 </body>
 </html>

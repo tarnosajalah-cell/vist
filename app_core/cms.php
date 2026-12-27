@@ -810,3 +810,370 @@ function cms_override_map(PDO $pdo, string $section): array {
         return [];
     }
 }
+
+
+function ensure_site_settings_table(PDO $pdo): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS site_settings (
+            setting_key VARCHAR(64) PRIMARY KEY,
+            setting_value TEXT NOT NULL,
+            updated_by BIGINT UNSIGNED DEFAULT NULL,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+    $done = true;
+}
+
+function site_card_styles(): array {
+    return [
+        'editorial-gallery' => [
+            'label' => 'Editorial Gallery',
+            'desc' => 'Majalah modern bersih, sudut 22px, bayangan halus selaras aksen zamrud.',
+        ],
+        'glass-aura' => [
+            'label' => 'Glass Aura',
+            'desc' => 'Kaca buram modern dengan kilau tipis zamrud VIST.',
+        ],
+        'bento-neo' => [
+            'label' => 'Bento Neo-Soft',
+            'desc' => 'Garis tepi tegas 2px dengan bayangan offset zamrud kontemporer.',
+        ],
+        'polaroid-studio' => [
+            'label' => 'Studio Frame',
+            'desc' => 'Bingkai katalog cetak galeri dengan tepi matte bersih.',
+        ],
+        'swiss-grid' => [
+            'label' => 'Swiss Hairline',
+            'desc' => 'Presisi garis 1px ala tipografi Swiss, sudut tajam minimalis.',
+        ],
+        'clay-soft' => [
+            'label' => 'Claymorphism Soft',
+            'desc' => 'Permukaan empuk 3D halus bernuansa kabut teal.',
+        ],
+        'aurora-mist' => [
+            'label' => 'Aurora Lagoon',
+            'desc' => 'Gradien lembut zamrud ke biru laut VIST yang sejuk.',
+        ],
+        'sage-botanica' => [
+            'label' => 'Botanica Asym',
+            'desc' => 'Sudut asimetris organik (28px/10px) dengan aksen hijau tropis.',
+        ],
+        'terracotta-linen' => [
+            'label' => 'Emerald Ribbon',
+            'desc' => 'Kartu bersih dengan pita aksen zamrud 4px di sisi atas.',
+        ],
+        'obsidian-luxe' => [
+            'label' => 'Deep Lagoon Luxe',
+            'desc' => 'Kartu gelap laut dalam (#0B1F24) dengan bingkai tipis teal terang.',
+        ],
+        'neumorph-silk' => [
+            'label' => 'Neumorph Silk',
+            'desc' => 'Timbul lembut Soft UI Evolution dengan kontras WCAG aman.',
+        ],
+        'riso-press' => [
+            'label' => 'Riso Teal Print',
+            'desc' => 'Gaya cetak risograf modern dengan offset bayangan aksen teal.',
+        ],
+        'cerulean-air' => [
+            'label' => 'Cerulean Sky',
+            'desc' => 'Kanvas biru langit VIST (--gold) yang lapang dan melayang.',
+        ],
+        'carbon-edge' => [
+            'label' => 'Architectural Edge',
+            'desc' => 'Sudut 4px presisi arsitektural dengan garis atas biru laut.',
+        ],
+        'citron-block' => [
+            'label' => 'Seafoam Block',
+            'desc' => 'Permukaan seafoam halus dengan bingkai tinta & offset zamrud.',
+        ],
+        'paper-stack' => [
+            'label' => 'Dimensional Stack',
+            'desc' => 'Efek tumpukan kartu kertas 3 lapis yang halus saat disentuh.',
+        ],
+        'arch-window' => [
+            'label' => 'Arch Window',
+            'desc' => 'Bingkai foto melengkung kubah galeri modern di sisi atas.',
+        ],
+        'minimal-ink' => [
+            'label' => 'Minimal Ink',
+            'desc' => 'Ruang kosong lega dengan garis batas bawah aksen zamrud.',
+        ],
+        'sunset-coral' => [
+            'label' => 'Coastal Horizon',
+            'desc' => 'Gradasi tipis putih-kabut ke hijau laut pesisir.',
+        ],
+        'indigo-prism' => [
+            'label' => 'Prism Emerald',
+            'desc' => 'Bingkai gradien zamrud-biru laut 1,5px berkilau halus.',
+        ],
+        'bamboo-craft' => [
+            'label' => 'Double Gallery Frame',
+            'desc' => 'Bingkai garis ganda bernuansa kriya galeri yang rapi.',
+        ],
+        'monochrome-press' => [
+            'label' => 'Monochrome Press',
+            'desc' => 'Kontras tinta editorial tinggi dengan aksen hijau saat hover.',
+        ],
+        'mint-breeze' => [
+            'label' => 'Mint Breeze',
+            'desc' => 'Segar tropis pastel mint dengan sudut membulat 28px.',
+        ],
+        'velvet-dusk' => [
+            'label' => 'Mist Horizon',
+            'desc' => 'Gradasi lembut kabut teal-biru langit yang tenang di mata.',
+        ],
+    ];
+}
+
+function resolve_active_card_style(array $settings): array {
+    $styles = site_card_styles();
+    $keys = array_keys($styles);
+    $mode = (string)($settings['card_style'] ?? 'auto-daily');
+    if ($mode !== 'auto-daily' && isset($styles[$mode])) {
+        $idx = array_search($mode, $keys, true);
+        return [
+            'key' => $mode,
+            'label' => (string)$styles[$mode]['label'],
+            'mode' => 'manual',
+            'day_index' => ($idx !== false ? (int)$idx + 1 : 1),
+            'total' => count($keys),
+        ];
+    }
+    $wibDay = (int)floor((time() + 25200) / 86400);
+    $slot = $wibDay % count($keys);
+    $pickedKey = $keys[$slot];
+    return [
+        'key' => $pickedKey,
+        'label' => (string)$styles[$pickedKey]['label'],
+        'mode' => 'auto-daily',
+        'day_index' => $slot + 1,
+        'total' => count($keys),
+    ];
+}
+
+function get_ui_card_settings(PDO $pdo): array {
+    $defaults = [
+        'card_style' => 'auto-daily',
+        'live_gps_enabled' => '1',
+        'live_gps_radius_km' => '15',
+        'live_gps_title' => '',
+        'live_gps_sub' => '',
+    ];
+    try {
+        ensure_site_settings_table($pdo);
+        $stmt = $pdo->query("SELECT setting_key, setting_value FROM site_settings WHERE setting_key IN ('card_style','live_gps_enabled','live_gps_radius_km','live_gps_title','live_gps_sub')");
+        $rows = $stmt ? $stmt->fetchAll(PDO::FETCH_KEY_PAIR) : [];
+        if (is_array($rows)) {
+            foreach ($defaults as $k => $v) {
+                if (isset($rows[$k]) && is_string($rows[$k])) {
+                    $defaults[$k] = $rows[$k];
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        return $defaults;
+    }
+    $styles = site_card_styles();
+    if ($defaults['card_style'] !== 'auto-daily' && !isset($styles[$defaults['card_style']])) {
+        $defaults['card_style'] = 'auto-daily';
+    }
+    if (!in_array($defaults['live_gps_enabled'], ['0', '1'], true)) {
+        $defaults['live_gps_enabled'] = '1';
+    }
+    if (!in_array($defaults['live_gps_radius_km'], ['5', '10', '15', '25'], true)) {
+        $defaults['live_gps_radius_km'] = '15';
+    }
+    return $defaults;
+}
+
+function save_ui_card_settings(PDO $pdo, array $post, int $adminId): array {
+    ensure_site_settings_table($pdo);
+    $styles = site_card_styles();
+    $cardStyle = trim((string)($post['card_style'] ?? 'auto-daily'));
+    if ($cardStyle !== 'auto-daily' && !isset($styles[$cardStyle])) {
+        $cardStyle = 'auto-daily';
+    }
+    $gpsEnabled = ((string)($post['live_gps_enabled'] ?? '1') === '0') ? '0' : '1';
+    $gpsRadius = trim((string)($post['live_gps_radius_km'] ?? '15'));
+    if (!in_array($gpsRadius, ['5', '10', '15', '25'], true)) {
+        $gpsRadius = '15';
+    }
+    $gpsTitle = mb_substr(trim(strip_tags((string)($post['live_gps_title'] ?? ''))), 0, 120);
+    $gpsSub = mb_substr(trim(strip_tags((string)($post['live_gps_sub'] ?? ''))), 0, 220);
+
+    $payload = [
+        'card_style' => $cardStyle,
+        'live_gps_enabled' => $gpsEnabled,
+        'live_gps_radius_km' => $gpsRadius,
+        'live_gps_title' => $gpsTitle,
+        'live_gps_sub' => $gpsSub,
+    ];
+    $stmt = $pdo->prepare(
+        'INSERT INTO site_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)'
+    );
+    foreach ($payload as $k => $v) {
+        $stmt->execute([$k, $v, $adminId]);
+    }
+    cms_record_audit($pdo, null, $adminId, 'update', 'ui_settings', 'Gaya Kartu: ' . $cardStyle . ' · GPS: ' . ($gpsEnabled === '1' ? ($gpsRadius . 'km') : 'off'), 1);
+    return $payload;
+}
+
+
+function holiday_card_themes(): array {
+    return [
+        'none' => [
+            'label' => 'Nonaktif (Ikuti Tema Harian)',
+            'group' => 'Reguler',
+            'desc' => 'Tidak ada tema perayaan aktif. Situs menggunakan 24 tema kartu harian seperti biasa.',
+            'greeting_id' => '',
+            'greeting_en' => '',
+        ],
+        'idul-fitri' => [
+            'label' => 'Idul Fitri & Ramadan',
+            'group' => 'Islam',
+            'desc' => 'Zamrud tenang dengan aksen garis emas halus dan bingkai geometris sopan.',
+            'greeting_id' => 'Selamat Hari Raya Idul Fitri · Mohon Maaf Lahir & Batin',
+            'greeting_en' => 'Eid Mubarak · Warm Wishes for a Peaceful Celebration',
+        ],
+        'idul-adha' => [
+            'label' => 'Idul Adha & Tahun Baru Islam',
+            'group' => 'Islam',
+            'desc' => 'Hijau zaitun damai dengan aksen garis tipis kuningan lembut.',
+            'greeting_id' => 'Selamat Hari Raya Idul Adha · Semoga Damai & Berkah',
+            'greeting_en' => 'Eid al-Adha Mubarak · Wishing Peace and Blessings',
+        ],
+        'natal' => [
+            'label' => 'Hari Raya Natal',
+            'group' => 'Kristen & Katolik',
+            'desc' => 'Hijau pinus elegan dengan aksen garis marun tenang dan bingkai emas tipis.',
+            'greeting_id' => 'Selamat Hari Raya Natal · Semoga Damai Menyertai',
+            'greeting_en' => 'Merry Christmas · Wishing You Peace and Joy',
+        ],
+        'paskah' => [
+            'label' => 'Wafat Isa Almasih & Paskah',
+            'group' => 'Kristen & Katolik',
+            'desc' => 'Putih gading khidmat dengan garis tipis emas hangat dan lavender redup.',
+            'greeting_id' => 'Selamat Hari Paskah · Semoga Penuh Damai & Harapan',
+            'greeting_en' => 'Happy Easter · Wishing Renewal and Peace',
+        ],
+        'nyepi' => [
+            'label' => 'Hari Suci Nyepi',
+            'group' => 'Hindu',
+            'desc' => 'Hening minimalis bernuansa batu alam & krem gading tenang tanpa animasi berlebih.',
+            'greeting_id' => 'Rahajeng Rahina Nyepi · Selamat Tahun Baru Saka',
+            'greeting_en' => 'Happy Nyepi Day · Wishing Quiet Reflection and Harmony',
+        ],
+        'galungan-kuningan' => [
+            'label' => 'Galungan & Kuningan',
+            'group' => 'Hindu',
+            'desc' => 'Putih bersih dengan aksen garis kuning kunyit lembut dan bingkai anggun.',
+            'greeting_id' => 'Rahajeng Rahina Galungan lan Kuningan',
+            'greeting_en' => 'Happy Galungan and Kuningan',
+        ],
+        'waisak' => [
+            'label' => 'Hari Raya Tri Suci Waisak',
+            'group' => 'Buddha',
+            'desc' => 'Krem teratai tenang dengan aksen garis safron lembut dan emas damai.',
+            'greeting_id' => 'Selamat Hari Raya Waisak · Sabbe Satta Bhavantu Sukhitatta',
+            'greeting_en' => 'Happy Vesak Day · May All Beings Be Happy and Peaceful',
+        ],
+        'imlek' => [
+            'label' => 'Tahun Baru Imlek',
+            'group' => 'Konghucu',
+            'desc' => 'Putih hangat dengan bingkai ganda merah vermilion lembut dan aksen emas tipis.',
+            'greeting_id' => 'Selamat Tahun Baru Imlek · Gong Xi Fa Cai',
+            'greeting_en' => 'Happy Lunar New Year · Wishing Health and Prosperity',
+        ],
+        'kemerdekaan-ri' => [
+            'label' => 'Hari Kemerdekaan RI (17 Agustus)',
+            'group' => 'Nasional',
+            'desc' => 'Putih bersih dengan pita atas merah-putih tegas dan elegan (patuh UU No. 24/2009).',
+            'greeting_id' => 'Dirgahayu Republik Indonesia · Merdeka',
+            'greeting_en' => 'Happy Indonesia Independence Day',
+        ],
+        'tahun-baru' => [
+            'label' => 'Tahun Baru Masehi',
+            'group' => 'Nasional',
+            'desc' => 'Biru laut malam modern dengan aksen perak-zamrud halus dan bersih.',
+            'greeting_id' => 'Selamat Tahun Baru · Semoga Penuh Semangat & Kebaikan',
+            'greeting_en' => 'Happy New Year · Wishing a Bright Year Ahead',
+        ],
+        'libur-nasional' => [
+            'label' => 'Hari Libur Nasional & Cuti Bersama',
+            'group' => 'Nasional',
+            'desc' => 'Nuansa hangat liburan keluarga selaras aksen zamrud-biru laut VIST.',
+            'greeting_id' => 'Selamat Menikmati Hari Libur Nasional',
+            'greeting_en' => 'Enjoy the National Holiday',
+        ],
+    ];
+}
+
+function get_holiday_card_theme(PDO $pdo): array {
+    $themes = holiday_card_themes();
+    $key = 'none';
+    $customGreeting = '';
+    try {
+        ensure_site_settings_table($pdo);
+        $stmt = $pdo->query("SELECT setting_key, setting_value FROM site_settings WHERE setting_key IN ('holiday_card_theme','holiday_card_greeting')");
+        $rows = $stmt ? $stmt->fetchAll(PDO::FETCH_KEY_PAIR) : [];
+        if (is_array($rows)) {
+            if (!empty($rows['holiday_card_theme']) && isset($themes[$rows['holiday_card_theme']])) {
+                $key = (string)$rows['holiday_card_theme'];
+            }
+            if (isset($rows['holiday_card_greeting']) && is_string($rows['holiday_card_greeting'])) {
+                $customGreeting = trim($rows['holiday_card_greeting']);
+            }
+        }
+    } catch (Throwable $e) {
+        $key = 'none';
+    }
+    $meta = $themes[$key] ?? $themes['none'];
+    return [
+        'key' => $key,
+        'is_active' => $key !== 'none',
+        'label' => (string)$meta['label'],
+        'group' => (string)$meta['group'],
+        'greeting_id' => $customGreeting !== '' ? $customGreeting : (string)$meta['greeting_id'],
+        'greeting_en' => $customGreeting !== '' ? $customGreeting : (string)$meta['greeting_en'],
+        'custom_greeting' => $customGreeting,
+    ];
+}
+
+function save_holiday_card_theme(PDO $pdo, array $post, int $adminId): array {
+    ensure_site_settings_table($pdo);
+    $themes = holiday_card_themes();
+    $key = trim((string)($post['holiday_card_theme'] ?? 'none'));
+    if (!isset($themes[$key])) {
+        $key = 'none';
+    }
+    $customGreeting = mb_substr(trim(strip_tags((string)($post['holiday_card_greeting'] ?? ''))), 0, 140);
+    $stmt = $pdo->prepare(
+        'INSERT INTO site_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)'
+    );
+    $stmt->execute(['holiday_card_theme', $key, $adminId]);
+    $stmt->execute(['holiday_card_greeting', $customGreeting, $adminId]);
+    cms_record_audit($pdo, null, $adminId, 'update', 'holiday_theme', 'Tema Hari Raya: ' . $key, 1);
+    return ['key' => $key, 'custom_greeting' => $customGreeting];
+}
+
+
+function is_owner_theme_override_active(array $uiSettings, array $holidayState): bool {
+    return !empty($holidayState['is_active']) || ((string)($uiSettings['card_style'] ?? 'auto-daily') !== 'auto-daily');
+}
+
+function reset_owner_theme_override(PDO $pdo, int $adminId): void {
+    ensure_site_settings_table($pdo);
+    $stmt = $pdo->prepare(
+        'INSERT INTO site_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)'
+    );
+    $stmt->execute(['card_style', 'auto-daily', $adminId]);
+    $stmt->execute(['holiday_card_theme', 'none', $adminId]);
+    cms_record_audit($pdo, null, $adminId, 'update', 'ui_settings', 'Nonaktifkan Otoritas Manual -> Kembali Otomatis Harian (24 Tema)', 1);
+}

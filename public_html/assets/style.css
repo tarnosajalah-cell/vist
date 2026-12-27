@@ -233,3 +233,950 @@ html[data-theme="dark"] .footer-savana{opacity:0.38}
 [data-theme="dark"] .aff-story-cta{background:#0F766E;color:#FFFFFF;}[data-theme="dark"] .aff-story-cta:hover{background:#0D9488;}
 .m-rail-dots{gap:0;}.m-rail-dot{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;width:auto;height:24px;background:transparent !important;padding:0 4px;}.m-rail-dot::after{content:"";display:block;width:7px;height:7px;border-radius:999px;background:var(--line-strong);transition:width 0.24s var(--ease-spring),background 0.24s var(--ease-spring);}.m-rail-dot.active{width:auto;}.m-rail-dot.active::after{width:22px;background:var(--accent);}.carousel-dots{gap:0;}.carousel-dot{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;width:auto;height:24px;background:transparent !important;padding:0 4px;}.carousel-dot::after{content:"";display:block;width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,0.46);transition:width 0.28s var(--ease-spring),background 0.28s var(--ease-spring);}.carousel-dot.active{width:auto;}.carousel-dot.active::after{width:24px;background:#FFFFFF;}.dest-dots{gap:0;}.dest-dot{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;width:auto;height:24px;background:transparent !important;padding:0 3px;}.dest-dot::after{content:"";display:block;width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,0.62);transition:width 0.22s ease,background 0.22s ease;}.dest-dot.active{width:auto;}.dest-dot.active::after{width:18px;background:#2DD4BF;}
 .living-filter-bar{display:flex;flex-direction:column;gap:10px;padding:14px 16px;margin-bottom:18px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);}.lf-row{display:flex;align-items:center;gap:10px;min-width:0;}.lf-label{flex:0 0 auto;font-size:0.74rem;font-weight:700;color:var(--muted);min-width:116px;}.lf-chips{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0;flex:1;min-width:0;}.lf-chips::-webkit-scrollbar{display:none;}.lf-chip{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 13px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-alt);color:var(--ink);font-size:0.78rem;font-weight:600;white-space:nowrap;transition:background 0.2s ease,color 0.2s ease,border-color 0.2s ease;}.lf-chip:hover{border-color:var(--accent);color:var(--accent);}.lf-chip.active{background:#0F766E;border-color:#0F766E;color:#FFFFFF;}.lf-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}.living-direct-note{font-size:0.74rem;font-weight:600;color:var(--accent);margin-top:6px;}@media (max-width:640px){.living-filter-bar{padding:12px;}.lf-row{flex-direction:column;align-items:flex-start;gap:6px;}.lf-label{min-width:0;}}
+
+/* === VIST v10.13.0: Desa Ekowisata Pancoh Editorial Spotlight & YouTube Facade === */
+.pancoh-spotlight-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.1));
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+}
+.pancoh-media-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pancoh-photo-card {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-soft, #f1f5f9);
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.08));
+}
+.pancoh-photo-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+}
+.pancoh-photo-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  color: var(--muted, #475569);
+}
+.pancoh-rating-pill {
+  font-weight: 700;
+  color: #065f46;
+  background: rgba(16, 185, 129, 0.14);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+[data-theme="dark"] .pancoh-rating-pill {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.2);
+}
+.pancoh-video-wrap {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.1));
+  background: #0f172a;
+}
+.yt-facade {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0f172a;
+}
+.yt-facade img,
+.yt-facade iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+.yt-play-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  background: rgba(15, 118, 110, 0.92);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.yt-play-btn:hover,
+.yt-play-btn:focus-visible {
+  transform: translate(-50%, -50%) scale(1.06);
+  background: #0d9488;
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+.yt-meta-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0));
+  color: #ffffff;
+  font-size: 0.78rem;
+  pointer-events: none;
+}
+.yt-badge {
+  background: #b91c1c;
+  color: #ffffff;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+}
+.yt-title-txt {
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.pancoh-copy-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pancoh-lead {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--ink, #0f172a);
+}
+.pancoh-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pancoh-fact {
+  background: var(--bg-soft, #f8fafc);
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.08));
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pancoh-fact-k {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #475569);
+}
+.pancoh-fact-v {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink, #0f172a);
+}
+.pancoh-social-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pancoh-social-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted, #475569);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pancoh-social-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pancoh-soc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.14));
+  background: var(--card, #ffffff);
+  color: var(--ink, #0f172a);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+.pancoh-soc-btn small {
+  font-weight: 500;
+  color: var(--muted, #475569);
+  font-size: 0.74rem;
+}
+.pancoh-soc-btn:hover,
+.pancoh-soc-btn:focus-visible {
+  border-color: var(--accent, #0f766e);
+  background: rgba(15, 118, 110, 0.07);
+  transform: translateY(-1px);
+}
+.pancoh-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+@media (max-width: 900px) {
+  .pancoh-spotlight-grid {
+    grid-template-columns: 1fr;
+    padding: 14px;
+    gap: 16px;
+  }
+  .pancoh-facts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* === VIST v10.14.0: Live GPS Nearby Tourism & Owner-Configurable Artistic Modern Card Styles === */
+.live-gps-shell {
+  background: var(--card, #ffffff);
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.1));
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+}
+.live-gps-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.live-gps-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.live-gps-status {
+  margin: 10px 0 0;
+  font-size: 0.84rem;
+  color: var(--muted, #475569);
+  min-height: 0;
+}
+.live-gps-status:empty { display: none; }
+.live-gps-results {
+  margin-top: 18px;
+}
+.live-gps-subhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.live-gps-subhead h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink, #0f172a);
+}
+.live-gps-osm-note {
+  font-size: 0.74rem;
+  color: var(--muted, #475569);
+}
+.live-gps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.gps-spot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--bg-soft, #f8fafc);
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.1));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.gps-spot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gps-cat-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.12);
+  color: #065f46;
+}
+[data-theme="dark"] .gps-cat-pill {
+  background: rgba(45, 212, 191, 0.18);
+  color: #99f6e4;
+}
+.gps-dist-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink, #0f172a);
+  background: var(--card, #ffffff);
+  border: 1px solid var(--line, rgba(15, 23, 42, 0.12));
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.gps-spot-title {
+  margin: 4px 0 2px;
+  font-size: 0.96rem;
+  line-height: 1.35;
+  color: var(--ink, #0f172a);
+}
+.gps-spot-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted, #475569);
+}
+.gps-spot-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dest-gps-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 4;
+  background: rgba(15, 23, 42, 0.86);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* === 24 Artistic Modern Card Themes — 100% Harmonized with VIST Brand Accents (--accent, --gold, --ok, --surface, --ink) === */
+/* 1. Editorial Gallery */
+[data-card-style="editorial-gallery"] .dest-card,
+[data-card-style="editorial-gallery"] .gps-spot-card {
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm), var(--specular);
+}
+[data-card-style="editorial-gallery"] .dest-card:hover,
+[data-card-style="editorial-gallery"] .gps-spot-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+/* 2. Glass Aura */
+[data-card-style="glass-aura"] .dest-card,
+[data-card-style="glass-aura"] .gps-spot-card,
+[data-card-style="glass-aura"] .pancoh-spotlight-grid {
+  background: linear-gradient(145deg, var(--glass-strong), var(--surface-alt));
+  backdrop-filter: saturate(170%) blur(14px);
+  -webkit-backdrop-filter: saturate(170%) blur(14px);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 24px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 12%, transparent), var(--specular);
+}
+[data-card-style="glass-aura"] .dest-card:hover,
+[data-card-style="glass-aura"] .gps-spot-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--accent);
+}
+
+/* 3. Bento Neo-Soft */
+[data-card-style="bento-neo"] .dest-card,
+[data-card-style="bento-neo"] .gps-spot-card,
+[data-card-style="bento-neo"] .pancoh-spotlight-grid {
+  border-radius: 16px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--accent) 82%, var(--ink));
+}
+[data-card-style="bento-neo"] .dest-card:hover,
+[data-card-style="bento-neo"] .gps-spot-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--accent);
+}
+
+/* 4. Studio Frame */
+[data-card-style="polaroid-studio"] .dest-card,
+[data-card-style="polaroid-studio"] .gps-spot-card,
+[data-card-style="polaroid-studio"] .pancoh-spotlight-grid {
+  border-radius: 14px;
+  padding: 16px 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--ink) 8%, transparent), 0 2px 6px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+[data-card-style="polaroid-studio"] .dest-media {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+[data-card-style="polaroid-studio"] .dest-card:hover,
+[data-card-style="polaroid-studio"] .gps-spot-card:hover {
+  transform: translateY(-4px) rotate(-0.35deg);
+  border-color: var(--accent);
+}
+
+/* 5. Swiss Hairline */
+[data-card-style="swiss-grid"] .dest-card,
+[data-card-style="swiss-grid"] .gps-spot-card,
+[data-card-style="swiss-grid"] .pancoh-spotlight-grid {
+  border-radius: 2px;
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  box-shadow: none;
+}
+[data-card-style="swiss-grid"] .dest-media { border-radius: 0; }
+[data-card-style="swiss-grid"] .dest-card:hover,
+[data-card-style="swiss-grid"] .gps-spot-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+/* 6. Claymorphism Soft */
+[data-card-style="clay-soft"] .dest-card,
+[data-card-style="clay-soft"] .gps-spot-card,
+[data-card-style="clay-soft"] .pancoh-spotlight-grid {
+  border-radius: 28px;
+  background: var(--surface-alt);
+  border: 2px solid var(--surface);
+  box-shadow: 10px 10px 24px color-mix(in srgb, var(--ink) 10%, transparent), inset -5px -5px 12px color-mix(in srgb, var(--accent) 14%, transparent), inset 5px 5px 12px color-mix(in srgb, var(--surface) 85%, transparent);
+}
+
+/* 7. Aurora Lagoon */
+[data-card-style="aurora-mist"] .dest-card,
+[data-card-style="aurora-mist"] .gps-spot-card,
+[data-card-style="aurora-mist"] .pancoh-spotlight-grid {
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--surface) 0%, color-mix(in srgb, var(--accent) 9%, var(--surface)) 52%, color-mix(in srgb, var(--gold) 10%, var(--surface)) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* 8. Botanica Asym */
+[data-card-style="sage-botanica"] .dest-card,
+[data-card-style="sage-botanica"] .gps-spot-card,
+[data-card-style="sage-botanica"] .pancoh-spotlight-grid {
+  border-radius: 28px 10px 28px 10px;
+  background: color-mix(in srgb, var(--ok) 6%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--ok) 26%, var(--line));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--ok) 8%, transparent);
+}
+
+/* 9. Emerald Ribbon */
+[data-card-style="terracotta-linen"] .dest-card,
+[data-card-style="terracotta-linen"] .gps-spot-card,
+[data-card-style="terracotta-linen"] .pancoh-spotlight-grid {
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-top: 4px solid var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 10. Deep Lagoon Luxe */
+[data-card-style="obsidian-luxe"] .dest-card,
+[data-card-style="obsidian-luxe"] .gps-spot-card,
+[data-card-style="obsidian-luxe"] .pancoh-spotlight-grid {
+  border-radius: 20px;
+  background: #0B1F24;
+  color: #F0F9F9;
+  border: 1px solid rgba(20, 184, 166, 0.42);
+  box-shadow: 0 18px 40px rgba(7, 19, 22, 0.36);
+}
+[data-card-style="obsidian-luxe"] .dest-card h3,
+[data-card-style="obsidian-luxe"] .gps-spot-title,
+[data-card-style="obsidian-luxe"] .pancoh-lead,
+[data-card-style="obsidian-luxe"] .pancoh-fact-v { color: #F0F9F9; }
+[data-card-style="obsidian-luxe"] .dest-card p,
+[data-card-style="obsidian-luxe"] .gps-spot-meta,
+[data-card-style="obsidian-luxe"] .pancoh-fact-k { color: #A3BCC2; }
+[data-card-style="obsidian-luxe"] .pancoh-fact,
+[data-card-style="obsidian-luxe"] .gps-dist-pill { background: rgba(20, 184, 166, 0.14); color: #F0F9F9; border-color: rgba(20, 184, 166, 0.32); }
+
+/* 11. Neumorph Silk */
+[data-card-style="neumorph-silk"] .dest-card,
+[data-card-style="neumorph-silk"] .gps-spot-card,
+[data-card-style="neumorph-silk"] .pancoh-spotlight-grid {
+  border-radius: 22px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  box-shadow: 8px 8px 18px color-mix(in srgb, var(--ink) 12%, transparent), -8px -8px 18px color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+/* 12. Riso Teal Print */
+[data-card-style="riso-press"] .dest-card,
+[data-card-style="riso-press"] .gps-spot-card,
+[data-card-style="riso-press"] .pancoh-spotlight-grid {
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--accent);
+}
+
+/* 13. Cerulean Sky */
+[data-card-style="cerulean-air"] .dest-card,
+[data-card-style="cerulean-air"] .gps-spot-card,
+[data-card-style="cerulean-air"] .pancoh-spotlight-grid {
+  border-radius: 26px;
+  background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--gold) 9%, var(--surface)) 100%);
+  border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--line));
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--gold) 10%, transparent);
+}
+
+/* 14. Architectural Edge */
+[data-card-style="carbon-edge"] .dest-card,
+[data-card-style="carbon-edge"] .gps-spot-card,
+[data-card-style="carbon-edge"] .pancoh-spotlight-grid {
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--gold);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 15. Seafoam Block */
+[data-card-style="citron-block"] .dest-card,
+[data-card-style="citron-block"] .gps-spot-card,
+[data-card-style="citron-block"] .pancoh-spotlight-grid {
+  border-radius: 14px;
+  background: var(--surface-alt);
+  border: 2px solid var(--accent);
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--ok) 45%, transparent);
+}
+
+/* 16. Dimensional Stack */
+[data-card-style="paper-stack"] .dest-card,
+[data-card-style="paper-stack"] .gps-spot-card {
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 4px 0 -1px var(--surface), 0 4px 0 0 color-mix(in srgb, var(--accent) 26%, var(--line)), 0 8px 0 -2px var(--surface), 0 8px 0 -1px color-mix(in srgb, var(--accent) 16%, var(--line)), var(--shadow-sm);
+}
+
+/* 17. Arch Window */
+[data-card-style="arch-window"] .dest-card,
+[data-card-style="arch-window"] .gps-spot-card {
+  border-radius: 36px 36px 18px 18px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  box-shadow: var(--shadow-sm);
+}
+[data-card-style="arch-window"] .dest-media { border-radius: 28px 28px 10px 10px; }
+
+/* 18. Minimal Ink */
+[data-card-style="minimal-ink"] .dest-card,
+[data-card-style="minimal-ink"] .gps-spot-card,
+[data-card-style="minimal-ink"] .pancoh-spotlight-grid {
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: none;
+}
+
+/* 19. Coastal Horizon */
+[data-card-style="sunset-coral"] .dest-card,
+[data-card-style="sunset-coral"] .gps-spot-card,
+[data-card-style="sunset-coral"] .pancoh-spotlight-grid {
+  border-radius: 22px;
+  background: linear-gradient(160deg, var(--surface) 0%, color-mix(in srgb, var(--accent) 8%, var(--surface-alt)) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  box-shadow: var(--shadow-sm);
+}
+
+/* 20. Prism Emerald */
+[data-card-style="indigo-prism"] .dest-card,
+[data-card-style="indigo-prism"] .gps-spot-card,
+[data-card-style="indigo-prism"] .pancoh-spotlight-grid {
+  border-radius: 22px;
+  border: 1.5px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, var(--accent), var(--gold)) border-box;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* 21. Double Gallery Frame */
+[data-card-style="bamboo-craft"] .dest-card,
+[data-card-style="bamboo-craft"] .gps-spot-card,
+[data-card-style="bamboo-craft"] .pancoh-spotlight-grid {
+  border-radius: 16px;
+  background: var(--surface);
+  border: 3px double color-mix(in srgb, var(--accent) 48%, var(--line-strong));
+  box-shadow: var(--shadow-sm);
+}
+
+/* 22. Monochrome Press */
+[data-card-style="monochrome-press"] .dest-card,
+[data-card-style="monochrome-press"] .gps-spot-card,
+[data-card-style="monochrome-press"] .pancoh-spotlight-grid {
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+[data-card-style="monochrome-press"] .dest-card:hover,
+[data-card-style="monochrome-press"] .gps-spot-card:hover {
+  border-color: var(--accent);
+}
+
+/* 23. Mint Breeze */
+[data-card-style="mint-breeze"] .dest-card,
+[data-card-style="mint-breeze"] .gps-spot-card,
+[data-card-style="mint-breeze"] .pancoh-spotlight-grid {
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--ok) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--ok) 28%, var(--line));
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--ok) 10%, transparent);
+}
+
+/* 24. Mist Horizon */
+[data-card-style="velvet-dusk"] .dest-card,
+[data-card-style="velvet-dusk"] .gps-spot-card,
+[data-card-style="velvet-dusk"] .pancoh-spotlight-grid {
+  border-radius: 22px;
+  background: linear-gradient(155deg, var(--surface-alt) 0%, color-mix(in srgb, var(--gold) 10%, var(--surface)) 100%);
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--line));
+  box-shadow: var(--shadow-sm);
+}
+
+/* Owner Panel Visual Style Selector (24 Harmonized Themes + Auto-Daily) */
+.owner-style-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  max-height: 480px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.owner-style-opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface-alt);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.owner-style-auto {
+  grid-column: 1 / -1;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line-strong));
+}
+.owner-style-opt input[type="radio"] {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.owner-style-opt.is-selected,
+.owner-style-opt:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.owner-style-opt strong { font-size: 0.86rem; color: var(--ink); }
+.owner-style-opt small { font-size: 0.74rem; line-height: 1.4; color: var(--muted); }
+.owner-style-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 58px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+.owner-style-preview .prev-img {
+  display: block;
+  height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(120deg, var(--accent), var(--gold));
+}
+.owner-style-preview .prev-lines { display: flex; flex-direction: column; gap: 4px; }
+.owner-style-preview .prev-lines i { display: block; height: 6px; width: 72%; border-radius: 4px; background: var(--line-strong); }
+.owner-style-preview .prev-lines b { display: block; height: 5px; width: 45%; border-radius: 4px; background: var(--line); }
+.owner-style-preview.prev-auto-daily { border: 1.5px dashed var(--accent); background: linear-gradient(90deg, var(--surface), var(--surface-alt)); }
+.owner-style-preview.prev-glass-aura { background: linear-gradient(135deg, var(--accent-soft), var(--surface)); border-color: var(--accent); }
+.owner-style-preview.prev-bento-neo { border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--accent); border-radius: 8px; }
+.owner-style-preview.prev-polaroid-studio { padding: 5px 5px 9px; box-shadow: var(--shadow-sm); border-radius: 6px; }
+.owner-style-preview.prev-swiss-grid { border-radius: 2px; border: 1px solid var(--ink); }
+.owner-style-preview.prev-clay-soft { border-radius: 14px; background: var(--surface-alt); box-shadow: inset 2px 2px 5px var(--surface), 3px 3px 8px color-mix(in srgb, var(--ink) 14%, transparent); }
+.owner-style-preview.prev-aurora-mist { background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--accent) 16%, var(--surface)), color-mix(in srgb, var(--gold) 16%, var(--surface))); }
+.owner-style-preview.prev-sage-botanica { border-radius: 14px 4px 14px 4px; border-color: var(--ok); }
+.owner-style-preview.prev-terracotta-linen { border-top: 3px solid var(--accent); }
+.owner-style-preview.prev-obsidian-luxe { background: #0B1F24; border-color: #14B8A6; }
+.owner-style-preview.prev-neumorph-silk { background: var(--surface-alt); box-shadow: 4px 4px 8px color-mix(in srgb, var(--ink) 16%, transparent), -3px -3px 7px var(--surface); }
+.owner-style-preview.prev-riso-press { border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--accent); }
+.owner-style-preview.prev-cerulean-air { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--gold) 16%, var(--surface))); border-color: var(--gold); }
+.owner-style-preview.prev-carbon-edge { border-radius: 3px; border-top: 3px solid var(--gold); }
+.owner-style-preview.prev-citron-block { background: var(--surface-alt); border: 1.5px solid var(--accent); box-shadow: 3px 3px 0 color-mix(in srgb, var(--ok) 45%, transparent); }
+.owner-style-preview.prev-paper-stack { box-shadow: 0 3px 0 -1px var(--surface), 0 3px 0 0 var(--accent), 0 6px 0 -2px var(--surface), 0 6px 0 -1px var(--line-strong); }
+.owner-style-preview.prev-arch-window { border-radius: 18px 18px 6px 6px; }
+.owner-style-preview.prev-minimal-ink { border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; }
+.owner-style-preview.prev-sunset-coral { background: linear-gradient(160deg, var(--surface), var(--accent-soft)); }
+.owner-style-preview.prev-indigo-prism { border: 1.5px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, var(--accent), var(--gold)) border-box; }
+.owner-style-preview.prev-bamboo-craft { border: 3px double var(--accent); }
+.owner-style-preview.prev-monochrome-press { border: 1.5px solid var(--ink); border-radius: 4px; }
+.owner-style-preview.prev-mint-breeze { border-radius: 16px; background: color-mix(in srgb, var(--ok) 12%, var(--surface)); border-color: var(--ok); }
+.owner-style-preview.prev-velvet-dusk { background: linear-gradient(155deg, var(--surface-alt), color-mix(in srgb, var(--gold) 15%, var(--surface))); }
+
+@media (max-width: 960px) {
+  .live-gps-grid,
+  .owner-style-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .live-gps-shell { padding: 16px; }
+  .live-gps-grid,
+  .owner-style-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-card-style] .dest-card:hover,
+  [data-card-style] .gps-spot-card:hover {
+    transform: none !important;
+  }
+}
+
+/* === VIST v10.15.0: Separate Owner-Only Holiday & All-Religions Card Themes (Respectful, Refined, UU 24/2009 Safe) === */
+.holiday-greeting-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--surface-alt);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}
+.holiday-greeting-dot { color: var(--accent); }
+
+/* 1. Idul Fitri & Ramadan (Islam): Calm emerald + fine muted gold */
+[data-holiday-theme="idul-fitri"] .dest-card,
+[data-holiday-theme="idul-fitri"] .gps-spot-card,
+[data-holiday-theme="idul-fitri"] .pancoh-spotlight-grid {
+  border-radius: 26px 26px 18px 18px;
+  background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, var(--accent) 7%, var(--surface)) 100%);
+  border: 1.5px solid rgba(180, 145, 76, 0.55);
+  box-shadow: 0 12px 28px rgba(15, 118, 110, 0.09), inset 0 2px 0 rgba(180, 145, 76, 0.45);
+}
+[data-holiday-theme="idul-fitri"] .holiday-greeting-bar { border-color: rgba(180, 145, 76, 0.6); }
+
+/* 2. Idul Adha & Tahun Baru Islam (Islam): Peaceful olive-emerald + subtle brass line */
+[data-holiday-theme="idul-adha"] .dest-card,
+[data-holiday-theme="idul-adha"] .gps-spot-card,
+[data-holiday-theme="idul-adha"] .pancoh-spotlight-grid {
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid rgba(101, 131, 84, 0.45);
+  border-top: 3px solid #4d7c5a;
+  box-shadow: 0 10px 26px rgba(77, 124, 90, 0.08);
+}
+
+/* 3. Hari Raya Natal (Kristen & Katolik): Refined pine green + calm maroon-gold hairline */
+[data-holiday-theme="natal"] .dest-card,
+[data-holiday-theme="natal"] .gps-spot-card,
+[data-holiday-theme="natal"] .pancoh-spotlight-grid {
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1.5px solid rgba(22, 101, 52, 0.38);
+  border-top: 4px solid #7f1d1d;
+  box-shadow: 0 12px 28px rgba(22, 101, 52, 0.08);
+}
+[data-holiday-theme="natal"] .holiday-greeting-bar { border-color: rgba(127, 29, 29, 0.4); }
+
+/* 4. Wafat Isa Almasih & Paskah (Kristen & Katolik): Serene ivory + muted gold-plum hairline */
+[data-holiday-theme="paskah"] .dest-card,
+[data-holiday-theme="paskah"] .gps-spot-card,
+[data-holiday-theme="paskah"] .pancoh-spotlight-grid {
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1.5px solid rgba(126, 105, 148, 0.35);
+  box-shadow: 0 10px 26px rgba(126, 105, 148, 0.07), inset 0 2px 0 rgba(180, 145, 76, 0.4);
+}
+
+/* 5. Hari Suci Nyepi (Hindu): Stillness, stone-ivory minimal, calm & zero hover jitter */
+[data-holiday-theme="nyepi"] .dest-card,
+[data-holiday-theme="nyepi"] .gps-spot-card,
+[data-holiday-theme="nyepi"] .pancoh-spotlight-grid {
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid rgba(120, 113, 108, 0.34);
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.05);
+}
+[data-holiday-theme="nyepi"] .dest-card:hover,
+[data-holiday-theme="nyepi"] .gps-spot-card:hover { transform: none; }
+
+/* 6. Galungan & Kuningan (Hindu): Clean white + graceful warm turmeric-gold trim */
+[data-holiday-theme="galungan-kuningan"] .dest-card,
+[data-holiday-theme="galungan-kuningan"] .gps-spot-card,
+[data-holiday-theme="galungan-kuningan"] .pancoh-spotlight-grid {
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1.5px solid rgba(180, 134, 42, 0.48);
+  border-top: 4px solid #b4862a;
+  box-shadow: 0 10px 26px rgba(180, 134, 42, 0.08);
+}
+
+/* 7. Tri Suci Waisak (Buddha): Peaceful lotus cream + muted saffron-gold border */
+[data-holiday-theme="waisak"] .dest-card,
+[data-holiday-theme="waisak"] .gps-spot-card,
+[data-holiday-theme="waisak"] .pancoh-spotlight-grid {
+  border-radius: 24px;
+  background: linear-gradient(180deg, var(--surface) 0%, color-mix(in srgb, #c27828 6%, var(--surface)) 100%);
+  border: 1.5px solid rgba(194, 120, 40, 0.42);
+  box-shadow: 0 12px 28px rgba(194, 120, 40, 0.07);
+}
+
+/* 8. Tahun Baru Imlek (Konghucu): Warm white + double vermilion-gold gallery border */
+[data-holiday-theme="imlek"] .dest-card,
+[data-holiday-theme="imlek"] .gps-spot-card,
+[data-holiday-theme="imlek"] .pancoh-spotlight-grid {
+  border-radius: 18px;
+  background: var(--surface);
+  border: 3px double rgba(153, 27, 27, 0.55);
+  box-shadow: 0 12px 28px rgba(153, 27, 27, 0.08), inset 0 1px 0 rgba(180, 145, 76, 0.5);
+}
+
+/* 9. Hari Kemerdekaan RI 17 Agustus (Nasional): Clean white + dignified red-white top ribbon (UU 24/2009 compliant) */
+[data-holiday-theme="kemerdekaan-ri"] .dest-card,
+[data-holiday-theme="kemerdekaan-ri"] .gps-spot-card,
+[data-holiday-theme="kemerdekaan-ri"] .pancoh-spotlight-grid {
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-top: 4px solid #b91c1c;
+  box-shadow: 0 10px 26px rgba(185, 28, 28, 0.08);
+}
+
+/* 10. Tahun Baru Masehi (Nasional): Crisp midnight-lagoon accent + silver-teal hairline */
+[data-holiday-theme="tahun-baru"] .dest-card,
+[data-holiday-theme="tahun-baru"] .gps-spot-card,
+[data-holiday-theme="tahun-baru"] .pancoh-spotlight-grid {
+  border-radius: 22px;
+  background: linear-gradient(150deg, var(--surface) 0%, color-mix(in srgb, var(--gold) 8%, var(--surface)) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--gold) 42%, var(--line));
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+/* 11. Hari Libur Nasional & Cuti Bersama (Umum): Warm coastal holiday VIST harmony */
+[data-holiday-theme="libur-nasional"] .dest-card,
+[data-holiday-theme="libur-nasional"] .gps-spot-card,
+[data-holiday-theme="libur-nasional"] .pancoh-spotlight-grid {
+  border-radius: 24px;
+  background: linear-gradient(145deg, var(--surface) 0%, var(--accent-soft) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+  box-shadow: var(--shadow-sm);
+}
+
+/* Owner Panel Mini Preview Swatches for Holiday & Religious Themes */
+.owner-style-preview.prev-hol-none { border: 1.5px dashed var(--line-strong); }
+.owner-style-preview.prev-hol-idul-fitri { border: 1.5px solid rgba(180,145,76,.7); border-radius: 14px 14px 8px 8px; }
+.owner-style-preview.prev-hol-idul-adha { border-top: 3px solid #4d7c5a; }
+.owner-style-preview.prev-hol-natal { border: 1.5px solid #166534; border-top: 3px solid #7f1d1d; }
+.owner-style-preview.prev-hol-paskah { border: 1.5px solid rgba(126,105,148,.5); }
+.owner-style-preview.prev-hol-nyepi { border: 1px solid #78716c; }
+.owner-style-preview.prev-hol-nyepi .prev-img { background: linear-gradient(120deg, #78716c, #a8a29e); }
+.owner-style-preview.prev-hol-galungan-kuningan { border-top: 3px solid #b4862a; }
+.owner-style-preview.prev-hol-waisak { border: 1.5px solid rgba(194,120,40,.6); }
+.owner-style-preview.prev-hol-imlek { border: 3px double rgba(153,27,27,.65); }
+.owner-style-preview.prev-hol-kemerdekaan-ri { border-top: 4px solid #b91c1c; }
+.owner-style-preview.prev-hol-tahun-baru { border: 1.5px solid var(--gold); }
+.owner-style-preview.prev-hol-libur-nasional { border: 1.5px solid var(--accent); background: linear-gradient(145deg, var(--surface), var(--accent-soft)); }
+
+.owner-authority-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-alt);
+}
+.owner-authority-bar.is-manual {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* === Dark Mode Jewel-Refined Polish for Holiday & All-Religions Themes === */
+[data-theme="dark"] [data-holiday-theme="idul-fitri"] .dest-card,
+[data-theme="dark"] [data-holiday-theme="idul-fitri"] .gps-spot-card,
+[data-theme="dark"] [data-holiday-theme="idul-fitri"] .pancoh-spotlight-grid {
+  border-color: rgba(217, 179, 98, 0.55);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(217, 179, 98, 0.45);
+}
+[data-theme="dark"] [data-holiday-theme="natal"] .dest-card,
+[data-theme="dark"] [data-holiday-theme="natal"] .gps-spot-card,
+[data-theme="dark"] [data-holiday-theme="natal"] .pancoh-spotlight-grid {
+  border-color: rgba(52, 211, 153, 0.35);
+  border-top-color: #dc2626;
+}
+[data-theme="dark"] [data-holiday-theme="nyepi"] .dest-card,
+[data-theme="dark"] [data-holiday-theme="nyepi"] .gps-spot-card,
+[data-theme="dark"] [data-holiday-theme="nyepi"] .pancoh-spotlight-grid {
+  border-color: rgba(168, 162, 158, 0.32);
+}
+[data-theme="dark"] [data-holiday-theme="waisak"] .dest-card,
+[data-theme="dark"] [data-holiday-theme="waisak"] .gps-spot-card,
+[data-theme="dark"] [data-holiday-theme="waisak"] .pancoh-spotlight-grid {
+  border-color: rgba(245, 158, 11, 0.44);
+}
+[data-theme="dark"] [data-holiday-theme="imlek"] .dest-card,
+[data-theme="dark"] [data-holiday-theme="imlek"] .gps-spot-card,
+[data-theme="dark"] [data-holiday-theme="imlek"] .pancoh-spotlight-grid {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+[data-theme="dark"] [data-holiday-theme="kemerdekaan-ri"] .dest-card,
+[data-theme="dark"] [data-holiday-theme="kemerdekaan-ri"] .gps-spot-card,
+[data-theme="dark"] [data-holiday-theme="kemerdekaan-ri"] .pancoh-spotlight-grid {
+  border-top-color: #ef4444;
+}

@@ -14,6 +14,16 @@ $pdo = db();
 $user = current_user();
 $lang = current_lang();
 $affiliateOffers = active_affiliate_offers($pdo, 24);
+$uiCardSettings = get_ui_card_settings($pdo);
+$uiCardResolved = resolve_active_card_style($uiCardSettings);
+$uiCardStyle = (string)$uiCardResolved['key'];
+$holidayCardState = get_holiday_card_theme($pdo);
+$sectionThemeAttr = !empty($holidayCardState['is_active'])
+    ? ' data-holiday-theme="' . e((string)$holidayCardState['key']) . '"'
+    : ' data-card-style="' . e($uiCardStyle) . '"';
+$holidayGreeting = !empty($holidayCardState['is_active']) ? (string)($lang === 'en' ? $holidayCardState['greeting_en'] : $holidayCardState['greeting_id']) : '';
+$liveGpsEnabled = ($uiCardSettings['live_gps_enabled'] ?? '1') === '1';
+$liveGpsRadiusKm = (int)($uiCardSettings['live_gps_radius_km'] ?? 15);
 seed_nusantara_locations($pdo);
 $nusantaraSpots = nusantara_destinations();
 
@@ -551,7 +561,13 @@ $schemas = [
     </form>
     <nav id="quickJumpDock" class="quick-jump-dock" aria-label="<?= $lang === 'en' ? 'Quick section navigation' : 'Navigasi cepat bagian halaman' ?>">
       <a class="qj-pill active" href="#katalogHunian" data-qj-target="katalogHunian"><?= $lang === 'en' ? 'Listings' : 'Katalog Hunian' ?></a>
+      <?php if ($liveGpsEnabled && ($isTravelTab || $isAllTab)): ?>
+      <a class="qj-pill" href="#wisataSekitarGps" data-qj-target="wisataSekitarGps"><?= $lang === 'en' ? 'Near Me (GPS)' : 'Wisata Sekitar' ?></a>
+      <?php endif; ?>
       <a class="qj-pill" href="#destinasiNusantara" data-qj-target="destinasiNusantara"><?= $isLivingTab ? ($lang === 'en' ? 'Top Areas' : 'Kawasan Pilihan') : ($lang === 'en' ? 'Destinations' : 'Destinasi') ?></a>
+      <?php if ($isTravelTab || $isAllTab): ?>
+      <a class="qj-pill" href="#sorotanPancoh" data-qj-target="sorotanPancoh"><?= $lang === 'en' ? 'Pancoh Village' : 'Ekowisata Pancoh' ?></a>
+      <?php endif; ?>
       <?php if ($isLivingTab || $isAllTab): ?>
       <a class="qj-pill" href="#keperluanHunian" data-qj-target="keperluanHunian"><?= $lang === 'en' ? 'Room Essentials' : 'Perlengkapan Kamar' ?></a>
       <?php endif; ?>
@@ -976,7 +992,47 @@ $destShowAllLabel = match ($cat) {
     default => $lang === 'en' ? 'Show All Destinations (' . $destTotalCount . ')' : 'Tampilkan Semua Destinasi (' . $destTotalCount . ')',
 };
 ?>
-<section class="section reveal" id="destinasiNusantara">
+
+<?php if ($liveGpsEnabled && ($isAllTab || $isTravelTab)):
+  $gpsTitle = trim((string)($uiCardSettings['live_gps_title'] ?? ''));
+  if ($gpsTitle === '') {
+      $gpsTitle = $lang === 'en' ? 'Nearby Spots Around You (Live GPS)' : 'Wisata Sekitar Posisimu Saat Ini';
+  }
+  $gpsSub = trim((string)($uiCardSettings['live_gps_sub'] ?? ''));
+  if ($gpsSub === '') {
+      $gpsSub = $lang === 'en'
+        ? 'Tap once to discover real attractions within ' . $liveGpsRadiusKm . ' km of your phone and sort VIST destinations by distance. Coordinates stay in your browser and are never stored.'
+        : 'Tekan sekali untuk melihat tempat wisata nyata dalam radius ' . $liveGpsRadiusKm . ' km dari HP kamu sekaligus mengurutkan destinasi VIST terdekat. Lokasi diproses di browser saja, tidak disimpan di server.';
+  }
+?>
+<section class="section reveal live-gps-section" id="wisataSekitarGps"<?= $sectionThemeAttr ?> data-gps-radius="<?= (int)$liveGpsRadiusKm ?>" data-lang="<?= e($lang) ?>" aria-labelledby="liveGpsHeading">
+  <div class="live-gps-shell">
+    <div class="live-gps-head">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Live GPS · Privacy First' : 'Live GPS · Privasi Aman' ?></span>
+        <h2 class="section-title" id="liveGpsHeading"><?= e($gpsTitle) ?></h2>
+        <p class="section-sub"><?= e($gpsSub) ?></p>
+      </div>
+      <div class="live-gps-actions">
+        <button type="button" id="liveGpsTriggerBtn" class="btn btn-primary live-gps-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7"/></svg>
+          <span><?= $lang === 'en' ? 'Find Spots Near Me' : 'Cari Wisata Sekitar Saya' ?></span>
+        </button>
+      </div>
+    </div>
+    <p class="live-gps-status" id="liveGpsStatus" aria-live="polite"></p>
+    <div class="live-gps-results hidden" id="liveGpsResults">
+      <div class="live-gps-subhead">
+        <h3><?= $lang === 'en' ? 'Real Places Within ' . $liveGpsRadiusKm . ' km' : 'Titik Wisata Nyata dalam Radius ' . $liveGpsRadiusKm . ' km' ?></h3>
+        <span class="live-gps-osm-note"><?= $lang === 'en' ? 'Map data © OpenStreetMap contributors (ODbL)' : 'Data peta © Kontributor OpenStreetMap (ODbL)' ?></span>
+      </div>
+      <div class="live-gps-grid" id="liveGpsGrid"></div>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
+<section class="section reveal" id="destinasiNusantara"<?= $sectionThemeAttr ?>>
     <div class="section-head">
       <div>
         <span class="ed-num" aria-hidden="true">02</span>
@@ -987,6 +1043,12 @@ $destShowAllLabel = match ($cat) {
       <button type="button" id="destShuffleBtn" class="btn btn-sm btn-surprise"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span><?= $isLivingTab ? ($lang === 'en' ? 'Random Area' : 'Acak Kawasan') : ($lang === 'en' ? 'Surprise Destination' : 'Acak Destinasi') ?></span></button>
     </div>
 
+    <?php if ($holidayGreeting !== ''): ?>
+    <div class="holiday-greeting-bar" role="note" aria-label="<?= e($holidayGreeting) ?>">
+      <span class="holiday-greeting-dot" aria-hidden="true">✦</span>
+      <span><?= e($holidayGreeting) ?></span>
+    </div>
+    <?php endif; ?>
     <div class="chip-row" id="destRegionTabs" style="margin-bottom:18px;">
       <?php foreach ($recPack['tabs'] as $ti => $tb): ?>
         <button type="button" class="chip <?= $ti === 0 ? 'active' : '' ?>" data-region-filter="<?= e($tb['key']) ?>"><?= e($tb['label']) ?></button>
@@ -1008,7 +1070,7 @@ $destShowAllLabel = match ($cat) {
         }
         $hasMultiSlide = count($destSlides) > 1;
       ?>
-      <article class="guide-card dest-card" data-region="<?= e($sp['region']) ?>">
+      <article class="guide-card dest-card" data-region="<?= e($sp['region']) ?>" data-lat="<?= e((string)$sp['lat']) ?>" data-lon="<?= e((string)$sp['lon']) ?>" data-name="<?= e((string)$sp['name']) ?>" data-city="<?= e((string)$sp['city']) ?>" data-province="<?= e((string)$sp['province']) ?>" data-photo="/assets/dest/<?= e($photoSlug) ?>.webp" data-stay-href="<?= e($stayHref) ?>">
         <div class="dest-media<?= $hasMultiSlide ? ' dest-slider' : '' ?>"<?= $hasMultiSlide ? ' data-dest-slider data-slide-count="' . count($destSlides) . '" role="region" aria-roledescription="carousel" aria-label="' . e($sp['name']) . '" tabindex="0"' : '' ?>>
           <?php if ($hasMultiSlide): ?>
           <div class="dest-track">
@@ -1067,6 +1129,103 @@ $destShowAllLabel = match ($cat) {
       <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'View open-source specifications' : 'Lihat tabel spesifikasi sumber terbuka' ?></a>
     </p>
   </section>
+
+  <?php if ($isTravelTab || $isAllTab): ?>
+  <section class="section reveal" id="sorotanPancoh"<?= $sectionThemeAttr ?> aria-labelledby="pancohHeading">
+    <div class="section-head">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Featured Ecotourism Village · Sleman' : 'Sorotan Desa Wisata · Sleman, DIY' ?></span>
+        <h2 class="section-title" id="pancohHeading"><?= $lang === 'en' ? 'Desa Ekowisata Pancoh, Living with Merapi’s Rhythm' : 'Desa Ekowisata Pancoh, Lereng Merapi yang Hidup Bersama Warga' ?></h2>
+        <p class="section-sub"><?= $lang === 'en'
+          ? 'About 45 minutes north of central Yogyakarta, Dusun Pancoh in Girikerto, Turi keeps a cool ~20°C breeze and community-led village life going strong since rebuilding after the 2010 Merapi eruption.'
+          : 'Sekitar 45 menit ke utara dari pusat Kota Yogyakarta, Dusun Pancoh di Girikerto, Turi menjaga udara sejuk sekitar 20°C dan kegiatan desa yang dikelola langsung oleh warganya sejak bangkit pasca erupsi Merapi 2010.' ?></p>
+      </div>
+    </div>
+
+    <div class="pancoh-spotlight-grid">
+      <div class="pancoh-media-col">
+        <figure class="pancoh-photo-card">
+          <img src="/assets/dest/pancoh-sleman.webp" alt="<?= $lang === 'en' ? 'Desa Ekowisata Pancoh landmark sign and bamboo tower in Girikerto, Turi, Sleman' : 'Tugu Desa Ekowisata Pancoh dan menara bambu di Girikerto, Turi, Sleman' ?>" width="1020" height="612" loading="lazy" decoding="async">
+          <figcaption class="pancoh-photo-cap">
+            <span><?= $lang === 'en' ? 'Dusun Pancoh, Girikerto, Turi, Sleman' : 'Dusun Pancoh, Girikerto, Turi, Sleman' ?></span>
+            <span class="pancoh-rating-pill" aria-label="<?= $lang === 'en' ? 'Rating 4.5 out of 5 from 553 reviews' : 'Rating 4,5 dari 5 berdasarkan 553 ulasan' ?>">★ 4,5 · 553 <?= $lang === 'en' ? 'reviews' : 'ulasan' ?></span>
+          </figcaption>
+        </figure>
+
+        <div class="pancoh-video-wrap">
+          <div class="yt-facade" data-yt-embed="F7hs3ALNKME" data-yt-title="<?= $lang === 'en' ? 'Official video: River trekking in Desa Ekowisata Pancoh, Sleman' : 'Video resmi: Menyusuri Keindahan Alam Desa Ekowisata Pancoh Dengan Susur Sungai' ?>">
+            <img src="/assets/dest/pancoh-sleman-video.webp" alt="<?= $lang === 'en' ? 'Official YouTube video preview of river trekking at Desa Ekowisata Pancoh' : 'Pratinjau video YouTube resmi susur sungai di Desa Ekowisata Pancoh' ?>" width="960" height="540" loading="lazy" decoding="async">
+            <button type="button" class="yt-play-btn" aria-label="<?= $lang === 'en' ? 'Play official YouTube video of Desa Ekowisata Pancoh' : 'Putar video resmi Desa Ekowisata Pancoh di YouTube' ?>">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M8 5.14v14l11-7-11-7z"/></svg>
+            </button>
+            <div class="yt-meta-bar">
+              <span class="yt-badge"><?= $lang === 'en' ? 'Official YouTube' : 'YouTube Resmi' ?></span>
+              <span class="yt-title-txt">Desa Ekowisata Pancoh · 02:55</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pancoh-copy-col">
+        <p class="pancoh-lead"><?= $lang === 'en'
+          ? 'Arrive in the morning and you can walk a 400-meter clear-water stream trail beside rows of salak pondoh orchards, pick fresh fruit straight from residents’ gardens, try plowing rice fields, catch fish to cook on-site, or sit down with local artisans for batik, caping painting, bamboo surthong crafts, and gamelan.'
+          : 'Datang pagi-pagi, kamu bisa langsung ikut susur sungai sepanjang ±400 meter di sela kebun salak pondoh, memetik buah langsung dari kebun warga, belajar membajak sawah, tangkap ikan lalu dimasak di tempat, sampai duduk bareng warga belajar membatik, melukis caping, anyaman bambu surthong, dan gamelan.' ?></p>
+        <p class="pancoh-lead"><?= $lang === 'en'
+          ? 'For families, schools, or teams who want more than a day trip, over 60 resident homes are ready as homestays—complete with traditional snacks, Embung Pancoh views toward Merapi, and biogas & dairy goat learning corners.'
+          : 'Kalau datang bersama keluarga, rombongan sekolah, atau rekan kerja dan ingin menginap, ada lebih dari 60 rumah warga yang dibuka sebagai homestay—lengkap dengan jajanan tradisional, pemandangan Embung Pancoh ke arah Merapi, serta edukasi biogas dan peternakan kambing etawa.' ?></p>
+
+        <div class="pancoh-facts-grid">
+          <div class="pancoh-fact">
+            <span class="pancoh-fact-k"><?= $lang === 'en' ? 'Location' : 'Lokasi' ?></span>
+            <strong class="pancoh-fact-v">Jl. Turgo Raya, Girikerto, Turi, Sleman, DIY</strong>
+          </div>
+          <div class="pancoh-fact">
+            <span class="pancoh-fact-k"><?= $lang === 'en' ? 'Hours & Air' : 'Jam Buka & Udara' ?></span>
+            <strong class="pancoh-fact-v"><?= $lang === 'en' ? 'Daily 08:00–16:00 WIB · Cool ±20°C' : 'Setiap hari 08.00–16.00 WIB · Sejuk ±20°C' ?></strong>
+          </div>
+          <div class="pancoh-fact">
+            <span class="pancoh-fact-k"><?= $lang === 'en' ? 'Typical Rates' : 'Kisaran Biaya' ?></span>
+            <strong class="pancoh-fact-v"><?= $lang === 'en' ? 'Village entry free · Activities Rp10k–Rp35k · Packages Rp95k–Rp335k' : 'Masuk desa gratis · Atraksi Rp10rb–Rp35rb · Paket Surthong Rp95rb–Rp335rb' ?></strong>
+          </div>
+          <div class="pancoh-fact">
+            <span class="pancoh-fact-k"><?= $lang === 'en' ? 'Stay & Live-In' : 'Homestay & Menginap' ?></span>
+            <strong class="pancoh-fact-v"><?= $lang === 'en' ? '60+ resident homestays · Camping & 2D1N live-in' : '60+ homestay warga · Camping & live-in 2H1M' ?></strong>
+          </div>
+        </div>
+
+        <div class="pancoh-social-block">
+          <span class="pancoh-social-label"><?= $lang === 'en' ? 'Official Channels & Contact' : 'Kanal Resmi & Media Sosial Pengelola' ?></span>
+          <div class="pancoh-social-row">
+            <a class="pancoh-soc-btn" href="https://www.instagram.com/desaekowisatapancoh/" target="_blank" rel="noopener noreferrer" aria-label="Instagram resmi @desaekowisatapancoh">
+              <span>Instagram</span><small>@desaekowisatapancoh</small>
+            </a>
+            <a class="pancoh-soc-btn" href="https://www.youtube.com/channel/UCKUJO7G9PaPMP8wfgSVfG0Q" target="_blank" rel="noopener noreferrer" aria-label="YouTube resmi Desa Ekowisata Pancoh">
+              <span>YouTube</span><small>Desa Ekowisata Pancoh</small>
+            </a>
+            <a class="pancoh-soc-btn" href="https://www.facebook.com/search/pages/?q=Desa%20Ekowisata%20Pancoh" target="_blank" rel="noopener noreferrer" aria-label="Facebook Desa Ekowisata Pancoh">
+              <span>Facebook</span><small>Ekowisata Pancoh</small>
+            </a>
+            <a class="pancoh-soc-btn" href="https://girikertosid.slemankab.go.id/home/desa-ekowisata-pancoh/" target="_blank" rel="noopener noreferrer" aria-label="Portal resmi Kalurahan Girikerto Sleman untuk Desa Ekowisata Pancoh">
+              <span>Portal Desa</span><small>Kalurahan Girikerto</small>
+            </a>
+            <a class="pancoh-soc-btn" href="https://wa.me/6281802652540" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp pengelola Desa Ekowisata Pancoh 0818-0265-2540">
+              <span>WhatsApp</span><small>0818-0265-2540</small>
+            </a>
+            <a class="pancoh-soc-btn" href="https://www.google.com/maps/search/?api=1&amp;query=Desa+Ekowisata+Pancoh+Girikerto+Turi+Sleman" target="_blank" rel="noopener noreferrer" aria-label="Buka lokasi Desa Ekowisata Pancoh di Google Maps">
+              <span>Google Maps</span><small>Turi, Sleman</small>
+            </a>
+          </div>
+        </div>
+
+        <div class="pancoh-cta-row">
+          <a class="btn btn-primary" href="/?cat=homestay&amp;city_slug=sleman"><?= $lang === 'en' ? 'Browse Homestays in Sleman' : 'Cari Homestay & Penginapan Sleman' ?></a>
+          <a class="btn" href="https://www.youtube.com/watch?v=F7hs3ALNKME" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Watch on YouTube ↗' : 'Tonton di YouTube ↗' ?></a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <?php endif; ?>
+
 
 
   <?php
@@ -1538,6 +1697,6 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=72" defer></script>
+<script src="/assets/app.js?v=75" defer></script>
 </body>
 </html>

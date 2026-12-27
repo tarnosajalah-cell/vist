@@ -100,6 +100,25 @@ function nusantara_destinations(): array
             'desc_en' => 'Historic seat of the Yogyakarta Sultanate (UNESCO World Heritage Cosmological Axis) linked to Gunung Sewu karst caves, Jomblang sinkhole, and southern beaches.',
         ],
         [
+            'name' => 'Desa Ekowisata Pancoh, Sleman',
+            'city' => 'Sleman',
+            'city_slug' => 'sleman',
+            'province' => 'DI Yogyakarta',
+            'region' => 'jawa',
+            'photo' => 'pancoh-sleman',
+            'badge_id' => 'Desa Ekowisata Lereng Merapi',
+            'badge_en' => 'Merapi Slope Ecotourism Village',
+            'landmark' => 'Susur Sungai, Kebun Salak Pondoh, Embung Pancoh, 60+ Homestay Warga',
+            'season_id' => 'Sepanjang Tahun · 08.00–16.00 WIB',
+            'season_en' => 'Year-round · 08:00–16:00 WIB',
+            'access_id' => 'Jl. Turgo Raya, Girikerto, Turi ±45 menit dari pusat Jogja',
+            'access_en' => 'Jl. Turgo Raya, Girikerto, Turi ~45 min from central Yogyakarta',
+            'lat' => -7.6263,
+            'lon' => 110.3917,
+            'desc_id' => 'Desa ekowisata berbasis warga di lereng Gunung Merapi (suhu sejuk ±20°C) dengan susur sungai 400 meter, kebun salak pondoh, Embung Pancoh, gamelan, batik, dan 60+ homestay rumah warga.',
+            'desc_en' => 'Community-run ecotourism village on Mount Merapi slopes (~20°C cool air) offering a 400m stream trek, salak pondoh orchards, Embung Pancoh reservoir, gamelan, batik, and 60+ resident homestays.',
+        ],
+        [
             'name' => 'Geopark Ciletuh-Palabuhanratu',
             'city' => 'Sukabumi',
             'city_slug' => 'sukabumi',
@@ -1105,6 +1124,7 @@ function homestay_village_recommendations(): array
         $map[$b['city_slug']] = $b;
     }
     $picks = [
+        ['slug' => 'sleman', 'region' => 'ekowisata', 'name' => 'Desa Ekowisata Pancoh, Turi — Sleman', 'badge_id' => '60+ Homestay Warga · Lereng Merapi', 'badge_en' => '60+ Resident Homestays · Merapi Slope'],
         ['slug' => 'bali', 'region' => 'desa-wisata', 'name' => 'Desa Wisata Penglipuran & Kintamani', 'badge_id' => 'Desa Wisata Terbaik Dunia', 'badge_en' => 'Best Tourism Village'],
         ['slug' => 'yogyakarta', 'region' => 'desa-wisata', 'name' => 'Desa Wisata Nglanggeran & Kotagede', 'badge_id' => 'Desa Wisata UNWTO', 'badge_en' => 'UNWTO Tourism Village'],
         ['slug' => 'magelang', 'region' => 'desa-wisata', 'name' => 'Balkondes & Desa Wisata Borobudur', 'badge_id' => 'Homestay Desa Balkondes', 'badge_en' => 'Balkondes Village Homestay'],
