@@ -2074,7 +2074,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Diblokir &amp; Ban AI Gemini</span><span class="adm-status-dot <?= $kpiInteraksiBlocked > 0 ? 'adm-status-dot-err' : '' ?>"></span></div>
-          <div class="adm-kpi-val" style="color:#b91c1c;"><?= number_format($kpiInteraksiBlocked, 0, ',', '.') ?></div>
+          <div class="adm-kpi-val" style="color:var(--danger,#B91C1C);"><?= number_format($kpiInteraksiBlocked, 0, ',', '.') ?></div>
           <div class="adm-kpi-sub"><?= (int)$intStats['total_blocked_ai'] ?> ditolak · <?= (int)$intStats['total_banned_ai'] ?> ban IP permanen</div>
         </div>
       </div>
@@ -2118,7 +2118,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                       <input type="hidden" name="act" value="owner_delete_ban_comment">
                       <input type="hidden" name="target_id" value="<?= e($cmId) ?>">
                       <input type="hidden" name="sig" value="<?= e(sign_action('owner_delete_ban_comment', $cmId)) ?>">
-                      <button type="submit" class="btn btn-sm" style="border-color:#dc2626;color:#b91c1c;">Hapus + Ban IP</button>
+                      <button type="submit" class="btn btn-sm" style="border-color:var(--danger,#DC2626);color:var(--danger,#B91C1C);">Hapus + Ban IP</button>
                     </form>
                   </div>
                 </td>
