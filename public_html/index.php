@@ -341,11 +341,11 @@ $regionalGuides = $lang === 'en' ? [
 ];
 
 $homeFaqs = $lang === 'en' ? [
-    ['q' => 'What does VIST (vist.my.id) mean?', 'a' => 'VIST stands for "Visit My Indonesia" (Kunjungi Indonesiaku) — an open directory connecting travelers, students, and workers directly with homestays, boarding rooms, apartments, and lodges across Indonesia.'],
+    ['q' => 'What does VIST (vist.my.id) mean?', 'a' => 'VIST stands for "Visit My Indonesia" (Kunjungi Indonesiaku), an open directory connecting travelers, students, and workers directly with homestays, boarding rooms, apartments, and lodges across Indonesia.'],
     ['q' => 'Are there booking commissions on VIST?', 'a' => 'No. VIST connects guests directly to property owners via WhatsApp with 0% booking commission, so you get transparent local rates.'],
     ['q' => 'How can property owners list their stay on VIST?', 'a' => 'Create a free host account, enter your city, nearest landmark, and amenities, and upload photos directly from your phone — automatically optimized for fast loading.'],
 ] : [
-    ['q' => 'Apa itu VIST (vist.my.id)?', 'a' => 'VIST berarti Kunjungi Indonesiaku (Visit My Indonesia) — direktori hunian dan penginapan seluruh Indonesia yang menghubungkan pencari kos, homestay, apartemen, dan vila langsung dengan pemiliknya.'],
+    ['q' => 'Apa itu VIST (vist.my.id)?', 'a' => 'VIST berarti Kunjungi Indonesiaku (Visit My Indonesia), direktori hunian dan penginapan seluruh Indonesia yang menghubungkan pencari kos, homestay, apartemen, dan vila langsung dengan pemiliknya.'],
     ['q' => 'Apakah ada potongan komisi saat menyewa lewat VIST?', 'a' => 'Tidak ada. Seluruh komunikasi dan kesepakatan tarif dilakukan langsung antara calon penyewa dan pemilik melalui WhatsApp sehingga harga tetap transparan.'],
     ['q' => 'Bagaimana cara pemilik kos atau homestay memasang iklan?', 'a' => 'Cukup daftar akun pemilik gratis, isi kota, patokan lokasi terdekat, fasilitas, lalu unggah foto langsung dari kamera atau galeri HP Anda.'],
 ];
@@ -829,8 +829,8 @@ $schemas = [
           <span class="arch-coord" id="archCoord">08°24'S · 115°11'E</span>
           <span class="arch-tag" id="archTag"><?= $lang === 'en' ? 'Island of Stays' : 'Pulau Penginapan' ?></span>
         </div>
-        <h3 class="arch-title" id="archTitle"><?= $lang === 'en' ? 'Bali — Ubud Terraces & Coastal Villas' : 'Bali — Vila Tropis Ubud & Pesisir Selatan' ?></h3>
-        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Homestays by the rice fields in Ubud and coastal villas in Canggu and Uluwatu—message local hosts directly with 0% commission.' : 'Homestay di pinggir sawah Ubud sampai vila pantai di Canggu dan Uluwatu — langsung chat pemilik tanpa komisi.' ?></p>
+        <h3 class="arch-title" id="archTitle"><?= $lang === 'en' ? 'Bali: Ubud Terraces & Coastal Villas' : 'Bali: Vila Tropis Ubud & Pesisir Selatan' ?></h3>
+        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Homestays by the rice fields in Ubud and coastal villas in Canggu and Uluwatu. Message local hosts directly with 0% commission.' : 'Homestay di pinggir sawah Ubud sampai vila pantai di Canggu dan Uluwatu — langsung chat pemilik tanpa komisi.' ?></p>
         <div class="arch-meta-row">
           <div><small><?= $lang === 'en' ? 'Best For' : 'Cocok Untuk' ?></small><strong id="archBest"><?= $lang === 'en' ? 'Villas, Homestays & Remote Work' : 'Vila, Homestay & Workation' ?></strong></div>
           <div><small><?= $lang === 'en' ? 'Typical Range' : 'Kisaran Tarif' ?></small><strong id="archRate"><?= $lang === 'en' ? 'Rp 350K – Rp 1.8M / night' : 'Rp350 rb – Rp1,8 jt / malam' ?></strong></div>
@@ -1151,7 +1151,7 @@ $destShowAllLabel = match ($cat) {
   if ($gpsSub === '') {
       $gpsSub = $lang === 'en'
         ? 'Tap once to discover real attractions within ' . $liveGpsRadiusKm . ' km of your phone and sort VIST destinations by distance. Coordinates stay in your browser and are never stored.'
-        : 'Tekan sekali untuk melihat tempat wisata nyata dalam radius ' . $liveGpsRadiusKm . ' km dari HP kamu sekaligus mengurutkan destinasi VIST terdekat. Lokasi diproses di browser saja, tidak disimpan di server.';
+        : 'Tekan sekali untuk melihat tempat wisata nyata dalam radius ' . $liveGpsRadiusKm . ' km dari lokasi Anda sekaligus mengurutkan destinasi VIST terdekat. Lokasi diproses di browser saja, tidak disimpan di server.';
   }
 ?>
 <section class="section reveal live-gps-section" id="wisataSekitarGps"<?= $sectionThemeAttr ?> data-gps-radius="<?= (int)$liveGpsRadiusKm ?>" data-lang="<?= e($lang) ?>" aria-labelledby="liveGpsHeading">
@@ -1407,10 +1407,10 @@ $destShowAllLabel = match ($cat) {
       <div class="pancoh-copy-col">
         <p class="pancoh-lead"><?= $lang === 'en'
           ? 'Arrive in the morning and you can walk a 400-meter clear-water stream trail beside rows of salak pondoh orchards, pick fresh fruit straight from residents’ gardens, try plowing rice fields, catch fish to cook on-site, or sit down with local artisans for batik, caping painting, bamboo surthong crafts, and gamelan.'
-          : 'Datang pagi-pagi, kamu bisa langsung ikut susur sungai sepanjang ±400 meter di sela kebun salak pondoh, memetik buah langsung dari kebun warga, belajar membajak sawah, tangkap ikan lalu dimasak di tempat, sampai duduk bareng warga belajar membatik, melukis caping, anyaman bambu surthong, dan gamelan.' ?></p>
+          : 'Datang sejak pagi, Anda bisa langsung ikut susur sungai sepanjang ±400 meter di sela kebun salak pondoh, memetik buah langsung dari kebun warga, belajar membajak sawah, tangkap ikan lalu dimasak di tempat, sampai duduk bareng warga belajar membatik, melukis caping, anyaman bambu surthong, dan gamelan.' ?></p>
         <p class="pancoh-lead"><?= $lang === 'en'
-          ? 'For families, schools, or teams who want more than a day trip, over 60 resident homes are ready as homestays—complete with traditional snacks, Embung Pancoh views toward Merapi, and biogas & dairy goat learning corners.'
-          : 'Kalau datang bersama keluarga, rombongan sekolah, atau rekan kerja dan ingin menginap, ada lebih dari 60 rumah warga yang dibuka sebagai homestay—lengkap dengan jajanan tradisional, pemandangan Embung Pancoh ke arah Merapi, serta edukasi biogas dan peternakan kambing etawa.' ?></p>
+          ? 'For families, schools, or teams who want more than a day trip, over 60 resident homes are ready as homestays, complete with traditional snacks, Embung Pancoh views toward Merapi, and biogas & dairy goat learning corners.'
+          : 'Kalau datang bersama keluarga, rombongan sekolah, atau rekan kerja dan ingin menginap, ada lebih dari 60 rumah warga yang dibuka sebagai homestay, lengkap dengan jajanan tradisional, pemandangan Embung Pancoh ke arah Merapi, serta edukasi biogas dan peternakan kambing etawa.' ?></p>
 
         <div class="pancoh-facts-grid">
           <div class="pancoh-fact">
@@ -1578,7 +1578,7 @@ $destShowAllLabel = match ($cat) {
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
         ? 'Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
-        : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
+        : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
       <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
     </p>
   </section>
@@ -1671,12 +1671,12 @@ $destShowAllLabel = match ($cat) {
       <?php if (!empty($souvenirAffiliateOffers)): ?>
         <?= $lang === 'en'
           ? 'Partner links may earn us a commission at no extra cost to you. '
-          : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
+          : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
         <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
       <?php else: ?>
         <?= $lang === 'en'
           ? 'Regional culinary photos use open public sources. Partner links may earn us a commission at no extra cost to you. '
-          : 'Foto memakai sumber terbuka. Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
+          : 'Foto memakai sumber terbuka. Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
         <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure &amp; open-source table' : 'Baca ketentuan &amp; tabel sumber terbuka' ?></a>
       <?php endif; ?>
     </p>
@@ -1762,7 +1762,7 @@ $destShowAllLabel = match ($cat) {
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
         ? 'Partner links may earn us a commission at no extra cost to you. '
-        : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan buat Anda. ' ?>
+        : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
       <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
     </p>
   </section>
@@ -2099,7 +2099,7 @@ $destShowAllLabel = match ($cat) {
     </div>
 
     <form id="vistBotForm" class="vist-bot-form" novalidate>
-      <label class="sr-only" for="vistBotInput"><?= $lang === 'en' ? 'Type your question' : 'Tulis pertanyaan kamu' ?></label>
+      <label class="sr-only" for="vistBotInput"><?= $lang === 'en' ? 'Type your question' : 'Tulis pertanyaan Anda' ?></label>
       <input type="text" id="vistBotInput" class="input vist-bot-input" maxlength="240" autocomplete="off" placeholder="<?= $lang === 'en' ? 'Ask about tourism, kos, apartments, hotels...' : 'Tanya wisata, kos, apartemen, atau hotel...' ?>">
       <button type="submit" id="vistBotSend" class="btn btn-primary btn-sm"><?= $lang === 'en' ? 'Send' : 'Kirim' ?></button>
     </form>

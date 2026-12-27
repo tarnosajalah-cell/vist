@@ -74,7 +74,7 @@ function t(string $key): string {
         'id' => [
             'eyebrow' => 'Kos, Homestay & Apartemen Indonesia',
             'hero_title' => 'Cari kos & penginapan, langsung ke pemiliknya.',
-            'hero_sub' => 'Kos, homestay, apartemen, sampai penginapan dekat kampus, bandara, atau tempat wisata — tanpa biaya perantara.',
+            'hero_sub' => 'Kos, homestay, apartemen, sampai penginapan dekat kampus, bandara, atau tempat wisata, tanpa biaya perantara.',
             'hero_badge_1' => '0% Komisi · Langsung Pemilik',
             'hero_badge_2' => 'Foto Asli Pemilik',
             'search_placeholder' => 'Cari kota, patokan, atau fasilitas (BSD, Bali, AC)...',
@@ -134,7 +134,7 @@ function t(string $key): string {
         'en' => [
             'eyebrow' => 'Stays Across Indonesia',
             'hero_title' => 'Book stays straight from local hosts.',
-            'hero_sub' => 'Boarding rooms, homestays, apartments, and lodges near campuses, airports, and beaches—zero middleman fees.',
+            'hero_sub' => 'Boarding rooms, homestays, apartments, and lodges near campuses, airports, and beaches, with zero middleman fees.',
             'hero_badge_1' => '0% Fee · Direct Host',
             'hero_badge_2' => 'Real Host Photos',
             'search_placeholder' => 'Search city, landmark, or amenity (Bali, BSD, AC)...',
