@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
 require_once dirname(__DIR__) . '/app_core/totp.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
+require_once dirname(__DIR__) . '/app_core/interactions.php';
 boot_security();
 send_no_cache_headers();
 header('X-Robots-Tag: noindex, nofollow, noarchive');
@@ -74,7 +75,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=75" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=79" defer></script></body></html>';
     exit;
 }
 
@@ -93,7 +94,7 @@ if (empty($_SESSION['2fa_verified'])) {
 $pdo = db();
 $flashOk = '';
 $flashErr = '';
-$allowedTabs = ['overview', 'properti', 'konten', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
+$allowedTabs = ['overview', 'properti', 'konten', 'interaksi', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
 $cmsFormErrors = [];
 $cmsFormData = [];
 $tab = sanitize_url_slug((string)($_GET['tab'] ?? 'overview'));
@@ -363,6 +364,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!verify_signed_action($act, $targetId, $sig)) {
         http_response_code(403);
         exit('Tanda tangan aksi keamanan tidak valid.');
+    } elseif ($act === 'owner_delete_comment') {
+        ensure_interactions_tables($pdo);
+        $cid = (int)$targetId;
+        $cRow = $pdo->prepare('SELECT id, card_key, author_name, ip_address, body FROM card_comments WHERE id = ? LIMIT 1');
+        $cRow->execute([$cid]);
+        $cm = $cRow->fetch();
+        if ($cm) {
+            $pdo->prepare('DELETE FROM card_comments WHERE id = ?')->execute([$cid]);
+            interaction_log_event($pdo, (string)$cm['card_key'], 'owner_delete', 'deleted', (string)$cm['author_name'], (string)$cm['ip_address'], (string)$cm['body'], 'Dihapus langsung oleh VIST Owner');
+            log_security_event((int)$admin['id'], 'owner_delete_comment', 'cid=' . $cid . ';card=' . (string)$cm['card_key']);
+            $flashOk = 'Komentar berhasil dihapus dari kartu.';
+        }
+    } elseif ($act === 'owner_delete_ban_comment') {
+        ensure_interactions_tables($pdo);
+        $cid = (int)$targetId;
+        $cRow = $pdo->prepare('SELECT id, card_key, author_name, ip_address, body FROM card_comments WHERE id = ? LIMIT 1');
+        $cRow->execute([$cid]);
+        $cm = $cRow->fetch();
+        if ($cm) {
+            $badIp = trim((string)$cm['ip_address']);
+            $pdo->prepare('DELETE FROM card_comments WHERE id = ?')->execute([$cid]);
+            if ($badIp !== '' && filter_var($badIp, FILTER_VALIDATE_IP) && $badIp !== client_ip()) {
+                $pdo->prepare('DELETE FROM card_comments WHERE ip_address = ?')->execute([$badIp]);
+                waf_ban_ip($badIp, 'Manual Owner Ban dari Pantauan Komentar (#' . $cid . ')', 0);
+                interaction_log_event($pdo, (string)$cm['card_key'], 'comment_banned', 'banned', (string)$cm['author_name'], $badIp, (string)$cm['body'], 'Dihapus & IP diblokir permanen oleh VIST Owner');
+                log_security_event((int)$admin['id'], 'owner_ban_comment_ip', 'cid=' . $cid . ';ip=' . $badIp);
+                $flashOk = 'Semua komentar dari IP ' . $badIp . ' dihapus dan IP diblokir permanen.';
+            } else {
+                $flashOk = 'Komentar dihapus (IP tidak diblokir karena kosong atau IP milik Anda sendiri).';
+            }
+        }
     } elseif ($act === 'toggle_verified') {
         $pid = (int)$targetId;
         $pdo->prepare('UPDATE properties SET is_verified = IF(is_verified = 1, 0, 1) WHERE id = ?')->execute([$pid]);
@@ -604,6 +636,12 @@ $secSummary = $pdo->query(
 )->fetchAll();
 
 $allLocations = $pdo->query('SELECT * FROM locations ORDER BY id DESC LIMIT 40')->fetchAll();
+$intStats = interaction_owner_dashboard_stats($pdo);
+$kpiInteraksiComments = (int)$intStats['total_comments'];
+$kpiInteraksiLikes = (int)$intStats['total_likes'];
+$kpiInteraksiShares = (int)$intStats['total_shares'];
+$kpiInteraksiBot = (int)($intStats['total_bot_asks'] ?? 0);
+$kpiInteraksiBlocked = (int)$intStats['total_blocked_ai'] + (int)$intStats['total_banned_ai'];
 
 $uploadDir = (string)$cfg['upload_dir'];
 $diskBytes = 0;
@@ -658,6 +696,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <a class="adm-nav-item <?= $tab === 'overview' ? 'active' : '' ?>"<?= $tab === 'overview' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=overview"><span>Ringkasan</span></a>
     <a class="adm-nav-item <?= $tab === 'properti' ? 'active' : '' ?>"<?= $tab === 'properti' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=properti"><span>Properti</span><span class="adm-nav-badge"><?= $kpiProps ?></span></a>
     <a class="adm-nav-item <?= $tab === 'konten' ? 'active' : '' ?>"<?= $tab === 'konten' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=konten"><span>Konten (CMS)</span><span class="adm-nav-badge"><?= $kpiCms ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'interaksi' ? 'active' : '' ?>"<?= $tab === 'interaksi' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=interaksi"><span>Interaksi &amp; Komentar</span><span class="adm-nav-badge"><?= $kpiInteraksiComments ?></span></a>
     <a class="adm-nav-item <?= $tab === 'analitik' ? 'active' : '' ?>"<?= $tab === 'analitik' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=analitik"><span>Statistik & Destinasi</span><span class="adm-nav-badge"><?= $kpiLocations ?></span></a>
     <a class="adm-nav-item <?= $tab === 'partner' ? 'active' : '' ?>"<?= $tab === 'partner' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=partner"><span>Partner & AI</span><span class="adm-nav-badge"><?= $kpiAffiliates ?></span></a>
     <a class="adm-nav-item <?= $tab === 'pengguna' ? 'active' : '' ?>"<?= $tab === 'pengguna' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=pengguna"><span>Pemilik</span><span class="adm-nav-badge"><?= $kpiUsers ?></span></a>
@@ -730,6 +769,11 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <div class="adm-kpi-head"><span>Laporan Pengguna</span></div>
           <div class="adm-kpi-val"><?= $kpiReports ?></div>
           <div class="adm-kpi-sub"><a href="<?= e($adminPath) ?>?tab=laporan" style="color:var(--accent);text-decoration:underline;">Buka antrean moderasi legal</a></div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Interaksi &amp; Komentar</span><span class="adm-status-dot"></span></div>
+          <div class="adm-kpi-val" style="color:var(--accent);"><?= number_format($kpiInteraksiComments, 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub"><?= number_format($kpiInteraksiLikes, 0, ',', '.') ?> suka · <?= number_format($kpiInteraksiShares, 0, ',', '.') ?> share · <?= number_format($kpiInteraksiBlocked, 0, ',', '.') ?> blokir AI · <a href="<?= e($adminPath) ?>?tab=interaksi" style="color:var(--accent);text-decoration:underline;">Pantau</a></div>
         </div>
       </div>
 
@@ -2004,6 +2048,166 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
       </section>
 
+    <?php elseif ($tab === 'interaksi'): ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Pantauan Interaksi &amp; Komentar</h1>
+          <p class="section-sub">Semua suka, bagikan, komentar (maks. 160 karakter), serta pemblokiran otomatis AI Gemini dipantau langsung di sini.</p>
+        </div>
+      </div>
+
+      <div class="adm-kpi-grid" style="margin-bottom:20px;">
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Komentar Aktif</span><span class="adm-status-dot"></span></div>
+          <div class="adm-kpi-val"><?= number_format($kpiInteraksiComments, 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">1 komentar/user per kartu · maks. 160 karakter</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Total Suka (Like)</span></div>
+          <div class="adm-kpi-val" style="color:var(--accent);"><?= number_format($kpiInteraksiLikes, 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">Unik per perangkat/akun</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Total Bagikan (Share)</span></div>
+          <div class="adm-kpi-val" style="color:var(--ok);"><?= number_format($kpiInteraksiShares, 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub">Tanya Bot AI: <strong><?= number_format($kpiInteraksiBot, 0, ',', '.') ?></strong> · Hari ini: <strong><?= number_format((int)$intStats['today_events'], 0, ',', '.') ?></strong></div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-head"><span>Diblokir &amp; Ban AI Gemini</span><span class="adm-status-dot <?= $kpiInteraksiBlocked > 0 ? 'adm-status-dot-err' : '' ?>"></span></div>
+          <div class="adm-kpi-val" style="color:#b91c1c;"><?= number_format($kpiInteraksiBlocked, 0, ',', '.') ?></div>
+          <div class="adm-kpi-sub"><?= (int)$intStats['total_blocked_ai'] ?> ditolak · <?= (int)$intStats['total_banned_ai'] ?> ban IP permanen</div>
+        </div>
+      </div>
+
+      <section class="panel" style="margin-bottom:20px;">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Daftar Komentar Pengunjung (60 Terbaru)</h2>
+        <?php if (!empty($intStats['recent_comments'])): ?>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kartu</th>
+                <th>Pengirim</th>
+                <th>Isi Komentar (Maks. 160)</th>
+                <th>Edit</th>
+                <th>IP</th>
+                <th>Tindakan Pemilik</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($intStats['recent_comments'] as $cm): $cmId = (string)$cm['id']; ?>
+              <tr>
+                <td><?= e(format_date_indo((string)$cm['created_at'])) ?></td>
+                <td><span class="fac-tag"><?= e((string)$cm['card_key']) ?></span></td>
+                <td><strong><?= e((string)$cm['author_name']) ?></strong></td>
+                <td style="max-width:280px;word-break:break-word;"><?= e((string)$cm['body']) ?></td>
+                <td><?= (int)$cm['edit_count'] ?>/1</td>
+                <td><code><?= e((string)$cm['ip_address']) ?></code></td>
+                <td>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <form method="post" action="<?= e($adminPath) ?>?tab=interaksi" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="owner_delete_comment">
+                      <input type="hidden" name="target_id" value="<?= e($cmId) ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('owner_delete_comment', $cmId)) ?>">
+                      <button type="submit" class="btn btn-sm">Hapus</button>
+                    </form>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=interaksi" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="owner_delete_ban_comment">
+                      <input type="hidden" name="target_id" value="<?= e($cmId) ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('owner_delete_ban_comment', $cmId)) ?>">
+                      <button type="submit" class="btn btn-sm" style="border-color:#dc2626;color:#b91c1c;">Hapus + Ban IP</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php else: ?>
+          <p class="section-sub">Belum ada komentar pengunjung yang masuk.</p>
+        <?php endif; ?>
+      </section>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Kartu Paling Ramai Interaksi</h2>
+          <?php if (!empty($intStats['top_cards'])): ?>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Kartu</th><th>Suka</th><th>Share</th><th>Komentar</th><th>Blokir AI</th></tr></thead>
+              <tbody>
+                <?php foreach ($intStats['top_cards'] as $tc): ?>
+                <tr>
+                  <td><span class="fac-tag"><?= e((string)$tc['card_key']) ?></span></td>
+                  <td><?= (int)$tc['likes_ev'] ?></td>
+                  <td><?= (int)$tc['shares_ev'] ?></td>
+                  <td><?= (int)$tc['comments_ev'] ?></td>
+                  <td><?= (int)$tc['blocked_ev'] ?></td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <?php else: ?>
+            <p class="section-sub">Belum ada ringkasan interaksi kartu.</p>
+          <?php endif; ?>
+        </section>
+
+        <section class="panel">
+          <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Aturan Aktif Moderasi Komentar</h2>
+          <ul style="margin:0;padding-left:18px;font-size:.86rem;line-height:1.65;color:var(--muted);">
+            <li>Batas panjang komentar ketat: <strong>maksimal 160 karakter</strong>.</li>
+            <li>Tampilan modal komentar: <strong>5 baris per halaman</strong> dengan tombol <strong>Prev / Next</strong>.</li>
+            <li>Tautan/URL dalam bentuk apa pun <strong>otomatis dihapus</strong>; komentar khusus tautan langsung memicu <strong>ban IP permanen</strong>.</li>
+            <li>Setiap pengguna hanya bisa menulis <strong>1 komentar per kartu</strong> dan <strong>edit 1 kali</strong> setelah menyetujui Syarat &amp; Ketentuan.</li>
+            <li>Filter otomatis AI Gemini memblokir kata kasar/hinaan/provokasi serta menghapus &amp; memblokir IP spam/clickbait secara permanen.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Log Live Semua Interaksi &amp; Moderasi AI (60 Terbaru)</h2>
+        <?php if (!empty($intStats['recent_logs'])): ?>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Aktivitas</th>
+                <th>Status</th>
+                <th>Kartu</th>
+                <th>Pengguna</th>
+                <th>IP</th>
+                <th>Cuplikan / Catatan AI</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($intStats['recent_logs'] as $il): ?>
+              <tr>
+                <td><?= e(format_date_indo((string)$il['created_at'])) ?></td>
+                <td><span class="fac-tag"><?= e((string)$il['event_type']) ?></span></td>
+                <td><strong><?= e((string)$il['status']) ?></strong></td>
+                <td><?= e((string)$il['card_key']) ?></td>
+                <td><?= e((string)$il['actor_name']) ?></td>
+                <td><code><?= e((string)$il['ip_address']) ?></code></td>
+                <td style="max-width:260px;word-break:break-word;">
+                  <?php if ((string)$il['excerpt'] !== ''): ?><div><?= e((string)$il['excerpt']) ?></div><?php endif; ?>
+                  <?php if ((string)$il['detail'] !== ''): ?><small style="color:var(--muted);"><?= e((string)$il['detail']) ?></small><?php endif; ?>
+                </td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php else: ?>
+          <p class="section-sub">Belum ada log aktivitas interaksi pengguna.</p>
+        <?php endif; ?>
+      </section>
+
     <?php elseif ($tab === 'keamanan'): ?>
       <div class="section-head" style="margin-bottom:16px;">
         <div>
@@ -2111,6 +2315,6 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=75" defer></script>
+<script src="/assets/app.js?v=79" defer></script>
 </body>
 </html>

@@ -1115,6 +1115,20 @@ $destShowAllLabel = match ($cat) {
             <a class="btn btn-sm" href="/partner/<?= (int)$cardPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$cardPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$cardPartnerOffer['partner_name'] . ' — ' . $sp['name']) ?>"><?= e($destPartnerLabel) ?></a>
             <?php endif; ?>
           </div>
+          <div class="card-interact-bar" data-interact-key="<?= e('dest:' . (string)$sp['city_slug'] . ':' . $photoSlug) ?>" data-interact-title="<?= e((string)$sp['name']) ?>" data-interact-url="<?= e($stayHref) ?>">
+            <button type="button" class="ci-btn ci-like" data-ci-like aria-pressed="false" aria-label="<?= $lang === 'en' ? 'Like ' . e((string)$sp['name']) : 'Sukai ' . e((string)$sp['name']) ?>">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span class="ci-count" data-ci-likes>0</span>
+            </button>
+            <button type="button" class="ci-btn ci-comment" data-ci-comment aria-label="<?= $lang === 'en' ? 'Comments for ' . e((string)$sp['name']) : 'Komentar untuk ' . e((string)$sp['name']) ?>">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span class="ci-count" data-ci-comments>0</span>
+            </button>
+            <button type="button" class="ci-btn ci-share" data-ci-share aria-label="<?= $lang === 'en' ? 'Share ' . e((string)$sp['name']) : 'Bagikan ' . e((string)$sp['name']) ?>">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              <span><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></span>
+            </button>
+          </div>
         </div>
       </article>
       <?php endforeach; ?>
@@ -1221,6 +1235,21 @@ $destShowAllLabel = match ($cat) {
           <a class="btn btn-primary" href="/?cat=homestay&amp;city_slug=sleman"><?= $lang === 'en' ? 'Browse Homestays in Sleman' : 'Cari Homestay & Penginapan Sleman' ?></a>
           <a class="btn" href="https://www.youtube.com/watch?v=F7hs3ALNKME" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Watch on YouTube ↗' : 'Tonton di YouTube ↗' ?></a>
         </div>
+        <div class="card-interact-bar" data-interact-key="spot:desa-ekowisata-pancoh" data-interact-title="Desa Ekowisata Pancoh, Sleman" data-interact-url="/#sorotanPancoh">
+          <button type="button" class="ci-btn ci-like" data-ci-like aria-pressed="false" aria-label="Sukai Desa Ekowisata Pancoh">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span class="ci-count" data-ci-likes>0</span>
+          </button>
+          <button type="button" class="ci-btn ci-comment" data-ci-comment aria-label="Komentar untuk Desa Ekowisata Pancoh">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="ci-count" data-ci-comments>0</span>
+          </button>
+          <button type="button" class="ci-btn ci-share" data-ci-share aria-label="Bagikan Desa Ekowisata Pancoh">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></span>
+          </button>
+        </div>
+
       </div>
     </div>
   </section>
@@ -1697,6 +1726,102 @@ $destShowAllLabel = match ($cat) {
   </a>
 </nav>
 
-<script src="/assets/app.js?v=75" defer></script>
+
+<div id="vistCommentModal" class="consent-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vcmTitle">
+  <div class="consent-card vcm-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:4px;"><?= $lang === 'en' ? 'AI-Moderated Discussion' : 'Komentar Terjaga AI Gemini' ?></span>
+        <h3 id="vcmTitle" style="margin:0;font-size:1.05rem;">Komentar Pengunjung</h3>
+      </div>
+      <button type="button" id="vcmClose" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Close comments' : 'Tutup komentar' ?>">✕</button>
+    </div>
+
+    <div id="vcmList" class="vcm-list" aria-live="polite"></div>
+
+    <div id="vcmPager" class="vcm-pager hidden" role="navigation" aria-label="<?= $lang === 'en' ? 'Comment pages' : 'Navigasi halaman komentar' ?>">
+      <button type="button" id="vcmPrevBtn" class="btn btn-sm" disabled>&lsaquo; Prev</button>
+      <span id="vcmPageInfo" class="vcm-page-info">1 / 1</span>
+      <button type="button" id="vcmNextBtn" class="btn btn-sm" disabled>Next &rsaquo;</button>
+    </div>
+
+    <div id="vcmGateBox" class="vcm-gate-box">
+      <label class="consent-check" for="vcmTermsAgree">
+        <input type="checkbox" id="vcmTermsAgree">
+        <span><?= $lang === 'en'
+          ? 'I agree to VIST <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>: max 160 characters, no links/URLs allowed (auto-removed), no profanity/insults/provocation, 1 comment per card (max 1 edit), and spam/clickbait results in permanent IP ban.'
+          : 'Saya menyetujui <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan</a> VIST: maksimal 160 karakter, dilarang menulis tautan/link apa pun (otomatis dihapus), dilarang kata kasar/hinaan/provokasi, maksimal 1 komentar per kartu (edit 1×), dan pelanggaran spam/clickbait langsung diblokir &amp; ban IP permanen.' ?></span>
+      </label>
+    </div>
+
+    <form id="vcmForm" class="vcm-form hidden" novalidate>
+      <input type="hidden" id="vcmCardKey" value="">
+      <input type="hidden" id="vcmMode" value="add">
+      <div id="vcmNameWrap" style="margin-bottom:8px;">
+        <label class="sr-only" for="vcmAuthorName"><?= $lang === 'en' ? 'Your name (optional)' : 'Nama singkat (opsional)' ?></label>
+        <input type="text" id="vcmAuthorName" class="input" maxlength="48" placeholder="<?= $lang === 'en' ? 'Display name (optional)' : 'Nama singkat (opsional, tanpa tautan)' ?>">
+      </div>
+      <label class="sr-only" for="vcmBody"><?= $lang === 'en' ? 'Write a respectful comment' : 'Tulis komentar sopan' ?></label>
+      <textarea id="vcmBody" class="textarea" rows="3" maxlength="160" style="min-height:76px;" placeholder="<?= $lang === 'en' ? 'Share a short, respectful note (max 160 chars, no links)...' : 'Tulis komentar singkat & sopan (maks. 160 karakter, tanpa tautan)...' ?>"></textarea>
+      <div class="vcm-meta-row">
+        <small class="vcm-hint"><?= $lang === 'en' ? 'No links/URLs allowed.' : 'Tanpa tautan/link apa pun.' ?></small>
+        <span id="vcmCharCount" class="vcm-char-count" aria-live="polite">0 / 160</span>
+      </div>
+      <div class="vcm-form-foot">
+        <small id="vcmStatus" class="vcm-status" aria-live="polite"></small>
+        <button type="submit" id="vcmSubmitBtn" class="btn btn-primary btn-sm"><?= $lang === 'en' ? 'Post Comment' : 'Kirim Komentar' ?></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<div id="vistBotWrap" class="vist-bot-wrap" data-lang="<?= e($lang) ?>">
+  <button type="button" id="vistBotFab" class="vist-bot-fab" aria-label="<?= $lang === 'en' ? 'Ask VIST AI Assistant' : 'Tanya Asisten Pintar VIST' ?>" aria-expanded="false" aria-controls="vistBotPanel" title="<?= $lang === 'en' ? 'Ask VIST AI (Tourism, Kos, Apartments & Hotels)' : 'Tanya VIST AI (Wisata, Kos, Apartemen & Hotel)' ?>">
+    <span class="vist-bot-orb" aria-hidden="true">
+      <img src="/assets/vist-bot-3d.webp" alt="" width="50" height="50" decoding="async">
+    </span>
+    <span class="vist-bot-dot" aria-hidden="true"></span>
+  </button>
+
+  <section id="vistBotPanel" class="vist-bot-panel hidden" role="dialog" aria-modal="false" aria-labelledby="vistBotTitle">
+    <div class="vist-bot-head">
+      <div class="vist-bot-head-id">
+        <img src="/assets/vist-bot-3d.webp" alt="" width="34" height="34" class="vist-bot-mini-avatar" decoding="async">
+        <div>
+          <h3 id="vistBotTitle"><?= $lang === 'en' ? 'VIST Smart Guide' : 'Asisten Pintar VIST' ?></h3>
+          <small><?= $lang === 'en' ? 'Tourism · Kos · Apartments · Hotels' : 'Wisata · Kos · Apartemen · Hotel' ?></small>
+        </div>
+      </div>
+      <button type="button" id="vistBotClose" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Close assistant' : 'Tutup asisten' ?>">✕</button>
+    </div>
+
+    <div id="vistBotMessages" class="vist-bot-messages" aria-live="polite">
+      <div class="vist-bot-msg is-bot">
+        <p><?= $lang === 'en'
+          ? 'Hi! Ask me anything about tourism spots, kos, apartments, homestays, or hotels on VIST.'
+          : 'Halo! Tanyakan apa saja seputar wisata, desa wisata, kos, apartemen, homestay, atau hotel di VIST.' ?></p>
+      </div>
+    </div>
+
+    <div class="vist-bot-chips" aria-label="<?= $lang === 'en' ? 'Quick questions' : 'Pertanyaan cepat' ?>">
+      <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'Popular tourism spots in VIST?' : 'Rekomendasi wisata populer di VIST?' ?>"><?= $lang === 'en' ? 'Tourism' : 'Wisata populer' ?></button>
+      <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'How to find kos on VIST?' : 'Cari kos tersedia di VIST' ?>"><?= $lang === 'en' ? 'Kos' : 'Cari kos' ?></button>
+      <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'Apartments and hotels on VIST?' : 'Pilihan apartemen dan hotel di VIST' ?>"><?= $lang === 'en' ? 'Apartments & Hotels' : 'Apartemen & Hotel' ?></button>
+      <button type="button" class="vist-bot-chip" data-bot-q="<?= $lang === 'en' ? 'Tell me about Desa Ekowisata Pancoh Sleman' : 'Info Desa Ekowisata Pancoh Sleman' ?>">Desa Pancoh</button>
+    </div>
+
+    <form id="vistBotForm" class="vist-bot-form" novalidate>
+      <label class="sr-only" for="vistBotInput"><?= $lang === 'en' ? 'Type your question' : 'Tulis pertanyaan kamu' ?></label>
+      <input type="text" id="vistBotInput" class="input vist-bot-input" maxlength="240" autocomplete="off" placeholder="<?= $lang === 'en' ? 'Ask about tourism, kos, apartments, hotels...' : 'Tanya wisata, kos, apartemen, atau hotel...' ?>">
+      <button type="submit" id="vistBotSend" class="btn btn-primary btn-sm"><?= $lang === 'en' ? 'Ask' : 'Kirim' ?></button>
+    </form>
+    <div class="vist-bot-note"><?= $lang === 'en'
+      ? 'AI Gemini · Tourism, kos, apartments &amp; hotels on VIST only (no affiliate).'
+      : 'AI Gemini · Khusus wisata, kos, apartemen &amp; hotel di VIST (tanpa afiliasi).' ?></div>
+  </section>
+</div>
+
+<script src="/assets/app.js?v=79" defer></script>
 </body>
 </html>

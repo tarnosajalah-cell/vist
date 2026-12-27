@@ -2605,3 +2605,437 @@ selectRegion(el.getAttribute('data-arch-id'));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLiveNearbyGps);
   else initLiveNearbyGps();
 })();
+
+(() => {
+  const initCardInteractions = () => {
+    const bars = Array.from(document.querySelectorAll('.card-interact-bar[data-interact-key]'));
+    if (!bars.length) return;
+
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') || '' : '';
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const barMap = new Map();
+    bars.forEach((bar) => {
+      const k = bar.getAttribute('data-interact-key') || '';
+      if (k) barMap.set(k, bar);
+    });
+
+    // Load live summary counts in 1 lightweight GET
+    const keysParam = Array.from(barMap.keys()).slice(0, 60).join(',');
+    if (keysParam) {
+      fetch('/api_interactions.php?action=summary&keys=' + encodeURIComponent(keysParam), { credentials: 'same-origin' })
+        .then((r) => r.ok ? r.json() : null)
+        .then((d) => {
+          if (!d || !d.ok || !d.items) return;
+          Object.entries(d.items).forEach(([k, info]) => {
+            const bar = barMap.get(k);
+            if (!bar) return;
+            const lBtn = bar.querySelector('[data-ci-like]');
+            const lCnt = bar.querySelector('[data-ci-likes]');
+            const cCnt = bar.querySelector('[data-ci-comments]');
+            if (lCnt) lCnt.textContent = String(info.likes || 0);
+            if (cCnt) cCnt.textContent = String(info.comments || 0);
+            if (lBtn) {
+              lBtn.classList.toggle('is-liked', Boolean(info.liked));
+              lBtn.setAttribute('aria-pressed', info.liked ? 'true' : 'false');
+            }
+          });
+        })
+        .catch(() => {});
+    }
+
+    // Comment Modal refs
+    const MAX_COMMENT_CHARS = 160;
+    const modal = document.getElementById('vistCommentModal');
+    const mTitle = document.getElementById('vcmTitle');
+    const mClose = document.getElementById('vcmClose');
+    const mList = document.getElementById('vcmList');
+    const mPager = document.getElementById('vcmPager');
+    const mPrev = document.getElementById('vcmPrevBtn');
+    const mNext = document.getElementById('vcmNextBtn');
+    const mPageInfo = document.getElementById('vcmPageInfo');
+    const mGate = document.getElementById('vcmGateBox');
+    const mAgree = document.getElementById('vcmTermsAgree');
+    const mForm = document.getElementById('vcmForm');
+    const mKey = document.getElementById('vcmCardKey');
+    const mMode = document.getElementById('vcmMode');
+    const mNameWrap = document.getElementById('vcmNameWrap');
+    const mName = document.getElementById('vcmAuthorName');
+    const mBody = document.getElementById('vcmBody');
+    const mCharCount = document.getElementById('vcmCharCount');
+    const mStatus = document.getElementById('vcmStatus');
+    const mSubmit = document.getElementById('vcmSubmitBtn');
+
+    let currentMine = null;
+    let currentCardKey = '';
+    let currentPage = 1;
+    let totalPages = 1;
+
+    const updateCharCount = () => {
+      if (!mCharCount || !mBody) return;
+      const len = mBody.value.length;
+      mCharCount.textContent = len + ' / ' + MAX_COMMENT_CHARS;
+      mCharCount.classList.toggle('is-limit', len >= MAX_COMMENT_CHARS - 10);
+    };
+    if (mBody) {
+      mBody.addEventListener('input', updateCharCount);
+    }
+
+    const setStatus = (msg, kind) => {
+      if (!mStatus) return;
+      mStatus.textContent = msg || '';
+      mStatus.className = 'vcm-status' + (kind === 'err' ? ' is-err' : (kind === 'ok' ? ' is-ok' : ''));
+    };
+
+    const closeModal = () => {
+      if (!modal) return;
+      modal.classList.add('hidden');
+      setStatus('', '');
+    };
+    if (mClose) mClose.addEventListener('click', closeModal);
+    if (modal) {
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+    }
+
+    if (mAgree && mForm) {
+      mAgree.addEventListener('change', () => {
+        if (mAgree.checked) mForm.classList.remove('hidden');
+        else mForm.classList.add('hidden');
+      });
+    }
+
+    const openEditForm = () => {
+      if (!currentMine || !currentMine.can_edit) return;
+      if (mMode) mMode.value = 'edit';
+      if (mNameWrap) mNameWrap.classList.add('hidden');
+      if (mBody) mBody.value = (currentMine.body || '').slice(0, MAX_COMMENT_CHARS);
+      updateCharCount();
+      if (mSubmit) mSubmit.textContent = 'Simpan Edit (1/1)';
+      if (mForm) mForm.classList.remove('hidden');
+      setStatus('Batas edit hanya 1 kali (maks. 160 karakter). Segala tautan otomatis dihapus.', '');
+      if (mBody) mBody.focus();
+    };
+
+    const renderComments = (cardKey, comments, mine, pagination) => {
+      currentMine = mine || null;
+      const pg = pagination || { page: 1, per_page: 5, total: comments.length, total_pages: 1, has_prev: false, has_next: false };
+      currentPage = pg.page || 1;
+      totalPages = pg.total_pages || 1;
+      const visible = (comments || []).slice(0, 5);
+
+      const bar = barMap.get(cardKey);
+      if (bar) {
+        const cCnt = bar.querySelector('[data-ci-comments]');
+        if (cCnt) cCnt.textContent = String(pg.total || 0);
+      }
+      if (!mList) return;
+      if (!visible.length) {
+        mList.innerHTML = '<p style="margin:4px 0;font-size:.82rem;color:var(--muted);">Belum ada komentar. Jadilah yang pertama menulis komentar sopan (maks. 160 karakter).</p>';
+      } else {
+        const mineVisible = visible.some((c) => Boolean(c.is_mine));
+        const offPageEdit = (currentMine && currentMine.can_edit && !mineVisible)
+          ? '<div class="vcm-offpage-edit"><button type="button" class="btn btn-sm" data-vcm-edit-mine>Edit Komentar Kamu (Sisa 1×)</button></div>'
+          : '';
+        mList.innerHTML = offPageEdit + visible.map((c) => {
+          const editBadge = c.edit_count >= 1
+            ? '<span class="vcm-edit-badge">Sudah diedit (1/1)</span>'
+            : (c.can_edit ? '<button type="button" class="btn btn-sm" data-vcm-edit-mine style="margin-top:6px;">Edit Komentar (Sisa 1×)</button>' : '');
+          return '<div class="vcm-item">'
+            + '<div class="vcm-item-head"><strong>' + esc(c.author_name) + (c.is_mine ? ' (Kamu)' : '') + '</strong><small>' + esc(c.created_at.slice(0, 16)) + '</small></div>'
+            + '<p class="vcm-item-body">' + esc(c.body) + '</p>'
+            + editBadge
+            + '</div>';
+        }).join('');
+      }
+
+      if (mPager) {
+        if ((pg.total || 0) > 0) {
+          mPager.classList.remove('hidden');
+          if (mPageInfo) mPageInfo.textContent = 'Hal ' + currentPage + ' / ' + totalPages + ' (' + (pg.total || 0) + ')';
+          if (mPrev) mPrev.disabled = !pg.has_prev;
+          if (mNext) mNext.disabled = !pg.has_next;
+        } else {
+          mPager.classList.add('hidden');
+        }
+      }
+
+      if (currentMine) {
+        if (mGate) mGate.classList.add('hidden');
+        if (mForm) mForm.classList.add('hidden');
+        const editBtn = mList.querySelector('[data-vcm-edit-mine]');
+        if (editBtn) {
+          editBtn.addEventListener('click', openEditForm);
+        }
+      } else {
+        if (mMode) mMode.value = 'add';
+        if (mNameWrap) mNameWrap.classList.remove('hidden');
+        if (mBody) mBody.value = '';
+        updateCharCount();
+        if (mSubmit) mSubmit.textContent = 'Kirim Komentar';
+        if (mGate) mGate.classList.remove('hidden');
+        if (mAgree) mAgree.checked = false;
+        if (mForm) mForm.classList.add('hidden');
+      }
+    };
+
+    const loadCommentsPage = async (cardKey, page) => {
+      if (!mList) return;
+      const targetPage = Math.max(1, Number(page) || 1);
+      if (mPrev) mPrev.disabled = true;
+      if (mNext) mNext.disabled = true;
+      mList.innerHTML = '<p style="margin:4px 0;font-size:.82rem;color:var(--muted);">Memuat komentar...</p>';
+      try {
+        const r = await fetch('/api_interactions.php?action=comments&card_key=' + encodeURIComponent(cardKey) + '&page=' + targetPage, { credentials: 'same-origin' });
+        const d = await r.json();
+        if (d && d.ok) renderComments(cardKey, d.comments || [], d.mine || null, d.pagination || null);
+        else setStatus((d && d.error) || 'Gagal memuat komentar.', 'err');
+      } catch (_) {
+        setStatus('Koneksi bermasalah saat memuat komentar.', 'err');
+      }
+    };
+
+    if (mPrev) {
+      mPrev.addEventListener('click', () => {
+        if (currentCardKey && currentPage > 1) loadCommentsPage(currentCardKey, currentPage - 1);
+      });
+    }
+    if (mNext) {
+      mNext.addEventListener('click', () => {
+        if (currentCardKey && currentPage < totalPages) loadCommentsPage(currentCardKey, currentPage + 1);
+      });
+    }
+
+    const openComments = async (cardKey, title) => {
+      if (!modal) return;
+      currentCardKey = cardKey;
+      currentPage = 1;
+      if (mTitle) mTitle.textContent = title || 'Komentar Pengunjung';
+      if (mKey) mKey.value = cardKey;
+      if (mPager) mPager.classList.add('hidden');
+      setStatus('', '');
+      updateCharCount();
+      modal.classList.remove('hidden');
+      await loadCommentsPage(cardKey, 1);
+    };
+
+    if (mForm) {
+      mForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cardKey = mKey ? mKey.value : '';
+        const mode = mMode ? mMode.value : 'add';
+        const body = mBody ? mBody.value.trim() : '';
+        if (mode === 'add' && (!mAgree || !mAgree.checked)) {
+          setStatus('Wajib mencentang persetujuan Syarat & Ketentuan terlebih dahulu.', 'err');
+          return;
+        }
+        if (body.length < 3) {
+          setStatus('Komentar minimal 3 karakter.', 'err');
+          return;
+        }
+        if (body.length > MAX_COMMENT_CHARS) {
+          setStatus('Komentar maksimal ' + MAX_COMMENT_CHARS + ' karakter.', 'err');
+          return;
+        }
+        if (mSubmit) mSubmit.disabled = true;
+        setStatus('Memeriksa kesopanan komentar bersama AI Gemini...', '');
+        try {
+          const r = await fetch('/api_interactions.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            body: JSON.stringify({
+              action: mode === 'edit' ? 'edit_comment' : 'add_comment',
+              card_key: cardKey,
+              author_name: mName ? mName.value.trim() : '',
+              body,
+              terms_accepted: mode === 'add' ? Boolean(mAgree && mAgree.checked) : true
+            })
+          });
+          const d = await r.json();
+          if (mSubmit) mSubmit.disabled = false;
+          if (!d || !d.ok) {
+            setStatus((d && d.error) || 'Komentar ditolak.', 'err');
+            if (d && d.banned && mForm) mForm.classList.add('hidden');
+            return;
+          }
+          setStatus(d.notice || 'Berhasil disimpan.', 'ok');
+          await loadCommentsPage(cardKey, 1);
+        } catch (_) {
+          if (mSubmit) mSubmit.disabled = false;
+          setStatus('Gagal mengirim komentar. Coba beberapa saat lagi.', 'err');
+        }
+      });
+    }
+
+    bars.forEach((bar) => {
+      const cardKey = bar.getAttribute('data-interact-key') || '';
+      const title = bar.getAttribute('data-interact-title') || 'VIST';
+      const relUrl = bar.getAttribute('data-interact-url') || '/';
+      const fullUrl = new URL(relUrl, window.location.origin).href;
+
+      const likeBtn = bar.querySelector('[data-ci-like]');
+      if (likeBtn) {
+        likeBtn.addEventListener('click', async () => {
+          likeBtn.disabled = true;
+          try {
+            const r = await fetch('/api_interactions.php', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+              body: JSON.stringify({ action: 'toggle_like', card_key: cardKey })
+            });
+            const d = await r.json();
+            if (d && d.ok) {
+              const lCnt = bar.querySelector('[data-ci-likes]');
+              if (lCnt) lCnt.textContent = String(d.likes || 0);
+              likeBtn.classList.toggle('is-liked', Boolean(d.liked));
+              likeBtn.setAttribute('aria-pressed', d.liked ? 'true' : 'false');
+            }
+          } catch (_) {}
+          likeBtn.disabled = false;
+        });
+      }
+
+      const comBtn = bar.querySelector('[data-ci-comment]');
+      if (comBtn) {
+        comBtn.addEventListener('click', () => openComments(cardKey, title));
+      }
+
+      const shareBtn = bar.querySelector('[data-ci-share]');
+      if (shareBtn) {
+        shareBtn.addEventListener('click', async () => {
+          fetch('/api_interactions.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            body: JSON.stringify({ action: 'track_share', card_key: cardKey })
+          }).catch(() => {});
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: title + ' — VIST', text: 'Lihat ' + title + ' di VIST:', url: fullUrl });
+              return;
+            } catch (_) {}
+          }
+          try {
+            await navigator.clipboard.writeText(fullUrl);
+            const sp = shareBtn.querySelector('span');
+            if (sp) {
+              const prev = sp.textContent;
+              sp.textContent = 'Tersalin ✓';
+              setTimeout(() => { sp.textContent = prev; }, 1800);
+            }
+          } catch (_) {
+            window.prompt('Salin tautan:', fullUrl);
+          }
+        });
+      }
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCardInteractions);
+  else initCardInteractions();
+})();
+
+(function () {
+  const initVistBot = () => {
+    const wrap = document.getElementById('vistBotWrap');
+    const fab = document.getElementById('vistBotFab');
+    const panel = document.getElementById('vistBotPanel');
+    const closeBtn = document.getElementById('vistBotClose');
+    const msgs = document.getElementById('vistBotMessages');
+    const form = document.getElementById('vistBotForm');
+    const input = document.getElementById('vistBotInput');
+    const sendBtn = document.getElementById('vistBotSend');
+    if (!wrap || !fab || !panel || !msgs || !form || !input) return;
+
+    const lang = wrap.getAttribute('data-lang') === 'en' ? 'en' : 'id';
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfInput = document.querySelector('input[name="csrf_token"]');
+    const csrfToken = (csrfMeta && csrfMeta.getAttribute('content')) || (csrfInput && csrfInput.value) || '';
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const setOpen = (open) => {
+      panel.classList.toggle('hidden', !open);
+      fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        setTimeout(() => { input.focus(); }, 60);
+      }
+    };
+
+    fab.addEventListener('click', () => {
+      setOpen(panel.classList.contains('hidden'));
+    });
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => setOpen(false));
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.classList.contains('hidden')) setOpen(false);
+    });
+
+    const appendBubble = (text, kind, links) => {
+      const div = document.createElement('div');
+      div.className = 'vist-bot-msg ' + (kind === 'user' ? 'is-user' : (kind === 'err' ? 'is-err' : 'is-bot'));
+      let html = '<p>' + esc(text) + '</p>';
+      if (Array.isArray(links) && links.length) {
+        const safeLinks = links.filter((l) => l && typeof l.url === 'string' && (l.url.startsWith('/') || l.url.startsWith('#')));
+        if (safeLinks.length) {
+          html += '<div class="vist-bot-links">' + safeLinks.map((l) => '<a class="vist-bot-link" href="' + esc(l.url) + '">' + esc(l.label) + '</a>').join('') + '</div>';
+        }
+      }
+      div.innerHTML = html;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+      return div;
+    };
+
+    const askQuestion = async (rawQ) => {
+      const q = String(rawQ || '').trim();
+      if (q.length < 2) return;
+      appendBubble(q, 'user', []);
+      input.value = '';
+      if (sendBtn) sendBtn.disabled = true;
+      const loadingEl = appendBubble(lang === 'en' ? 'Thinking...' : 'Sedang menyiapkan jawaban...', 'bot', []);
+      try {
+        const r = await fetch('/api_bot.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+          body: JSON.stringify({ question: q, lang })
+        });
+        const d = await r.json();
+        loadingEl.remove();
+        if (sendBtn) sendBtn.disabled = false;
+        if (d && d.ok && d.reply) {
+          appendBubble(d.reply, 'bot', d.links || []);
+        } else {
+          appendBubble((d && d.error) || (lang === 'en' ? 'Sorry, could not answer right now.' : 'Maaf, belum bisa menjawab saat ini.'), 'err', []);
+        }
+      } catch (_) {
+        loadingEl.remove();
+        if (sendBtn) sendBtn.disabled = false;
+        appendBubble(lang === 'en' ? 'Connection issue. Please try again.' : 'Koneksi terganggu. Coba lagi sebentar ya.', 'err', []);
+      }
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      askQuestion(input.value);
+    });
+
+    wrap.querySelectorAll('[data-bot-q]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        askQuestion(chip.getAttribute('data-bot-q') || '');
+      });
+    });
+
+    msgs.addEventListener('click', (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a.vist-bot-link') : null;
+      if (a && (a.getAttribute('href') || '').startsWith('#')) {
+        setOpen(false);
+      }
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initVistBot);
+  else initVistBot();
+})();
