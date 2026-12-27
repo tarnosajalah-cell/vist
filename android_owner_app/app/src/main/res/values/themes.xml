@@ -2,12 +2,38 @@
 <resources>
     <style name="Theme.VistOwner" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/vist_teal</item>
-        <item name="colorPrimaryVariant">@color/vist_teal_dark</item>
         <item name="colorOnPrimary">@color/vist_surface</item>
+        <item name="colorPrimaryContainer">@color/vist_teal_soft</item>
+        <item name="colorOnPrimaryContainer">@color/vist_ink</item>
         <item name="colorSecondary">@color/vist_teal</item>
-        <item name="android:colorBackground">@color/vist_surface</item>
+        <item name="colorSecondaryContainer">@color/vist_teal_soft</item>
+        <item name="colorOnSecondaryContainer">@color/vist_teal</item>
+        <item name="colorSurface">@color/vist_surface</item>
+        <item name="colorOnSurface">@color/vist_ink</item>
+        <item name="colorSurfaceVariant">@color/vist_surface_alt</item>
+        <item name="colorOnSurfaceVariant">@color/vist_muted</item>
+        <item name="colorOutline">@color/vist_line_strong</item>
+        <item name="android:colorBackground">@color/vist_surface_alt</item>
         <item name="android:statusBarColor">@color/vist_surface</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:navigationBarColor">@color/vist_surface</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="bottomNavigationStyle">@style/Widget.VistOwner.BottomNav</item>
+    </style>
+
+    <style name="Widget.VistOwner.BottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="itemActiveIndicatorStyle">@style/Widget.VistOwner.BottomNav.Indicator</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.VistOwner.BottomNav</item>
+    </style>
+
+    <style name="Widget.VistOwner.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/vist_teal_soft</item>
+    </style>
+
+    <style name="ThemeOverlay.VistOwner.BottomNav" parent="">
+        <item name="colorSurface">@color/vist_surface</item>
+        <item name="colorSecondaryContainer">@color/vist_teal_soft</item>
+        <item name="colorOnSecondaryContainer">@color/vist_teal</item>
+        <item name="colorOnSurfaceVariant">@color/vist_muted</item>
     </style>
 </resources>

@@ -73,7 +73,7 @@ class VistOwnerWidgetProvider : AppWidgetProvider() {
                         readTimeout = 8000
                         setRequestProperty("X-Vist-Widget-Token", token)
                         setRequestProperty("Accept", "application/json")
-                        setRequestProperty("User-Agent", "VistOwnerApp/1.3.0")
+                        setRequestProperty("User-Agent", "VistOwnerNative/2.0.1")
                     }
                     val code = conn.responseCode
                     if (code == 200) {
