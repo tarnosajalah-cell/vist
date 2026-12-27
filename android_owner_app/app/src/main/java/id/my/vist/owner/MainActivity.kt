@@ -38,8 +38,7 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val ADMIN_URL = "https://vist.my.id/admin.php"
-        private const val PARTNER_URL = "https://vist.my.id/admin.php?tab=partner"
+        private const val DEFAULT_PANEL_URL = "https://vist.my.id/v-ctrl-9x7k2m"
         private const val AUTO_LOCK_MS = 120_000L
     }
 
@@ -155,6 +154,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun prefs() = getSharedPreferences("vist_owner_prefs", Context.MODE_PRIVATE)
     private fun savedToken(): String = prefs().getString("api_token", "").orEmpty()
+    private fun panelUrl(): String = prefs().getString("panel_url", DEFAULT_PANEL_URL).orEmpty().ifBlank { DEFAULT_PANEL_URL }
+    private fun partnerUrl(): String = "${panelUrl().trimEnd('/')}?tab=partner"
 
     private fun isBiometricAvailable(): Boolean {
         val bm = BiometricManager.from(this)
@@ -228,9 +229,9 @@ class MainActivity : AppCompatActivity() {
         if (!webInitialized) {
             webInitialized = true
             if (pendingShareUrl != null) {
-                webView.loadUrl(PARTNER_URL)
+                webView.loadUrl(partnerUrl())
             } else {
-                webView.loadUrl(ADMIN_URL)
+                webView.loadUrl(panelUrl())
             }
         } else if (pendingShareUrl != null) {
             openPartnerWithShareUrl()
@@ -258,8 +259,12 @@ class MainActivity : AppCompatActivity() {
                     showWidgetSyncDialog()
                     true
                 }
+                R.id.action_panel_path -> {
+                    showPanelPathDialog()
+                    true
+                }
                 R.id.action_open_browser -> {
-                    val url = webView.url ?: ADMIN_URL
+                    val url = webView.url ?: panelUrl()
                     try {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     } catch (_: Throwable) {
@@ -275,7 +280,7 @@ class MainActivity : AppCompatActivity() {
                             CookieManager.getInstance().flush()
                             prefs().edit().remove("api_token").apply()
                             VistOwnerWidgetProvider.requestRefresh(this)
-                            webView.loadUrl(ADMIN_URL)
+                            webView.loadUrl(panelUrl())
                             Toast.makeText(this, "Sesi berhasil dihapus.", Toast.LENGTH_SHORT).show()
                         }
                         .setNegativeButton("Batal", null)
@@ -314,7 +319,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             setSupportZoom(false)
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = "$userAgentString VistOwnerApp/2.2.0"
+            userAgentString = "$userAgentString VistOwnerApp/2.2.1"
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -392,7 +397,7 @@ class MainActivity : AppCompatActivity() {
                     u.contains("tab=sistem") -> "Sistem · vist.my.id"
                     else -> "Panel Owner · vist.my.id"
                 }
-                if (pendingShareUrl != null && u.contains("admin.php") && u.contains("tab=partner")) {
+                if (pendingShareUrl != null && u.contains("tab=partner")) {
                     injectPendingShareUrl()
                 }
             }
@@ -442,10 +447,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun openPartnerWithShareUrl() {
         val current = webView.url.orEmpty()
-        if (current.contains("admin.php") && current.contains("tab=partner")) {
+        if (current.contains("tab=partner")) {
             injectPendingShareUrl()
         } else {
-            webView.loadUrl(PARTNER_URL)
+            webView.loadUrl(partnerUrl())
         }
     }
 
@@ -536,6 +541,29 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton("Tutup", null)
+            .show()
+    }
+
+    private fun showPanelPathDialog() {
+        val et = EditText(this).apply {
+            setText(panelUrl())
+            inputType = InputType.TYPE_TEXT_VARIATION_URI
+            setPadding(48, 32, 48, 24)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Alamat Panel Owner")
+            .setMessage("Masukkan URL lengkap gerbang admin VIST (default: https://vist.my.id/v-ctrl-9x7k2m)")
+            .setView(et)
+            .setPositiveButton("Simpan & Buka") { _, _ ->
+                val raw = et.text.toString().trim()
+                if (raw.startsWith("https://")) {
+                    prefs().edit().putString("panel_url", raw).apply()
+                    webView.loadUrl(raw)
+                } else {
+                    Toast.makeText(this, "URL harus diawali https://", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Batal", null)
             .show()
     }
 }

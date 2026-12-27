@@ -15,7 +15,10 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/topToolbar"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
             android:background="@color/vist_surface"
             android:elevation="0dp"
             app:menu="@menu/top_menu"
@@ -140,7 +143,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUnlockBio"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
             android:layout_marginTop="28dp"
             android:text="Buka dengan Sidik Jari"
             android:textAllCaps="false"
