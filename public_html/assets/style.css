@@ -2079,3 +2079,42 @@ body {
     transition: none !important;
   }
 }
+
+/* === VIST v10.18.7: Real Price Filter Bar Across All Tabs === */
+.lf-cnt {
+  margin-left: 4px;
+  font-size: 0.7rem;
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+.lf-price-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  padding-top: 2px;
+}
+.lf-price-input {
+  flex: 1 1 110px;
+  min-width: 0;
+  max-width: 170px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lf-price-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.lf-price-sep {
+  color: var(--muted);
+  font-weight: 700;
+}

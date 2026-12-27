@@ -3251,4 +3251,19 @@ selectRegion(el.getAttribute('data-arch-id'));
   }
   initProductPtz();
 
+
+  /* === VIST v10.18.8: Clean Price Range Form Submission === */
+  document.querySelectorAll('.lf-price-form').forEach((form) => {
+    form.addEventListener('submit', () => {
+      form.querySelectorAll('input[name="min_price"], input[name="max_price"]').forEach((inp) => {
+        const val = parseInt(String(inp.value || '').replace(/[^0-9]/g, ''), 10);
+        if (!val || val <= 0) {
+          inp.disabled = true;
+        } else {
+          inp.value = String(val);
+        }
+      });
+    });
+  });
+
 })();

@@ -19,4 +19,5 @@
     <string name="offline_title">Koneksi Terputus</string>
     <string name="offline_sub">Pastikan perangkat terhubung ke internet lalu muat ulang halaman.</string>
     <string name="retry_btn">Coba Lagi</string>
+    <string name="widget_name">VIST Owner · Pantau Live</string>
 </resources>

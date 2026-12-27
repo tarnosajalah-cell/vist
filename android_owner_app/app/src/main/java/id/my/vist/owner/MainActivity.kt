@@ -147,6 +147,18 @@ class MainActivity : AppCompatActivity() {
             pendingSharePhotoDataUrl = null
             return payload.toString()
         }
+
+        @JavascriptInterface
+        fun syncWidgetToken(token: String?) {
+            if (currentHost != "vist.my.id" && currentHost != "www.vist.my.id") return
+            val clean = token?.trim().orEmpty()
+            if (clean.length < 32) return
+            val prefs = getSharedPreferences("vist_owner_prefs", Context.MODE_PRIVATE)
+            if (prefs.getString("widget_token", "") != clean) {
+                prefs.edit().putString("widget_token", clean).apply()
+            }
+            VistOwnerWidgetProvider.requestRefresh(applicationContext)
+        }
     }
 
     private fun handleShareIntent(intent: Intent?): Boolean {

@@ -96,7 +96,7 @@ function waf_inspect_request(): void {
     $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
     $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
 
-    if (strlen($uri) > 512 || str_contains($uri, "\0") || str_contains(strtolower($uri), '%00')) {
+    if (strlen($uri) > 2048 || str_contains($uri, "\0") || str_contains(strtolower($uri), '%00')) {
         log_security_event(null, 'waf_bad_url', substr($uri, 0, 120));
         http_response_code(400);
         exit('URL tidak valid.');

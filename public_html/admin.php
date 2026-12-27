@@ -75,7 +75,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=84" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=85" defer></script></body></html>';
     exit;
 }
 
@@ -2315,6 +2315,22 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=84" defer></script>
+<?php
+$ownerWidgetToken = trim((string)cms_get_setting($pdo, 'owner_widget_token', ''));
+if ($ownerWidgetToken === '') {
+    $ownerWidgetToken = bin2hex(random_bytes(32));
+    cms_set_setting($pdo, 'owner_widget_token', $ownerWidgetToken);
+}
+?>
+<script nonce="<?= e(csp_nonce()) ?>">
+(function(){
+  try {
+    if (window.VistAndroidShare && typeof window.VistAndroidShare.syncWidgetToken === 'function') {
+      window.VistAndroidShare.syncWidgetToken(<?= json_encode($ownerWidgetToken) ?>);
+    }
+  } catch (_) {}
+})();
+</script>
+<script src="/assets/app.js?v=85" defer></script>
 </body>
 </html>
