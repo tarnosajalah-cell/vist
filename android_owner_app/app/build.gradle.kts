@@ -11,8 +11,8 @@ android {
         applicationId = "id.my.vist.owner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "2.2.1"
+        versionCode = 13
+        versionName = "2.2.3"
     }
 
     signingConfigs {

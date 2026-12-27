@@ -153,7 +153,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun prefs() = getSharedPreferences("vist_owner_prefs", Context.MODE_PRIVATE)
-    private fun savedToken(): String = prefs().getString("api_token", "").orEmpty()
+    private fun savedWidgetToken(): String = prefs().getString("widget_token", "").orEmpty()
     private fun panelUrl(): String = prefs().getString("panel_url", DEFAULT_PANEL_URL).orEmpty().ifBlank { DEFAULT_PANEL_URL }
     private fun partnerUrl(): String = "${panelUrl().trimEnd('/')}?tab=partner"
 
@@ -278,7 +278,7 @@ class MainActivity : AppCompatActivity() {
                         .setPositiveButton("Keluar") { _, _ ->
                             CookieManager.getInstance().removeAllCookies(null)
                             CookieManager.getInstance().flush()
-                            prefs().edit().remove("api_token").apply()
+                            prefs().edit().remove("api_token").remove("widget_token").apply()
                             VistOwnerWidgetProvider.requestRefresh(this)
                             webView.loadUrl(panelUrl())
                             Toast.makeText(this, "Sesi berhasil dihapus.", Toast.LENGTH_SHORT).show()
@@ -319,7 +319,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             setSupportZoom(false)
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = "$userAgentString VistOwnerApp/2.2.1"
+            userAgentString = "$userAgentString VistOwnerApp/2.2.2"
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -475,7 +475,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showWidgetSyncDialog() {
-        val hasToken = savedToken().isNotEmpty()
+        val hasToken = savedWidgetToken().isNotEmpty()
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 24, 48, 8)
@@ -527,9 +527,11 @@ class MainActivity : AppCompatActivity() {
                         put("totp", totp)
                     })
                     runOnUiThread {
-                        if (r.ok && r.json.optString("token").isNotEmpty()) {
+                        val wToken = r.json.optString("widget_token").ifEmpty { r.json.optString("token") }
+                        if (r.ok && wToken.isNotEmpty()) {
                             prefs().edit()
                                 .putString("api_token", r.json.optString("token"))
+                                .putString("widget_token", wToken)
                                 .putString("last_email", email)
                                 .apply()
                             VistOwnerWidgetProvider.requestRefresh(this)
