@@ -59,7 +59,13 @@ $nusantaraSpots = array_values(array_filter(array_map(static function (array $sp
 }, $nusantaraSpots)));
 $citySlug = sanitize_url_slug((string)($_GET['city_slug'] ?? ''));
 $sort = trim((string)($_GET['sort'] ?? 'terbaru'));
-$maxPrice = (int)($_GET['max_price'] ?? 0);
+$maxPrice = max(0, (int)($_GET['max_price'] ?? 0));
+$minPrice = max(0, (int)($_GET['min_price'] ?? 0));
+$facFilter = strtolower(trim((string)($_GET['fac'] ?? '')));
+$allowedFacFilters = ['putra', 'putri', 'campur', 'ac', 'km-dalam', 'wifi', 'parkir', 'dapur', 'furnished', 'dekat-stasiun'];
+if (!in_array($facFilter, $allowedFacFilters, true)) {
+    $facFilter = '';
+}
 
 $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan'];
 if (!in_array($cat, $allowedCats, true)) {
@@ -110,9 +116,33 @@ if ($citySlug !== '') {
     $where[] = 'p.city_slug = ?';
     $params[] = $citySlug;
 }
+if ($minPrice > 0) {
+    $where[] = 'p.price_amount >= ?';
+    $params[] = $minPrice;
+}
 if ($maxPrice > 0) {
     $where[] = 'p.price_amount <= ?';
     $params[] = $maxPrice;
+}
+if ($facFilter !== '') {
+    $facSqlMap = [
+        'putra' => ['(p.title LIKE ? OR p.facilities LIKE ?)', ['%putra%', '%putra%']],
+        'putri' => ['(p.title LIKE ? OR p.facilities LIKE ?)', ['%putri%', '%putri%']],
+        'campur' => ['(p.title LIKE ? OR p.facilities LIKE ?)', ['%campur%', '%campur%']],
+        'ac' => ['(p.facilities LIKE ? OR p.title LIKE ?)', ['%ac%', '%ac%']],
+        'km-dalam' => ['(p.facilities LIKE ? OR p.facilities LIKE ? OR p.title LIKE ?)', ['%km dalam%', '%kamar mandi dalam%', '%km dalam%']],
+        'wifi' => ['(p.facilities LIKE ? OR p.facilities LIKE ?)', ['%wi-fi%', '%wifi%']],
+        'parkir' => ['(p.facilities LIKE ? OR p.title LIKE ?)', ['%parkir%', '%parkir%']],
+        'dapur' => ['(p.facilities LIKE ? OR p.title LIKE ?)', ['%dapur%', '%dapur%']],
+        'furnished' => ['(p.facilities LIKE ? OR p.title LIKE ?)', ['%furnished%', '%furnished%']],
+        'dekat-stasiun' => ['(p.landmark LIKE ? OR p.landmark LIKE ? OR p.landmark LIKE ? OR p.title LIKE ?)', ['%stasiun%', '%krl%', '%mrt%', '%stasiun%']],
+    ];
+    if (isset($facSqlMap[$facFilter])) {
+        $where[] = $facSqlMap[$facFilter][0];
+        foreach ($facSqlMap[$facFilter][1] as $fp) {
+            $params[] = $fp;
+        }
+    }
 }
 
 $orderBy = match ($sort) {
@@ -730,7 +760,7 @@ $schemas = [
     </div>
   </section>
 
-  <?php $hasActiveFilter = ($q !== '' || $cat !== '' || $citySlug !== '' || $maxPrice > 0); ?>
+  <?php $hasActiveFilter = ($q !== '' || $cat !== '' || $citySlug !== '' || $minPrice > 0 || $maxPrice > 0 || $facFilter !== ''); ?>
   <section class="section reveal" id="katalogHunian">
     <?php if (!empty($properties) || $hasActiveFilter): ?>
     <div class="section-head">
@@ -739,8 +769,78 @@ $schemas = [
         <p class="section-sub"><?= count($properties) ?> <?= e(t('catalog_available')) ?><?= $activeCityName !== '' ? ' · ' . e($activeCityName) : '' ?>.</p>
       </div>
       <?php if ($hasActiveFilter): ?>
-        <a class="btn btn-sm" href="/"><?= e(t('reset_filter')) ?></a>
+        <a class="btn btn-sm" href="<?= $cat !== '' ? '/kategori/' . rawurlencode($cat) : '/' ?>"><?= e(t('reset_filter')) ?></a>
       <?php endif; ?>
+    </div>
+    <?php endif; ?>
+    <?php if ($isLivingTab):
+      $buildLivingUrl = static function (array $overrides) use ($cat, $citySlug, $q, $sort, $minPrice, $maxPrice, $facFilter): string {
+          $qp = array_merge([
+              'cat' => $cat,
+              'city_slug' => $citySlug,
+              'q' => $q,
+              'sort' => $sort !== 'terbaru' ? $sort : '',
+              'min_price' => $minPrice > 0 ? (string)$minPrice : '',
+              'max_price' => $maxPrice > 0 ? (string)$maxPrice : '',
+              'fac' => $facFilter,
+          ], $overrides);
+          $qp = array_filter($qp, static fn($v): bool => $v !== '' && $v !== null);
+          return '/?' . http_build_query($qp) . '#katalogHunian';
+      };
+      $livingBudgets = [
+          ['label' => $lang === 'en' ? 'Any Budget' : 'Semua Harga', 'min' => '', 'max' => '', 'active' => ($minPrice === 0 && $maxPrice === 0)],
+          ['label' => $lang === 'en' ? 'Under Rp1.5M' : '< Rp1,5 jt', 'min' => '', 'max' => '1500000', 'active' => ($minPrice === 0 && $maxPrice === 1500000)],
+          ['label' => 'Rp1,5–3 jt', 'min' => '1500000', 'max' => '3000000', 'active' => ($minPrice === 1500000 && $maxPrice === 3000000)],
+          ['label' => $lang === 'en' ? 'Above Rp3M' : '> Rp3 jt', 'min' => '3000000', 'max' => '', 'active' => ($minPrice === 3000000 && $maxPrice === 0)],
+      ];
+      $livingFacs = $cat === 'apartemen' ? [
+          'furnished' => 'Furnished',
+          'ac' => 'AC',
+          'wifi' => 'Wi-Fi',
+          'parkir' => $lang === 'en' ? 'Parking' : 'Parkir',
+          'dapur' => $lang === 'en' ? 'Kitchen' : 'Dapur',
+          'dekat-stasiun' => $lang === 'en' ? 'Near MRT/KRL' : 'Dekat KRL/MRT',
+      ] : [
+          'putra' => $lang === 'en' ? 'Male Only' : 'Kos Putra',
+          'putri' => $lang === 'en' ? 'Female Only' : 'Kos Putri',
+          'campur' => $lang === 'en' ? 'Mixed' : 'Kos Campur',
+          'ac' => 'AC',
+          'km-dalam' => $lang === 'en' ? 'En-suite Bath' : 'KM Dalam',
+          'wifi' => 'Wi-Fi',
+          'parkir' => $lang === 'en' ? 'Parking' : 'Parkir',
+          'dekat-stasiun' => $lang === 'en' ? 'Near MRT/KRL' : 'Dekat KRL/MRT',
+      ];
+      $livingHubs = ['UI Depok', 'UGM Jogja', 'ITB Bandung', 'BSD', 'Sudirman', 'ITS Surabaya', 'UB Malang', 'Cikarang'];
+    ?>
+    <div class="living-filter-bar" id="livingFilterBar" role="region" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment quick filters' : 'Filter cepat kos dan apartemen' ?>">
+      <div class="lf-row">
+        <span class="lf-label"><?= $lang === 'en' ? 'Monthly Budget' : 'Budget/Bln' ?></span>
+        <div class="lf-chips">
+          <?php foreach ($livingBudgets as $lb): ?>
+            <a class="lf-chip<?= $lb['active'] ? ' active' : '' ?>" href="<?= e($buildLivingUrl(['min_price' => $lb['min'], 'max_price' => $lb['max']])) ?>"<?= $lb['active'] ? ' aria-current="true"' : '' ?>><?= e($lb['label']) ?></a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+      <div class="lf-row">
+        <span class="lf-label"><?= $lang === 'en' ? 'Type &amp; Gear' : 'Tipe &amp; Fasilitas' ?></span>
+        <div class="lf-chips">
+          <?php foreach ($livingFacs as $fKey => $fLbl):
+            $isFacOn = ($facFilter === $fKey);
+          ?>
+            <a class="lf-chip<?= $isFacOn ? ' active' : '' ?>" href="<?= e($buildLivingUrl(['fac' => $isFacOn ? '' : $fKey])) ?>"<?= $isFacOn ? ' aria-current="true"' : '' ?>><?= e($fLbl) ?></a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+      <div class="lf-row">
+        <span class="lf-label"><?= $lang === 'en' ? 'Near Campus &amp; Hub' : 'Dekat Kampus/Kerja' ?></span>
+        <div class="lf-chips">
+          <?php foreach ($livingHubs as $hub):
+            $isHubOn = (strtolower($q) === strtolower($hub));
+          ?>
+            <a class="lf-chip lf-chip-hub<?= $isHubOn ? ' active' : '' ?>" href="<?= e($buildLivingUrl(['q' => $isHubOn ? '' : $hub, 'city_slug' => ''])) ?>"<?= $isHubOn ? ' aria-current="true"' : '' ?>><?= e($hub) ?></a>
+          <?php endforeach; ?>
+        </div>
+      </div>
     </div>
     <?php endif; ?>
 
@@ -762,7 +862,7 @@ $schemas = [
           $propUrl = '/properti/' . $p['slug'];
           $unitLabel = seo_unit_label((string)$p['price_unit']);
           $priceText = format_rupiah((int)$p['price_amount']) . '/' . $unitLabel;
-          $facs = array_slice(array_filter(array_map('trim', explode(',', (string)($p['facilities'] ?? '')))), 0, 3);
+          $facs = array_slice(array_filter(array_map('trim', explode(',', (string)($p['facilities'] ?? '')))), 0, 4);
           $coverSrc = !empty($p['cover_photo']) ? '/' . ltrim((string)$p['cover_photo'], '/') : '/assets/studio-vist.webp';
         ?>
         <article class="card reveal"
@@ -816,6 +916,9 @@ $schemas = [
                 ? ($lang === 'en' ? 'Partner · Gear ↗' : 'Partner · Perlengkapan ↗')
                 : ($lang === 'en' ? 'Partner · Tickets ↗' : 'Partner · Tiket ↗');
             ?>
+            <?php if ($propIsLiving): ?>
+              <div class="living-direct-note"><?= $lang === 'en' ? '0% fee · Direct host WhatsApp' : '0% komisi · Langsung WhatsApp pemilik' ?></div>
+            <?php endif; ?>
             <div class="card-foot" style="flex-wrap:wrap;gap:8px;">
               <div class="price"><?= e(format_rupiah((int)$p['price_amount'])) ?> <small>/ <?= e($unitLabel) ?></small></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
