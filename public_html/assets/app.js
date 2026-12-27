@@ -3052,4 +3052,203 @@ selectRegion(el.getAttribute('data-arch-id'));
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initVistBot);
   else initVistBot();
+
+  /* === VIST v10.18.5: Interactive Product PTZ (Pan, Drag & Pinch-Zoom) === */
+  function initProductPtz() {
+    const stages = Array.from(document.querySelectorAll('[data-ptz-stage="1"]'));
+    if (!stages.length) return;
+
+    let modal = null;
+    let modalImg = null;
+    let modalStage = null;
+    let modalResetBtn = null;
+    let modalCtrl = null;
+
+    function bindPtz(stage, img, resetBtn, btnIn, btnOut, btnFull, isModal) {
+      let scale = 1;
+      let tx = 0;
+      let ty = 0;
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let lastTap = 0;
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+
+      function clampPan() {
+        const rect = stage.getBoundingClientRect();
+        const maxX = Math.max(0, (rect.width * (scale - 1)) / 2);
+        const maxY = Math.max(0, (rect.height * (scale - 1)) / 2);
+        tx = Math.max(-maxX, Math.min(maxX, tx));
+        ty = Math.max(-maxY, Math.min(maxY, ty));
+      }
+
+      function apply() {
+        if (scale <= 1.01) {
+          scale = 1;
+          tx = 0;
+          ty = 0;
+          stage.classList.remove('is-zoomed');
+        } else {
+          clampPan();
+          stage.classList.add('is-zoomed');
+        }
+        img.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + scale.toFixed(2) + ')';
+        if (resetBtn) resetBtn.textContent = scale === 1 ? '1×' : scale.toFixed(1).replace('.0', '') + '×';
+      }
+
+      function zoomTo(nextScale) {
+        scale = Math.max(1, Math.min(4, nextScale));
+        apply();
+      }
+
+      if (btnIn) btnIn.addEventListener('click', (e) => { e.stopPropagation(); zoomTo(scale + 0.6); });
+      if (btnOut) btnOut.addEventListener('click', (e) => { e.stopPropagation(); zoomTo(scale - 0.6); });
+      if (resetBtn) resetBtn.addEventListener('click', (e) => { e.stopPropagation(); zoomTo(1); });
+      if (btnFull && !isModal) {
+        btnFull.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openModal(img.currentSrc || img.src, img.alt || '');
+        });
+      }
+
+      stage.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.ptz-controls')) return;
+        e.preventDefault();
+        zoomTo(scale > 1.2 ? 1 : 2.2);
+      });
+
+      stage.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && scale === 1 && !isModal) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.35 : -0.35;
+        zoomTo(scale + delta);
+      }, { passive: false });
+
+      stage.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.ptz-controls') || scale <= 1) return;
+        dragging = true;
+        stage.classList.add('is-dragging');
+        startX = e.clientX - tx;
+        startY = e.clientY - ty;
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        tx = e.clientX - startX;
+        ty = e.clientY - startY;
+        apply();
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove('is-dragging');
+      });
+
+      stage.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.ptz-controls')) return;
+        if (e.touches.length === 2) {
+          dragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy) || 1;
+          pinchStartScale = scale;
+          stage.classList.add('is-dragging');
+        } else if (e.touches.length === 1) {
+          const now = Date.now();
+          if (now - lastTap < 280) {
+            e.preventDefault();
+            zoomTo(scale > 1.2 ? 1 : 2.2);
+            lastTap = 0;
+            return;
+          }
+          lastTap = now;
+          if (scale > 1) {
+            dragging = true;
+            stage.classList.add('is-dragging');
+            startX = e.touches[0].clientX - tx;
+            startY = e.touches[0].clientY - ty;
+          }
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          zoomTo(pinchStartScale * (dist / pinchStartDist));
+        } else if (e.touches.length === 1 && dragging && scale > 1) {
+          e.preventDefault();
+          tx = e.touches[0].clientX - startX;
+          ty = e.touches[0].clientY - startY;
+          apply();
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchend', () => {
+        dragging = false;
+        pinchStartDist = 0;
+        stage.classList.remove('is-dragging');
+      });
+
+      return { reset: () => zoomTo(1) };
+    }
+
+    function openModal(src, alt) {
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.className = 'ptz-modal hidden';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.innerHTML =
+          '<div class="ptz-modal-bar">' +
+            '<div class="ptz-controls" style="position:static;">' +
+              '<button type="button" class="ptz-btn" data-m-out aria-label="Perkecil">−</button>' +
+              '<button type="button" class="ptz-btn ptz-reset" data-m-reset aria-label="Ukuran normal">1×</button>' +
+              '<button type="button" class="ptz-btn" data-m-in aria-label="Perbesar">+</button>' +
+            '</div>' +
+            '<button type="button" class="ptz-modal-close" data-m-close aria-label="Tutup">×</button>' +
+          '</div>' +
+          '<div class="ptz-modal-stage ptz-stage">' +
+            '<img class="ptz-img" alt="" draggable="false">' +
+          '</div>';
+        document.body.appendChild(modal);
+        modalStage = modal.querySelector('.ptz-modal-stage');
+        modalImg = modal.querySelector('.ptz-img');
+        modalResetBtn = modal.querySelector('[data-m-reset]');
+        modalCtrl = bindPtz(modalStage, modalImg, modalResetBtn, modal.querySelector('[data-m-in]'), modal.querySelector('[data-m-out]'), null, true);
+        const closeModal = () => {
+          modal.classList.add('hidden');
+          document.body.style.overflow = '';
+          if (modalCtrl) modalCtrl.reset();
+        };
+        modal.querySelector('[data-m-close]').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+      }
+      modalImg.src = src;
+      modalImg.alt = alt;
+      if (modalCtrl) modalCtrl.reset();
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    stages.forEach((stage) => {
+      const img = stage.querySelector('.ptz-img');
+      if (!img) return;
+      bindPtz(
+        stage,
+        img,
+        stage.querySelector('[data-ptz-reset]'),
+        stage.querySelector('[data-ptz-in]'),
+        stage.querySelector('[data-ptz-out]'),
+        stage.querySelector('[data-ptz-full]'),
+        false
+      );
+    });
+  }
+  initProductPtz();
+
 })();

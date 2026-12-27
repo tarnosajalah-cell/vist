@@ -823,9 +823,15 @@ $schemas = [
         $spViews = (int)($sp['views_count'] ?? 0);
       ?>
       <article class="auto-spot-card">
-        <a class="auto-spot-media" href="/properti/<?= e((string)$sp['slug']) ?>">
-          <img src="<?= e($spImg) ?>" alt="<?= e((string)$sp['title']) ?>" width="480" height="300" loading="lazy" decoding="async">
-        </a>
+        <div class="auto-spot-media ptz-stage" data-ptz-stage="1">
+          <img class="ptz-img" src="<?= e($spImg) ?>" alt="<?= e((string)$sp['title']) ?>" width="480" height="300" loading="lazy" decoding="async" draggable="false">
+          <div class="ptz-controls" role="group" aria-label="<?= $lang === 'en' ? 'Image zoom controls' : 'Kontrol perbesar gambar' ?>">
+            <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
+            <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
+            <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>">⤢</button>
+          </div>
+        </div>
         <div class="auto-spot-body">
           <span class="auto-spot-badge"><?= e($sc['label']) ?></span>
           <div class="auto-spot-meta">
@@ -1240,8 +1246,14 @@ $destShowAllLabel = match ($cat) {
     </div>
     <div class="pancoh-spotlight-grid">
       <div class="pancoh-media-col">
-        <figure class="pancoh-photo-card">
-          <img src="<?= e($twPhoto) ?>" alt="<?= e($twName) ?>" width="1020" height="612" loading="lazy" decoding="async">
+        <figure class="pancoh-photo-card ptz-stage" data-ptz-stage="1">
+          <img class="ptz-img" src="<?= e($twPhoto) ?>" alt="<?= e($twName) ?>" width="1020" height="612" loading="lazy" decoding="async" draggable="false">
+          <div class="ptz-controls" role="group" aria-label="<?= $lang === 'en' ? 'Image zoom controls' : 'Kontrol perbesar gambar' ?>">
+            <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
+            <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
+            <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>">⤢</button>
+          </div>
           <figcaption class="pancoh-photo-cap">
             <span><?= e($twCity) ?><?= $twProv !== '' ? ', ' . e($twProv) : '' ?></span>
             <span class="pancoh-rating-pill"><?= $lang === 'en' ? 'Top Visited' : 'Paling Ramai' ?></span>
@@ -1288,8 +1300,14 @@ $destShowAllLabel = match ($cat) {
 
     <div class="pancoh-spotlight-grid">
       <div class="pancoh-media-col">
-        <figure class="pancoh-photo-card">
-          <img src="/assets/dest/pancoh-sleman.webp" alt="<?= $lang === 'en' ? 'Desa Ekowisata Pancoh landmark sign and bamboo tower in Girikerto, Turi, Sleman' : 'Tugu Desa Ekowisata Pancoh dan menara bambu di Girikerto, Turi, Sleman' ?>" width="1020" height="612" loading="lazy" decoding="async">
+        <figure class="pancoh-photo-card ptz-stage" data-ptz-stage="1">
+          <img class="ptz-img" src="/assets/dest/pancoh-sleman.webp" alt="<?= $lang === 'en' ? 'Desa Ekowisata Pancoh landmark sign and bamboo tower in Girikerto, Turi, Sleman' : 'Tugu Desa Ekowisata Pancoh dan menara bambu di Girikerto, Turi, Sleman' ?>" width="1020" height="612" loading="lazy" decoding="async" draggable="false">
+          <div class="ptz-controls" role="group" aria-label="<?= $lang === 'en' ? 'Image zoom controls' : 'Kontrol perbesar gambar' ?>">
+            <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
+            <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
+            <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>">⤢</button>
+          </div>
           <figcaption class="pancoh-photo-cap">
             <span><?= $lang === 'en' ? 'Dusun Pancoh, Girikerto, Turi, Sleman' : 'Dusun Pancoh, Girikerto, Turi, Sleman' ?></span>
             <span class="pancoh-rating-pill" aria-label="<?= $lang === 'en' ? 'Rating 4.5 out of 5 from 553 reviews' : 'Rating 4,5 dari 5 berdasarkan 553 ulasan' ?>">★ 4,5 · 553 <?= $lang === 'en' ? 'reviews' : 'ulasan' ?></span>
@@ -1618,9 +1636,15 @@ $destShowAllLabel = match ($cat) {
     ?>
     <div class="auto-spot-grid is-single" style="margin-bottom:16px;">
       <article class="auto-spot-card auto-spot-partner">
-        <a class="auto-spot-media" href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>">
-          <?php if ($taImg !== ''): ?><img src="<?= e($taImg) ?>" alt="<?= e($taTitle !== '' ? $taTitle : $taCta) ?>" width="480" height="300" loading="lazy" decoding="async"><?php endif; ?>
-        </a>
+        <div class="auto-spot-media ptz-stage" data-ptz-stage="1">
+          <?php if ($taImg !== ''): ?><img class="ptz-img" src="<?= e($taImg) ?>" alt="<?= e($taTitle !== '' ? $taTitle : $taCta) ?>" width="480" height="300" loading="lazy" decoding="async" draggable="false"><?php endif; ?>
+          <div class="ptz-controls" role="group" aria-label="<?= $lang === 'en' ? 'Image zoom controls' : 'Kontrol perbesar gambar' ?>">
+            <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
+            <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
+            <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>">⤢</button>
+          </div>
+        </div>
         <div class="auto-spot-body">
           <span class="auto-spot-badge"><?= $lang === 'en' ? 'Most Visited Partner' : 'Sorotan Paling Ramai' ?> · <?= e($taPartner) ?></span>
           <div class="auto-spot-meta">
@@ -2006,6 +2030,6 @@ $destShowAllLabel = match ($cat) {
   </section>
 </div>
 
-<script src="/assets/app.js?v=83" defer></script>
+<script src="/assets/app.js?v=84" defer></script>
 </body>
 </html>

@@ -1904,3 +1904,178 @@ textarea::placeholder,
 [data-theme="dark"] .auto-spot-badge {
   color: #042422;
 }
+
+/* === VIST v10.18.5: Anti-Off-Canvas Filter Wrap & Interactive Product PTZ === */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+.living-filter-bar {
+  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.lf-row {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.lf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: visible;
+  gap: 6px;
+  padding: 2px 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.lf-chip {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 0.76rem;
+}
+.ptz-stage {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  cursor: zoom-in;
+}
+.ptz-stage.is-zoomed {
+  touch-action: none;
+  cursor: grab;
+}
+.ptz-stage.is-zoomed.is-dragging {
+  cursor: grabbing;
+}
+.ptz-img {
+  transform-origin: center center;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  -webkit-user-drag: none;
+}
+.ptz-stage.is-dragging .ptz-img {
+  transition: none;
+}
+.ptz-controls {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+.pancoh-photo-card .ptz-controls {
+  bottom: 48px;
+}
+.ptz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.16s ease, transform 0.14s ease;
+}
+.ptz-btn:hover,
+.ptz-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+  outline: none;
+}
+.ptz-btn:active {
+  transform: scale(0.92);
+}
+.ptz-reset {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+}
+.ptz-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 15, 22, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 16px;
+}
+.ptz-modal.hidden {
+  display: none;
+}
+.ptz-modal-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 1120px;
+  max-height: calc(100vh - 96px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 16px;
+  touch-action: none;
+}
+.ptz-modal-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.ptz-modal-bar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ptz-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptz-img,
+  .ptz-btn {
+    transition: none !important;
+  }
+}
