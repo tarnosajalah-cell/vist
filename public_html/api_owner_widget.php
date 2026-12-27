@@ -20,12 +20,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 }
 
 $ip = client_ip();
-if (!rate_limit_check('owner_widget', $ip, 60, 600)) {
+if (!check_rate_limit('owner_widget', $ip, 60, 600)) {
     widget_json_out(['ok' => false, 'error' => 'Rate limit exceeded'], 429);
 }
 
 $pdo = db();
-ensure_cms_tables($pdo);
+ensure_site_settings_table($pdo);
 ensure_interactions_tables($pdo);
 
 $storedToken = trim((string)cms_get_setting($pdo, 'owner_widget_token', ''));

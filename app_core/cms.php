@@ -1177,3 +1177,17 @@ function reset_owner_theme_override(PDO $pdo, int $adminId): void {
     $stmt->execute(['holiday_card_theme', 'none', $adminId]);
     cms_record_audit($pdo, null, $adminId, 'update', 'ui_settings', 'Nonaktifkan Otoritas Manual -> Kembali Otomatis Harian (24 Tema)', 1);
 }
+
+function cms_get_setting(PDO $pdo, string $key, string $default = ''): string {
+    ensure_site_settings_table($pdo);
+    $st = $pdo->prepare('SELECT setting_value FROM site_settings WHERE setting_key = ? LIMIT 1');
+    $st->execute([$key]);
+    $val = $st->fetchColumn();
+    return $val === false ? $default : (string)$val;
+}
+
+function cms_set_setting(PDO $pdo, string $key, string $value, ?int $adminId = null): void {
+    ensure_site_settings_table($pdo);
+    $st = $pdo->prepare('INSERT INTO site_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)');
+    $st->execute([$key, $value, $adminId]);
+}

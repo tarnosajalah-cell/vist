@@ -33,10 +33,10 @@ function ensure_native_tokens_table(PDO $pdo): void {
 }
 
 $pdo = db();
-ensure_cms_tables($pdo);
+ensure_cms_table($pdo); ensure_site_settings_table($pdo);
 ensure_affiliates_table($pdo);
 ensure_interactions_tables($pdo);
-ensure_totp_table($pdo);
+ensure_2fa_schema();
 ensure_native_tokens_table($pdo);
 
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -56,7 +56,7 @@ $action = preg_replace('/[^a-z0-9_]/', '', strtolower(trim((string)($method === 
 
 // Public native login endpoint
 if ($method === 'POST' && $action === 'login') {
-    if (!rate_limit_check('native_login', $ip, 12, 900)) {
+    if (!check_rate_limit('native_login', $ip, 12, 900)) {
         native_out(['ok' => false, 'error' => 'Terlalu banyak percobaan login. Tunggu 15 menit.'], 429);
     }
     $email = strtolower(trim((string)($input['email'] ?? '')));
@@ -76,12 +76,12 @@ if ($method === 'POST' && $action === 'login') {
     }
 
     $uid = (int)$u['id'];
-    $twoFa = totp_get_user($pdo, $uid);
+    $twoFa = get_or_init_user_2fa($uid);
     if (is_array($twoFa) && !empty($twoFa['enabled'])) {
         if ($totpCode === '') {
             native_out(['ok' => false, 'need_2fa' => true, 'error' => 'Masukkan kode 2FA 6 digit.'], 401);
         }
-        $ok2fa = totp_verify_code((string)$twoFa['secret'], $totpCode);
+        $ok2fa = verify_user_2fa_code($uid, $totpCode);
         if (!$ok2fa) {
             log_security_event($uid, 'native_2fa_fail', 'ip=' . $ip);
             native_out(['ok' => false, 'need_2fa' => true, 'error' => 'Kode 2FA tidak valid.'], 401);
@@ -137,7 +137,7 @@ if (!is_array($admin)) {
 $adminId = (int)$admin['id'];
 $pdo->prepare('UPDATE owner_native_tokens SET last_used_at = NOW() WHERE id = ?')->execute([(int)$admin['tok_id']]);
 
-if (!rate_limit_check('native_api', $ip, 180, 300)) {
+if (!check_rate_limit('native_api', $ip, 180, 300)) {
     native_out(['ok' => false, 'error' => 'Terlalu banyak permintaan.'], 429);
 }
 
