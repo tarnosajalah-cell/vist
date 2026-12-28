@@ -162,12 +162,15 @@ $effectivePriceExpr = $isLivingTab
         : "p.price_amount");
 $baseWhereNoPrice = $where;
 $baseParamsNoPrice = $params;
-if ($minPrice > 0) {
-    $where[] = "($effectivePriceExpr) >= ?";
+if ($minPrice > 0 && $maxPrice > 0) {
+    $where[] = "($effectivePriceExpr) >= ? AND ($effectivePriceExpr) <= ?";
     $params[] = $minPrice;
-}
-if ($maxPrice > 0) {
-    $where[] = "($effectivePriceExpr) <= ?";
+    $params[] = $maxPrice;
+} elseif ($minPrice > 0) {
+    $where[] = "($effectivePriceExpr) > ?";
+    $params[] = $minPrice;
+} elseif ($maxPrice > 0) {
+    $where[] = "($effectivePriceExpr) < ?";
     $params[] = $maxPrice;
 }
 
@@ -177,11 +180,23 @@ $orderBy = match ($sort) {
     default => 'p.is_featured DESC, p.created_at DESC',
 };
 
+$perPage = 24;
+$page = max(1, (int)($_GET['page'] ?? 1));
+$countSql = "SELECT COUNT(*) FROM properties p WHERE " . implode(' AND ', $where);
+$countStmt = $pdo->prepare($countSql);
+$countStmt->execute($params);
+$totalProperties = (int)$countStmt->fetchColumn();
+$totalPages = max(1, (int)ceil($totalProperties / $perPage));
+if ($page > $totalPages) {
+    $page = $totalPages;
+}
+$offset = ($page - 1) * $perPage;
+
 $sql = "SELECT p.*, (SELECT file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
         FROM properties p
         WHERE " . implode(' AND ', $where) . "
         ORDER BY " . $orderBy . "
-        LIMIT 36";
+        LIMIT " . (int)$perPage . " OFFSET " . (int)$offset;
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -207,9 +222,9 @@ $priceTierCounts = [];
 try {
     $cSql = "SELECT
         COUNT(*) AS t0,
-        SUM(CASE WHEN ($effectivePriceExpr) <= ? THEN 1 ELSE 0 END) AS t1,
+        SUM(CASE WHEN ($effectivePriceExpr) < ? THEN 1 ELSE 0 END) AS t1,
         SUM(CASE WHEN ($effectivePriceExpr) >= ? AND ($effectivePriceExpr) <= ? THEN 1 ELSE 0 END) AS t2,
-        SUM(CASE WHEN ($effectivePriceExpr) >= ? THEN 1 ELSE 0 END) AS t3
+        SUM(CASE WHEN ($effectivePriceExpr) > ? THEN 1 ELSE 0 END) AS t3
       FROM properties p WHERE " . implode(' AND ', $baseWhereNoPrice);
     $cStmt = $pdo->prepare($cSql);
     $cStmt->execute(array_merge([
@@ -878,7 +893,14 @@ $schemas = [
     <div class="auto-spot-grid<?= count($spotShowCards) === 1 ? ' is-single' : '' ?>" aria-label="<?= $lang === 'en' ? 'Most visited stays spotlight' : 'Sorotan hunian paling banyak dikunjungi' ?>">
       <?php foreach ($spotShowCards as $sc):
         $sp = $sc['row'];
-        $spImg = !empty($sp['cover_photo']) ? '/' . ltrim((string)$sp['cover_photo'], '/') : '/assets/hero-home.webp';
+        $spCatKey = (string)($sp['category'] ?? 'kos');
+        $spFallbackMap = [
+          'kos' => '/assets/card-kos.webp',
+          'apartemen' => '/assets/hero-apartemen-skyline.webp',
+          'homestay' => '/assets/card-homestay.webp',
+          'penginapan' => '/assets/hero-homestay-terrace.webp',
+        ];
+        $spImg = !empty($sp['cover_photo']) ? '/' . ltrim((string)$sp['cover_photo'], '/') : ($spFallbackMap[$spCatKey] ?? '/assets/card-kos.webp');
         $spViews = (int)($sp['views_count'] ?? 0);
       ?>
       <article class="auto-spot-card">
@@ -895,7 +917,7 @@ $schemas = [
           <span class="auto-spot-badge"><?= e($sc['label']) ?></span>
           <div class="auto-spot-meta">
             <span><?= e((string)$sp['city']) ?>, <?= e((string)$sp['province']) ?></span>
-            <span><?= number_format($spViews, 0, ',', '.') ?> <?= $lang === 'en' ? 'views' : 'kunjungan' ?></span>
+            <span><?= $spViews > 0 ? (number_format($spViews, 0, ',', '.') . ' ' . ($lang === 'en' ? 'views' : 'kunjungan')) : ($lang === 'en' ? 'New Listing' : 'Pilihan Baru') ?></span>
           </div>
           <h3><a href="/properti/<?= e((string)$sp['slug']) ?>"><?= e((string)$sp['title']) ?></a></h3>
           <div class="auto-spot-foot">
@@ -1071,7 +1093,13 @@ $schemas = [
           $unitLabel = seo_unit_label((string)$p['price_unit']);
           $priceText = format_rupiah((int)$p['price_amount']) . '/' . $unitLabel;
           $facs = array_slice(array_filter(array_map('trim', explode(',', (string)($p['facilities'] ?? '')))), 0, 4);
-          $coverSrc = !empty($p['cover_photo']) ? '/' . ltrim((string)$p['cover_photo'], '/') : '/assets/studio-vist.webp';
+          $catFallbackMap = [
+            'kos' => '/assets/card-kos.webp',
+            'apartemen' => '/assets/hero-apartemen-skyline.webp',
+            'homestay' => '/assets/card-homestay.webp',
+            'penginapan' => '/assets/hero-homestay-terrace.webp',
+          ];
+          $coverSrc = !empty($p['cover_photo']) ? '/' . ltrim((string)$p['cover_photo'], '/') : ($catFallbackMap[(string)($p['category'] ?? 'kos')] ?? '/assets/card-kos.webp');
         ?>
         <article class="card reveal"
           data-prop-card
@@ -1124,9 +1152,7 @@ $schemas = [
                 ? ($lang === 'en' ? 'Partner · Gear ↗' : 'Partner · Perlengkapan ↗')
                 : ($lang === 'en' ? 'Partner · Tickets ↗' : 'Partner · Tiket ↗');
             ?>
-            <?php if ($propIsLiving): ?>
-              <div class="living-direct-note"><?= $lang === 'en' ? '0% fee · Direct host WhatsApp' : '0% komisi · Langsung WhatsApp pemilik' ?></div>
-            <?php endif; ?>
+            <div class="living-direct-note"><?= $lang === 'en' ? '0% fee · Direct host WhatsApp' : '0% komisi · Langsung WhatsApp pemilik' ?></div>
             <div class="card-foot" style="flex-wrap:wrap;gap:8px;">
               <div class="price"><?= e(format_rupiah((int)$p['price_amount'])) ?> <small>/ <?= e($unitLabel) ?></small></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1154,6 +1180,42 @@ $schemas = [
         </article>
         <?php endforeach; ?>
       </div>
+      <?php if ($totalPages > 1):
+        $buildPageUrl = static function (int $targetPage) use ($buildLivingUrl): string {
+            $u = $buildLivingUrl([]);
+            if ($targetPage <= 1) return $u;
+            return $u . (str_contains($u, '?') ? '&' : '?') . 'page=' . $targetPage . '#katalogHunian';
+        };
+        $winStart = max(1, $page - 2);
+        $winEnd = min($totalPages, $page + 2);
+      ?>
+      <nav class="vist-pagination" aria-label="<?= $lang === 'en' ? 'Catalog pagination' : 'Navigasi halaman katalog' ?>">
+        <span class="vist-page-summary">
+          <?= $lang === 'en'
+            ? ('Page ' . number_format($page, 0, ',', '.') . ' of ' . number_format($totalPages, 0, ',', '.') . ' · ' . number_format($totalProperties, 0, ',', '.') . ' listings')
+            : ('Halaman ' . number_format($page, 0, ',', '.') . ' dari ' . number_format($totalPages, 0, ',', '.') . ' · ' . number_format($totalProperties, 0, ',', '.') . ' hunian') ?>
+        </span>
+        <div class="vist-page-btns">
+          <?php if ($page > 1): ?>
+            <a class="btn btn-sm" href="<?= e($buildPageUrl($page - 1)) ?>" rel="prev">← <?= $lang === 'en' ? 'Prev' : 'Sebelumnya' ?></a>
+          <?php endif; ?>
+          <?php if ($winStart > 1): ?>
+            <a class="btn btn-sm" href="<?= e($buildPageUrl(1)) ?>">1</a>
+            <?php if ($winStart > 2): ?><span class="vist-page-dots">…</span><?php endif; ?>
+          <?php endif; ?>
+          <?php for ($pg = $winStart; $pg <= $winEnd; $pg++): ?>
+            <a class="btn btn-sm<?= $pg === $page ? ' btn-primary' : '' ?>" href="<?= e($buildPageUrl($pg)) ?>"<?= $pg === $page ? ' aria-current="page"' : '' ?>><?= $pg ?></a>
+          <?php endfor; ?>
+          <?php if ($winEnd < $totalPages): ?>
+            <?php if ($winEnd < $totalPages - 1): ?><span class="vist-page-dots">…</span><?php endif; ?>
+            <a class="btn btn-sm" href="<?= e($buildPageUrl($totalPages)) ?>"><?= $totalPages ?></a>
+          <?php endif; ?>
+          <?php if ($page < $totalPages): ?>
+            <a class="btn btn-sm" href="<?= e($buildPageUrl($page + 1)) ?>" rel="next"><?= $lang === 'en' ? 'Next' : 'Berikutnya' ?> →</a>
+          <?php endif; ?>
+        </div>
+      </nav>
+      <?php endif; ?>
       <?php if (!empty($affiliateOffers)): ?>
       <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
         <?= $lang === 'en'
@@ -2285,6 +2347,6 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=92" defer></script>
+<script src="/assets/app.js?v=94" defer></script>
 </body>
 </html>

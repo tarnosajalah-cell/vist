@@ -2953,3 +2953,63 @@ html[data-theme="dark"] .inq-bubble.is-owner{background:rgba(45,212,191,.14);bor
   color: var(--ink);
   border: 1px solid var(--line);
 }
+
+.room-tier-card {
+  display: flex;
+  flex-direction: column;
+}
+.room-tier-card > .btn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.rent-calc-controls {
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+}
+@media (max-width: 640px) {
+  .rent-calc-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  content-visibility: auto;
+  contain-intrinsic-size: 380px 460px;
+}
+.vist-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+}
+.vist-page-summary {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.vist-page-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.vist-page-dots {
+  color: var(--muted);
+  padding: 0 4px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .vist-pagination {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .vist-page-btns {
+    justify-content: center;
+  }
+}

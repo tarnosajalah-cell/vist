@@ -971,6 +971,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=92" defer></script>
+<script src="/assets/app.js?v=94" defer></script>
 </body>
 </html>

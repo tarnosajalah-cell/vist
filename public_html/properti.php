@@ -267,6 +267,10 @@ $inqDurations = inquiry_allowed_durations($lang);
             <strong class="kos-spec-v"><?= e($curfewStr) ?></strong>
           </div>
           <?php endif; ?>
+          <div class="kos-spec-item">
+            <span class="kos-spec-k"><?= $lang === 'en' ? 'Booking Fee' : 'Biaya Layanan' ?></span>
+            <strong class="kos-spec-v is-ok"><?= $lang === 'en' ? '0% · Direct Owner' : '0% Komisi · Langsung Pemilik' ?></strong>
+          </div>
         </div>
 
         <div class="kos-quick-jump-row">
@@ -751,9 +755,9 @@ $inqDurations = inquiry_allowed_durations($lang);
 </div>
 
 <div id="lightboxModal" class="modal-backdrop hidden">
-  <img id="lightboxImg" class="lightbox-img" src="" alt="Preview">
+  <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti">
 </div>
 
-<script src="/assets/app.js?v=92" defer></script>
+<script src="/assets/app.js?v=94" defer></script>
 </body>
 </html>
