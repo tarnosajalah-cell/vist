@@ -50,9 +50,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Lengkapi nama, email valid, nomor WhatsApp aktif, dan kata sandi minimal 8 karakter.';
         } else {
             $pdo = db();
+            if (is_permanently_banned_tenant($pdo, $email, $wa)) { $error = 'Akun atau nomor WhatsApp ini diblokir permanen karena tagihan paket tidak dikonfirmasi hingga H+7.'; } elseif (true) { /* continue */ }
             $check = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
             $check->execute([$email]);
-            if ($check->fetch()) {
+            if ($error !== '') { /* blocked */ } elseif ($check->fetch()) {
                 $error = 'Email sudah terdaftar. Silakan masuk.';
             } else {
                 $hash = hash_password_secure($password);
@@ -78,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!check_rate_limit('login', client_ip() . '|' . $email, 6, 900)) {
             $error = 'Terlalu banyak percobaan masuk. Coba 15 menit lagi.';
         } else {
+            if (is_permanently_banned_tenant(db(), $email, '')) { $error = 'Akun ini diblokir permanen karena melewati batas konfirmasi pembayaran H+7.'; }
             $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE email = ? LIMIT 1');
             $stmt->execute([$email]);
             $row = $stmt->fetch();
@@ -201,6 +203,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=94" defer></script>
+<script src="/assets/app.js?v=98" defer></script>
 </body>
 </html>

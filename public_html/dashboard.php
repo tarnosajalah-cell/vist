@@ -14,6 +14,8 @@ $lang = current_lang();
 $pdo = db();
 ensure_property_plan_columns($pdo);
 ensure_property_suite_schema($pdo);
+sweep_expired_paid_plans($pdo);
+$ownerExpiringPlans = get_expiring_paid_properties($pdo, 7, (int)$user['id']);
 seed_nusantara_locations($pdo);
 $flashOk = '';
 $flashErr = '';
@@ -101,7 +103,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashErr = $ytErr;
         } elseif (mb_strlen($title) < 6 || $city === '' || $province === '' || $landmark === '' || $price < 10000) {
             $flashErr = 'Lengkapi judul, provinsi, kota, patokan terdekat, dan harga yang valid.';
-        } elseif ($act === 'update_property') {
+        } else {
+            $aiGuard = gemini_guardian_and_translate_property([
+                'category' => $cat, 'city' => $city, 'title' => $title, 'landmark' => $landmark,
+                'facilities' => $facilities, 'description' => $desc, 'curfew_rule' => $suiteFields['curfew_rule'],
+            ]);
+            if (empty($aiGuard['ok'])) {
+                $flashErr = (string)($aiGuard['error'] ?? 'Data belum dapat diterbitkan karena tidak sesuai ketentuan VIST.');
+            } elseif ($act === 'update_property') {
+                $title = (string)$aiGuard['title'];
+                $landmark = (string)$aiGuard['landmark'];
+                $facilities = (string)$aiGuard['facilities'];
+                $desc = (string)$aiGuard['description'];
+                $suiteFields['curfew_rule'] = (string)$aiGuard['curfew_rule'];
             $propId = (int)($_POST['property_id'] ?? 0);
             $owned = require_owned_property($propId, (int)$user['id']);
             $citySlug = make_slug($city);
@@ -136,6 +150,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $propId,
                 (int)$user['id'],
             ]);
+            $pdo->prepare('UPDATE properties SET title_en = ?, landmark_en = ?, facilities_en = ?, description_en = ?, curfew_rule_en = ?, ai_guardian_note = ? WHERE id = ?')
+                ->execute([$aiGuard['title_en'], $aiGuard['landmark_en'], $aiGuard['facilities_en'], $aiGuard['description_en'], $aiGuard['curfew_rule_en'], $aiGuard['ai_guardian_note'], $propId]);
             save_property_room_tiers($pdo, $propId, $_POST);
             log_security_event((int)$user['id'], 'property_updated', (string)$owned['slug']);
             $base = seo_base_url();
@@ -143,6 +159,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $editProp = null;
             $flashOk = 'Perubahan disimpan · Otomatis masuk Tab ' . seo_category_label($cat) . ' & terikat filter Pilih Harga (Rp' . number_format($price, 0, ',', '.') . '/' . $unit . ').';
         } else {
+            $title = (string)$aiGuard['title'];
+            $landmark = (string)$aiGuard['landmark'];
+            $facilities = (string)$aiGuard['facilities'];
+            $desc = (string)$aiGuard['description'];
+            $suiteFields['curfew_rule'] = (string)$aiGuard['curfew_rule'];
             $citySlug = make_slug($city);
             $slug = make_slug($title . '-' . $city) . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
             $ins = $pdo->prepare(
@@ -178,6 +199,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             $newPropId = (int)$pdo->lastInsertId();
             if ($newPropId > 0) {
+                $pdo->prepare('UPDATE properties SET title_en = ?, landmark_en = ?, facilities_en = ?, description_en = ?, curfew_rule_en = ?, ai_guardian_note = ? WHERE id = ?')
+                    ->execute([$aiGuard['title_en'], $aiGuard['landmark_en'], $aiGuard['facilities_en'], $aiGuard['description_en'], $aiGuard['curfew_rule_en'], $aiGuard['ai_guardian_note'], $newPropId]);
                 save_property_room_tiers($pdo, $newPropId, $_POST);
             }
             log_security_event((int)$user['id'], 'property_created', $slug);
@@ -189,6 +212,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             $flashOk = 'Properti diterbitkan · Otomatis masuk Tab ' . seo_category_label($cat) . ' & terikat filter Pilih Harga (Rp' . number_format($price, 0, ',', '.') . '/' . $unit . '). Sekarang unggah foto dari HP.';
         }
+            }
     } elseif ($act === 'delete_property') {
         $propId = (int)($_POST['property_id'] ?? 0);
         require_owned_property($propId, (int)$user['id']);
@@ -353,6 +377,34 @@ $recentLogs = $logStmt->fetchAll();
 </header>
 
 <main id="mainContent" class="container section">
+<?php if (!empty($ownerExpiringPlans)):
+  $monCfgDash = cms_get_monetization_settings($pdo);
+  $adminWaDash = preg_replace('/\D+/', '', (string)($monCfgDash['sponsor_whatsapp'] ?? '62895422877128')) ?: '62895422877128';
+?>
+<section class="panel" style="margin-bottom:18px;border:1.5px solid #d97706;background:rgba(245,158,11,.08);" role="status">
+  <strong style="display:block;margin-bottom:6px;color:#b45309;">Pengingat Masa Aktif &amp; Konfirmasi Pembayaran Paket</strong>
+  <?php foreach ($ownerExpiringPlans as $oep):
+    $oTier = ((string)$oep['plan_tier'] === 'pro') ? 'Pro Video' : 'Sorotan';
+    $oDays = (int)($oep['days_left'] ?? 0);
+    $oPurge = max(0, (int)($oep['days_to_purge'] ?? 0));
+    $oDate = date('d-m-Y', strtotime((string)$oep['plan_expires_at']));
+    $oGrace = ($oDays < 0);
+    $renewMsg = "Halo Admin VIST, saya ingin konfirmasi pembayaran / perpanjangan paket " . $oTier . " (30 hari) untuk properti "" . $oep['title'] . "" (jatuh tempo " . $oDate . ").";
+  ?>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px;">
+    <span style="font-size:.88rem;<?= $oGrace ? 'color:#b91c1c;font-weight:600;' : '' ?>">
+      <?php if ($oGrace): ?>
+        PERINGATAN H+7: Paket <strong><?= e($oTier) ?></strong> untuk <strong><?= e((string)$oep['title']) ?></strong> telah jatuh tempo (<?= e($oDate) ?>) dan diturunkan sementara. Konfirmasi pembayaran dalam <strong><?= $oPurge ?> hari</strong> agar iklan &amp; akun tidak terhapus serta diblokir permanen otomatis.
+      <?php else: ?>
+        Paket <strong><?= e($oTier) ?></strong> untuk <strong><?= e((string)$oep['title']) ?></strong> berakhir dalam <strong><?= $oDays ?> hari</strong> (<?= e($oDate) ?>). Jika belum dikonfirmasi hingga H+7 setelah jatuh tempo, iklan &amp; akun otomatis dihapus dan diblokir permanen.
+      <?php endif; ?>
+    </span>
+    <a class="btn btn-sm btn-primary" href="https://wa.me/<?= e($adminWaDash) ?>?text=<?= rawurlencode($renewMsg) ?>" target="_blank" rel="noopener noreferrer">Konfirmasi via WhatsApp</a>
+  </div>
+  <?php endforeach; ?>
+</section>
+<?php endif; ?>
+
   <div class="section-head">
     <div>
       <h1 class="section-title"><?= $lang === 'en' ? 'Hello,' : 'Halo,' ?> <?= e($user['name']) ?></h1>
@@ -730,8 +782,8 @@ $recentLogs = $logStmt->fetchAll();
               <button type="button" class="btn btn-sm" id="geoFillBtn" data-geo-fill>Ambil Lokasi GPS Saya Sekarang</button>
             </div>
             <div class="grid-2" style="gap:10px;">
-              <input id="f_lat" class="input" type="text" inputmode="decimal" name="latitude" value="<?= e((string)($editProp['latitude'] ?? '')) ?>" placeholder="Latitude (mis. -6.2654321)">
-              <input id="f_lng" class="input" type="text" inputmode="decimal" name="longitude" value="<?= e((string)($editProp['longitude'] ?? '')) ?>" placeholder="Longitude (mis. 106.6234567)">
+              <input id="f_lat" class="input" type="text" inputmode="decimal" name="latitude" value="<?= e((string)($editProp['latitude'] ?? '')) ?>" placeholder="Garis Lintang (mis. -6.2654321)">
+              <input id="f_lng" class="input" type="text" inputmode="decimal" name="longitude" value="<?= e((string)($editProp['longitude'] ?? '')) ?>" placeholder="Garis Bujur (mis. 106.6234567)">
             </div>
             <small id="geoFillStatus" class="stat-label">Jika berdiri di lokasi kos/apartemen, ketuk tombol GPS agar rute Google Maps akurat hingga depan gerbang.</small>
           </div>
@@ -971,6 +1023,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=94" defer></script>
+<script src="/assets/app.js?v=98" defer></script>
 </body>
 </html>

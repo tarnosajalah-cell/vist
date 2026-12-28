@@ -23,8 +23,8 @@ function json_out(array $data, int $code = 200): void {
 if ($method === 'GET') {
     $action = preg_replace('/[^a-z0-9_]/', '', strtolower(trim((string)($_GET['action'] ?? '')))) ?? '';
     if ($action === 'summary') {
-        $rawKeys = trim((string)($_GET['keys'] ?? ''));
-        $keys = $rawKeys !== '' ? explode(',', $rawKeys) : [];
+        $rawKeys = substr(trim((string)($_GET['keys'] ?? '')), 0, 2048);
+        $keys = $rawKeys !== '' ? array_slice(explode(',', $rawKeys), 0, 60) : [];
         json_out(['ok' => true, 'items' => interaction_get_summary($pdo, $keys, $visitorHash)]);
     }
     if ($action === 'comments') {

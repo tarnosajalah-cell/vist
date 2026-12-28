@@ -3,6 +3,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app_core/security.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
+verify_host_header(app_config());
+waf_inspect_request();
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

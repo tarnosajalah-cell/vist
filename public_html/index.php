@@ -31,6 +31,7 @@ $liveGpsRadiusKm = (int)($uiCardSettings['live_gps_radius_km'] ?? 15);
 seed_nusantara_locations($pdo);
 seed_verified_kost89_property($pdo);
 seed_kost89_suite_data($pdo);
+sweep_expired_paid_plans($pdo);
 $nusantaraSpots = nusantara_destinations();
 
 $q = sanitize_search_input((string)($_GET['q'] ?? ''));
@@ -176,8 +177,8 @@ if ($minPrice > 0 && $maxPrice > 0) {
 
 $orderBy = match ($sort) {
     'termurah' => '(' . $effectivePriceExpr . ') ASC, p.created_at DESC',
-    'populer' => 'p.views_count DESC, p.is_featured DESC, p.created_at DESC',
-    default => 'p.is_featured DESC, p.created_at DESC',
+    'populer' => 'p.views_count DESC, p.created_at DESC',
+    default => "CASE WHEN p.plan_tier = 'pro' AND p.is_featured = 1 THEN 0 WHEN p.plan_tier = 'featured' AND p.is_featured = 1 THEN 1 WHEN p.is_verified = 1 THEN 2 ELSE 3 END ASC, p.updated_at DESC, p.created_at DESC",
 };
 
 $perPage = 24;
@@ -412,6 +413,7 @@ $schemas = [
     'preload_image' => $initialHeroSrc,
     'schemas' => $schemas,
 ]) ?>
+  <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 </head>
 <body class="has-bottom-nav">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Langsung ke konten utama' ?></a>
@@ -910,7 +912,7 @@ $schemas = [
             <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
             <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
             <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
-            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>">⤢</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
           </div>
         </div>
         <div class="auto-spot-body">
@@ -919,9 +921,9 @@ $schemas = [
             <span><?= e((string)$sp['city']) ?>, <?= e((string)$sp['province']) ?></span>
             <span><?= $spViews > 0 ? (number_format($spViews, 0, ',', '.') . ' ' . ($lang === 'en' ? 'views' : 'kunjungan')) : ($lang === 'en' ? 'New Listing' : 'Pilihan Baru') ?></span>
           </div>
-          <h3><a href="/properti/<?= e((string)$sp['slug']) ?>"><?= e((string)$sp['title']) ?></a></h3>
+          <h3><a href="/properti/<?= e((string)$sp['slug']) ?>"><?= e(prop_localized_field($sp, 'title', $lang)) ?></a></h3>
           <div class="auto-spot-foot">
-            <strong class="price">Rp <?= number_format((int)$sp['price_amount'], 0, ',', '.') ?> <small>/<?= e((string)$sp['price_unit']) ?></small></strong>
+            <strong class="price">Rp <?= number_format((int)$sp['price_amount'], 0, ',', '.') ?> <small>/<?= e(seo_unit_label((string)$sp['price_unit'])) ?></small></strong>
             <a class="btn btn-primary btn-sm" href="/properti/<?= e((string)$sp['slug']) ?>"><?= $lang === 'en' ? 'View Details' : 'Lihat Detail' ?></a>
           </div>
         </div>
@@ -1092,7 +1094,10 @@ $schemas = [
           $propUrl = '/properti/' . $p['slug'];
           $unitLabel = seo_unit_label((string)$p['price_unit']);
           $priceText = format_rupiah((int)$p['price_amount']) . '/' . $unitLabel;
-          $facs = array_slice(array_filter(array_map('trim', explode(',', (string)($p['facilities'] ?? '')))), 0, 4);
+          $locFacStr = prop_localized_field($p, 'facilities', $lang);
+          $locTitle = prop_localized_field($p, 'title', $lang);
+          $locLandmark = prop_localized_field($p, 'landmark', $lang);
+          $facs = array_slice(array_filter(array_map('trim', explode(',', $locFacStr))), 0, 4);
           $catFallbackMap = [
             'kos' => '/assets/card-kos.webp',
             'apartemen' => '/assets/hero-apartemen-skyline.webp',
@@ -1101,7 +1106,7 @@ $schemas = [
           ];
           $coverSrc = !empty($p['cover_photo']) ? '/' . ltrim((string)$p['cover_photo'], '/') : ($catFallbackMap[(string)($p['category'] ?? 'kos')] ?? '/assets/card-kos.webp');
         ?>
-        <article class="card reveal"
+        <article class="card reveal<?= ((int)$p['is_featured'] === 1 && (string)($p['plan_tier'] ?? '') === 'pro') ? ' is-pro-card' : '' ?>"
           data-prop-card
           data-prop-id="<?= (int)$p['id'] ?>"
           data-cat="<?= e($p['category']) ?>"
@@ -1114,7 +1119,9 @@ $schemas = [
             </a>
             <div class="card-badges">
               <span class="pill"><?= e(seo_category_label((string)$p['category'])) ?></span>
-              <?php if ((int)$p['is_featured'] === 1): ?>
+              <?php if ((int)$p['is_featured'] === 1 && (string)($p['plan_tier'] ?? '') === 'pro'): ?>
+                <span class="pill pill-pro">Pro Video</span>
+              <?php elseif ((int)$p['is_featured'] === 1): ?>
                 <span class="pill pill-accent"><?= e(t('badge_featured')) ?></span>
               <?php endif; ?>
               <?php if ((int)$p['is_verified'] === 1): ?>
@@ -1136,7 +1143,7 @@ $schemas = [
             </div>
           </div>
           <div class="card-body">
-            <div class="card-loc"><?= e($p['city']) ?>, <?= e($p['province']) ?> · <?= e($p['landmark']) ?></div>
+            <div class="card-loc"><?= e($p['city']) ?>, <?= e($p['province']) ?> · <?= e($locLandmark) ?></div>
             <h3 class="card-title"><a href="<?= e($propUrl) ?>"><?= e($p['title']) ?></a></h3>
             <?php if (!empty($facs)): ?>
               <div class="fac-list">
@@ -1447,7 +1454,7 @@ $destShowAllLabel = match ($cat) {
             <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
             <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
             <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
-            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>">⤢</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
           </div>
           <figcaption class="pancoh-photo-cap">
             <span><?= e($twCity) ?><?= $twProv !== '' ? ', ' . e($twProv) : '' ?></span>
@@ -1501,7 +1508,7 @@ $destShowAllLabel = match ($cat) {
             <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
             <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
             <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
-            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>">⤢</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
           </div>
           <figcaption class="pancoh-photo-cap">
             <span><?= $lang === 'en' ? 'Dusun Pancoh, Girikerto, Turi, Sleman' : 'Dusun Pancoh, Girikerto, Turi, Sleman' ?></span>
@@ -1837,7 +1844,7 @@ $destShowAllLabel = match ($cat) {
             <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
             <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
             <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
-            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>">⤢</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
           </div>
         </div>
         <div class="auto-spot-body">
@@ -1984,8 +1991,8 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
     : '/daftar';
   $waCustomWebUrl = $sponsorWa !== ''
     ? 'https://wa.me/' . $sponsorWa . '?text=' . rawurlencode($lang === 'en'
-        ? 'Hello VIST, I am interested in a Custom Brand Website (Turnkey VPS, Full SEO, Integrated AI Chat, Security, starting from Rp4.9 million). Could we discuss details?'
-        : 'Halo VIST, saya tertarik jasa pembuatan Website Brand Sendiri terima beres (VPS cepat, Full SEO, AI terintegrasi, keamanan lengkap, mulai Rp4,9 juta). Boleh konsultasi detailnya?')
+        ? 'Hello VIST, I am interested in a Custom Brand Website (Turnkey VPS, mudah ditemukan di Google, Integrated AI Chat, Security, starting from Rp4.9 million). Could we discuss details?'
+        : 'Halo VIST, saya tertarik jasa pembuatan Website Brand Sendiri terima beres (server cepat, mudah ditemukan di Google, AI terintegrasi, keamanan lengkap, mulai Rp4,9 juta). Boleh konsultasi detailnya?')
     : '/daftar';
   $waExtAttr = $sponsorWa !== '' ? ' target="_blank" rel="noopener noreferrer"' : '';
 ?>
@@ -2008,7 +2015,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <h3><?= $lang === 'en' ? 'Free Listing' : 'Gratis' ?></h3>
         <div class="monetize-price"><strong>Rp0</strong><span>/ <?= $lang === 'en' ? 'forever' : 'selamanya' ?></span></div>
         <ul class="monetize-list">
-          <li><?= $lang === 'en' ? 'Up to 4 photos + custom shortlink (vist.my.id/kos_a)' : 'Hingga 4 foto + tautan singkat (vist.my.id/kos_a)' ?></li>
+          <li><?= $lang === 'en' ? 'Up to 4 photos + custom short link (vist.my.id/kos_a)' : 'Hingga 4 foto + tautan singkat (vist.my.id/kos_a)' ?></li>
           <li><?= $lang === 'en' ? 'Up to 2 room types + rent estimator & Google Maps route' : 'Hingga 2 tipe kamar + simulasi sewa & rute Google Maps' ?></li>
           <li><?= $lang === 'en' ? 'Direct WhatsApp, private inbox & basic view stats' : 'Chat WA langsung, kotak masuk pribadi & ringkasan kunjungan' ?></li>
           <li><?= $lang === 'en' ? '0% booking commission forever' : '0% komisi booking selamanya' ?></li>
@@ -2038,7 +2045,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
           <li><?= $lang === 'en' ? 'All Featured perks + up to 12 photos & 6 room types' : 'Semua fitur Sorotan + hingga 12 foto & 6 tipe kamar' ?></li>
           <li><?= $lang === 'en' ? 'Full 14-day analytics & per-unit performance funnel' : 'Analitik 14 hari lengkap & performa per unit properti' ?></li>
           <li><?= $lang === 'en' ? 'Lightweight YouTube room tour embed (zero slowdown)' : 'Video tur YouTube ringan (dimuat saat diklik, tetap cepat)' ?></li>
-          <li><?= $lang === 'en' ? 'Done-for-you photo, room rates & SEO setup via WA' : 'Terima Beres: dibantu rapikan foto, daftar harga & deskripsi via WA' ?></li>
+          <li><?= $lang === 'en' ? 'Done-for-you photo, room rates & Google search setup via WA' : 'Terima Beres: dibantu rapikan foto, daftar harga & deskripsi via WA' ?></li>
         </ul>
         <a class="btn btn-primary" href="<?= e($waTerimaBeresUrl) ?>"<?= $waExtAttr ?>><?= $sponsorWa !== '' ? ($lang === 'en' ? 'Order Pro Video via WA' : 'Pilih Paket Pro Video') : ($lang === 'en' ? 'Register Host' : 'Daftar Pemilik') ?> →</a>
       </article>
@@ -2047,14 +2054,14 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
     <article class="monetize-enterprise-card">
       <div class="monetize-enterprise-copy">
         <span class="monetize-tier is-pro"><?= $lang === 'en' ? 'Enterprise · Turnkey Brand Website' : 'Eksklusif · Website Brand Sendiri' ?></span>
-        <h3><?= $lang === 'en' ? 'Build Your Own Turnkey Website: Full SEO &amp; Modern Security' : 'Jasa Buat Website Sendiri: Full SEO, Aman, dan Tinggal Pakai' ?></h3>
+        <h3><?= $lang === 'en' ? 'Build Your Own Turnkey Website: mudah ditemukan di Google &amp; Modern Security' : 'Jasa Buat Website Sendiri: mudah ditemukan di Google, Aman, dan Tinggal Pakai' ?></h3>
         <p><?= $lang === 'en'
-          ? 'Own a fast, modern website under your own brand domain on dedicated VPS hosting with Full SEO, integrated AI guest assistant, layered security, and a complete management panel, ready to use.'
-          : 'Miliki website profesional dengan domain brand Anda sendiri di server VPS cepat, lengkap dengan struktur Full SEO Google, asisten AI terintegrasi, keamanan berlapis, dan panel kelola yang langsung siap pakai.' ?></p>
+          ? 'Own a fast, modern website under your own brand domain on dedicated VPS hosting with mudah ditemukan di Google, integrated AI guest assistant, layered security, and a complete management panel, ready to use.'
+          : 'Miliki website profesional dengan domain brand Anda sendiri di server server cepat, lengkap dengan struktur mudah ditemukan di Google Google, asisten AI terintegrasi, keamanan berlapis, dan panel kelola yang langsung siap pakai.' ?></p>
         <ul class="monetize-enterprise-tags">
           <li><?= $lang === 'en' ? 'Custom Domain &amp; Fast VPS' : 'Domain Sendiri &amp; Server VPS Cepat' ?></li>
           <li><?= $lang === 'en' ? 'Integrated AI Assistant' : 'Asisten AI Terintegrasi' ?></li>
-          <li><?= $lang === 'en' ? 'Full SEO Ready' : 'Full SEO Siap Google' ?></li>
+          <li><?= $lang === 'en' ? 'mudah ditemukan di Google Ready' : 'mudah ditemukan di Google Siap Google' ?></li>
           <li><?= $lang === 'en' ? 'Layered Security &amp; 2FA' : 'Keamanan Berlapis &amp; 2FA' ?></li>
           <li><?= $lang === 'en' ? 'Turnkey · Custom Scale' : 'Terima Beres · Bisa Disesuaikan' ?></li>
         </ul>
@@ -2347,6 +2354,6 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=94" defer></script>
+<script src="/assets/app.js?v=98" defer></script>
 </body>
 </html>

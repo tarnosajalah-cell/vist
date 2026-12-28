@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
 require_once dirname(__DIR__) . '/app_core/inquiries.php';
+require_once dirname(__DIR__) . '/app_core/property_suite.php';
 require_once dirname(__DIR__) . '/app_core/totp.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
@@ -63,7 +64,54 @@ if (!$adminUser) {
         'description' => 'Restricted',
         'canonical' => seo_base_url() . $adminPath,
         'robots' => 'noindex, nofollow',
-    ]) . '</head><body><main class="container section" style="max-width:420px;margin-top:48px;"><div class="panel">';
+    ]) . '</head><body><main class="container section" style="max-width:420px;margin-top:48px;">
+<?php if (!empty($expiringPaidList)): ?>
+<section class="panel" style="margin-bottom:18px;border:1.5px solid #d97706;background:rgba(245,158,11,.06);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+    <div>
+      <span class="pill" style="background:rgba(245,158,11,.18);color:#b45309;font-weight:700;">Pengingat Tagihan &amp; Batas Auto-Delete H+7</span>
+      <h3 style="margin:6px 0 2px;font-size:1.05rem;"><?= count($expiringPaidList) ?> properti berbayar mendekati / melewati jatuh tempo</h3>
+    </div>
+  </div>
+  <div style="display:grid;gap:8px;">
+    <?php foreach ($expiringPaidList as $ep):
+      $epPid = (int)$ep['id'];
+      $epWa = preg_replace('/\D+/', '', (string)($ep['whatsapp'] ?? ''));
+      if (str_starts_with($epWa, '0')) $epWa = '62' . substr($epWa, 1);
+      $epTierLbl = ((string)$ep['plan_tier'] === 'pro') ? 'Pro Video' : 'Sorotan';
+      $epDays = (int)($ep['days_left'] ?? 0);
+      $epToPurge = max(0, (int)($ep['days_to_purge'] ?? 0));
+      $epDate = date('d-m-Y', strtotime((string)$ep['plan_expires_at']));
+      $isGrace = ($epDays < 0);
+      $epMsg = $isGrace
+        ? ("Halo Kak " . ($ep['owner_name'] ?: 'Pemilik') . ", paket " . $epTierLbl . " untuk "" . $ep['title'] . "" telah melewati jatuh tempo (" . $epDate . "). Mohon konfirmasi pembayaran maksimal " . $epToPurge . " hari lagi (H+7) agar iklan dan akun tidak terhapus serta terblokir permanen otomatis.")
+        : ("Halo Kak " . ($ep['owner_name'] ?: 'Pemilik') . ", pengingat VIST (vist.my.id): paket " . $epTierLbl . " untuk "" . $ep['title'] . "" berakhir dalam " . $epDays . " hari (" . $epDate . "). Balas pesan ini untuk konfirmasi perpanjangan 30 hari ya.");
+    ?>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid <?= $isGrace ? '#dc2626' : 'var(--line)' ?>;">
+      <div>
+        <strong><?= e((string)$ep['title']) ?></strong>
+        <span class="pill" style="margin-left:6px;<?= $isGrace ? 'background:rgba(220,38,38,.14);color:#b91c1c;' : '' ?>">
+          <?= e($epTierLbl) ?> · <?= $isGrace ? ('Tenggang Auto-Down · Hapus & Ban ' . $epToPurge . ' hari lagi') : ('Sisa ' . $epDays . ' hari · s.d. ' . e($epDate)) ?>
+        </span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <form method="post" style="display:inline;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="confirm_plan_payment">
+          <input type="hidden" name="target_id" value="<?= $epPid ?>">
+          <input type="hidden" name="sig" value="<?= e(sign_action('confirm_plan_payment', $epPid)) ?>">
+          <button type="submit" class="btn btn-sm btn-primary">Konfirmasi Bayar (+30 Hari)</button>
+        </form>
+        <?php if ($epWa !== ''): ?>
+          <a class="btn btn-sm" href="https://wa.me/<?= e($epWa) ?>?text=<?= rawurlencode($epMsg) ?>" target="_blank" rel="noopener noreferrer">Kirim Pengingat WA</a>
+        <?php endif; ?>
+      </div>
+    </div>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
+<div class="panel">';
     echo '<div class="guide-meta" style="margin-bottom:6px;">Panel Pemilik VIST</div>';
     echo '<h1 class="section-title" style="font-size:1.35rem;margin-bottom:16px;">Masuk Pemilik</h1>';
     if ($loginErr !== '') {
@@ -76,7 +124,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=94" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=98" defer></script></body></html>';
     exit;
 }
 
@@ -410,10 +458,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($act === 'set_plan_tier') {
         $pid = (int)$targetId;
         $newTier = normalize_plan_tier((string)($_POST['plan_tier'] ?? 'free'));
-        $isFeat = $newTier === 'free' ? 0 : 1;
-        $pdo->prepare('UPDATE properties SET plan_tier = ?, is_featured = ? WHERE id = ?')->execute([$newTier, $isFeat, $pid]);
-        log_security_event((int)$admin['id'], 'admin_set_plan_tier', 'prop=' . $pid . ':' . $newTier);
-        $flashOk = 'Paket properti berhasil diubah ke ' . property_plan_limits($newTier)['label'] . '.';
+        $planDays = max(1, min(365, (int)($_POST['plan_days'] ?? 30)));
+        if ($newTier === 'free') {
+            $pdo->prepare('UPDATE properties SET plan_tier = ?, is_featured = 0, plan_expires_at = NULL, plan_reminded_at = NULL WHERE id = ?')->execute([$newTier, $pid]);
+        } else {
+            $pdo->prepare('UPDATE properties SET plan_tier = ?, is_featured = 1, plan_expires_at = DATE_ADD(NOW(), INTERVAL ? DAY), plan_reminded_at = NULL WHERE id = ?')->execute([$newTier, $planDays, $pid]);
+        }
+        log_security_event((int)$admin['id'], 'admin_set_plan_tier', 'prop=' . $pid . ':' . $newTier . ':' . $planDays . 'd');
+        $flashOk = 'Paket properti berhasil diubah ke ' . property_plan_limits($newTier)['label'] . ($newTier === 'free' ? '.' : (' (aktif ' . $planDays . ' hari).'));
+    } elseif ($act === 'confirm_plan_payment') {
+        $pid = (int)$targetId;
+        $pdo->prepare("UPDATE properties SET is_featured = 1, plan_expires_at = DATE_ADD(NOW(), INTERVAL 30 DAY), plan_reminded_at = NULL WHERE id = ? AND plan_tier IN ('featured','pro')")->execute([$pid]);
+        log_security_event((int)$admin['id'], 'admin_confirm_plan_payment', 'prop=' . $pid . ':+30d');
+        $flashOk = 'Pembayaran dikonfirmasi · Masa aktif paket diperpanjang +30 hari (hitungan mundur H+7 dibatalkan).';
     } elseif ($act === 'set_status') {
         $pid = (int)$targetId;
         $newStatus = (string)($_POST['status'] ?? 'published');
@@ -523,6 +580,8 @@ $kpiProps = (int)$pdo->query('SELECT COUNT(*) FROM properties')->fetchColumn();
 $kpiPublished = (int)$pdo->query("SELECT COUNT(*) FROM properties WHERE status = 'published'")->fetchColumn();
 $kpiPending = (int)$pdo->query("SELECT COUNT(*) FROM properties WHERE status = 'pending'")->fetchColumn();
 $kpiVerified = (int)$pdo->query('SELECT COUNT(*) FROM properties WHERE is_verified = 1')->fetchColumn();
+$planSweepStats = sweep_expired_paid_plans($pdo, true);
+$expiringPaidList = get_expiring_paid_properties($pdo, 7);
 $kpiFeatured = (int)$pdo->query('SELECT COUNT(*) FROM properties WHERE is_featured = 1')->fetchColumn();
 $kpiViews = (int)$pdo->query('SELECT COALESCE(SUM(views_count), 0) FROM properties')->fetchColumn();
 $kpiWa = (int)$pdo->query('SELECT COALESCE(SUM(wa_clicks), 0) FROM properties')->fetchColumn();
@@ -2388,6 +2447,6 @@ if ($ownerWidgetToken === '') {
   } catch (_) {}
 })();
 </script>
-<script src="/assets/app.js?v=94" defer></script>
+<script src="/assets/app.js?v=98" defer></script>
 </body>
 </html>

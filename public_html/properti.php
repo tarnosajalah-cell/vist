@@ -124,6 +124,7 @@ $inqDurations = inquiry_allowed_durations($lang);
     'type' => 'article',
     'schemas' => seo_property_schemas($prop, $photos),
 ]) ?>
+  <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 </head>
 <body class="has-mobile-bar">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
@@ -194,8 +195,8 @@ $inqDurations = inquiry_allowed_durations($lang);
           <span class="fac-tag"><?= e(t('updated_label')) ?> <?= e(format_date_indo((string)$prop['updated_at'])) ?></span>
         </div>
 
-        <h1 class="section-title" style="font-size:1.7rem;margin-bottom:6px;"><?= e($prop['title']) ?></h1>
-        <p class="section-sub" style="margin-bottom:16px;"><?= e($prop['city']) ?>, <?= e($prop['province']) ?> · <?= e($prop['landmark']) ?></p>
+        <h1 class="section-title" style="font-size:1.7rem;margin-bottom:6px;"><?= e(prop_localized_field($prop, 'title', $lang)) ?></h1>
+        <p class="section-sub" style="margin-bottom:16px;"><?= e($prop['city']) ?>, <?= e($prop['province']) ?> · <?= e(prop_localized_field($prop, 'landmark', $lang)) ?></p>
         <?php
           $propCatKey = (string)($prop['category'] ?? 'kos');
           $isNightlyMode = in_array($propCatKey, ['homestay', 'penginapan'], true) || ((string)($prop['price_unit'] ?? '') === 'malam');
@@ -212,7 +213,7 @@ $inqDurations = inquiry_allowed_durations($lang);
           $depositAmt = (int)($prop['deposit_amount'] ?? 0);
           $minStayMo = max(1, (int)($prop['min_stay_months'] ?? 1));
           $roomSizeStr = trim((string)($prop['room_size'] ?? ''));
-          $curfewRaw = trim((string)($prop['curfew_rule'] ?? ''));
+          $curfewRaw = prop_localized_field($prop, 'curfew_rule', $lang);
           $curfewStr = $curfewRaw !== '' ? $curfewRaw : ($isNightlyMode ? 'Check-in 14.00 · Check-out 12.00' : 'Akses 24 Jam');
           if ($isNightlyMode && $curfewStr === 'Akses 24 Jam') {
               $curfewStr = 'Check-in 14.00 · Check-out 12.00';
@@ -758,6 +759,6 @@ $inqDurations = inquiry_allowed_durations($lang);
   <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti">
 </div>
 
-<script src="/assets/app.js?v=94" defer></script>
+<script src="/assets/app.js?v=98" defer></script>
 </body>
 </html>

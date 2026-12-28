@@ -80,7 +80,7 @@ function waf_inspect_request(): void {
     $ip = client_ip();
     if (waf_is_ip_blocked($ip)) {
         http_response_code(403);
-        exit('Akses dari IP Anda dibatasi oleh firewall keamanan.');
+        exit('Akses dibatasi sementara demi keamanan.');
     }
 
     $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -88,7 +88,25 @@ function waf_inspect_request(): void {
         log_security_event(null, 'waf_bad_method', substr($method, 0, 24));
         http_response_code(405);
         header('Allow: GET, POST, HEAD, OPTIONS');
-        exit('Metode HTTP tidak diizinkan.');
+        exit('Permintaan tidak diizinkan.');
+    }
+
+    if (!empty($_SERVER['HTTP_TRANSFER_ENCODING']) && !empty($_SERVER['CONTENT_LENGTH'])) {
+        log_security_event(null, 'waf_smuggling_blocked', 'TE+CL');
+        waf_ban_ip($ip, 'PQ-WAF Smuggling', 24);
+        http_response_code(400);
+        exit('Permintaan tidak dapat diproses demi keamanan.');
+    }
+
+    $cfCountry = function_exists('client_country') ? client_country() : '';
+    $reqPathLow = strtolower((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?? ''));
+    if ($cfCountry === 'T1') {
+        $isSensitive = ($method === 'POST') || (bool)preg_match('#^/(masuk|daftar|2fa|dashboard|admin|v-ctrl-|api_owner)#i', $reqPathLow);
+        if ($isSensitive) {
+            log_security_event(null, 'waf_tor_blocked', substr($reqPathLow, 0, 120));
+            http_response_code(403);
+            exit('Akses jaringan anonim dibatasi pada halaman ini demi keamanan.');
+        }
     }
 
     $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
@@ -133,7 +151,7 @@ function waf_inspect_request(): void {
         exit('Pengunduhan massal atau kloning situs tidak diizinkan.');
     }
 
-    $scannerRx = '/\b(sqlmap|nikto|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|masscan|zgrab|nessus|openvas|havij|hydra|nmap|commix)\b/i';
+    $scannerRx = '/\b(sqlmap|nikto|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|masscan|zgrab|nessus|openvas|havij|hydra|nmap|commix|feroxbuster|dalfox|xsstrike|wfuzz|katana|censys|shodan|burpsuite|owasp\s*zap|subfinder|amass)\b/i';
     if ($ua !== '' && preg_match($scannerRx, $ua)) {
         log_security_event(null, 'waf_scanner_blocked', substr($ua, 0, 120));
         waf_ban_ip($ip, 'Quantum-WAF Scanner: ' . substr($ua, 0, 100), 24);
@@ -160,7 +178,7 @@ function waf_inspect_request(): void {
             log_security_event(null, 'waf_blocked', substr($uri, 0, 180));
             waf_ban_ip($ip, 'Quantum-WAF: ' . substr($uri, 0, 120), 24);
             http_response_code(403);
-            exit('Permintaan ditolak oleh firewall keamanan.');
+            exit('Permintaan tidak dapat diproses demi keamanan.');
         }
     }
 
@@ -174,7 +192,7 @@ function waf_inspect_request(): void {
                 log_security_event(null, 'waf_cookie_blocked', substr((string)$ck, 0, 60));
                 waf_ban_ip($ip, 'Quantum-WAF Cookie: ' . substr((string)$ck, 0, 60), 24);
                 http_response_code(403);
-                exit('Cookie ditolak oleh firewall keamanan.');
+                exit('Sesi tidak valid. Silakan muat ulang halaman.');
             }
         }
     }
@@ -206,7 +224,7 @@ function waf_inspect_request(): void {
                     log_security_event(null, 'waf_post_blocked', substr($uri, 0, 120));
                     waf_ban_ip($ip, 'Quantum-WAF POST: ' . substr($uri, 0, 120), 24);
                     http_response_code(403);
-                    exit('Payload ditolak oleh firewall keamanan.');
+                    exit('Data tidak dapat diproses demi keamanan.');
                 }
             }
         }

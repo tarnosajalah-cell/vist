@@ -1,7 +1,7 @@
-const CACHE_NAME = 'vist-shell-v122';
+const CACHE_NAME = 'vist-shell-v129';
 const SHELL_ASSETS = [
-  '/assets/style.css?v=101',
-  '/assets/app.js?v=94',
+  '/assets/style.css?v=105',
+  '/assets/app.js?v=98',
   '/assets/vist-bot-3d.webp',
   '/assets/icon.svg?v=3',
   '/assets/icon-192.png?v=3',
@@ -33,6 +33,12 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  try {
+    const uPath = new URL(event.request.url).pathname;
+    if (event.request.method !== 'GET' || /^\/(api_interactions|api_bot|api_owner_|track|dashboard|admin|auth|2fa|v-ctrl-|masuk|daftar|keluar)/.test(uPath)) {
+      return;
+    }
+  } catch (_) {}
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;

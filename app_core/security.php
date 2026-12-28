@@ -4,6 +4,53 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/waf.php';
 
+function pq_master_key(): string {
+    static $derived = null;
+    if ($derived !== null) {
+        return $derived;
+    }
+    $cfg = app_config();
+    $raw = trim((string)($cfg['app_key'] ?? ''));
+    if ($raw === '' || in_array($raw, ['vist_default_key', 'vist-key', 'change-me'], true)) {
+        $raw = hash('sha512', __FILE__ . '|' . (string)($cfg['db_name'] ?? '') . '|' . (string)($cfg['db_user'] ?? '') . '|' . (string)($cfg['app_url'] ?? ''));
+    }
+    $derived = hash('sha512', 'VIST-PQ-KDF-v1|' . $raw, true);
+    return $derived;
+}
+
+function pq_derive_subkey(string $context): string {
+    if (function_exists('hash_hkdf')) {
+        return hash_hkdf('sha512', pq_master_key(), 64, 'vist-pq:' . $context);
+    }
+    return hash_hmac('sha512', 'vist-pq:' . $context, pq_master_key(), true);
+}
+
+function client_country(): string {
+    $remote = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+    $cfCountry = strtoupper(trim((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? '')));
+    if ($cfCountry !== '' && !empty($_SERVER['HTTP_CF_RAY']) && is_cloudflare_proxy_ip($remote)) {
+        if (preg_match('/^[A-Z0-9]{2}$/', $cfCountry)) {
+            return $cfCountry;
+        }
+    }
+    return '';
+}
+
+function pq_curl_harden($ch): void {
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+    if (defined('CURLPROTO_HTTPS')) {
+        curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+        curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
+    }
+    if (defined('CURL_SSLVERSION_TLSv1_3')) {
+        @curl_setopt($ch, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_3);
+    } elseif (defined('CURL_SSLVERSION_TLSv1_2')) {
+        @curl_setopt($ch, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2);
+    }
+}
+
 function csp_nonce(): string {
     static $nonce = null;
     if ($nonce === null) {
@@ -37,11 +84,11 @@ function verify_host_header(array $cfg): void {
         $fwdHost = strtolower(trim((string)($_SERVER['HTTP_X_FORWARDED_HOST'] ?? '')));
         if ($fwdHost !== '' && !in_array(explode(':', $fwdHost)[0], $allowedHosts, true)) {
             http_response_code(400);
-            exit('Header host tidak diizinkan.');
+            exit('Permintaan tidak dapat diproses.');
         }
         if (!empty($_SERVER['HTTP_X_ORIGINAL_URL']) || !empty($_SERVER['HTTP_X_REWRITE_URL'])) {
             http_response_code(400);
-            exit('Header override URL tidak diizinkan.');
+            exit('Permintaan tidak dapat diproses.');
         }
     }
 }
@@ -61,7 +108,7 @@ function verify_entrypoint_integrity(): void {
     ];
     if ($script !== '' && !in_array($script, $allowedScripts, true)) {
         http_response_code(403);
-        exit('Skrip tidak diizinkan.');
+        exit('Akses tidak diizinkan.');
     }
 }
 
@@ -134,11 +181,20 @@ function boot_security(): void {
         $createdAt = (int)($_SESSION['_created_at'] ?? $now);
         $rotatedAt = (int)($_SESSION['_rotated_at'] ?? $now);
 
-        if (($prevUa !== '' && !hash_equals($prevUa, $uaHash)) || ($now - $lastSeen) > $idleMax || ($now - $createdAt) > $absMax) {
+        $curCountry = client_country();
+        $prevCountry = (string)($_SESSION['_cf_country'] ?? '');
+        $countryHop = ($curCountry !== '' && $prevCountry !== '' && !hash_equals($prevCountry, $curCountry));
+        if ($countryHop) {
+            log_security_event((int)$_SESSION['user_id'], 'session_country_hop_blocked', $prevCountry . '->' . $curCountry);
+        }
+        if ($countryHop || ($prevUa !== '' && !hash_equals($prevUa, $uaHash)) || ($now - $lastSeen) > $idleMax || ($now - $createdAt) > $absMax) {
             $_SESSION = [];
             session_regenerate_id(true);
         } else {
             $_SESSION['_last_seen'] = $now;
+            if ($curCountry !== '' && $prevCountry === '') {
+                $_SESSION['_cf_country'] = $curCountry;
+            }
             if (($now - $rotatedAt) > 900) {
                 session_regenerate_id(true);
                 $_SESSION['_rotated_at'] = $now;
@@ -146,6 +202,10 @@ function boot_security(): void {
         }
     }
     $_SESSION['_ua_hash'] = $uaHash;
+    $bootCountry = client_country();
+    if ($bootCountry !== '' && empty($_SESSION['_cf_country'])) {
+        $_SESSION['_cf_country'] = $bootCountry;
+    }
 }
 
 function e(?string $value): string {
@@ -168,7 +228,7 @@ function verify_fetch_metadata(): void {
     if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'none'], true)) {
         log_security_event(null, 'fetch_metadata_blocked', $fetchSite);
         http_response_code(403);
-        exit('Permintaan lintas-situs ditolak.');
+        exit('Permintaan tidak dapat diproses demi keamanan.');
     }
 }
 
@@ -183,7 +243,7 @@ function verify_same_origin(): void {
         $originHost = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
         if ($originHost !== '' && $originHost !== $host) {
             http_response_code(403);
-            exit('Origin permintaan tidak sah.');
+            exit('Permintaan tidak dapat diproses demi keamanan.');
         }
     }
 }
@@ -199,8 +259,7 @@ function verify_csrf(): void {
 }
 
 function sign_action(string $action, string $targetId): string {
-    $key = (string)(app_config()['app_key'] ?? 'vist_default_key');
-    return hash_hmac('sha256', $action . '|' . $targetId . '|' . session_id(), $key);
+    return hash_hmac('sha512', $action . '|' . $targetId . '|' . session_id(), pq_derive_subkey('action'));
 }
 
 function verify_signed_action(string $action, string $targetId, string $sig): bool {
@@ -216,7 +275,7 @@ function turnstile_enabled(): bool {
 
 function honeypot_field(): string {
     $ts = (string)time();
-    $sig = hash_hmac('sha256', 'ts|' . $ts, (string)(app_config()['app_key'] ?? 'vist-key'));
+    $sig = hash_hmac('sha512', 'ts|' . $ts, pq_derive_subkey('honeypot'));
     return '<input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">'
         . '<input type="hidden" name="_vist_ts" value="' . e($ts) . '">'
         . '<input type="hidden" name="_vist_ts_sig" value="' . e($sig) . '">';
@@ -256,6 +315,7 @@ function verify_turnstile_challenge(): void {
             CURLOPT_TIMEOUT => 5,
             CURLOPT_SSL_VERIFYPEER => true,
         ]);
+        pq_curl_harden($ch);
         $resp = curl_exec($ch);
         curl_close($ch);
         if (is_string($resp)) {
@@ -279,7 +339,7 @@ function verify_honeypot(string $field = 'hp_website', bool $enforceTurnstile = 
     $ts = (string)($_POST['_vist_ts'] ?? '');
     $sig = (string)($_POST['_vist_ts_sig'] ?? '');
     if ($ts !== '' || $sig !== '') {
-        $expected = hash_hmac('sha256', 'ts|' . $ts, (string)(app_config()['app_key'] ?? 'vist-key'));
+        $expected = hash_hmac('sha512', 'ts|' . $ts, pq_derive_subkey('honeypot'));
         $elapsed = time() - (int)$ts;
         if (!hash_equals($expected, $sig) || $elapsed < 1 || $elapsed > 7200) {
             log_security_event(null, 'bot_timing_blocked', 'elapsed=' . $elapsed);
@@ -370,7 +430,7 @@ function client_ip(): string {
 
 function check_rate_limit(string $action, string $key, int $maxAttempts, int $windowSeconds): bool {
     $pdo = db();
-    $bucket = hash('sha256', $action . '|' . $key);
+    $bucket = substr(hash_hmac('sha512', $action . '|' . $key, pq_derive_subkey('ratelimit')), 0, 64);
     $now = time();
     $cutoff = $now - $windowSeconds;
 

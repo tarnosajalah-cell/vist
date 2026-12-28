@@ -173,6 +173,14 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3>8. Governing Law &amp; Resolving Disputes</h3>
       <p>These terms follow the laws of the Republic of Indonesia, including the Electronic Information and Transactions Law (Law No. 11/2008 as amended by Law No. 1/2024) and Government Regulation No. 71/2019. If a disagreement arises, we aim to resolve it amicably within 30 calendar days before referring it to the competent District Court in Indonesia.</p>
 
+      <h3 id="paket-berbayar">9. Paid Listing Plans, Expiry Reminders, Auto-Downgrade &amp; H+7 Permanent Removal</h3>
+      <p>For property owners subscribing to non-free promotional packages (<strong>Sorotan</strong> or <strong>Pro Video</strong>, valid per 30-day billing period):</p>
+      <ul>
+        <li><strong>H-7 Expiry Reminder</strong>: Starting 7 days before the subscription expires, a countdown notice appears in the Owner Dashboard and Admin Panel so you can confirm renewal via official WhatsApp.</li>
+        <li><strong>H+0 Automatic Downgrade (Grace Period)</strong>: Once the 30-day period ends without confirmed payment from the VIST Owner/Admin, priority placement is automatically lowered while a 7-day grace countdown (H+0 to H+7) is shown.</li>
+        <li><strong>H+7 Automatic Permanent Deletion &amp; Ban</strong>: If payment is still unpaid or unconfirmed by the VIST Owner/Admin after <strong>H+7</strong> past the due date, the system automatically and permanently deletes all listing data, room tiers, statistics, uploaded photos, and the non-admin host account without residue, and permanently bans the associated email address and WhatsApp number from re-registering on <strong>vist.my.id</strong>.</li>
+      </ul>
+
     <?php elseif ($page === 'syarat-ketentuan'): ?>
       <h3>1. Peran &amp; Ruang Lingkup VIST</h3>
       <p>VIST (<strong>vist.my.id</strong>) adalah direktori terbuka untuk menemukan kos, homestay, apartemen, dan penginapan di seluruh Indonesia. Kami menyediakan ruang bagi pemilik hunian untuk menayangkan informasi propertinya secara langsung kepada calon penyewa. VIST <strong>bukan</strong> agen properti, perantara transaksi, pemilik unit, maupun pihak dalam perjanjian sewa-menyewa.</p>
@@ -203,6 +211,14 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <h3>8. Hukum yang Berlaku &amp; Penyelesaian Perselisihan</h3>
       <p>Ketentuan ini tunduk pada hukum Negara Kesatuan Republik Indonesia, termasuk UU ITE (UU No. 11/2008 jo. UU No. 1/2024) dan PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi Elektronik. Setiap perselisihan diutamakan untuk diselesaikan secara musyawarah dalam 30 hari kalender; jika belum tercapai kesepakatan, diselesaikan melalui Pengadilan Negeri yang berwenang di Indonesia.</p>
+
+      <h3 id="paket-berbayar">9. Paket Berbayar, Pengingat Jatuh Tempo, Auto-Down &amp; Penghapusan Permanen H+7</h3>
+      <p>Khusus bagi pemilik hunian yang menggunakan paket berbayar (<strong>Sorotan</strong> atau <strong>Pro Video</strong> dengan masa aktif 30 hari):</p>
+      <ul>
+        <li><strong>Pengingat Otomatis H-7</strong>: Mulai 7 hari sebelum masa aktif berakhir, pemberitahuan hitungan mundur muncul di Dashboard Pemilik dan Panel Admin untuk memudahkan konfirmasi perpanjangan via WhatsApp resmi VIST.</li>
+        <li><strong>Penurunan Posisi Otomatis (Masa Tenggang H+0 s.d. H+7)</strong>: Apabila masa aktif 30 hari berakhir dan belum ada konfirmasi pembayaran dari pemilik/admin VIST, posisi prioritas iklan otomatis diturunkan sementara dan masa tenggang 7 hari mulai berjalan.</li>
+        <li><strong>Penghapusan Permanen Tanpa Sisa &amp; Pemblokiran Permanen (H+7)</strong>: Apabila hingga <strong>H+7</strong> setelah jatuh tempo tagihan tetap belum dibayar atau belum dikonfirmasi oleh pemilik/admin VIST, sistem secara otomatis menghapus permanen seluruh data iklan, daftar tipe kamar, statistik, foto fisik di server, serta akun pemilik (non-admin) tanpa sisa, sekaligus memblokir permanen email dan nomor WhatsApp terkait agar tidak dapat mendaftar ulang di <strong>vist.my.id</strong>.</li>
+      </ul>
 
     <?php elseif ($page === 'kebijakan-privasi' && $lang === 'en'): ?>
       <h3>1. Our Commitment to Your Privacy</h3>
@@ -308,7 +324,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
               <td>Permitted</td>
             </tr>
             <tr>
-              <td>Live Weather Atmosphere</td><td>Open-Meteo Weather API</td><td>CC BY 4.0</td><td>Permitted</td></tr><tr><td>Indonesia Flat Map Vector</td><td>Natural Earth 1:50m</td><td>Public Domain</td><td>Permitted</td></tr><tr><td>Destination Descriptions</td>
+              <td>Live Weather Atmosphere</td><td>Layanan Cuaca Open-Meteo</td><td>CC BY 4.0</td><td>Permitted</td></tr><tr><td>Indonesia Flat Map Vector</td><td>Natural Earth 1:50m</td><td>Public Domain</td><td>Permitted</td></tr><tr><td>Destination Descriptions</td>
               <td>Wikipedia &amp; Wikivoyage / UNESCO Public Summaries</td>
               <td>CC BY-SA 4.0</td>
               <td>Permitted</td>
@@ -397,7 +413,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
               <td>Diizinkan</td>
             </tr>
             <tr>
-              <td>Sinkronisasi Cuaca Langit</td><td>Open-Meteo Weather API</td><td>CC BY 4.0</td><td>Diizinkan</td></tr><tr><td>Vektor Peta Flat Indonesia</td><td>Natural Earth 1:50m</td><td>Public Domain</td><td>Diizinkan</td></tr><tr><td>Deskripsi Destinasi</td>
+              <td>Sinkronisasi Cuaca Langit</td><td>Layanan Cuaca Open-Meteo</td><td>CC BY 4.0</td><td>Diizinkan</td></tr><tr><td>Vektor Peta Flat Indonesia</td><td>Natural Earth 1:50m</td><td>Public Domain</td><td>Diizinkan</td></tr><tr><td>Deskripsi Destinasi</td>
               <td>Wikipedia &amp; Wikivoyage / Ringkasan Publik UNESCO</td>
               <td>CC BY-SA 4.0</td>
               <td>Diizinkan</td>
@@ -550,6 +566,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=94" defer></script>
+<script src="/assets/app.js?v=98" defer></script>
 </body>
 </html>

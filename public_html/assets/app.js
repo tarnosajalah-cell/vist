@@ -360,6 +360,12 @@ const on = favs.includes(id);
 btn.classList.toggle('active', on);
 if (btn.classList.contains('tool-fab')) {
 btn.textContent = on ? '♥' : '♡';
+} else {
+btn.classList.toggle('btn-primary', on);
+btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+btn.textContent = on
+  ? uiTxt('♥ Tersimpan di Favorit', '♥ Saved to Favorites')
+  : uiTxt('Simpan ke Favorit', 'Save to Favorites');
 }
 });
 document.querySelectorAll('[data-cmp-btn]').forEach((btn) => {
@@ -1515,6 +1521,7 @@ window.scrollTo({ top: 0, behavior: 'smooth' });
 updateScrollUi();
 }
 function initHeroParallax() {
+  if (window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.innerWidth <= 960)) return;
 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 const carousel = document.getElementById('heroCarousel');
 const archSec = document.getElementById('archipelagoMapSection');
@@ -2631,8 +2638,13 @@ selectRegion(el.getAttribute('data-arch-id'));
     const bars = Array.from(document.querySelectorAll('.card-interact-bar[data-interact-key]'));
     if (!bars.length) return;
 
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') || '' : '';
+    const getCsrfToken = () => {
+      const m = document.querySelector('meta[name="csrf-token"]');
+      if (m && m.getAttribute('content')) return m.getAttribute('content');
+      const inp = document.querySelector('input[name="csrf_token"]');
+      return (inp && inp.value) ? inp.value : '';
+    };
+    const csrfToken = getCsrfToken();
     const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     const barMap = new Map();
@@ -2889,81 +2901,131 @@ selectRegion(el.getAttribute('data-arch-id'));
       });
     }
 
-    bars.forEach((bar) => {
-      const cardKey = bar.getAttribute('data-interact-key') || '';
-      const parentCard = bar.closest('.dest-card, .pancoh-spotlight-grid, .card, .auto-spot-card');
-      if (parentCard && cardKey) {
-        parentCard.querySelectorAll('a[href]').forEach((lnk) => {
-          lnk.addEventListener('click', () => {
-            fetch('/api_interactions.php', {
-              method: 'POST',
-              credentials: 'same-origin',
-              keepalive: true,
-              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-              body: JSON.stringify({ action: 'track_view', card_key: cardKey })
-            }).catch(() => {});
-          });
-        });
-      }
-      const title = bar.getAttribute('data-interact-title') || 'VIST';
-      const relUrl = bar.getAttribute('data-interact-url') || '/';
-      const fullUrl = new URL(relUrl, window.location.origin).href;
+    const syncAllBarsForKey = (k, info) => {
+      document.querySelectorAll('.card-interact-bar[data-interact-key]').forEach((b) => {
+        if (b.getAttribute('data-interact-key') !== k) return;
+        const lBtn = b.querySelector('[data-ci-like]');
+        const lCnt = b.querySelector('[data-ci-likes]');
+        const cCnt = b.querySelector('[data-ci-comments]');
+        if (typeof info.likes === 'number' && lCnt) lCnt.textContent = String(info.likes);
+        if (typeof info.comments === 'number' && cCnt) cCnt.textContent = String(info.comments);
+        if (typeof info.liked === 'boolean' && lBtn) {
+          lBtn.classList.toggle('is-liked', info.liked);
+          lBtn.setAttribute('aria-pressed', info.liked ? 'true' : 'false');
+        }
+      });
+    };
 
-      const likeBtn = bar.querySelector('[data-ci-like]');
+    document.addEventListener('click', async (ev) => {
+      const likeBtn = ev.target.closest('[data-ci-like]');
       if (likeBtn) {
-        likeBtn.addEventListener('click', async () => {
-          likeBtn.disabled = true;
-          try {
-            const r = await fetch('/api_interactions.php', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-              body: JSON.stringify({ action: 'toggle_like', card_key: cardKey })
-            });
-            const d = await r.json();
-            if (d && d.ok) {
-              const lCnt = bar.querySelector('[data-ci-likes]');
-              if (lCnt) lCnt.textContent = String(d.likes || 0);
-              likeBtn.classList.toggle('is-liked', Boolean(d.liked));
-              likeBtn.setAttribute('aria-pressed', d.liked ? 'true' : 'false');
-            }
-          } catch (_) {}
-          likeBtn.disabled = false;
-        });
+        ev.preventDefault();
+        const bar = likeBtn.closest('.card-interact-bar[data-interact-key]');
+        const cardKey = bar ? (bar.getAttribute('data-interact-key') || '') : '';
+        if (!cardKey || likeBtn.disabled) return;
+        likeBtn.disabled = true;
+        try {
+          const r = await fetch('/api_interactions.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken() },
+            body: JSON.stringify({ action: 'toggle_like', card_key: cardKey })
+          });
+          const d = await r.json();
+          if (d && d.ok) {
+            syncAllBarsForKey(cardKey, { likes: Number(d.likes || 0), liked: Boolean(d.liked) });
+            if (typeof showToast === 'function') showToast(d.liked ? uiTxt('Disukai ♥', 'Liked ♥') : uiTxt('Suka dibatalkan.', 'Like removed.'));
+          } else if (d && d.error && typeof showToast === 'function') {
+            showToast(d.error);
+          }
+        } catch (_) {
+          if (typeof showToast === 'function') showToast(uiTxt('Gagal terhubung. Coba lagi.', 'Connection error. Try again.'));
+        }
+        likeBtn.disabled = false;
+        return;
       }
 
-      const comBtn = bar.querySelector('[data-ci-comment]');
+      const comBtn = ev.target.closest('[data-ci-comment]');
       if (comBtn) {
-        comBtn.addEventListener('click', () => openComments(cardKey, title));
+        ev.preventDefault();
+        const bar = comBtn.closest('.card-interact-bar[data-interact-key]');
+        const cardKey = bar ? (bar.getAttribute('data-interact-key') || '') : '';
+        const title = bar ? (bar.getAttribute('data-interact-title') || 'VIST') : 'VIST';
+        if (cardKey) openComments(cardKey, title);
+        return;
       }
 
-      const shareBtn = bar.querySelector('[data-ci-share]');
+      const shareBtn = ev.target.closest('[data-ci-share]');
       if (shareBtn) {
-        shareBtn.addEventListener('click', async () => {
+        ev.preventDefault();
+        const bar = shareBtn.closest('.card-interact-bar[data-interact-key]');
+        const cardKey = bar ? (bar.getAttribute('data-interact-key') || '') : '';
+        const title = bar ? (bar.getAttribute('data-interact-title') || 'VIST') : 'VIST';
+        const relUrl = bar ? (bar.getAttribute('data-interact-url') || '/') : '/';
+        let fullUrl = window.location.href;
+        try { fullUrl = new URL(relUrl, window.location.origin).href; } catch (_) {}
+        if (cardKey) {
           fetch('/api_interactions.php', {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken() },
             body: JSON.stringify({ action: 'track_share', card_key: cardKey })
           }).catch(() => {});
-          if (navigator.share) {
-            try {
-              await navigator.share({ title: title + ' — VIST', text: 'Lihat ' + title + ' di VIST:', url: fullUrl });
-              return;
-            } catch (_) {}
-          }
+        }
+        if (navigator.share) {
           try {
+            await navigator.share({ title: title + ' — VIST', text: 'Lihat ' + title + ' di VIST:', url: fullUrl });
+            return;
+          } catch (_) {}
+        }
+        let copied = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(fullUrl);
-            const sp = shareBtn.querySelector('span');
-            if (sp) {
-              const prev = sp.textContent;
-              sp.textContent = 'Tersalin ✓';
-              setTimeout(() => { sp.textContent = prev; }, 1800);
-            }
-          } catch (_) {
-            window.prompt('Salin tautan:', fullUrl);
+            copied = true;
           }
-        });
+        } catch (_) {}
+        if (!copied) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = fullUrl;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            copied = document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (_) {}
+        }
+        const sp = shareBtn.querySelector('span');
+        if (copied) {
+          if (typeof showToast === 'function') showToast(uiTxt('Tautan disalin.', 'Link copied.'));
+          if (sp) {
+            const prev = sp.textContent;
+            sp.textContent = 'Tersalin ✓';
+            setTimeout(() => { sp.textContent = prev; }, 1800);
+          }
+        } else {
+          window.prompt('Salin tautan:', fullUrl);
+        }
+        return;
+      }
+
+      const cardLink = ev.target.closest('.dest-card a[href], .pancoh-spotlight-grid a[href], .card a[href], .auto-spot-card a[href]');
+      if (cardLink) {
+        const hostCard = cardLink.closest('.dest-card, .pancoh-spotlight-grid, .card, .auto-spot-card');
+        const bar = hostCard ? hostCard.querySelector('.card-interact-bar[data-interact-key]') : null;
+        const cardKey = bar ? (bar.getAttribute('data-interact-key') || '') : '';
+        if (cardKey) {
+          fetch('/api_interactions.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken() },
+            body: JSON.stringify({ action: 'track_view', card_key: cardKey })
+          }).catch(() => {});
+        }
       }
     });
   };
@@ -3422,13 +3484,23 @@ selectRegion(el.getAttribute('data-arch-id'));
       });
     });
 
+    function syncTierCards() {
+      var activeIdx = tierSel ? String(tierSel.value) : '0';
+      document.querySelectorAll('[data-select-tier]').forEach(function (b) {
+        var card = b.closest('.room-tier-card');
+        if (card) card.classList.toggle('is-selected', String(b.getAttribute('data-select-tier')) === activeIdx);
+      });
+    }
+    if (tierSel) tierSel.addEventListener('change', syncTierCards);
     document.querySelectorAll('[data-select-tier]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (tierSel) tierSel.value = btn.getAttribute('data-select-tier') || '0';
+        syncTierCards();
         recalc();
         calcBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     });
+    syncTierCards();
 
     if (chatBtn) {
       chatBtn.addEventListener('click', function () {
