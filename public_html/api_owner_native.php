@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/app_core/security.php';
+verify_host_header(app_config());
+waf_inspect_request();
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';

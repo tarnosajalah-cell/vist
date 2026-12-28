@@ -258,11 +258,11 @@ function verify_csrf(): void {
     }
 }
 
-function sign_action(string $action, string $targetId): string {
+function sign_action(string $action, string|int $targetId): string {
     return hash_hmac('sha512', $action . '|' . $targetId . '|' . session_id(), pq_derive_subkey('action'));
 }
 
-function verify_signed_action(string $action, string $targetId, string $sig): bool {
+function verify_signed_action(string $action, string|int $targetId, string $sig): bool {
     $expected = sign_action($action, $targetId);
     return $sig !== '' && hash_equals($expected, $sig);
 }

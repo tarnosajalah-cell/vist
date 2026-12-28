@@ -64,54 +64,7 @@ if (!$adminUser) {
         'description' => 'Restricted',
         'canonical' => seo_base_url() . $adminPath,
         'robots' => 'noindex, nofollow',
-    ]) . '</head><body><main class="container section" style="max-width:420px;margin-top:48px;">
-<?php if (!empty($expiringPaidList)): ?>
-<section class="panel" style="margin-bottom:18px;border:1.5px solid #d97706;background:rgba(245,158,11,.06);">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-    <div>
-      <span class="pill" style="background:rgba(245,158,11,.18);color:#b45309;font-weight:700;">Pengingat Tagihan &amp; Batas Auto-Delete H+7</span>
-      <h3 style="margin:6px 0 2px;font-size:1.05rem;"><?= count($expiringPaidList) ?> properti berbayar mendekati / melewati jatuh tempo</h3>
-    </div>
-  </div>
-  <div style="display:grid;gap:8px;">
-    <?php foreach ($expiringPaidList as $ep):
-      $epPid = (int)$ep['id'];
-      $epWa = preg_replace('/\D+/', '', (string)($ep['whatsapp'] ?? ''));
-      if (str_starts_with($epWa, '0')) $epWa = '62' . substr($epWa, 1);
-      $epTierLbl = ((string)$ep['plan_tier'] === 'pro') ? 'Pro Video' : 'Sorotan';
-      $epDays = (int)($ep['days_left'] ?? 0);
-      $epToPurge = max(0, (int)($ep['days_to_purge'] ?? 0));
-      $epDate = date('d-m-Y', strtotime((string)$ep['plan_expires_at']));
-      $isGrace = ($epDays < 0);
-      $epMsg = $isGrace
-        ? ("Halo Kak " . ($ep['owner_name'] ?: 'Pemilik') . ", paket " . $epTierLbl . " untuk "" . $ep['title'] . "" telah melewati jatuh tempo (" . $epDate . "). Mohon konfirmasi pembayaran maksimal " . $epToPurge . " hari lagi (H+7) agar iklan dan akun tidak terhapus serta terblokir permanen otomatis.")
-        : ("Halo Kak " . ($ep['owner_name'] ?: 'Pemilik') . ", pengingat VIST (vist.my.id): paket " . $epTierLbl . " untuk "" . $ep['title'] . "" berakhir dalam " . $epDays . " hari (" . $epDate . "). Balas pesan ini untuk konfirmasi perpanjangan 30 hari ya.");
-    ?>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid <?= $isGrace ? '#dc2626' : 'var(--line)' ?>;">
-      <div>
-        <strong><?= e((string)$ep['title']) ?></strong>
-        <span class="pill" style="margin-left:6px;<?= $isGrace ? 'background:rgba(220,38,38,.14);color:#b91c1c;' : '' ?>">
-          <?= e($epTierLbl) ?> · <?= $isGrace ? ('Tenggang Auto-Down · Hapus & Ban ' . $epToPurge . ' hari lagi') : ('Sisa ' . $epDays . ' hari · s.d. ' . e($epDate)) ?>
-        </span>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-        <form method="post" style="display:inline;">
-          <?= csrf_field() ?>
-          <input type="hidden" name="act" value="confirm_plan_payment">
-          <input type="hidden" name="target_id" value="<?= $epPid ?>">
-          <input type="hidden" name="sig" value="<?= e(sign_action('confirm_plan_payment', $epPid)) ?>">
-          <button type="submit" class="btn btn-sm btn-primary">Konfirmasi Bayar (+30 Hari)</button>
-        </form>
-        <?php if ($epWa !== ''): ?>
-          <a class="btn btn-sm" href="https://wa.me/<?= e($epWa) ?>?text=<?= rawurlencode($epMsg) ?>" target="_blank" rel="noopener noreferrer">Kirim Pengingat WA</a>
-        <?php endif; ?>
-      </div>
-    </div>
-    <?php endforeach; ?>
-  </div>
-</section>
-<?php endif; ?>
-<div class="panel">';
+    ]) . '</head><body><main class="container section" style="max-width:420px;margin-top:48px;"><div class="panel">';
     echo '<div class="guide-meta" style="margin-bottom:6px;">Panel Pemilik VIST</div>';
     echo '<h1 class="section-title" style="font-size:1.35rem;margin-bottom:16px;">Masuk Pemilik</h1>';
     if ($loginErr !== '') {
@@ -780,6 +733,54 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
   <div>
     <?php if ($flashOk !== ''): ?><div class="alert alert-ok" role="status" aria-live="polite"><?= e($flashOk) ?></div><?php endif; ?>
     <?php if ($flashErr !== ''): ?><div class="alert alert-err" role="alert" aria-live="assertive"><?= e($flashErr) ?></div><?php endif; ?>
+    <?php if (!empty($expiringPaidList)): ?>
+    <section class="panel" style="margin-bottom:18px;border:1.5px solid #d97706;background:rgba(245,158,11,.06);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <span class="pill" style="background:rgba(245,158,11,.18);color:#b45309;font-weight:700;">Pengingat Tagihan &amp; Batas Hapus Permanen H+7</span>
+          <h3 style="margin:6px 0 2px;font-size:1.05rem;"><?= count($expiringPaidList) ?> properti berbayar mendekati / melewati jatuh tempo</h3>
+        </div>
+      </div>
+      <div style="display:grid;gap:8px;">
+        <?php foreach ($expiringPaidList as $ep):
+          $epPid = (int)$ep['id'];
+          $epWa = preg_replace('/\D+/', '', (string)($ep['whatsapp'] ?? ''));
+          if (str_starts_with($epWa, '0')) {
+            $epWa = '62' . substr($epWa, 1);
+          }
+          $epTierLbl = ((string)$ep['plan_tier'] === 'pro') ? 'Pro Video' : 'Sorotan';
+          $epDays = (int)($ep['days_left'] ?? 0);
+          $epToPurge = max(0, (int)($ep['days_to_purge'] ?? 0));
+          $epDate = date('d-m-Y', strtotime((string)$ep['plan_expires_at']));
+          $isGrace = ($epDays < 0);
+          $epMsg = $isGrace
+            ? ("Halo Kak " . ($ep['owner_name'] ?: 'Pemilik') . ", paket " . $epTierLbl . " untuk \"" . $ep['title'] . "\" telah melewati jatuh tempo (" . $epDate . "). Mohon konfirmasi pembayaran maksimal " . $epToPurge . " hari lagi (H+7) agar iklan dan akun tidak terhapus serta diblokir permanen otomatis.")
+            : ("Halo Kak " . ($ep['owner_name'] ?: 'Pemilik') . ", pengingat VIST (vist.my.id): paket " . $epTierLbl . " untuk \"" . $ep['title'] . "\" berakhir dalam " . $epDays . " hari (" . $epDate . "). Balas pesan ini untuk konfirmasi perpanjangan 30 hari ya.");
+        ?>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid <?= $isGrace ? '#dc2626' : 'var(--line)' ?>;">
+          <div>
+            <strong><?= e((string)$ep['title']) ?></strong>
+            <span class="pill" style="margin-left:6px;<?= $isGrace ? 'background:rgba(220,38,38,.14);color:#b91c1c;' : '' ?>">
+              <?= e($epTierLbl) ?> · <?= $isGrace ? ('Masa Tenggang · Hapus &amp; Blokir ' . $epToPurge . ' hari lagi') : ('Sisa ' . $epDays . ' hari · s.d. ' . e($epDate)) ?>
+            </span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <form method="post" action="<?= e($adminPath) ?>" style="display:inline;">
+              <?= csrf_field() ?>
+              <input type="hidden" name="act" value="confirm_plan_payment">
+              <input type="hidden" name="target_id" value="<?= $epPid ?>">
+              <input type="hidden" name="sig" value="<?= e(sign_action('confirm_plan_payment', (string)$epPid)) ?>">
+              <button type="submit" class="btn btn-sm btn-primary">Konfirmasi Bayar (+30 Hari)</button>
+            </form>
+            <?php if ($epWa !== ''): ?>
+              <a class="btn btn-sm" href="https://wa.me/<?= e($epWa) ?>?text=<?= rawurlencode($epMsg) ?>" target="_blank" rel="noopener noreferrer">Kirim Pengingat WA</a>
+            <?php endif; ?>
+          </div>
+        </div>
+        <?php endforeach; ?>
+      </div>
+    </section>
+    <?php endif; ?>
 
     <?php if ($tab === 'overview'): ?>
       <div class="section-head" style="margin-bottom:16px;">

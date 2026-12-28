@@ -389,7 +389,7 @@ $recentLogs = $logStmt->fetchAll();
     $oPurge = max(0, (int)($oep['days_to_purge'] ?? 0));
     $oDate = date('d-m-Y', strtotime((string)$oep['plan_expires_at']));
     $oGrace = ($oDays < 0);
-    $renewMsg = "Halo Admin VIST, saya ingin konfirmasi pembayaran / perpanjangan paket " . $oTier . " (30 hari) untuk properti "" . $oep['title'] . "" (jatuh tempo " . $oDate . ").";
+    $renewMsg = "Halo Admin VIST, saya ingin konfirmasi pembayaran / perpanjangan paket " . $oTier . " (30 hari) untuk properti \"" . $oep['title'] . "\" (jatuh tempo " . $oDate . ").";
   ?>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px;">
     <span style="font-size:.88rem;<?= $oGrace ? 'color:#b91c1c;font-weight:600;' : '' ?>">

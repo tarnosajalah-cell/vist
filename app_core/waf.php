@@ -32,7 +32,7 @@ function sanitize_url_slug(string $raw): string {
 function sanitize_search_input(string $raw): string {
     $clean = strip_tags(trim($raw));
     $clean = preg_replace('/[\x00-\x1F\x7F<>"\'`;\\\\]/', '', $clean) ?? '';
-    return mb_substr($clean, 0, 120);
+    return function_exists('mb_substr') ? mb_substr($clean, 0, 120) : substr($clean, 0, 120);
 }
 
 function waf_normalize(string $raw): string {
@@ -46,7 +46,7 @@ function waf_normalize(string $raw): string {
     }
     $val = html_entity_decode($val, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $val = str_replace(["\0", '+'], ['', ' '], $val);
-    $val = preg_replace('/\/\*!?\d*(.*?)\*\//s', '$1', $val) ?? $val;
+    $val = preg_replace('/\/\*!?\d*(.*?)\*\//s', ' $1 ', $val) ?? $val;
     $val = preg_replace('/\s+/', ' ', $val) ?? $val;
     return $val;
 }
