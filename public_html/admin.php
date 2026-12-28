@@ -1908,7 +1908,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <input type="hidden" id="affImageUrl" name="image_url" value="">
           <input type="hidden" id="affSharedPhotoB64" name="shared_photo_b64" value="">
           <div id="affPhotoPreviewWrap" style="display:none;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--line);">
-            <img id="affPhotoPreview" src="" alt="Pratinjau foto produk partner" style="width:96px;height:60px;object-fit:cover;border-radius:10px;border:1px solid var(--line);">
+            <img id="affPhotoPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Pratinjau foto produk partner" style="width:96px;height:60px;object-fit:cover;border-radius:10px;border:1px solid var(--line);">
             <div style="font-size:.8rem;color:var(--muted);"><strong style="color:var(--ink);display:block;">Foto Produk Asli Terdeteksi</strong>Otomatis disimpan lokal agar tampil tajam &amp; cepat.</div>
           </div>
           <div class="grid-2">

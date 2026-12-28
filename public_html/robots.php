@@ -31,7 +31,7 @@ echo "Disallow: /*?*q=\n";
 echo "Disallow: /*?*min_price=\n";
 echo "Disallow: /*?*max_price=\n";
 echo "Disallow: /*?*sort=\n\n";
-foreach (['Bytespider', 'PetalBot', 'AhrefsBot', 'SemrushBot', 'DotBot', 'MJ12bot', 'BLEXBot', 'HTTrack'] as $bot) {
+foreach (['Google-Extended', 'GoogleOther', 'GoogleOther-Image', 'GoogleOther-Video', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-Web', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'CCBot', 'Meta-ExternalAgent', 'Meta-ExternalFetcher', 'Applebot-Extended', 'Amazonbot', 'Diffbot', 'Omgilibot', 'Omgili', 'YouBot', 'Cohere-ai', 'Timpibot', 'Bytespider', 'PetalBot', 'AhrefsBot', 'SemrushBot', 'DotBot', 'MJ12bot', 'BLEXBot', 'HTTrack', 'Scrapy'] as $bot) {
     echo "User-agent: " . $bot . "\n";
     echo "Disallow: /\n\n";
 }

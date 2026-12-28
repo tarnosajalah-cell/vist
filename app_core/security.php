@@ -136,6 +136,7 @@ function boot_security(): void {
     header('Cross-Origin-Resource-Policy: same-origin');
     header('Origin-Agent-Cluster: ?1');
     header('X-DNS-Prefetch-Control: off');
+    header('X-Robots-Tag: noai, noimageai');
 
     $csp = "default-src 'self'; " .
         "script-src 'self' 'nonce-" . $nonce . "' https://challenges.cloudflare.com; " .

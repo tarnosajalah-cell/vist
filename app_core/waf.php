@@ -143,8 +143,8 @@ function waf_inspect_request(): void {
         }
     }
 
-    $clonerRx = '/\b(httrack|webcopier|sitesucker|offline\s+explorer|teleport|webzip|webstripper|scrapy|libwww-perl|ahrefsbot|semrushbot|dotbot|mj12bot|blexbot|bytespider|petalbot)\b/i';
-    $goodBotRx = '/\b(googlebot|bingbot|duckduckbot|applebot|whatsapp|facebookexternalhit|twitterbot)\b/i';
+    $clonerRx = '/\b(httrack|webcopier|sitesucker|offline\s+explorer|teleport|webzip|webstripper|scrapy|libwww-perl|ahrefsbot|semrushbot|dotbot|mj12bot|blexbot|bytespider|petalbot|google-extended|googleother|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-web|anthropic-ai|perplexitybot|perplexity-user|ccbot|meta-externalagent|meta-externalfetcher|applebot-extended|amazonbot|diffbot|omgilibot|cohere-ai|timpibot|youbot|firecrawl)\b/i';
+    $goodBotRx = '/\b(googlebot|bingbot|duckduckbot|applebot(?!-extended)|whatsapp|facebookexternalhit|twitterbot)\b/i';
     if ($ua !== '' && preg_match($clonerRx, $ua) && !preg_match($goodBotRx, $ua)) {
         log_security_event(null, 'waf_cloner_blocked', substr($ua, 0, 120));
         http_response_code(403);
