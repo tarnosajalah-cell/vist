@@ -1306,6 +1306,9 @@ function cms_seed_seo_city_guides(PDO $pdo): void {
 
 function cms_get_monetization_settings(PDO $pdo): array {
     $waRaw = trim(cms_get_setting($pdo, 'sponsor_whatsapp', ''));
+    if ($waRaw === '') {
+        $waRaw = '62895422877128';
+    }
     $waDigits = function_exists('sanitize_whatsapp') ? sanitize_whatsapp($waRaw) : preg_replace('/[^0-9]/', '', $waRaw);
     $payNote = trim(cms_get_setting($pdo, 'sponsor_payment_note', ''));
     if ($payNote === '') {

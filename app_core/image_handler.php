@@ -29,7 +29,7 @@ function contains_polyglot_payload(string $path): bool {
     if (!is_string($raw) || $raw === '') {
         return true;
     }
-    $rx = '/(<\?php|<\?=|<\?\s|__HALT_COMPILER|<script\b|shell_exec\s*\(|eval\s*\(|assert\s*\(|system\s*\(|passthru\s*\(|proc_open\s*\(|popen\s*\(|base64_decode\s*\(|gzinflate\s*\(|str_rot13\s*\(|hex2bin\s*\(|call_user_func|create_function|move_uploaded_file|file_put_contents|php:\/\/input|\$_(GET|POST|REQUEST|COOKIE|SERVER|FILES)\[|\$GLOBALS\[)/i';
+    $rx = '/(<\?php|<\?=|<\?\s|__HALT_COMPILER|<script\b|shell_exec\s*\(|eval\s*\(|assert\s*\(|system\s*\(|passthru\s*\(|proc_open\s*\(|popen\s*\(|base64_decode\s*\(|gzinflate\s*\(|str_rot13\s*\(|hex2bin\s*\(|call_user_func|create_function|move_uploaded_file|file_put_contents|php:\/\/input|phar:\/\/|\$_(GET|POST|REQUEST|COOKIE|SERVER|FILES)\[|\$GLOBALS\[)/i';
     return (bool)preg_match($rx, $raw);
 }
 

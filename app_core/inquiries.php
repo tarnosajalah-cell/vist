@@ -386,3 +386,58 @@ function extract_youtube_video_id(string $raw): ?string {
     }
     return null;
 }
+
+function seed_verified_kost89_property(PDO $pdo): void {
+    static $ran = false;
+    if ($ran) {
+        return;
+    }
+    $ran = true;
+    try {
+        require_once __DIR__ . '/cms.php';
+        if (cms_get_setting($pdo, 'seed_kost89_bojong_gintung_v1', '') === '1') {
+            return;
+        }
+        ensure_property_short_slug_column($pdo);
+        ensure_property_plan_columns($pdo);
+
+        $existsStmt = $pdo->prepare('SELECT id FROM properties WHERE slug = ? OR short_slug = ? LIMIT 1');
+        $existsStmt->execute(['kost-89-bojong-gintung-tangerang', 'kost_89']);
+        if ($existsStmt->fetchColumn()) {
+            cms_set_setting($pdo, 'seed_kost89_bojong_gintung_v1', '1');
+            return;
+        }
+
+        $ownerId = (int)$pdo->query("SELECT id FROM users ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, id ASC LIMIT 1")->fetchColumn();
+        if ($ownerId <= 0) {
+            return;
+        }
+
+        $ins = $pdo->prepare(
+            'INSERT INTO properties (owner_id, category, title, slug, short_slug, province, city, city_slug, landmark, price_amount, price_unit, whatsapp, facilities, description, is_verified, status, plan_tier)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $ins->execute([
+            $ownerId,
+            'kos',
+            'Kost 89 Bojong Gintung',
+            'kost-89-bojong-gintung-tangerang',
+            'kost_89',
+            'Banten',
+            'Tangerang',
+            'tangerang',
+            'Jl. Bojong Gintung No.37, Medang, Pagedangan (Belakang Ruko Dormitorio, Dekat UMN & Pradita)',
+            1000000,
+            'bulan',
+            '62811996776',
+            'Kamar Mandi Dalam, Pilihan AC / Non-AC, WiFi, Kasur, Lemari, Meja, Kulkas Bersama, Parkir Motor Luas, Akses 24 Jam',
+            'Kost 89 berlokasi strategis di Jl. Bojong Gintung No.37, Medang, Pagedangan, Kabupaten Tangerang (belakang Ruko Dormitorio Gading Serpong). Dekat dengan kampus UMN, Universitas Pradita, Pasar Modern Paramount, dan kawasan perkantoran BSD City. Tersedia pilihan kamar AC maupun non-AC dengan kamar mandi dalam, WiFi, kulkas bersama, serta area parkir motor yang luas di lingkungan yang tenang.',
+            1,
+            'published',
+            'free',
+        ]);
+        cms_set_setting($pdo, 'seed_kost89_bojong_gintung_v1', '1');
+    } catch (Throwable $e) {
+    }
+}
+

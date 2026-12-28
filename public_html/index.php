@@ -6,6 +6,8 @@ require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/destinations.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
+require_once dirname(__DIR__) . '/app_core/inquiries.php';
+require_once dirname(__DIR__) . '/app_core/property_suite.php';
 boot_security();
 track_page_visit('home');
 
@@ -27,6 +29,8 @@ $holidayGreeting = !empty($holidayCardState['is_active']) ? (string)($lang === '
 $liveGpsEnabled = ($uiCardSettings['live_gps_enabled'] ?? '1') === '1';
 $liveGpsRadiusKm = (int)($uiCardSettings['live_gps_radius_km'] ?? 15);
 seed_nusantara_locations($pdo);
+seed_verified_kost89_property($pdo);
+seed_kost89_suite_data($pdo);
 $nusantaraSpots = nusantara_destinations();
 
 $q = sanitize_search_input((string)($_GET['q'] ?? ''));
@@ -152,8 +156,10 @@ if ($minPrice > 0 && $maxPrice > 0 && $minPrice > $maxPrice) {
     [$minPrice, $maxPrice] = [$maxPrice, $minPrice];
 }
 $effectivePriceExpr = $isLivingTab
-    ? "CASE WHEN LOWER(p.price_unit) IN ('tahun','year') THEN ROUND(p.price_amount / 12) WHEN LOWER(p.price_unit) IN ('minggu','week') THEN p.price_amount * 4 ELSE p.price_amount END"
-    : "p.price_amount";
+    ? "CASE WHEN LOWER(p.price_unit) IN ('tahun','year') THEN ROUND(p.price_amount / 12) WHEN LOWER(p.price_unit) IN ('minggu','week') THEN p.price_amount * 4 WHEN LOWER(p.price_unit) IN ('malam','hari','night','day') THEN p.price_amount * 30 ELSE p.price_amount END"
+    : ($isTravelTab
+        ? "CASE WHEN LOWER(p.price_unit) IN ('bulan','month') THEN ROUND(p.price_amount / 30) WHEN LOWER(p.price_unit) IN ('tahun','year') THEN ROUND(p.price_amount / 365) WHEN LOWER(p.price_unit) IN ('minggu','week') THEN ROUND(p.price_amount / 7) ELSE p.price_amount END"
+        : "p.price_amount");
 $baseWhereNoPrice = $where;
 $baseParamsNoPrice = $params;
 if ($minPrice > 0) {
@@ -166,7 +172,7 @@ if ($maxPrice > 0) {
 }
 
 $orderBy = match ($sort) {
-    'termurah' => 'p.price_amount ASC, p.created_at DESC',
+    'termurah' => '(' . $effectivePriceExpr . ') ASC, p.created_at DESC',
     'populer' => 'p.views_count DESC, p.is_featured DESC, p.created_at DESC',
     default => 'p.is_featured DESC, p.created_at DESC',
 };
@@ -1941,8 +1947,9 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <div class="monetize-price"><strong>Rp0</strong><span>/ <?= $lang === 'en' ? 'forever' : 'selamanya' ?></span></div>
         <ul class="monetize-list">
           <li><?= $lang === 'en' ? 'Up to 4 photos + custom shortlink (vist.my.id/kos_a)' : 'Hingga 4 foto + tautan singkat (vist.my.id/kos_a)' ?></li>
-          <li><?= $lang === 'en' ? 'Direct WhatsApp & private guest inbox' : 'Tombol WhatsApp langsung & kotak masuk pribadi' ?></li>
-          <li><?= $lang === 'en' ? '0% booking commission' : 'Tampil di direktori kota, 0% komisi booking' ?></li>
+          <li><?= $lang === 'en' ? 'Up to 2 room types + rent estimator & Google Maps route' : 'Hingga 2 tipe kamar + simulasi sewa & rute Google Maps' ?></li>
+          <li><?= $lang === 'en' ? 'Direct WhatsApp, private inbox & basic view stats' : 'Chat WA langsung, kotak masuk pribadi & ringkasan kunjungan' ?></li>
+          <li><?= $lang === 'en' ? '0% booking commission forever' : '0% komisi booking selamanya' ?></li>
         </ul>
         <a class="btn" href="/daftar"><?= $lang === 'en' ? 'List for Free' : 'Daftar & Pasang Gratis' ?></a>
         <a class="monetize-login-link" href="/masuk"><?= $lang === 'en' ? 'Already have an account? Sign in' : 'Sudah punya akun? Masuk pemilik' ?></a>
@@ -1953,9 +1960,10 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <h3><?= $lang === 'en' ? 'Featured' : 'Sorotan' ?></h3>
         <div class="monetize-price"><strong>Rp35.000</strong><span>/ <?= $lang === 'en' ? '30 days' : '30 hari' ?></span></div>
         <ul class="monetize-list">
-          <li><?= $lang === 'en' ? 'All Free features + up to 8 property photos' : 'Semua fitur Gratis + hingga 8 foto properti' ?></li>
-          <li><?= $lang === 'en' ? 'Priority ranking in city & category search' : 'Prioritas tampil di pencarian kota & kategori' ?></li>
-          <li><?= $lang === 'en' ? 'Top city placement & Featured badge' : 'Posisi teratas halaman kota & lencana Sorotan' ?></li>
+          <li><?= $lang === 'en' ? 'All Free features + up to 8 photos & 4 room types' : 'Semua fitur Gratis + hingga 8 foto & 4 tipe kamar' ?></li>
+          <li><?= $lang === 'en' ? '14-day owner analytics chart & WA conversion rate' : 'Grafik analitik pemilik 14 hari & rasio konversi WA' ?></li>
+          <li><?= $lang === 'en' ? 'Priority ranking in city & category search' : 'Prioritas tampil teratas di pencarian kota & kategori' ?></li>
+          <li><?= $lang === 'en' ? 'Featured badge on catalog & city pages' : 'Lencana Sorotan di katalog utama & halaman kota' ?></li>
         </ul>
         <a class="btn btn-primary" href="<?= e($waSorotanUrl) ?>"<?= $waExtAttr ?>><?= $sponsorWa !== '' ? ($lang === 'en' ? 'Upgrade via WhatsApp' : 'Pilih Paket Sorotan') : ($lang === 'en' ? 'Register Property' : 'Daftar & Aktifkan') ?> →</a>
       </article>
@@ -1965,9 +1973,10 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <h3><?= $lang === 'en' ? 'Pro Video + Setup' : 'Pro Video + Terima Beres' ?></h3>
         <div class="monetize-price"><strong>Rp75.000</strong><span>/ <?= $lang === 'en' ? '30 days' : '30 hari' ?></span></div>
         <ul class="monetize-list">
-          <li><?= $lang === 'en' ? 'All Featured perks + up to 12 property photos' : 'Semua fitur Sorotan + hingga 12 foto properti' ?></li>
-          <li><?= $lang === 'en' ? 'Lightweight YouTube room tour embed' : 'Embed video tur YouTube ringan (tanpa lemot)' ?></li>
-          <li><?= $lang === 'en' ? 'Done-for-you photo & SEO setup via WA' : 'Dibantu rapikan foto & deskripsi via WhatsApp' ?></li>
+          <li><?= $lang === 'en' ? 'All Featured perks + up to 12 photos & 6 room types' : 'Semua fitur Sorotan + hingga 12 foto & 6 tipe kamar' ?></li>
+          <li><?= $lang === 'en' ? 'Full 14-day analytics & per-unit performance funnel' : 'Analitik 14 hari lengkap & performa per unit properti' ?></li>
+          <li><?= $lang === 'en' ? 'Lightweight YouTube room tour embed (zero slowdown)' : 'Video tur YouTube ringan (dimuat saat diklik, tetap cepat)' ?></li>
+          <li><?= $lang === 'en' ? 'Done-for-you photo, room rates & SEO setup via WA' : 'Terima Beres: dibantu rapikan foto, daftar harga & deskripsi via WA' ?></li>
         </ul>
         <a class="btn btn-primary" href="<?= e($waTerimaBeresUrl) ?>"<?= $waExtAttr ?>><?= $sponsorWa !== '' ? ($lang === 'en' ? 'Order Pro Video via WA' : 'Pilih Paket Pro Video') : ($lang === 'en' ? 'Register Host' : 'Daftar Pemilik') ?> →</a>
       </article>
@@ -2276,6 +2285,6 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=89" defer></script>
+<script src="/assets/app.js?v=92" defer></script>
 </body>
 </html>

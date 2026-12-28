@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
 require_once dirname(__DIR__) . '/app_core/inquiries.php';
+require_once dirname(__DIR__) . '/app_core/property_suite.php';
+require_once dirname(__DIR__) . '/app_core/destinations.php';
 boot_security();
 
 $user = require_auth();
@@ -11,6 +13,8 @@ $cfg = app_config();
 $lang = current_lang();
 $pdo = db();
 ensure_property_plan_columns($pdo);
+ensure_property_suite_schema($pdo);
+seed_nusantara_locations($pdo);
 $flashOk = '';
 $flashErr = '';
 $editProp = null;
@@ -38,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $wa = sanitize_whatsapp((string)($_POST['whatsapp'] ?? $user['whatsapp']));
         $facilities = trim((string)($_POST['facilities'] ?? ''));
         $desc = trim((string)($_POST['description'] ?? ''));
+        $suiteFields = extract_property_suite_fields($_POST);
 
         $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan'];
         $allowedUnits = ['malam', 'bulan', 'tahun'];
@@ -65,6 +70,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        $tierPricesSync = [];
+        $isLivingCatPost = in_array($cat, ['kos', 'apartemen'], true);
+        $rawTierCol = $isLivingCatPost ? ($_POST['tier_monthly'] ?? []) : ($_POST['tier_daily'] ?? []);
+        if (is_array($rawTierCol)) {
+            foreach ($rawTierCol as $tpVal) {
+                $tpInt = (int)$tpVal;
+                if ($tpInt >= 10000) {
+                    $tierPricesSync[] = $tpInt;
+                }
+            }
+        }
+        if (!empty($tierPricesSync)) {
+            $minTierPrice = min($tierPricesSync);
+            $expectedUnit = $isLivingCatPost ? 'bulan' : 'malam';
+            if ($price < 10000 || ($unit === $expectedUnit && $minTierPrice < $price)) {
+                $price = $minTierPrice;
+                $unit = $expectedUnit;
+            }
+        }
+
         $legalAck = (string)($_POST['listing_legal_ack'] ?? '') === '1';
         if (!$legalAck) {
             $flashErr = 'Centang pernyataan keabsahan data dan hak cipta foto terlebih dahulu.';
@@ -81,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $owned = require_owned_property($propId, (int)$user['id']);
             $citySlug = make_slug($city);
             $upd = $pdo->prepare(
-                'UPDATE properties SET category = ?, title = ?, short_slug = ?, province = ?, city = ?, city_slug = ?, landmark = ?, price_amount = ?, price_unit = ?, whatsapp = ?, facilities = ?, description = ?, youtube_url = ?
+                'UPDATE properties SET category = ?, title = ?, short_slug = ?, province = ?, city = ?, city_slug = ?, landmark = ?, price_amount = ?, price_unit = ?, whatsapp = ?, facilities = ?, description = ?, youtube_url = ?, kos_gender = ?, rooms_available = ?, electricity_mode = ?, deposit_amount = ?, min_stay_months = ?, room_size = ?, curfew_rule = ?, maps_url = ?, latitude = ?, longitude = ?
                  WHERE id = ? AND owner_id = ?'
             );
             $upd->execute([
@@ -98,20 +123,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 mb_substr($facilities, 0, 255),
                 $desc,
                 $ytClean,
+                $suiteFields['kos_gender'],
+                $suiteFields['rooms_available'],
+                $suiteFields['electricity_mode'],
+                $suiteFields['deposit_amount'],
+                $suiteFields['min_stay_months'],
+                $suiteFields['room_size'],
+                $suiteFields['curfew_rule'],
+                $suiteFields['maps_url'],
+                $suiteFields['latitude'],
+                $suiteFields['longitude'],
                 $propId,
                 (int)$user['id'],
             ]);
+            save_property_room_tiers($pdo, $propId, $_POST);
             log_security_event((int)$user['id'], 'property_updated', (string)$owned['slug']);
             $base = seo_base_url();
             ping_indexnow_urls([$base . '/properti/' . $owned['slug']]);
             $editProp = null;
-            $flashOk = 'Perubahan properti berhasil disimpan.';
+            $flashOk = 'Perubahan disimpan · Otomatis masuk Tab ' . seo_category_label($cat) . ' & terikat filter Pilih Harga (Rp' . number_format($price, 0, ',', '.') . '/' . $unit . ').';
         } else {
             $citySlug = make_slug($city);
             $slug = make_slug($title . '-' . $city) . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
             $ins = $pdo->prepare(
-                'INSERT INTO properties (owner_id, category, title, slug, short_slug, province, city, city_slug, landmark, price_amount, price_unit, whatsapp, facilities, description, youtube_url)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO properties (owner_id, category, title, slug, short_slug, province, city, city_slug, landmark, price_amount, price_unit, whatsapp, facilities, description, youtube_url, kos_gender, rooms_available, electricity_mode, deposit_amount, min_stay_months, room_size, curfew_rule, maps_url, latitude, longitude)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $ins->execute([
                 (int)$user['id'],
@@ -129,7 +165,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 mb_substr($facilities, 0, 255),
                 $desc,
                 $ytClean,
+                $suiteFields['kos_gender'],
+                $suiteFields['rooms_available'],
+                $suiteFields['electricity_mode'],
+                $suiteFields['deposit_amount'],
+                $suiteFields['min_stay_months'],
+                $suiteFields['room_size'],
+                $suiteFields['curfew_rule'],
+                $suiteFields['maps_url'],
+                $suiteFields['latitude'],
+                $suiteFields['longitude'],
             ]);
+            $newPropId = (int)$pdo->lastInsertId();
+            if ($newPropId > 0) {
+                save_property_room_tiers($pdo, $newPropId, $_POST);
+            }
             log_security_event((int)$user['id'], 'property_created', $slug);
             $base = seo_base_url();
             ping_indexnow_urls([
@@ -137,7 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $base . '/lokasi/' . $citySlug,
                 $base . '/kategori/' . $cat,
             ]);
-            $flashOk = 'Properti berhasil diterbitkan. Sekarang Anda bisa mengunggah foto dari HP.';
+            $flashOk = 'Properti diterbitkan · Otomatis masuk Tab ' . seo_category_label($cat) . ' & terikat filter Pilih Harga (Rp' . number_format($price, 0, ',', '.') . '/' . $unit . '). Sekarang unggah foto dari HP.';
         }
     } elseif ($act === 'delete_property') {
         $propId = (int)($_POST['property_id'] ?? 0);
@@ -212,6 +262,59 @@ foreach ($myInquiries as $mi) {
 }
 $inqDurMap = inquiry_allowed_durations('id');
 
+$ownerAnalytics = get_owner_analytics_14d($pdo, (int)$user['id'], $myProps, $myInquiries);
+$hasPaidAnalytics = (($user['role'] ?? '') === 'admin');
+foreach ($myProps as $mpCheck) {
+    $tCheck = normalize_plan_tier((string)($mpCheck['plan_tier'] ?? ''), (int)($mpCheck['is_featured'] ?? 0));
+    $limCheck = property_plan_limits($tCheck);
+    if (!empty($limCheck['allow_analytics_14d'])) {
+        $hasPaidAnalytics = true;
+        break;
+    }
+}
+$editRoomTiers = $editProp ? get_property_room_tiers($pdo, (int)$editProp['id']) : [];
+
+$acProvinces = [
+    'Aceh','Sumatera Utara','Sumatera Barat','Riau','Kepulauan Riau','Jambi','Sumatera Selatan','Bangka Belitung','Bengkulu','Lampung',
+    'DKI Jakarta','Banten','Jawa Barat','Jawa Tengah','DI Yogyakarta','Jawa Timur',
+    'Bali','Nusa Tenggara Barat','Nusa Tenggara Timur',
+    'Kalimantan Barat','Kalimantan Tengah','Kalimantan Selatan','Kalimantan Timur','Kalimantan Utara',
+    'Sulawesi Utara','Gorontalo','Sulawesi Tengah','Sulawesi Barat','Sulawesi Selatan','Sulawesi Tenggara',
+    'Maluku','Maluku Utara','Papua','Papua Barat','Papua Selatan','Papua Tengah','Papua Pegunungan','Papua Barat Daya'
+];
+$acCitiesMap = [
+    'Tangerang' => 'Banten', 'Tangerang Selatan' => 'Banten', 'Serang' => 'Banten', 'Cilegon' => 'Banten',
+    'Jakarta Selatan' => 'DKI Jakarta', 'Jakarta Pusat' => 'DKI Jakarta', 'Jakarta Barat' => 'DKI Jakarta', 'Jakarta Timur' => 'DKI Jakarta', 'Jakarta Utara' => 'DKI Jakarta',
+    'Bandung' => 'Jawa Barat', 'Bekasi' => 'Jawa Barat', 'Depok' => 'Jawa Barat', 'Bogor' => 'Jawa Barat', 'Cimahi' => 'Jawa Barat', 'Cirebon' => 'Jawa Barat', 'Karawang' => 'Jawa Barat',
+    'Semarang' => 'Jawa Tengah', 'Solo' => 'Jawa Tengah', 'Surakarta' => 'Jawa Tengah', 'Purwokerto' => 'Jawa Tengah', 'Magelang' => 'Jawa Tengah', 'Wonosobo' => 'Jawa Tengah',
+    'Yogyakarta' => 'DI Yogyakarta', 'Sleman' => 'DI Yogyakarta', 'Bantul' => 'DI Yogyakarta', 'Kulon Progo' => 'DI Yogyakarta', 'Gunungkidul' => 'DI Yogyakarta',
+    'Surabaya' => 'Jawa Timur', 'Malang' => 'Jawa Timur', 'Sidoarjo' => 'Jawa Timur', 'Batu' => 'Jawa Timur', 'Jember' => 'Jawa Timur', 'Banyuwangi' => 'Jawa Timur',
+    'Badung' => 'Bali', 'Denpasar' => 'Bali', 'Gianyar' => 'Bali', 'Tabanan' => 'Bali',
+    'Medan' => 'Sumatera Utara', 'Padang' => 'Sumatera Barat', 'Palembang' => 'Sumatera Selatan', 'Pekanbaru' => 'Riau', 'Batam' => 'Kepulauan Riau', 'Bandar Lampung' => 'Lampung',
+    'Makassar' => 'Sulawesi Selatan', 'Manado' => 'Sulawesi Utara', 'Balikpapan' => 'Kalimantan Timur', 'Samarinda' => 'Kalimantan Timur', 'Pontianak' => 'Kalimantan Barat', 'Banjarmasin' => 'Kalimantan Selatan',
+    'Mataram' => 'Nusa Tenggara Barat', 'Lombok Tengah' => 'Nusa Tenggara Barat', 'Labuan Bajo' => 'Nusa Tenggara Timur', 'Jayapura' => 'Papua'
+];
+$acLandmarks = [];
+try {
+    foreach ($pdo->query('SELECT DISTINCT province, city, landmark FROM locations ORDER BY city ASC LIMIT 200')->fetchAll() as $lr) {
+        $lp = trim((string)($lr['province'] ?? ''));
+        $lc = trim((string)($lr['city'] ?? ''));
+        $ll = trim((string)($lr['landmark'] ?? ''));
+        if ($lp !== '' && !in_array($lp, $acProvinces, true)) {
+            $acProvinces[] = $lp;
+        }
+        if ($lc !== '' && $lp !== '') {
+            $acCitiesMap[$lc] = $lp;
+        }
+        if ($ll !== '') {
+            $acLandmarks[$ll] = true;
+        }
+    }
+} catch (Throwable $e) {
+}
+ksort($acCitiesMap);
+$acLandmarkList = array_keys($acLandmarks);
+
 $logStmt = $pdo->prepare('SELECT event_type, ip_address, detail, created_at FROM security_logs WHERE user_id = ? AND event_type NOT LIKE "admin_%" ORDER BY id DESC LIMIT 8');
 $logStmt->execute([(int)$user['id']]);
 $recentLogs = $logStmt->fetchAll();
@@ -277,6 +380,7 @@ $recentLogs = $logStmt->fetchAll();
   </div>
 
   <nav class="dash-quick-nav" aria-label="Navigasi cepat dashboard pemilik">
+    <a class="chip" href="#analitikPemilik">Analitik 14 Hari</a>
     <a class="chip" href="#kotakMasukPemilik">Kotak Masuk Pribadi<?= $unreadInquiries > 0 ? ' (' . $unreadInquiries . ')' : '' ?></a>
     <a class="chip" href="#formPropertiPemilik"><?= $editProp ? 'Edit Properti' : 'Pasang Iklan Baru' ?></a>
     <a class="chip" href="#daftarPropertiPemilik">Properti Saya (<?= count($myProps) ?>)</a>
@@ -286,6 +390,82 @@ $recentLogs = $logStmt->fetchAll();
 
   <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?= e($flashOk) ?></div><?php endif; ?>
   <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?= e($flashErr) ?></div><?php endif; ?>
+
+  <section class="panel analytics-owner-panel" id="analitikPemilik" style="margin-bottom:26px;" aria-labelledby="analitikPemilikHeading">
+    <div class="section-head" style="margin-bottom:14px;">
+      <div>
+        <span class="pill <?= $hasPaidAnalytics ? 'pill-ok' : '' ?>" style="margin-bottom:6px;"><?= $hasPaidAnalytics ? 'Analitik Aktif · 14 Hari Terakhir' : 'Ringkasan Analitik · Paket Gratis' ?></span>
+        <h2 id="analitikPemilikHeading" class="section-title" style="font-size:1.22rem;">Analitik Performa Iklan Pemilik</h2>
+        <p class="section-sub" style="margin:4px 0 0;">Pantau tren kunjungan, klik WhatsApp, dan rasio konversi tiap unit properti Anda.</p>
+      </div>
+      <?php if (!$hasPaidAnalytics): ?>
+        <a class="btn btn-sm btn-primary" href="/#pasangIklanSorotan">Buka Grafik 14 Hari (Sorotan)</a>
+      <?php endif; ?>
+    </div>
+
+    <div class="owner-funnel-row">
+      <div class="owner-funnel-item">
+        <span>Kunjungan 14 Hari</span>
+        <strong><?= (int)$ownerAnalytics['sum_14d_views'] ?>×</strong>
+      </div>
+      <div class="owner-funnel-item">
+        <span>Prospek 14 Hari (WA + Pesan)</span>
+        <strong style="color:var(--ok);"><?= (int)$ownerAnalytics['sum_14d_leads'] ?></strong>
+      </div>
+      <div class="owner-funnel-item">
+        <span>Rasio Konversi Total</span>
+        <strong style="color:var(--accent);"><?= number_format((float)$ownerAnalytics['overall_conversion_pct'], 1) ?>%</strong>
+      </div>
+      <div class="owner-funnel-item">
+        <span>Hari Paling Ramai</span>
+        <strong><?= !empty($ownerAnalytics['peak_day']) && (int)$ownerAnalytics['peak_day']['views'] > 0 ? e((string)$ownerAnalytics['peak_day']['label']) . ' (' . (int)$ownerAnalytics['peak_day']['views'] . '×)' : 'Belum ada data' ?></strong>
+      </div>
+    </div>
+
+    <?php if ($hasPaidAnalytics): ?>
+      <div class="owner-chart-box">
+        <div class="owner-chart-legend">
+          <span><i class="lg-dot is-views"></i> Kunjungan Halaman</span>
+          <span><i class="lg-dot is-leads"></i> Klik WA &amp; Pesan Masuk</span>
+        </div>
+        <?= render_owner_analytics_svg($ownerAnalytics['daily']) ?>
+      </div>
+    <?php else: ?>
+      <div class="owner-chart-locked">
+        <p style="margin:0 0 8px;">Grafik tren harian 14 hari tersedia otomatis di paket <strong>Sorotan (Rp35.000/30 hari)</strong> dan <strong>Pro Video (Rp75.000/30 hari)</strong>.</p>
+        <a class="btn btn-sm btn-primary" href="/#pasangIklanSorotan">Lihat Perbandingan Paket</a>
+      </div>
+    <?php endif; ?>
+
+    <?php if (!empty($ownerAnalytics['per_property'])): ?>
+      <div class="owner-perf-table-wrap">
+        <table class="owner-perf-table">
+          <thead>
+            <tr>
+              <th>Properti</th>
+              <th>Kunjungan</th>
+              <th>Klik WA</th>
+              <th>Pesan</th>
+              <th>Konversi</th>
+              <th>Sisa Kamar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($ownerAnalytics['per_property'] as $pp): ?>
+              <tr>
+                <td><a href="/properti/<?= e($pp['slug']) ?>" style="font-weight:700;text-decoration:underline;"><?= e($pp['title']) ?></a></td>
+                <td><?= (int)$pp['views'] ?>×</td>
+                <td style="color:var(--ok);font-weight:700;"><?= (int)$pp['wa'] ?></td>
+                <td><?= (int)$pp['inquiries'] ?></td>
+                <td><strong><?= number_format((float)$pp['conversion_pct'], 1) ?>%</strong></td>
+                <td><?= (int)$pp['rooms_available'] > 0 ? (int)$pp['rooms_available'] . ' kamar' : 'Penuh' ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </section>
 
   <section class="panel" id="kotakMasukPemilik" style="margin-bottom:26px;" aria-labelledby="kotakMasukHeading">
     <div class="section-head" style="margin-bottom:14px;">
@@ -417,21 +597,21 @@ $recentLogs = $logStmt->fetchAll();
         <div>
           <label class="stat-label" for="f_province">Provinsi</label>
           <div class="field-wrap">
-            <input id="f_province" class="input" type="text" name="province" required value="<?= e((string)($editProp['province'] ?? '')) ?>" placeholder="Contoh: Bali">
+            <input id="f_province" class="input" type="text" name="province" list="dl_provinces" autocomplete="off" required value="<?= e((string)($editProp['province'] ?? '')) ?>" placeholder="Contoh: Bali">
             <button type="button" class="clear-btn hidden" data-clear-target="f_province">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_city">Kota / Kabupaten</label>
           <div class="field-wrap">
-            <input id="f_city" class="input" type="text" name="city" required value="<?= e((string)($editProp['city'] ?? '')) ?>" placeholder="Contoh: Badung">
+            <input id="f_city" class="input" type="text" name="city" list="dl_cities" autocomplete="off" data-city-province-map="<?= e(json_encode($acCitiesMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}') ?>" required value="<?= e((string)($editProp['city'] ?? '')) ?>" placeholder="Contoh: Badung">
             <button type="button" class="clear-btn hidden" data-clear-target="f_city">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_landmark">Patokan Terdekat (Stasiun, Wisata, atau Kampus)</label>
           <div class="field-wrap">
-            <input id="f_landmark" class="input" type="text" name="landmark" required value="<?= e((string)($editProp['landmark'] ?? '')) ?>" placeholder="Contoh: 5 menit ke Pantai Batu Bolong">
+            <input id="f_landmark" class="input" type="text" name="landmark" list="dl_landmarks" autocomplete="off" required value="<?= e((string)($editProp['landmark'] ?? '')) ?>" placeholder="Contoh: 5 menit ke Pantai Batu Bolong">
             <button type="button" class="clear-btn hidden" data-clear-target="f_landmark">×</button>
           </div>
         </div>
@@ -441,6 +621,11 @@ $recentLogs = $logStmt->fetchAll();
             <input id="f_facilities" class="input" type="text" name="facilities" value="<?= e((string)($editProp['facilities'] ?? '')) ?>" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir">
             <button type="button" class="clear-btn hidden" data-clear-target="f_facilities">×</button>
           </div>
+          <div class="fac-chip-picker" data-fac-picker="#f_facilities" aria-label="Pilih fasilitas cepat">
+            <?php foreach (['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ'] as $fChip): ?>
+              <button type="button" class="chip" data-fac-add="<?= e($fChip) ?>">+ <?= e($fChip) ?></button>
+            <?php endforeach; ?>
+          </div>
         </div>
         <div class="grid-2" style="gap:10px;">
           <div>
@@ -449,7 +634,7 @@ $recentLogs = $logStmt->fetchAll();
           </div>
           <div>
             <label class="stat-label" for="f_unit">Per Satuan</label>
-            <?php $curUnit = (string)($editProp['price_unit'] ?? 'malam'); ?>
+            <?php $defaultUnitByCat = in_array($curCat, ['kos', 'apartemen'], true) ? 'bulan' : 'malam'; $curUnit = (string)($editProp['price_unit'] ?? $defaultUnitByCat); ?>
             <select id="f_unit" class="select" name="price_unit">
               <option value="malam" <?= $curUnit === 'malam' ? 'selected' : '' ?>>Malam</option>
               <option value="bulan" <?= $curUnit === 'bulan' ? 'selected' : '' ?>>Bulan</option>
@@ -466,6 +651,12 @@ $recentLogs = $logStmt->fetchAll();
         </div>
       </div>
 
+      <div id="catRoutePreview" class="cat-route-preview" role="status" aria-live="polite">
+        <span class="cat-route-badge" id="catRouteTab">Tab: <?= e(seo_category_label($curCat)) ?></span>
+        <span class="cat-route-badge" id="catRoutePrice">Filter Pilih Harga: Menyesuaikan tarif</span>
+        <span class="cat-route-badge" id="catRouteCalc">Kalkulator: <?= in_array($curCat, ['kos', 'apartemen'], true) ? 'Sewa Bulanan' : 'Menginap Harian' ?></span>
+      </div>
+
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
           <label class="stat-label" for="f_description">Deskripsi Properti</label>
@@ -478,7 +669,127 @@ $recentLogs = $logStmt->fetchAll();
       <?php
         $editTier = $editProp ? normalize_plan_tier((string)($editProp['plan_tier'] ?? ''), (int)($editProp['is_featured'] ?? 0)) : 'free';
         $editLim = property_plan_limits((($user['role'] ?? '') === 'admin') ? 'pro' : $editTier);
+        $maxTiersAllowed = (int)($editLim['max_tiers'] ?? 2);
+        $curGender = (string)($editProp['kos_gender'] ?? 'campur');
+        $curElec = (string)($editProp['electricity_mode'] ?? 'token');
       ?>
+      <div class="suite-fieldset">
+        <div class="suite-fieldset-head">
+          <strong id="suiteSpecHeading">Spesifikasi &amp; Aturan Hunian (Tampil di Bagian Atas Halaman)</strong>
+          <small class="stat-label" id="suiteSpecSub">Otomatis menyesuaikan tab Kos, Apartemen, Homestay, atau Penginapan.</small>
+        </div>
+        <div class="grid-2" style="gap:12px;">
+          <div>
+            <label class="stat-label" for="f_kos_gender" id="lbl_kos_gender">Jenis Hunian / Kos</label>
+            <select id="f_kos_gender" class="select" name="kos_gender">
+              <option value="campur" <?= $curGender === 'campur' ? 'selected' : '' ?>>Kos Campur</option>
+              <option value="putra" <?= $curGender === 'putra' ? 'selected' : '' ?>>Kos Putra</option>
+              <option value="putri" <?= $curGender === 'putri' ? 'selected' : '' ?>>Kos Putri</option>
+              <option value="umum" <?= $curGender === 'umum' ? 'selected' : '' ?>>Umum &amp; Keluarga (Homestay/Apartemen)</option>
+            </select>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label class="stat-label" for="f_rooms_avail" id="lbl_rooms_avail">Sisa Kamar</label>
+              <input id="f_rooms_avail" class="input" type="number" name="rooms_available" min="0" max="999" value="<?= (int)($editProp['rooms_available'] ?? 2) ?>">
+            </div>
+            <div>
+              <label class="stat-label" for="f_room_size" id="lbl_room_size">Ukuran Kamar</label>
+              <input id="f_room_size" class="input" type="text" name="room_size" list="dl_room_sizes" maxlength="40" value="<?= e((string)($editProp['room_size'] ?? '')) ?>" placeholder="3 × 3 m">
+            </div>
+          </div>
+          <div>
+            <label class="stat-label" for="f_elec_mode" id="lbl_elec_mode">Status Listrik</label>
+            <select id="f_elec_mode" class="select" name="electricity_mode">
+              <option value="token" <?= $curElec === 'token' ? 'selected' : '' ?>>Listrik Token Terpisah</option>
+              <option value="termasuk" <?= $curElec === 'termasuk' ? 'selected' : '' ?>>Sudah Termasuk Listrik</option>
+              <option value="bulanan" <?= $curElec === 'bulanan' ? 'selected' : '' ?>>Listrik Iuran Bulanan</option>
+            </select>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label class="stat-label" for="f_deposit">Deposit / Jaminan (Rp)</label>
+              <input id="f_deposit" class="input" type="number" name="deposit_amount" min="0" step="50000" value="<?= (int)($editProp['deposit_amount'] ?? 0) ?>" placeholder="0 jika tanpa deposit">
+            </div>
+            <div>
+              <label class="stat-label" for="f_min_stay" id="lbl_min_stay">Min. Sewa (Bulan)</label>
+              <input id="f_min_stay" class="input" type="number" name="min_stay_months" min="1" max="24" value="<?= max(1, (int)($editProp['min_stay_months'] ?? 1)) ?>">
+            </div>
+          </div>
+          <div>
+            <label class="stat-label" for="f_curfew" id="lbl_curfew">Aturan Jam Malam / Akses</label>
+            <input id="f_curfew" class="input" type="text" name="curfew_rule" list="dl_curfew_rules" maxlength="80" value="<?= e((string)($editProp['curfew_rule'] ?? 'Akses 24 Jam')) ?>" placeholder="Akses 24 Jam">
+          </div>
+          <div>
+            <label class="stat-label" for="f_maps_url">Tautan Google Maps Lokasi (Opsional)</label>
+            <input id="f_maps_url" class="input" type="url" name="maps_url" maxlength="500" value="<?= e((string)($editProp['maps_url'] ?? '')) ?>" placeholder="https://maps.app.goo.gl/...">
+          </div>
+          <div style="grid-column:1/-1;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <label class="stat-label" for="f_lat">Koordinat GPS Akurat (Latitude &amp; Longitude · Opsional)</label>
+              <button type="button" class="btn btn-sm" id="geoFillBtn" data-geo-fill>Ambil Lokasi GPS Saya Sekarang</button>
+            </div>
+            <div class="grid-2" style="gap:10px;">
+              <input id="f_lat" class="input" type="text" inputmode="decimal" name="latitude" value="<?= e((string)($editProp['latitude'] ?? '')) ?>" placeholder="Latitude (mis. -6.2654321)">
+              <input id="f_lng" class="input" type="text" inputmode="decimal" name="longitude" value="<?= e((string)($editProp['longitude'] ?? '')) ?>" placeholder="Longitude (mis. 106.6234567)">
+            </div>
+            <small id="geoFillStatus" class="stat-label">Jika berdiri di lokasi kos/apartemen, ketuk tombol GPS agar rute Google Maps akurat hingga depan gerbang.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="suite-fieldset" data-tier-editor data-max-tiers="<?= $maxTiersAllowed ?>">
+        <div class="suite-fieldset-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong id="tierEditorHeading">Daftar Tipe Kamar / Unit &amp; Harga (Maks. <?= $maxTiersAllowed ?> Tipe · Paket <?= e((string)$editLim['label']) ?>)</strong>
+            <small class="stat-label" style="display:block;">Contoh: Tipe A Non-AC Rp1.000.000/bln, Tipe B AC Rp1.300.000/bln. Otomatis terhubung ke Kalkulator Sewa.</small>
+          </div>
+          <button type="button" class="btn btn-sm" id="addRoomTierBtn">+ Tambah Tipe Kamar</button>
+        </div>
+        <div id="roomTierRows" class="tier-editor-rows">
+          <?php
+            $rowsToRender = !empty($editRoomTiers) ? $editRoomTiers : [[
+              'tier_name' => '', 'room_size' => '', 'price_monthly' => '', 'price_daily' => '', 'price_yearly' => '', 'rooms_left' => 1, 'electricity_note' => 'Token terpisah', 'highlights' => ''
+            ]];
+            foreach ($rowsToRender as $rtRow):
+          ?>
+          <div class="tier-editor-row">
+            <div class="grid-2" style="gap:8px;">
+              <input class="input" type="text" name="tier_name[]" maxlength="100" value="<?= e((string)($rtRow['tier_name'] ?? '')) ?>" placeholder="Nama Tipe (mis. Tipe A · Non-AC)">
+              <input class="input" type="text" name="tier_size[]" list="dl_room_sizes" maxlength="40" value="<?= e((string)($rtRow['room_size'] ?? '')) ?>" placeholder="Ukuran (mis. 3 × 3 m)">
+            </div>
+            <div class="tier-price-3col">
+              <input class="input" type="number" name="tier_monthly[]" min="0" value="<?= e((string)($rtRow['price_monthly'] ?? '')) ?>" placeholder="Harga/Bulan (Rp)">
+              <input class="input" type="number" name="tier_yearly[]" min="0" value="<?= e((string)($rtRow['price_yearly'] ?? '')) ?>" placeholder="Harga/Tahun (opsional)">
+              <input class="input" type="number" name="tier_daily[]" min="0" value="<?= e((string)($rtRow['price_daily'] ?? '')) ?>" placeholder="Harga/Malam (opsional)">
+            </div>
+            <div class="tier-price-3col">
+              <input class="input" type="number" name="tier_rooms_left[]" min="0" max="999" value="<?= e((string)($rtRow['rooms_left'] ?? 1)) ?>" placeholder="Sisa kamar">
+              <input class="input" type="text" name="tier_elec[]" maxlength="60" value="<?= e((string)($rtRow['electricity_note'] ?? 'Token terpisah')) ?>" placeholder="Listrik (Token / Termasuk)">
+              <input class="input" type="text" name="tier_highlights[]" maxlength="255" value="<?= e((string)($rtRow['highlights'] ?? '')) ?>" placeholder="Keunggulan singkat kamar">
+            </div>
+            <button type="button" class="btn btn-sm tier-remove-btn" data-remove-tier>Hapus Tipe</button>
+          </div>
+          <?php endforeach; ?>
+        </div>
+      </div>
+
+      <datalist id="dl_provinces">
+        <?php foreach ($acProvinces as $pr): ?><option value="<?= e($pr) ?>"><?php endforeach; ?>
+      </datalist>
+      <datalist id="dl_cities">
+        <?php foreach (array_keys($acCitiesMap) as $ct): ?><option value="<?= e($ct) ?>"><?php endforeach; ?>
+      </datalist>
+      <datalist id="dl_landmarks">
+        <?php foreach ($acLandmarkList as $lm): ?><option value="<?= e($lm) ?>"><?php endforeach; ?>
+      </datalist>
+      <datalist id="dl_room_sizes">
+        <option value="2.5 × 3 m"><option value="3 × 3 m"><option value="3 × 4 m"><option value="4 × 4 m"><option value="4 × 5 m"><option value="Studio 21 m²"><option value="Studio 24 m²">
+      </datalist>
+      <datalist id="dl_curfew_rules">
+        <option value="Akses 24 Jam"><option value="Akses 24 Jam (bawa kunci gerbang)"><option value="Tamu maksimal pukul 22.00"><option value="Khusus penghuni, bebas 24 jam">
+      </datalist>
+
       <div class="grid-2">
         <div>
           <label class="stat-label" for="f_short_slug">Tautan Singkat Siap Bagikan (Opsional · Gratis)</label>
@@ -660,6 +971,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=89" defer></script>
+<script src="/assets/app.js?v=92" defer></script>
 </body>
 </html>

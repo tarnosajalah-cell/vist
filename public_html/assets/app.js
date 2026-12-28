@@ -3337,3 +3337,383 @@ selectRegion(el.getAttribute('data-arch-id'));
     facade.appendChild(iframe);
   });
 })();
+
+(function initProKosSuite() {
+  function fmtRp(n) {
+    return 'Rp ' + Math.max(0, Math.round(Number(n) || 0)).toLocaleString('id-ID');
+  }
+
+  var calcBox = document.querySelector('[data-rent-calc]');
+  if (calcBox) {
+    var tiers = [];
+    try { tiers = JSON.parse(calcBox.getAttribute('data-tiers') || '[]'); } catch (e) { tiers = []; }
+    var tierSel = document.getElementById('calcTierSelect');
+    var durBtns = Array.prototype.slice.call(calcBox.querySelectorAll('[data-calc-months]'));
+    var baseLabel = document.getElementById('calcBaseLabel');
+    var baseVal = document.getElementById('calcBaseVal');
+    var depVal = document.getElementById('calcDepositVal');
+    var totVal = document.getElementById('calcTotalVal');
+    var waBtn = document.getElementById('calcWaBtn');
+    var chatBtn = document.getElementById('calcChatBtn');
+    var deposit = Number(calcBox.getAttribute('data-deposit') || 0);
+    var propTitle = calcBox.getAttribute('data-prop-title') || '';
+    var ownerName = calcBox.getAttribute('data-owner-name') || 'Pemilik';
+    var waDigits = calcBox.getAttribute('data-wa-digits') || '';
+    var calcMode = calcBox.getAttribute('data-calc-mode') || 'monthly';
+    var isNightly = calcMode === 'nightly';
+    var activeMonths = 1;
+    var activeBtn = calcBox.querySelector('.dur-pill.is-active');
+    if (activeBtn) activeMonths = Number(activeBtn.getAttribute('data-calc-months') || 1);
+
+    function buildSummaryMessage(tier, qty, total) {
+      if (isNightly) {
+        var dateEl = document.getElementById('surveyDateInput');
+        var dateNote = (dateEl && dateEl.value) ? ' mulai tanggal ' + dateEl.value : '';
+        return 'Halo ' + ownerName + ', saya ingin tanya ketersediaan ' + propTitle + ' (' + tier.name + ') untuk ' + qty + ' malam' + dateNote + '. Estimasi total di VIST ' + fmtRp(total) + '. Apakah tersedia?';
+      }
+      return 'Halo ' + ownerName + ', saya tertarik dengan ' + propTitle + ' (' + tier.name + ') untuk durasi ' + qty + ' bulan. Estimasi total awal di VIST ' + fmtRp(total) + '. Apakah masih tersedia?';
+    }
+
+    function recalc() {
+      var idx = tierSel ? Number(tierSel.value || 0) : 0;
+      var tier = tiers[idx] || tiers[0] || { name: 'Unit Standar', monthly: 0, daily: 0, yearly: 0 };
+      var base = 0;
+      if (isNightly) {
+        var rateN = Number(tier.daily || 0) > 0 ? Number(tier.daily) : Number(tier.monthly || 0);
+        base = rateN * activeMonths;
+      } else {
+        base = (activeMonths === 12 && Number(tier.yearly || 0) > 0)
+          ? Number(tier.yearly)
+          : (Number(tier.monthly || 0) * activeMonths);
+      }
+      var total = base + deposit;
+      if (baseLabel) {
+        if (isNightly) {
+          baseLabel.textContent = 'Biaya menginap ' + activeMonths + ' malam (' + tier.name + ')';
+        } else {
+          baseLabel.textContent = (activeMonths === 12 && Number(tier.yearly || 0) > 0)
+            ? 'Tarif paket tahunan (' + tier.name + ')'
+            : 'Biaya sewa ' + activeMonths + ' bulan (' + tier.name + ')';
+        }
+      }
+      if (baseVal) baseVal.textContent = fmtRp(base);
+      if (depVal) depVal.textContent = fmtRp(deposit);
+      if (totVal) totVal.textContent = fmtRp(total);
+
+      var msg = buildSummaryMessage(tier, activeMonths, total);
+      if (waBtn && waDigits) {
+        waBtn.setAttribute('href', 'https://wa.me/' + waDigits + '?text=' + encodeURIComponent(msg));
+      }
+      if (chatBtn) {
+        chatBtn.setAttribute('data-prefill-msg', msg);
+      }
+
+      document.querySelectorAll('.room-tier-card').forEach(function (card) {
+        card.classList.toggle('is-selected', Number(card.getAttribute('data-tier-index')) === idx);
+      });
+    }
+
+    if (tierSel) tierSel.addEventListener('change', recalc);
+    durBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activeMonths = Number(btn.getAttribute('data-calc-months') || 1);
+        durBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+        recalc();
+      });
+    });
+
+    document.querySelectorAll('[data-select-tier]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (tierSel) tierSel.value = btn.getAttribute('data-select-tier') || '0';
+        recalc();
+        calcBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    if (chatBtn) {
+      chatBtn.addEventListener('click', function () {
+        var ta = document.getElementById('inqMessage');
+        var sec = document.getElementById('tanyaPemilik');
+        if (ta) {
+          ta.value = chatBtn.getAttribute('data-prefill-msg') || '';
+          ta.focus();
+        }
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    recalc();
+  }
+
+  document.querySelectorAll('[data-quick-msg]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var ta = document.getElementById('inqMessage');
+      if (!ta) return;
+      ta.value = btn.getAttribute('data-quick-msg') || '';
+      ta.focus();
+    });
+  });
+
+  var cityInput = document.getElementById('f_city');
+  var provInput = document.getElementById('f_province');
+  if (cityInput && provInput && cityInput.hasAttribute('data-city-province-map')) {
+    var cityMap = {};
+    try { cityMap = JSON.parse(cityInput.getAttribute('data-city-province-map') || '{}'); } catch (e) { cityMap = {}; }
+    var lowerMap = {};
+    Object.keys(cityMap).forEach(function (k) { lowerMap[k.toLowerCase()] = cityMap[k]; });
+    function syncProv() {
+      var v = (cityInput.value || '').trim().toLowerCase();
+      if (v && lowerMap[v]) {
+        provInput.value = lowerMap[v];
+      }
+    }
+    cityInput.addEventListener('change', syncProv);
+    cityInput.addEventListener('blur', syncProv);
+  }
+
+  var facPicker = document.querySelector('[data-fac-picker]');
+  if (facPicker) {
+    var facTarget = document.querySelector(facPicker.getAttribute('data-fac-picker') || '');
+    if (facTarget) {
+      function refreshFacChips() {
+        var cur = (facTarget.value || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+        facPicker.querySelectorAll('[data-fac-add]').forEach(function (btn) {
+          var val = (btn.getAttribute('data-fac-add') || '').trim().toLowerCase();
+          btn.classList.toggle('is-picked', cur.indexOf(val) !== -1);
+        });
+      }
+      facPicker.querySelectorAll('[data-fac-add]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var add = (btn.getAttribute('data-fac-add') || '').trim();
+          if (!add) return;
+          var parts = (facTarget.value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+          var idx = parts.findIndex(function (p) { return p.toLowerCase() === add.toLowerCase(); });
+          if (idx === -1) {
+            parts.push(add);
+          } else {
+            parts.splice(idx, 1);
+          }
+          facTarget.value = parts.join(', ');
+          refreshFacChips();
+        });
+      });
+      facTarget.addEventListener('input', refreshFacChips);
+      refreshFacChips();
+    }
+  }
+
+  var tierEditor = document.querySelector('[data-tier-editor]');
+  if (tierEditor) {
+    var maxTiers = Number(tierEditor.getAttribute('data-max-tiers') || 2);
+    var rowsWrap = document.getElementById('roomTierRows');
+    var addBtn = document.getElementById('addRoomTierBtn');
+    function bindRemove(row) {
+      var rm = row.querySelector('[data-remove-tier]');
+      if (rm) {
+        rm.addEventListener('click', function () {
+          if (rowsWrap.querySelectorAll('.tier-editor-row').length <= 1) {
+            row.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });
+            return;
+          }
+          row.remove();
+          updateAddBtn();
+        });
+      }
+    }
+    function updateAddBtn() {
+      if (!addBtn || !rowsWrap) return;
+      var cnt = rowsWrap.querySelectorAll('.tier-editor-row').length;
+      addBtn.disabled = cnt >= maxTiers;
+    }
+    if (rowsWrap) {
+      rowsWrap.querySelectorAll('.tier-editor-row').forEach(bindRemove);
+    }
+    if (addBtn && rowsWrap) {
+      addBtn.addEventListener('click', function () {
+        var rows = rowsWrap.querySelectorAll('.tier-editor-row');
+        if (rows.length >= maxTiers) return;
+        var clone = rows[0].cloneNode(true);
+        clone.querySelectorAll('input').forEach(function (inp) {
+          inp.value = inp.name === 'tier_rooms_left[]' ? '1' : (inp.name === 'tier_elec[]' ? 'Token terpisah' : '');
+        });
+        bindRemove(clone);
+        rowsWrap.appendChild(clone);
+        updateAddBtn();
+      });
+      updateAddBtn();
+    }
+  }
+
+  var geoBtn = document.getElementById('geoFillBtn');
+  if (geoBtn) {
+    geoBtn.addEventListener('click', function () {
+      var latEl = document.getElementById('f_lat');
+      var lngEl = document.getElementById('f_lng');
+      var stEl = document.getElementById('geoFillStatus');
+      if (!navigator.geolocation) {
+        if (stEl) stEl.textContent = 'Browser ini belum mendukung GPS otomatis. Anda bisa tempel koordinat dari Google Maps.';
+        return;
+      }
+      geoBtn.disabled = true;
+      if (stEl) stEl.textContent = 'Mengambil titik koordinat GPS akurat...';
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          if (latEl) latEl.value = pos.coords.latitude.toFixed(7);
+          if (lngEl) lngEl.value = pos.coords.longitude.toFixed(7);
+          if (stEl) stEl.textContent = 'Koordinat terkunci (akurasi ±' + Math.round(pos.coords.accuracy || 0) + ' m). Jangan lupa klik Simpan Perubahan.';
+          geoBtn.disabled = false;
+        },
+        function () {
+          if (stEl) stEl.textContent = 'Izin lokasi ditolak atau GPS belum aktif. Aktifkan lokasi di HP lalu coba lagi.';
+          geoBtn.disabled = false;
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    });
+  }
+
+  // 5. Smart Category Auto-Routing, Adaptive Form Labels & Live Price-Filter Binding (v10.31.0)
+  (function initDashboardCategoryPriceBinding() {
+    var catEl = document.getElementById('f_category');
+    var priceEl = document.getElementById('f_price');
+    var unitEl = document.getElementById('f_unit');
+    var previewEl = document.getElementById('catRoutePreview');
+    if (!catEl || !priceEl || !unitEl || !previewEl) return;
+
+    var genderEl = document.getElementById('f_kos_gender');
+    var tabBadge = document.getElementById('catRouteTab');
+    var priceBadge = document.getElementById('catRoutePrice');
+    var calcBadge = document.getElementById('catRouteCalc');
+    var specHead = document.getElementById('suiteSpecHeading');
+    var lblGender = document.getElementById('lbl_kos_gender');
+    var lblRooms = document.getElementById('lbl_rooms_avail');
+    var lblSize = document.getElementById('lbl_room_size');
+    var lblElec = document.getElementById('lbl_elec_mode');
+    var lblMin = document.getElementById('lbl_min_stay');
+    var lblCurfew = document.getElementById('lbl_curfew');
+    var curfewInput = document.getElementById('f_curfew');
+    var titleInput = document.getElementById('f_title');
+
+    var catMeta = {
+      kos: {
+        label: 'Kos', unit: 'bulan', living: true,
+        head: 'Spesifikasi & Aturan Kos (Tampil di Bagian Atas Halaman)',
+        gender: 'Jenis Kos', rooms: 'Sisa Kamar', size: 'Ukuran Kamar',
+        elec: 'Status Listrik', minStay: 'Min. Sewa (Bulan)', curfew: 'Aturan Jam Malam / Akses',
+        curfewPh: 'Akses 24 Jam', titlePh: 'Contoh: Kost 89 Bojong Gintung Dekat Gading Serpong'
+      },
+      apartemen: {
+        label: 'Apartemen', unit: 'bulan', living: true,
+        head: 'Spesifikasi Unit Apartemen (Tampil di Bagian Atas Halaman)',
+        gender: 'Peruntukan Unit', rooms: 'Unit Tersedia', size: 'Luas Unit (m²)',
+        elec: 'Status Listrik & IPL', minStay: 'Min. Sewa (Bulan)', curfew: 'Akses & Aturan Gedung',
+        curfewPh: 'Access Card 24 Jam', titlePh: 'Contoh: Apartemen Studio Full Furnished Dekat Stasiun MRT'
+      },
+      homestay: {
+        label: 'Homestay', unit: 'malam', living: false,
+        head: 'Spesifikasi Homestay & Check-in (Tampil di Bagian Atas Halaman)',
+        gender: 'Peruntukan Tamu', rooms: 'Unit / Kamar Tersedia', size: 'Luas / Kapasitas Tamu',
+        elec: 'Fasilitas Utilitas', minStay: 'Min. Inap (Malam)', curfew: 'Jam Check-in / Check-out',
+        curfewPh: 'Check-in 14.00 · Check-out 12.00', titlePh: 'Contoh: Homestay Keluarga Asri 10 Menit ke Malioboro'
+      },
+      penginapan: {
+        label: 'Penginapan', unit: 'malam', living: false,
+        head: 'Spesifikasi Penginapan & Check-in (Tampil di Bagian Atas Halaman)',
+        gender: 'Peruntukan Tamu', rooms: 'Unit / Vila Tersedia', size: 'Luas / Kapasitas Tamu',
+        elec: 'Fasilitas Utilitas', minStay: 'Min. Inap (Malam)', curfew: 'Jam Check-in / Check-out',
+        curfewPh: 'Check-in 14.00 · Check-out 12.00', titlePh: 'Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong'
+      }
+    };
+
+    function computeEffectiveRate(cat, rawPrice, unit) {
+      if (!rawPrice || rawPrice <= 0) return 0;
+      var isLiving = (cat === 'kos' || cat === 'apartemen');
+      if (isLiving) {
+        if (unit === 'tahun') return Math.round(rawPrice / 12);
+        if (unit === 'malam') return rawPrice * 30;
+        return rawPrice;
+      } else {
+        if (unit === 'bulan') return Math.round(rawPrice / 30);
+        if (unit === 'tahun') return Math.round(rawPrice / 365);
+        return rawPrice;
+      }
+    }
+
+    function priceBucketLabel(cat, effRate) {
+      var isLiving = (cat === 'kos' || cat === 'apartemen');
+      if (!effRate || effRate <= 0) {
+        return isLiving ? 'Pilih Harga / Bln (isi tarif)' : 'Pilih Harga / Mlm (isi tarif)';
+      }
+      if (isLiving) {
+        if (effRate <= 1500000) return 'Pilih Harga / Bln: < Rp1,5 jt';
+        if (effRate <= 3000000) return 'Pilih Harga / Bln: Rp1,5–3 jt';
+        return 'Pilih Harga / Bln: > Rp3 jt';
+      } else {
+        if (effRate <= 300000) return 'Pilih Harga / Mlm: < Rp300 rb';
+        if (effRate <= 750000) return 'Pilih Harga / Mlm: Rp300–750 rb';
+        return 'Pilih Harga / Mlm: > Rp750 rb';
+      }
+    }
+
+    function updatePreview(fromCatChange) {
+      var cat = catEl.value || 'kos';
+      var meta = catMeta[cat] || catMeta.kos;
+      if (fromCatChange) {
+        unitEl.value = meta.unit;
+        if (genderEl) {
+          if (!meta.living || cat === 'apartemen') {
+            genderEl.value = 'umum';
+          } else if (genderEl.value === 'umum') {
+            genderEl.value = 'campur';
+          }
+        }
+      }
+      if (specHead) specHead.textContent = meta.head;
+      if (lblGender) lblGender.textContent = meta.gender;
+      if (lblRooms) lblRooms.textContent = meta.rooms;
+      if (lblSize) lblSize.textContent = meta.size;
+      if (lblElec) lblElec.textContent = meta.elec;
+      if (lblMin) lblMin.textContent = meta.minStay;
+      if (lblCurfew) lblCurfew.textContent = meta.curfew;
+      if (curfewInput && !curfewInput.value) curfewInput.placeholder = meta.curfewPh;
+      if (titleInput && !titleInput.value) titleInput.placeholder = meta.titlePh;
+
+      var rawPrice = parseInt(priceEl.value || '0', 10) || 0;
+      var effRate = computeEffectiveRate(cat, rawPrice, unitEl.value || meta.unit);
+      if (tabBadge) tabBadge.textContent = 'Otomatis masuk Tab ' + meta.label + ' (+ Semua)';
+      if (priceBadge) priceBadge.textContent = priceBucketLabel(cat, effRate);
+      if (calcBadge) calcBadge.textContent = meta.living ? 'Kalkulator Sewa Bulanan' : 'Kalkulator Menginap Harian';
+    }
+
+    catEl.addEventListener('change', function () { updatePreview(true); });
+    priceEl.addEventListener('input', function () { updatePreview(false); });
+    unitEl.addEventListener('change', function () { updatePreview(false); });
+
+    // Sync lowest tier price to #f_price if empty when owner fills tier rows
+    var tierRowsWrap = document.getElementById('roomTierRows');
+    if (tierRowsWrap) {
+      tierRowsWrap.addEventListener('change', function (ev) {
+        var t = ev.target;
+        if (!t || (t.name !== 'tier_monthly[]' && t.name !== 'tier_daily[]')) return;
+        var isLiving = (catEl.value === 'kos' || catEl.value === 'apartemen');
+        if ((isLiving && t.name === 'tier_monthly[]') || (!isLiving && t.name === 'tier_daily[]')) {
+          var vals = [];
+          tierRowsWrap.querySelectorAll('input[name="' + t.name + '"]').forEach(function (inp) {
+            var v = parseInt(inp.value || '0', 10) || 0;
+            if (v >= 10000) vals.push(v);
+          });
+          if (vals.length) {
+            var minV = Math.min.apply(null, vals);
+            var curV = parseInt(priceEl.value || '0', 10) || 0;
+            if (curV < 10000 || minV < curV) {
+              priceEl.value = String(minV);
+              unitEl.value = isLiving ? 'bulan' : 'malam';
+              updatePreview(false);
+            }
+          }
+        }
+      });
+    }
+
+    updatePreview(false);
+  })();
+})();
