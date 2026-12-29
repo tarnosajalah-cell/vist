@@ -105,10 +105,8 @@ function verify_host_header(array $cfg): void {
             http_response_code(400);
             exit('Permintaan tidak dapat diproses.');
         }
-        if (!empty($_SERVER['HTTP_X_ORIGINAL_URL']) || !empty($_SERVER['HTTP_X_REWRITE_URL'])) {
-            http_response_code(400);
-            exit('Permintaan tidak dapat diproses.');
-        }
+        // Safely ignore proxy rewrite headers instead of blocking mobile/CDN proxies
+        unset($_SERVER['HTTP_X_ORIGINAL_URL'], $_SERVER['HTTP_X_REWRITE_URL']);
     }
 }
 
@@ -420,7 +418,31 @@ function ip_in_cidr(string $ip, string $cidr): bool {
     return true;
 }
 
+function normalize_ip_addr(string $ip): string {
+    $clean = trim($ip);
+    if (stripos($clean, '::ffff:') === 0) {
+        $v4 = substr($clean, 7);
+        if (filter_var($v4, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return $v4;
+        }
+    }
+    return $clean;
+}
+
+function is_private_or_loopback_ip(string $ip): bool {
+    $norm = normalize_ip_addr($ip);
+    if ($norm === '' || $norm === '0.0.0.0' || $norm === '127.0.0.1' || $norm === '::1') {
+        return true;
+    }
+    $serverAddr = normalize_ip_addr((string)($_SERVER['SERVER_ADDR'] ?? ''));
+    if ($serverAddr !== '' && $norm === $serverAddr) {
+        return true;
+    }
+    return filter_var($norm, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+}
+
 function is_cloudflare_proxy_ip(string $ip): bool {
+    $norm = normalize_ip_addr($ip);
     $cidrs = [
         '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22',
         '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
@@ -430,7 +452,7 @@ function is_cloudflare_proxy_ip(string $ip): bool {
         '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
     ];
     foreach ($cidrs as $c) {
-        if (ip_in_cidr($ip, $c)) {
+        if (ip_in_cidr($norm, $c)) {
             return true;
         }
     }
@@ -438,14 +460,14 @@ function is_cloudflare_proxy_ip(string $ip): bool {
 }
 
 function client_ip(): string {
-    $remote = substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
-    $cfIp = trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
-    if ($cfIp !== '' && !empty($_SERVER['HTTP_CF_RAY']) && is_cloudflare_proxy_ip($remote)) {
+    $remote = normalize_ip_addr(substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45));
+    $cfIp = normalize_ip_addr(trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '')));
+    if ($cfIp !== '' && !empty($_SERVER['HTTP_CF_RAY']) && (is_cloudflare_proxy_ip($remote) || is_private_or_loopback_ip($remote))) {
         if (filter_var($cfIp, FILTER_VALIDATE_IP)) {
             return substr($cfIp, 0, 45);
         }
     }
-    return $remote;
+    return substr($remote, 0, 45);
 }
 
 function check_rate_limit(string $action, string $key, int $maxAttempts, int $windowSeconds): bool {

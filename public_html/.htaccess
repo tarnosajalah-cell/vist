@@ -67,7 +67,7 @@ ServerSignature Off
 
   RewriteCond %{THE_REQUEST} (%00|\.\./|\.\.\\|php://|phar://|data://|expect://|file://|etc/passwd|\$\{jndi:) [NC,OR]
   RewriteCond %{QUERY_STRING} (union.*select|information_schema|concat\(|base64_|eval\(|sleep\(|benchmark\(|into\+outfile|load_file|<script|GLOBALS\[|_REQUEST\[) [NC,OR]
-  RewriteCond %{REQUEST_URI} (wp-login|wp-admin|xmlrpc|phpinfo|c99|r57|alfa|shell|wso|indoxploit|gel4y|marijuana|b374k|filesman|tinyfilemanager|foxwso|xleet|priv8|bypass\.php|symlink\.php|mailer\.php|adminer|uploader\.php|quantum|minishell|p0wny|webshell|eval-stdin|antichat) [NC]
+  RewriteCond %{REQUEST_URI} (wp-login\.php|wp-admin|xmlrpc\.php|phpinfo\.php|c99\.php|r57\.php|alfa\.php|alfashell|shell\.php|wso\.php|indoxploit|gel4y|b374k|filesman|tinyfilemanager|foxwso|xleet|priv8\.php|bypass\.php|symlink\.php|mailer\.php|adminer\.php|uploader\.php|minishell|p0wny|webshell|eval-stdin|antichat) [NC]
   RewriteRule .* - [F,L]
 
   RewriteRule ^sitemap\.xml$ sitemap.php [L]

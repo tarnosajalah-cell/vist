@@ -1,17 +1,60 @@
 <?php
 declare(strict_types=1);
 
+function waf_is_protected_infra_ip(string $ip): bool {
+    $norm = function_exists('normalize_ip_addr') ? normalize_ip_addr($ip) : trim($ip);
+    if (function_exists('is_private_or_loopback_ip') && is_private_or_loopback_ip($norm)) {
+        return true;
+    }
+    if (function_exists('is_cloudflare_proxy_ip') && is_cloudflare_proxy_ip($norm)) {
+        return true;
+    }
+    return false;
+}
+
+function waf_is_owner_recovery_route(): bool {
+    $script = basename((string)($_SERVER['SCRIPT_FILENAME'] ?? ''));
+    if ($script === 'api_owner_native.php' || $script === 'admin.php') {
+        return true;
+    }
+    $path = strtolower((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?? ''));
+    return str_starts_with($path, '/v-ctrl-') || str_starts_with($path, '/api_owner_native.php');
+}
+
 function waf_is_ip_blocked(string $ip): bool {
+    if (waf_is_protected_infra_ip($ip) || waf_is_owner_recovery_route()) {
+        return false;
+    }
     try {
-        $stmt = db()->prepare('SELECT id FROM blocked_ips WHERE ip_address = ? AND (expires_at IS NULL OR expires_at > NOW()) LIMIT 1');
+        $stmt = db()->prepare('SELECT id, reason FROM blocked_ips WHERE ip_address = ? AND (expires_at IS NULL OR expires_at > NOW()) LIMIT 1');
         $stmt->execute([$ip]);
-        return (bool)$stmt->fetchColumn();
+        $row = $stmt->fetch();
+        if (!$row) {
+            return false;
+        }
+        $reason = (string)($row['reason'] ?? '');
+        // Auto-release legacy false-positive bans from proxy headers or benign cookie/substring checks
+        if (
+            str_starts_with($reason, 'PQ-WAF Header Spoof:')
+            || str_starts_with($reason, 'Quantum-WAF Cookie:')
+            || (str_starts_with($reason, 'Quantum-WAF:') && stripos($reason, 'alfa') !== false && stripos($reason, 'alfa.php') === false)
+        ) {
+            try {
+                db()->prepare('DELETE FROM blocked_ips WHERE id = ?')->execute([(int)$row['id']]);
+            } catch (Throwable $e) {
+            }
+            return false;
+        }
+        return true;
     } catch (Throwable $e) {
         return false;
     }
 }
 
-function waf_ban_ip(string $ip, string $reason, int $hours = 24): void {
+function waf_ban_ip(string $ip, string $reason, int $hours = 2): void {
+    if (waf_is_protected_infra_ip($ip)) {
+        return;
+    }
     try {
         $expires = $hours > 0 ? date('Y-m-d H:i:s', time() + ($hours * 3600)) : null;
         $stmt = db()->prepare(
@@ -82,7 +125,8 @@ function waf_inspect_request(): void {
     $ip = client_ip();
     if (waf_is_ip_blocked($ip)) {
         http_response_code(403);
-        exit('Akses dibatasi sementara demi keamanan.');
+        header('Content-Type: text/html; charset=utf-8');
+        exit('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Akses Dibatasi — VIST</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#faf8f5;color:#1b1b18;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px}.box{max-width:460px;background:#fff;border:1px solid #e5e0d8;border-radius:16px;padding:28px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}h1{font-size:1.15rem;margin:0 0 10px}p{font-size:.92rem;line-height:1.55;color:#57534e;margin:0 0 16px}a{display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;font-size:.88rem}</style></head><body><div class="box"><h1>Akses Dibatasi Sementara</h1><p>Sistem keamanan mendeteksi aktivitas tidak biasa dari jaringan Anda. Jika Anda pengguna normal di jaringan seluler bersama, silakan matikan sementara mode hemat data/VPN atau coba muat ulang beberapa saat lagi.</p><a href="/">Muat Ulang Beranda</a></div></body></html>');
     }
 
     $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -95,18 +139,22 @@ function waf_inspect_request(): void {
 
     if (!empty($_SERVER['HTTP_TRANSFER_ENCODING']) && !empty($_SERVER['CONTENT_LENGTH'])) {
         log_security_event(null, 'waf_smuggling_blocked', 'TE+CL');
-        waf_ban_ip($ip, 'PQ-WAF Smuggling', 24);
+        waf_ban_ip($ip, 'PQ-WAF Smuggling', 2);
         http_response_code(400);
         exit('Permintaan tidak dapat diproses demi keamanan.');
     }
 
-    // Block proxy/ACL-bypass & method-override spoofing headers
-    foreach (['HTTP_X_ORIGINAL_URL', 'HTTP_X_REWRITE_URL', 'HTTP_X_HTTP_METHOD_OVERRIDE', 'HTTP_X_METHOD_OVERRIDE'] as $spoofHdr) {
-        if (!empty($_SERVER[$spoofHdr])) {
-            log_security_event(null, 'waf_header_spoof_blocked', $spoofHdr);
-            waf_ban_ip($ip, 'PQ-WAF Header Spoof: ' . $spoofHdr, 24);
-            http_response_code(403);
-            exit('Permintaan tidak dapat diproses demi keamanan.');
+    // Safely neutralize proxy rewrite headers (Mi Browser/CDN proxies may attach these) without banning
+    unset($_SERVER['HTTP_X_ORIGINAL_URL'], $_SERVER['HTTP_X_REWRITE_URL']);
+    foreach (['HTTP_X_HTTP_METHOD_OVERRIDE', 'HTTP_X_METHOD_OVERRIDE'] as $overrideHdr) {
+        if (!empty($_SERVER[$overrideHdr])) {
+            $ovVal = strtoupper(trim((string)$_SERVER[$overrideHdr]));
+            if (!in_array($ovVal, ['GET', 'POST', 'HEAD'], true)) {
+                log_security_event(null, 'waf_method_override_blocked', $overrideHdr . ':' . substr($ovVal, 0, 16));
+                http_response_code(403);
+                exit('Permintaan tidak dapat diproses demi keamanan.');
+            }
+            unset($_SERVER[$overrideHdr]);
         }
     }
 
@@ -166,7 +214,7 @@ function waf_inspect_request(): void {
     $scannerRx = '/\b(sqlmap|nikto|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|masscan|zgrab|nessus|openvas|havij|hydra|nmap|commix|feroxbuster|dalfox|xsstrike|wfuzz|katana|censys|shodan|burpsuite|owasp\s*zap|subfinder|amass)\b/i';
     if ($ua !== '' && preg_match($scannerRx, $ua)) {
         log_security_event(null, 'waf_scanner_blocked', substr($ua, 0, 120));
-        waf_ban_ip($ip, 'Quantum-WAF Scanner: ' . substr($ua, 0, 100), 24);
+        waf_ban_ip($ip, 'Quantum-WAF Scanner: ' . substr($ua, 0, 100), 2);
         http_response_code(403);
         exit('Akses pemindai otomatis ditolak.');
     }
@@ -175,23 +223,28 @@ function waf_inspect_request(): void {
     $uaNorm = waf_normalize($ua);
     $refNorm = $ref !== '' ? waf_normalize($ref) : '';
 
-    $patterns = [
+    $injectionPatterns = [
         '/\bunion\s+(all\s+)?select\b/i',
         '/\b(information_schema|into\s+outfile|load_file|sleep\s*\(\s*\d+\s*\)|benchmark\s*\(|extractvalue\s*\(|updatexml\s*\(|pg_sleep\s*\(|waitfor\s+delay)\b/i',
         '/(\.\.\/|\.\.\\\\|\/etc\/passwd|boot\.ini|php:\/\/|phar:\/\/|expect:\/\/|data:\/\/|zip:\/\/|glob:\/\/|gopher:\/\/|dict:\/\/|file:\/\/|169\.254\.169\.254|metadata\.google\.internal)/i',
         '/<script\b|javascript:|vbscript:|onerror\s*=|onload\s*=|onmouseover\s*=|onfocus\s*=/i',
         '/<\?php|<\?=|\b(base64_decode|gzinflate|str_rot13|hex2bin|eval\s*\(|system\s*\(|shell_exec\s*\(|passthru\s*\(|exec\s*\(|phpinfo\s*\(|proc_open\s*\(|popen\s*\(|assert\s*\(|call_user_func|create_function|move_uploaded_file|file_put_contents|curl_exec|fsockopen|pcntl_exec)\b/i',
         '/\$\{jndi:|\{\{.*\}\}|\{%.*%\}|<!ENTITY|<!DOCTYPE|O:\d+:"|__proto__|constructor\.prototype|\/bin\/(ba)?sh|cmd\.exe/i',
-        '/(wp-login\.php|wp-admin|xmlrpc\.php|\.env|\.git\/config|\.htaccess|\.user\.ini|c99\.php|r57\.php|alfa|shell\.php|wso\.php|indoxploit|gel4y|marijuana|b374k|filesman|tinyfilemanager|foxwso|xleet|priv8|bypass\.php|symlink\.php|mailer\.php|adminer\.php|uploader\.php)/i',
     ];
+    $webshellProbeRx = '/(wp-login\.php|wp-admin|xmlrpc\.php|\/\.env\b|\.git\/config|\/\.htaccess|\/\.user\.ini|c99\.php|r57\.php|alfa\.php|alfashell|alfa-rex|shell\.php|wso\.php|indoxploit|gel4y|b374k|filesman|tinyfilemanager|foxwso|xleet|priv8\.php|bypass\.php|symlink\.php|mailer\.php|adminer\.php|uploader\.php)/i';
 
-    foreach ($patterns as $rx) {
+    foreach ($injectionPatterns as $rx) {
         if (preg_match($rx, $probe) || preg_match($rx, $uaNorm) || ($refNorm !== '' && preg_match($rx, $refNorm))) {
             log_security_event(null, 'waf_blocked', substr($uri, 0, 180));
-            waf_ban_ip($ip, 'Quantum-WAF: ' . substr($uri, 0, 120), 24);
+            waf_ban_ip($ip, 'Quantum-WAF: ' . substr($uri, 0, 120), 2);
             http_response_code(403);
             exit('Permintaan tidak dapat diproses demi keamanan.');
         }
+    }
+    if (preg_match($webshellProbeRx, $probe)) {
+        log_security_event(null, 'waf_probe_blocked', substr($uri, 0, 180));
+        http_response_code(403);
+        exit('Permintaan tidak dapat diproses demi keamanan.');
     }
 
     foreach ($_COOKIE as $ck => $cv) {
@@ -199,10 +252,9 @@ function waf_inspect_request(): void {
             continue;
         }
         $cProbe = waf_normalize($cv);
-        foreach ($patterns as $rx) {
+        foreach ($injectionPatterns as $rx) {
             if (preg_match($rx, $cProbe)) {
                 log_security_event(null, 'waf_cookie_blocked', substr((string)$ck, 0, 60));
-                waf_ban_ip($ip, 'Quantum-WAF Cookie: ' . substr((string)$ck, 0, 60), 24);
                 http_response_code(403);
                 exit('Sesi tidak valid. Silakan muat ulang halaman.');
             }
@@ -217,7 +269,7 @@ function waf_inspect_request(): void {
                 $fname = strtolower($rawName);
                 if ($hasBidiSpoof || ($fname !== '' && preg_match('/(\x00|^\.htaccess$|^\.user\.ini$|\.(php[0-9]?|phtml|phar|pht|phps|pgif|shtml|inc|ini|htaccess|cgi|pl|py|exe|sh|bat|js|html|svg)(\.|$))/i', $fname))) {
                     log_security_event(null, 'waf_bad_upload_name', substr($fname, 0, 120));
-                    waf_ban_ip($ip, 'Quantum-WAF Upload: ' . substr($fname, 0, 120), 24);
+                    waf_ban_ip($ip, 'Quantum-WAF Upload: ' . substr($fname, 0, 120), 2);
                     http_response_code(403);
                     exit('Nama file tidak diizinkan.');
                 }
@@ -249,7 +301,7 @@ function waf_inspect_request(): void {
             foreach ($postPatterns as $rx) {
                 if (preg_match($rx, $normVal)) {
                     log_security_event(null, 'waf_post_blocked', substr($uri, 0, 120));
-                    waf_ban_ip($ip, 'Quantum-WAF POST: ' . substr($uri, 0, 120), 24);
+                    waf_ban_ip($ip, 'Quantum-WAF POST: ' . substr($uri, 0, 120), 2);
                     http_response_code(403);
                     exit('Data tidak dapat diproses demi keamanan.');
                 }
