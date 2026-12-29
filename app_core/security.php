@@ -243,11 +243,20 @@ function csrf_field(): string {
 
 function verify_fetch_metadata(): void {
     $fetchSite = strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
-    if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site', 'none'], true)) {
-        log_security_event(null, 'fetch_metadata_blocked', $fetchSite);
-        http_response_code(403);
-        exit('Permintaan tidak dapat diproses demi keamanan. [SEC-FM]');
+    if ($fetchSite === '' || in_array($fetchSite, ['same-origin', 'same-site', 'none'], true)) {
+        return;
     }
+    // Mobile browsers (Mi Browser / WebView) may send Sec-Fetch-Site: cross-site on valid same-origin POSTs.
+    // Allow when Origin or Referer explicitly matches our host (verify_csrf still enforces cryptographic CSRF).
+    $host = strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0]);
+    $originHost = strtolower((string)(parse_url((string)($_SERVER['HTTP_ORIGIN'] ?? ''), PHP_URL_HOST) ?? ''));
+    $refHost = strtolower((string)(parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_HOST) ?? ''));
+    if ($host !== '' && ($originHost === $host || $refHost === $host || ($originHost === '' && $refHost === ''))) {
+        return;
+    }
+    log_security_event(null, 'fetch_metadata_blocked', $fetchSite . '|orig=' . $originHost);
+    http_response_code(403);
+    exit('Permintaan tidak dapat diproses demi keamanan. [SEC-FM]');
 }
 
 function verify_same_origin(): void {
