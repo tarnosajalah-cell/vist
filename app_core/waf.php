@@ -49,11 +49,11 @@ function waf_is_ip_blocked(string $ip): bool {
             return false;
         }
         $reason = (string)($row['reason'] ?? '');
-        // Auto-release legacy false-positive bans from proxy headers or benign cookie/substring checks
+        // Auto-release legacy automated WAF false-positive bans while preserving manual Owner & comment-spam bans
         if (
-            str_starts_with($reason, 'PQ-WAF Header Spoof:')
-            || str_starts_with($reason, 'Quantum-WAF Cookie:')
-            || (str_starts_with($reason, 'Quantum-WAF:') && stripos($reason, 'alfa') !== false && stripos($reason, 'alfa.php') === false)
+            str_starts_with($reason, 'PQ-WAF')
+            || str_starts_with($reason, 'Quantum-WAF')
+            || str_starts_with($reason, 'Honeypot')
         ) {
             try {
                 db()->prepare('DELETE FROM blocked_ips WHERE id = ?')->execute([(int)$row['id']]);
@@ -104,7 +104,6 @@ function waf_normalize(string $raw): string {
         $val = $decoded;
     }
     $val = html_entity_decode($val, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    // Strip zero-width, bidi override (RLO), BOM, and null bytes used for WAF evasion
     $val = preg_replace('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{206F}\x{FEFF}]/u', '', $val) ?? $val;
     $val = str_replace(["\0", '+'], ['', ' '], $val);
     $val = preg_replace('/\/\*!?\d*(.*?)\*\//s', ' $1 ', $val) ?? $val;
@@ -142,7 +141,7 @@ function waf_inspect_request(): void {
     if (waf_is_ip_blocked($ip)) {
         http_response_code(403);
         header('Content-Type: text/html; charset=utf-8');
-        exit('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Akses Dibatasi — VIST</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#faf8f5;color:#1b1b18;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px}.box{max-width:460px;background:#fff;border:1px solid #e5e0d8;border-radius:16px;padding:28px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}h1{font-size:1.15rem;margin:0 0 10px}p{font-size:.92rem;line-height:1.55;color:#57534e;margin:0 0 16px}a{display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;font-size:.88rem}</style></head><body><div class="box"><h1>Akses Dibatasi Sementara</h1><p>Sistem keamanan mendeteksi aktivitas tidak biasa dari jaringan Anda. Jika Anda pengguna normal di jaringan seluler bersama, silakan matikan sementara mode hemat data/VPN atau coba muat ulang beberapa saat lagi.</p><a href="/">Muat Ulang Beranda</a></div></body></html>');
+        exit('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Akses Dibatasi — VIST</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#faf8f5;color:#1b1b18;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px}.box{max-width:460px;background:#fff;border:1px solid #e5e0d8;border-radius:16px;padding:28px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}h1{font-size:1.15rem;margin:0 0 10px}p{font-size:.92rem;line-height:1.55;color:#57534e;margin:0 0 16px}a{display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;font-size:.88rem}</style></head><body><div class="box"><h1>Akses Dibatasi Sementara</h1><p>Akses jaringan Anda sedang dibatasi oleh pengelola situs. Silakan coba kembali beberapa saat lagi.</p><a href="/">Muat Ulang Beranda</a></div></body></html>');
     }
 
     $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -150,29 +149,23 @@ function waf_inspect_request(): void {
         log_security_event(null, 'waf_bad_method', substr($method, 0, 24));
         http_response_code(405);
         header('Allow: GET, POST, HEAD, OPTIONS');
-        exit('Permintaan tidak diizinkan.');
+        exit('Permintaan tidak diizinkan. [WAF-MTH]');
     }
 
-    if (!empty($_SERVER['HTTP_TRANSFER_ENCODING']) && !empty($_SERVER['CONTENT_LENGTH'])) {
+    // Only reject TE+CL smuggling on POST with non-zero Content-Length (never on GET/HEAD proxies)
+    if ($method === 'POST' && !empty($_SERVER['HTTP_TRANSFER_ENCODING']) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
         log_security_event(null, 'waf_smuggling_blocked', 'TE+CL');
-        waf_ban_ip($ip, 'PQ-WAF Smuggling', 2);
         http_response_code(400);
-        exit('Permintaan tidak dapat diproses demi keamanan.');
+        exit('Permintaan tidak dapat diproses demi keamanan. [WAF-TECL]');
     }
 
-    // Safely neutralize proxy rewrite headers (Mi Browser/CDN proxies may attach these) without banning
-    unset($_SERVER['HTTP_X_ORIGINAL_URL'], $_SERVER['HTTP_X_REWRITE_URL']);
-    foreach (['HTTP_X_HTTP_METHOD_OVERRIDE', 'HTTP_X_METHOD_OVERRIDE'] as $overrideHdr) {
-        if (!empty($_SERVER[$overrideHdr])) {
-            $ovVal = strtoupper(trim((string)$_SERVER[$overrideHdr]));
-            if (!in_array($ovVal, ['GET', 'POST', 'HEAD'], true)) {
-                log_security_event(null, 'waf_method_override_blocked', $overrideHdr . ':' . substr($ovVal, 0, 16));
-                http_response_code(403);
-                exit('Permintaan tidak dapat diproses demi keamanan.');
-            }
-            unset($_SERVER[$overrideHdr]);
-        }
-    }
+    // Safely neutralize proxy rewrite & method-override headers without blocking mobile browsers
+    unset(
+        $_SERVER['HTTP_X_ORIGINAL_URL'],
+        $_SERVER['HTTP_X_REWRITE_URL'],
+        $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'],
+        $_SERVER['HTTP_X_METHOD_OVERRIDE']
+    );
 
     $cfCountry = function_exists('client_country') ? client_country() : '';
     $reqPathLow = strtolower((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?? ''));
@@ -181,25 +174,24 @@ function waf_inspect_request(): void {
         if ($isSensitive) {
             log_security_event(null, 'waf_tor_blocked', substr($reqPathLow, 0, 120));
             http_response_code(403);
-            exit('Akses jaringan anonim dibatasi pada halaman ini demi keamanan.');
+            exit('Akses jaringan anonim dibatasi pada halaman ini demi keamanan. [WAF-TOR]');
         }
     }
 
     $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
     $query = (string)($_SERVER['QUERY_STRING'] ?? '');
     $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
-    $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
 
     if (strlen($uri) > 2048 || str_contains($uri, "\0") || str_contains(strtolower($uri), '%00')) {
         log_security_event(null, 'waf_bad_url', substr($uri, 0, 120));
         http_response_code(400);
-        exit('URL tidak valid.');
+        exit('URL tidak valid. [WAF-URL]');
     }
 
     if (count($_GET) > 30 || count($_POST) > 50) {
         log_security_event(null, 'waf_param_flood', substr($uri, 0, 120));
         http_response_code(400);
-        exit('Jumlah parameter tidak diizinkan.');
+        exit('Jumlah parameter tidak diizinkan. [WAF-PRM]');
     }
 
     $rawHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
@@ -215,7 +207,7 @@ function waf_inspect_request(): void {
         if (!in_array($cleanHost, $allowedHosts, true)) {
             log_security_event(null, 'waf_clone_host_blocked', substr($cleanHost, 0, 100));
             http_response_code(403);
-            exit('Domain tidak sah.');
+            exit('Domain tidak sah. [WAF-HOST]');
         }
     }
 
@@ -224,20 +216,18 @@ function waf_inspect_request(): void {
     if ($ua !== '' && preg_match($clonerRx, $ua) && !preg_match($goodBotRx, $ua)) {
         log_security_event(null, 'waf_cloner_blocked', substr($ua, 0, 120));
         http_response_code(403);
-        exit('Pengunduhan massal atau kloning situs tidak diizinkan.');
+        exit('Pengunduhan massal atau kloning situs tidak diizinkan. [WAF-CLN]');
     }
 
     $scannerRx = '/\b(sqlmap|nikto|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|masscan|zgrab|nessus|openvas|havij|hydra|nmap|commix|feroxbuster|dalfox|xsstrike|wfuzz|katana|censys|shodan|burpsuite|owasp\s*zap|subfinder|amass)\b/i';
     if ($ua !== '' && preg_match($scannerRx, $ua)) {
         log_security_event(null, 'waf_scanner_blocked', substr($ua, 0, 120));
-        waf_ban_ip($ip, 'Quantum-WAF Scanner: ' . substr($ua, 0, 100), 2);
         http_response_code(403);
-        exit('Akses pemindai otomatis ditolak.');
+        exit('Akses pemindai otomatis ditolak. [WAF-SCN]');
     }
 
     $probe = waf_normalize($uri . ' ' . $query);
     $uaNorm = waf_normalize($ua);
-    $refNorm = $ref !== '' ? waf_normalize($ref) : '';
 
     $injectionPatterns = [
         '/\bunion\s+(all\s+)?select\b/i',
@@ -249,18 +239,24 @@ function waf_inspect_request(): void {
     ];
     $webshellProbeRx = '/(wp-login\.php|wp-admin|xmlrpc\.php|\/\.env\b|\.git\/config|\/\.htaccess|\/\.user\.ini|c99\.php|r57\.php|alfa\.php|alfashell|alfa-rex|shell\.php|wso\.php|indoxploit|gel4y|b374k|filesman|tinyfilemanager|foxwso|xleet|priv8\.php|bypass\.php|symlink\.php|mailer\.php|adminer\.php|uploader\.php)/i';
 
+    // Inspect URI/query strictly (block malicious request with 403 without poisoning shared mobile IPs)
     foreach ($injectionPatterns as $rx) {
-        if (preg_match($rx, $probe) || preg_match($rx, $uaNorm) || ($refNorm !== '' && preg_match($rx, $refNorm))) {
-            log_security_event(null, 'waf_blocked', substr($uri, 0, 180));
-            waf_ban_ip($ip, 'Quantum-WAF: ' . substr($uri, 0, 120), 2);
+        if (preg_match($rx, $probe)) {
+            log_security_event(null, 'waf_uri_blocked', substr($uri, 0, 180));
             http_response_code(403);
-            exit('Permintaan tidak dapat diproses demi keamanan.');
+            exit('Permintaan tidak dapat diproses demi keamanan. [WAF-URI]');
         }
     }
     if (preg_match($webshellProbeRx, $probe)) {
         log_security_event(null, 'waf_probe_blocked', substr($uri, 0, 180));
         http_response_code(403);
-        exit('Permintaan tidak dapat diproses demi keamanan.');
+        exit('Permintaan tidak dapat diproses demi keamanan. [WAF-PRB]');
+    }
+    // Only check User-Agent for explicit code/JNDI injection (never normal browser strings)
+    if ($uaNorm !== '' && preg_match('/(\$\{jndi:|<\?php|<script\b|\bunion\s+(all\s+)?select\b)/i', $uaNorm)) {
+        log_security_event(null, 'waf_ua_blocked', substr($ua, 0, 120));
+        http_response_code(403);
+        exit('Permintaan tidak dapat diproses demi keamanan. [WAF-UA]');
     }
 
     foreach ($_COOKIE as $ck => $cv) {
@@ -268,12 +264,10 @@ function waf_inspect_request(): void {
             continue;
         }
         $cProbe = waf_normalize($cv);
-        foreach ($injectionPatterns as $rx) {
-            if (preg_match($rx, $cProbe)) {
-                log_security_event(null, 'waf_cookie_blocked', substr((string)$ck, 0, 60));
-                http_response_code(403);
-                exit('Sesi tidak valid. Silakan muat ulang halaman.');
-            }
+        if (preg_match('/(<\?php|<script\b|\$\{jndi:|\bunion\s+(all\s+)?select\b)/i', $cProbe)) {
+            log_security_event(null, 'waf_cookie_blocked', substr((string)$ck, 0, 60));
+            http_response_code(403);
+            exit('Sesi tidak valid. Silakan muat ulang halaman. [WAF-CK]');
         }
     }
 
@@ -285,9 +279,9 @@ function waf_inspect_request(): void {
                 $fname = strtolower($rawName);
                 if ($hasBidiSpoof || ($fname !== '' && preg_match('/(\x00|^\.htaccess$|^\.user\.ini$|\.(php[0-9]?|phtml|phar|pht|phps|pgif|shtml|inc|ini|htaccess|cgi|pl|py|exe|sh|bat|js|html|svg)(\.|$))/i', $fname))) {
                     log_security_event(null, 'waf_bad_upload_name', substr($fname, 0, 120));
-                    waf_ban_ip($ip, 'Quantum-WAF Upload: ' . substr($fname, 0, 120), 2);
+                    waf_ban_ip($ip, 'UPLOAD_SHELL_BLOCKED: ' . substr($fname, 0, 120), 2);
                     http_response_code(403);
-                    exit('Nama file tidak diizinkan.');
+                    exit('Nama file tidak diizinkan. [WAF-UP]');
                 }
             }
         }
@@ -317,9 +311,8 @@ function waf_inspect_request(): void {
             foreach ($postPatterns as $rx) {
                 if (preg_match($rx, $normVal)) {
                     log_security_event(null, 'waf_post_blocked', substr($uri, 0, 120));
-                    waf_ban_ip($ip, 'Quantum-WAF POST: ' . substr($uri, 0, 120), 2);
                     http_response_code(403);
-                    exit('Data tidak dapat diproses demi keamanan.');
+                    exit('Data tidak dapat diproses demi keamanan. [WAF-POST]');
                 }
             }
         }

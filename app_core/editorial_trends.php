@@ -241,7 +241,7 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false): array {
     $kw = (string)$picked['keyword'];
     $traffic = (string)($picked['traffic'] ?: 'Trending ID');
     $newsTitle = (string)$picked['news_title'];
-    $newsSource = (string)($picked['news_source'] ?: 'Google Trends Indonesia');
+    $newsSource = (string)($picked['news_source'] ?: 'Redaksi VIST Nusantara');
     $todayLabel = date('d M Y');
 
     $sysPrompt = "Kamu adalah jurnalis majalah gaya hidup & perjalanan Indonesia senior (dengan gaya penulisan majalah perjalanan modern) untuk situs VIST (vist.my.id — direktori penginapan, homestay, kos, apartemen, toko oleh-oleh, dan rental kendaraan lokal Indonesia).\n"

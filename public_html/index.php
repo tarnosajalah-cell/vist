@@ -1924,7 +1924,7 @@ $destShowAllLabel = match ($cat) {
 
   
   </section>
-  <script>
+  <script nonce="<?= e(csp_nonce()) ?>">
   (function(){
     var tabs = document.querySelectorAll('#partnerHubTabs [data-hub-tab]');
     var panels = document.querySelectorAll('#partnerHub [data-hub-panel]');
@@ -2452,7 +2452,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
 </div>
 
 <script src="/assets/app.js?v=102" defer></script>
-<script>
+<script nonce="<?= e(csp_nonce()) ?>">
 (function(){
   function openMonetizeHash(){
     if (location.hash === '#pasangIklanSorotan') {

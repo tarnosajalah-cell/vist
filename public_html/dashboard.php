@@ -787,12 +787,11 @@ $recentLogs = $logStmt->fetchAll();
         <div>
           <label class="stat-label" for="f_facilities">Fasilitas (pisahkan dengan koma)</label>
           <div class="field-wrap">
-            <input id="f_facilities" class="input" type="text" name="facilities" value="<?= e((string)($editProp['facilities'] ?? '')) ?>
-          <div class="chip-row" style="margin-top:6px;"><button type="button" class="chip" onclick="var f=document.querySelector('[name=facilities]');if(f&&f.value.indexOf('SNI CHSE')<0)f.value=(f.value?f.value+', ':'')+'SNI CHSE';">+ SNI CHSE</button><button type="button" class="chip" onclick="var f=document.querySelector('[name=facilities]');if(f&&f.value.indexOf('Ramah Difabel')<0)f.value=(f.value?f.value+', ':'')+'Ramah Difabel';">+ Ramah Difabel</button></div>" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir">
+            <input id="f_facilities" class="input" type="text" name="facilities" value="<?= e((string)($editProp['facilities'] ?? '')) ?>" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir, SNI CHSE">
             <button type="button" class="clear-btn hidden" data-clear-target="f_facilities">×</button>
           </div>
           <div class="fac-chip-picker" data-fac-picker="#f_facilities" aria-label="Pilih fasilitas cepat">
-            <?php foreach (['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ', 'Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Halal MUI', 'Kirim Luar Kota', 'Parkir Bus Wisata'] as $fChip): ?>
+            <?php foreach (['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ', 'Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Halal MUI', 'Kirim Luar Kota', 'Parkir Bus Wisata', 'SNI CHSE', 'Ramah Difabel'] as $fChip): ?>
               <button type="button" class="chip" data-fac-add="<?= e($fChip) ?>">+ <?= e($fChip) ?></button>
             <?php endforeach; ?>
           </div>
@@ -1047,7 +1046,7 @@ $recentLogs = $logStmt->fetchAll();
               </form>
               <?php endif; ?>
               <a class="btn btn-sm" href="/dashboard?edit=<?= (int)$p['id'] ?>">Edit</a>
-              <form method="post" action="/dashboard" style="margin:0;" onsubmit="return confirm('Hapus properti ini beserta seluruh fotonya?');">
+              <form method="post" action="/dashboard" style="margin:0;" data-confirm="Hapus properti ini beserta seluruh fotonya?">
                 <?= csrf_field() ?>
                 <input type="hidden" name="act" value="delete_property">
                 <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
@@ -1232,7 +1231,7 @@ $recentLogs = $logStmt->fetchAll();
       <details style="padding:12px 14px;border:1px solid rgba(220,38,38,.35);border-radius:12px;background:rgba(220,38,38,.03);">
         <summary style="cursor:pointer;font-weight:700;color:#b91c1c;">Hapus Akun &amp; Seluruh Iklan Secara Permanen</summary>
         <p class="meta-text" style="margin:8px 0 12px;font-size:.86rem;">Tindakan ini akan menghapus akun, seluruh iklan properti, dan foto Anda secara permanen tanpa sisa dan tidak dapat dibatalkan.</p>
-        <form method="post" action="/dashboard" style="display:grid;gap:10px;max-width:420px;" onsubmit="return confirm('Yakin ingin menghapus akun beserta seluruh properti Anda secara permanen?');">
+        <form method="post" action="/dashboard" style="display:grid;gap:10px;max-width:420px;" data-confirm="Yakin ingin menghapus akun beserta seluruh properti Anda secara permanen?">
           <?= csrf_field() ?>
           <input type="hidden" name="act" value="delete_my_account">
           <input class="input" type="password" name="confirm_password" required autocomplete="current-password" placeholder="Masukkan kata sandi Anda saat ini">
@@ -1248,5 +1247,8 @@ $recentLogs = $logStmt->fetchAll();
   </section>
 </main>
 <script src="/assets/app.js?v=102" defer></script>
+<script nonce="<?= e(csp_nonce()) ?>">
+(function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
+</script>
 </body>
 </html>

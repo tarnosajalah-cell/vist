@@ -77,7 +77,10 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=102" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=102" defer></script><script nonce="<?= e(csp_nonce()) ?>">
+(function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
+</script>
+</body></html>';
     exit;
 }
 
@@ -2296,7 +2299,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                     </details>
                     <details>
                       <summary style="cursor:pointer;font-size:.78rem;font-weight:700;color:#b91c1c;">Hapus &amp; Blokir</summary>
-                      <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="display:grid;gap:6px;margin-top:6px;min-width:220px;" onsubmit="return confirm('Hapus permanen akun, seluruh iklan, foto, dan blokir pemilik ini tanpa sisa?');">
+                      <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="display:grid;gap:6px;margin-top:6px;min-width:220px;" data-confirm="Hapus permanen akun, seluruh iklan, foto, dan blokir pemilik ini tanpa sisa?">
                         <?= csrf_field() ?>
                         <input type="hidden" name="act" value="admin_ban_delete_tenant">
                         <input type="hidden" name="target_id" value="<?= $uidRow ?>">

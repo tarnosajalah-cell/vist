@@ -3087,3 +3087,29 @@ body.has-mobile-bar .toast {
 .ptz-controls,.ptz-toolbar,.ptz-hud,.ptz-actions{opacity:0;transition:opacity .2s ease}
 .card:hover .ptz-controls,.card:focus-within .ptz-controls,.card:hover .ptz-toolbar,.card:focus-within .ptz-toolbar,.card:hover .ptz-hud,.card:focus-within .ptz-hud,.card:hover .ptz-actions,.card:focus-within .ptz-actions{opacity:1}
 .compare-bar{left:16px!important;right:auto!important;bottom:14px!important;transform:none!important;max-width:calc(100vw - 32px);z-index:940!important}
+
+
+/* === AWWWARDS STRICT VISUAL POLISH v10.55.0 === */
+html, body {
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+.prop-card, .art-card, .dest-card, .partner-card, .story-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+}
+@media (hover: hover) {
+  .prop-card:hover, .art-card:hover, .dest-card:hover, .partner-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 32px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  }
+}
+.btn:active, .chip:active, .tab-btn:active, .art-act-btn:active {
+  transform: scale(0.98);
+}
+@media (max-width: 640px) {
+  .chip, .tab-btn, .art-act-btn {
+    min-height: 38px;
+  }
+}

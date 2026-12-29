@@ -291,7 +291,7 @@ if ($article) {
 
     <div id="artToast" class="art-toast" role="status" aria-live="polite"></div>
 
-    <script>
+    <script nonce="<?= e(csp_nonce()) ?>">
     (function(){
       var dock = document.getElementById('artSocialDock');
       if (!dock) return;

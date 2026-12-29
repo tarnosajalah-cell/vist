@@ -243,10 +243,10 @@ function csrf_field(): string {
 
 function verify_fetch_metadata(): void {
     $fetchSite = strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
-    if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'none'], true)) {
+    if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site', 'none'], true)) {
         log_security_event(null, 'fetch_metadata_blocked', $fetchSite);
         http_response_code(403);
-        exit('Permintaan tidak dapat diproses demi keamanan.');
+        exit('Permintaan tidak dapat diproses demi keamanan. [SEC-FM]');
     }
 }
 
