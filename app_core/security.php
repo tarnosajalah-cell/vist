@@ -523,6 +523,13 @@ function current_user(): ?array {
         return null;
     }
     $cached = $user;
+    if (($user['role'] ?? '') === 'admin' && function_exists('waf_unban_ip')) {
+        static $adminUnbanned = false;
+        if (!$adminUnbanned) {
+            $adminUnbanned = true;
+            waf_unban_ip(client_ip());
+        }
+    }
     return $cached;
 }
 

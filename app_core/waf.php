@@ -12,13 +12,29 @@ function waf_is_protected_infra_ip(string $ip): bool {
     return false;
 }
 
+function waf_unban_ip(string $ip): void {
+    $norm = function_exists('normalize_ip_addr') ? normalize_ip_addr($ip) : trim($ip);
+    if ($norm === '') {
+        return;
+    }
+    try {
+        $stmt = db()->prepare('DELETE FROM blocked_ips WHERE ip_address = ? OR ip_address = ?');
+        $stmt->execute([$ip, $norm]);
+    } catch (Throwable $e) {
+    }
+}
+
 function waf_is_owner_recovery_route(): bool {
     $script = basename((string)($_SERVER['SCRIPT_FILENAME'] ?? ''));
-    if ($script === 'api_owner_native.php' || $script === 'admin.php') {
+    if (in_array($script, ['api_owner_native.php', 'admin.php', 'auth.php', '2fa.php', 'logout.php'], true)) {
         return true;
     }
     $path = strtolower((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?? ''));
-    return str_starts_with($path, '/v-ctrl-') || str_starts_with($path, '/api_owner_native.php');
+    return str_starts_with($path, '/v-ctrl-')
+        || str_starts_with($path, '/api_owner_native.php')
+        || $path === '/masuk' || $path === '/masuk/'
+        || $path === '/2fa' || $path === '/2fa/'
+        || $path === '/keluar' || $path === '/keluar/';
 }
 
 function waf_is_ip_blocked(string $ip): bool {
