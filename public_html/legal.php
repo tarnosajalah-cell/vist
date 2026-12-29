@@ -154,6 +154,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <p>When creating a host account and publishing a listing on vist.my.id, you confirm that:</p>
       <ul>
         <li>You have the legal right to rent out and advertise the property.</li>
+        <li><strong>Statistik Teknis Perangkat Anonim (Pasal 20 UU PDP):</strong> VIST mencatat informasi teknis non-pribadi secara anonim dan teragregasi (jenis perangkat, sistem operasi, profil prosesor/CPU, dan browser) di latar belakang semata-mata untuk keamanan sistem, pencegahan bot, dan optimasi kecepatan situs. Data ini tidak mengidentifikasi pribadi Anda dan tidak pernah dijual ke pihak ketiga. Pemilik properti juga dapat mengunduh salinan data atau menghapus akun secara permanen langsung dari Dashboard (Pasal 13 &amp; Pasal 43 UU PDP).</li>
         <li>All descriptions, rates, locations, facilities, and photos are truthful, up to date, and owned by you or used with lawful permission under Indonesia Copyright Law No. 28 of 2014.</li>
         <li>Your listing contains no scams, misleading claims, offensive material, gambling, narcotics, or unlawful content under Indonesian law.</li>
       </ul>
@@ -566,6 +567,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=98" defer></script>
+<script src="/assets/app.js?v=99" defer></script>
 </body>
 </html>

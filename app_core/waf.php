@@ -37,7 +37,7 @@ function sanitize_search_input(string $raw): string {
 
 function waf_normalize(string $raw): string {
     $val = $raw;
-    for ($i = 0; $i < 3; $i++) {
+    for ($i = 0; $i < 4; $i++) {
         $decoded = rawurldecode($val);
         if ($decoded === $val) {
             break;
@@ -45,6 +45,8 @@ function waf_normalize(string $raw): string {
         $val = $decoded;
     }
     $val = html_entity_decode($val, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    // Strip zero-width, bidi override (RLO), BOM, and null bytes used for WAF evasion
+    $val = preg_replace('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{206F}\x{FEFF}]/u', '', $val) ?? $val;
     $val = str_replace(["\0", '+'], ['', ' '], $val);
     $val = preg_replace('/\/\*!?\d*(.*?)\*\//s', ' $1 ', $val) ?? $val;
     $val = preg_replace('/\s+/', ' ', $val) ?? $val;
@@ -96,6 +98,16 @@ function waf_inspect_request(): void {
         waf_ban_ip($ip, 'PQ-WAF Smuggling', 24);
         http_response_code(400);
         exit('Permintaan tidak dapat diproses demi keamanan.');
+    }
+
+    // Block proxy/ACL-bypass & method-override spoofing headers
+    foreach (['HTTP_X_ORIGINAL_URL', 'HTTP_X_REWRITE_URL', 'HTTP_X_HTTP_METHOD_OVERRIDE', 'HTTP_X_METHOD_OVERRIDE'] as $spoofHdr) {
+        if (!empty($_SERVER[$spoofHdr])) {
+            log_security_event(null, 'waf_header_spoof_blocked', $spoofHdr);
+            waf_ban_ip($ip, 'PQ-WAF Header Spoof: ' . $spoofHdr, 24);
+            http_response_code(403);
+            exit('Permintaan tidak dapat diproses demi keamanan.');
+        }
     }
 
     $cfCountry = function_exists('client_country') ? client_country() : '';
@@ -199,25 +211,40 @@ function waf_inspect_request(): void {
 
     if (!empty($_FILES)) {
         foreach ($_FILES as $f) {
-            $fname = strtolower((string)($f['name'] ?? ''));
-            if ($fname !== '' && preg_match('/(\x00|^\.htaccess$|^\.user\.ini$|\.(php[0-9]?|phtml|phar|pht|phps|pgif|shtml|inc|ini|htaccess|cgi|pl|py|exe|sh|bat|js|html|svg)(\.|$))/i', $fname)) {
-                log_security_event(null, 'waf_bad_upload_name', substr($fname, 0, 120));
-                waf_ban_ip($ip, 'Quantum-WAF Upload: ' . substr($fname, 0, 120), 24);
-                http_response_code(403);
-                exit('Nama file tidak diizinkan.');
+            $rawNames = is_array($f) && isset($f['name']) ? waf_flatten_strings($f['name']) : [];
+            foreach ($rawNames as $rawName) {
+                $hasBidiSpoof = (bool)preg_match('/[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', $rawName);
+                $fname = strtolower($rawName);
+                if ($hasBidiSpoof || ($fname !== '' && preg_match('/(\x00|^\.htaccess$|^\.user\.ini$|\.(php[0-9]?|phtml|phar|pht|phps|pgif|shtml|inc|ini|htaccess|cgi|pl|py|exe|sh|bat|js|html|svg)(\.|$))/i', $fname))) {
+                    log_security_event(null, 'waf_bad_upload_name', substr($fname, 0, 120));
+                    waf_ban_ip($ip, 'Quantum-WAF Upload: ' . substr($fname, 0, 120), 24);
+                    http_response_code(403);
+                    exit('Nama file tidak diizinkan.');
+                }
             }
         }
     }
 
-    if ($method === 'POST' && !empty($_POST)) {
+    if ($method === 'POST') {
         $postPatterns = [
             '/<\?php|<\?=/i',
             '/\b(shell_exec|passthru|system|proc_open|popen|pcntl_exec|base64_decode|gzinflate|str_rot13|hex2bin|eval|assert|create_function|call_user_func|move_uploaded_file|file_put_contents)\s*\(/i',
             '/\bunion\s+(all\s+)?select\b/i',
             '/<script\b|onerror\s*=|onload\s*=/i',
-            '/\$\{jndi:|<!ENTITY|phar:\/\/|gopher:\/\/|169\.254\.169\.254|__proto__|constructor\.prototype/i',
+            '/\$\{jndi:|<!ENTITY|phar:\/\/|gopher:\/\/|169\.254\.169\.254|metadata\.google\.internal|__proto__|constructor\.prototype/i',
         ];
-        foreach (waf_flatten_strings($_POST) as $val) {
+        $postValues = !empty($_POST) ? waf_flatten_strings($_POST) : [];
+        $ct = strtolower((string)($_SERVER['CONTENT_TYPE'] ?? ''));
+        if (empty($postValues) && str_contains($ct, 'application/json')) {
+            $rawJson = @file_get_contents('php://input', false, null, 0, 65536);
+            if (is_string($rawJson) && $rawJson !== '') {
+                $decJson = json_decode($rawJson, true);
+                if (is_array($decJson)) {
+                    $postValues = waf_flatten_strings($decJson);
+                }
+            }
+        }
+        foreach ($postValues as $val) {
             $normVal = waf_normalize($val);
             foreach ($postPatterns as $rx) {
                 if (preg_match($rx, $normVal)) {

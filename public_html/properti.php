@@ -167,9 +167,9 @@ $inqDurations = inquiry_allowed_durations($lang);
     <div>
       <div class="gallery-main">
         <?php if (!empty($photos[0]['file_path'])): ?>
-          <img id="galleryMainImg" src="/<?= e($photos[0]['file_path']) ?>" alt="<?= e($prop['title']) ?>">
+          <img id="galleryMainImg" src="/<?= e($photos[0]['file_path']) ?>" alt="<?= e($prop['title']) ?>" width="800" height="500">
         <?php else: ?>
-          <img id="galleryMainImg" src="/assets/studio-vist.webp" alt="<?= e($prop['title']) ?>">
+          <img id="galleryMainImg" src="/assets/studio-vist.webp" alt="<?= e($prop['title']) ?>" width="800" height="500">
         <?php endif; ?>
       </div>
 
@@ -177,7 +177,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       <div class="thumb-row">
         <?php foreach ($photos as $idx => $ph): ?>
           <button type="button" class="thumb-btn <?= $idx === 0 ? 'active' : '' ?>" data-thumb-src="/<?= e($ph['file_path']) ?>">
-            <img src="/<?= e($ph['file_path']) ?>" alt="Foto <?= $idx + 1 ?> <?= e($prop['title']) ?>" loading="lazy">
+            <img src="/<?= e($ph['file_path']) ?>" alt="Foto <?= $idx + 1 ?> <?= e($prop['title']) ?>" loading="lazy" width="800" height="500">
           </button>
         <?php endforeach; ?>
       </div>
@@ -516,7 +516,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       </div>
     </div>
     <div class="yt-facade" data-yt-id="<?= e($propYtId) ?>" data-yt-title="<?= e($prop['title']) ?>">
-      <img src="https://i.ytimg.com/vi/<?= e($propYtId) ?>/hqdefault.jpg" alt="<?= e(($lang === 'en' ? 'Video tour of ' : 'Cuplikan video tur ') . $prop['title']) ?>" loading="lazy" decoding="async">
+      <img src="https://i.ytimg.com/vi/<?= e($propYtId) ?>/hqdefault.jpg" alt="<?= e(($lang === 'en' ? 'Video tour of ' : 'Cuplikan video tur ') . $prop['title']) ?>" loading="lazy" decoding="async" width="800" height="500">
       <button type="button" class="yt-play-btn" aria-label="<?= e(($lang === 'en' ? 'Play YouTube video tour for ' : 'Putar video tur YouTube ') . $prop['title']) ?>">
         <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         <span><?= $lang === 'en' ? 'Play Video Tour' : 'Putar Video Tur' ?></span>
@@ -666,7 +666,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       ?>
       <article class="card">
         <a class="card-media" href="/properti/<?= e($r['slug']) ?>">
-          <img src="<?= e($rCover) ?>" alt="<?= e($r['title']) ?>" loading="lazy">
+          <img src="<?= e($rCover) ?>" alt="<?= e($r['title']) ?>" loading="lazy" width="800" height="500">
         </a>
         <div class="card-body">
           <div class="card-loc"><?= e($r['city']) ?> · <?= e($r['landmark']) ?></div>
@@ -756,9 +756,9 @@ $inqDurations = inquiry_allowed_durations($lang);
 </div>
 
 <div id="lightboxModal" class="modal-backdrop hidden">
-  <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti">
+  <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
 </div>
 
-<script src="/assets/app.js?v=98" defer></script>
+<script src="/assets/app.js?v=99" defer></script>
 </body>
 </html>

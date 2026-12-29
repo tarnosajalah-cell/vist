@@ -213,6 +213,119 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashOk = 'Properti diterbitkan · Otomatis masuk Tab ' . seo_category_label($cat) . ' & terikat filter Pilih Harga (Rp' . number_format($price, 0, ',', '.') . '/' . $unit . '). Sekarang unggah foto dari HP.';
         }
             }
+    } elseif ($act === 'toggle_listing_visibility') {
+        $propId = (int)($_POST['property_id'] ?? 0);
+        $owned = require_owned_property($propId, (int)$user['id']);
+        $curSt = (string)($owned['status'] ?? 'published');
+        if ($curSt === 'published') {
+            $pdo->prepare("UPDATE properties SET status = 'draft' WHERE id = ? AND owner_id = ?")->execute([$propId, (int)$user['id']]);
+            log_security_event((int)$user['id'], 'property_paused', 'id=' . $propId);
+            $flashOk = 'Iklan dijeda sementara dan disembunyikan dari halaman utama.';
+        } elseif ($curSt === 'draft') {
+            $pdo->prepare("UPDATE properties SET status = 'published' WHERE id = ? AND owner_id = ?")->execute([$propId, (int)$user['id']]);
+            log_security_event((int)$user['id'], 'property_resumed', 'id=' . $propId);
+            $flashOk = 'Iklan berhasil ditayangkan kembali ke halaman utama.';
+        } else {
+            $flashErr = 'Status iklan sedang menunggu peninjauan dan belum dapat diubah.';
+        }
+    } elseif ($act === 'update_owner_profile') {
+        $newName = trim(strip_tags((string)($_POST['owner_name'] ?? '')));
+        $newWa = sanitize_whatsapp((string)($_POST['owner_whatsapp'] ?? ''));
+        $nameLen = function_exists('mb_strlen') ? mb_strlen($newName) : strlen($newName);
+        if ($nameLen < 2 || $nameLen > 80) {
+            $flashErr = 'Nama pemilik wajib diisi antara 2 sampai 80 karakter.';
+        } elseif ($newWa !== '' && (strlen($newWa) < 9 || strlen($newWa) > 16)) {
+            $flashErr = 'Format nomor WhatsApp tidak valid.';
+        } else {
+            $pdo->prepare('UPDATE users SET name = ?, whatsapp = ? WHERE id = ?')->execute([$newName, $newWa, (int)$user['id']]);
+            $user['name'] = $newName;
+            $user['whatsapp'] = $newWa;
+            log_security_event((int)$user['id'], 'owner_profile_updated', 'self');
+            $flashOk = 'Profil dan nomor WhatsApp akun berhasil diperbarui.';
+        }
+    } elseif ($act === 'change_owner_password') {
+        $curPwd = (string)($_POST['current_password'] ?? '');
+        $newPwd = (string)($_POST['new_password'] ?? '');
+        $repPwd = (string)($_POST['repeat_password'] ?? '');
+        $uStmt = $pdo->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+        $uStmt->execute([(int)$user['id']]);
+        $uHash = (string)$uStmt->fetchColumn();
+        if (!password_verify($curPwd, $uHash)) {
+            $flashErr = 'Kata sandi saat ini tidak sesuai.';
+        } elseif (strlen($newPwd) < 8) {
+            $flashErr = 'Kata sandi baru minimal 8 karakter.';
+        } elseif (!hash_equals($newPwd, $repPwd)) {
+            $flashErr = 'Konfirmasi kata sandi baru tidak cocok.';
+        } else {
+            $newHash = hash_password_secure($newPwd);
+            $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$newHash, (int)$user['id']]);
+            session_regenerate_id(true);
+            log_security_event((int)$user['id'], 'owner_password_changed', 'self');
+            $flashOk = 'Kata sandi akun berhasil diperbarui.';
+        }
+    } elseif ($act === 'toggle_rooms_full') {
+        $propId = (int)($_POST['property_id'] ?? 0);
+        $owned = require_owned_property($propId, (int)$user['id']);
+        $nextRooms = ((int)($owned['rooms_available'] ?? 0) > 0) ? 0 : 1;
+        $pdo->prepare('UPDATE properties SET rooms_available = ? WHERE id = ? AND owner_id = ?')->execute([$nextRooms, $propId, (int)$user['id']]);
+        log_security_event((int)$user['id'], 'property_rooms_toggled', 'id=' . $propId . ',rooms=' . $nextRooms);
+        $flashOk = $nextRooms === 0 ? 'Status properti ditandai Penuh (0 kamar tersedia).' : 'Status properti dibuka kembali (1+ kamar tersedia).';
+    } elseif ($act === 'export_my_data') {
+        $uProps = $pdo->prepare('SELECT id, category, title, slug, short_slug, province, city, landmark, price_amount, price_unit, rooms_available, status, views_count, wa_clicks, created_at, updated_at FROM properties WHERE owner_id = ? ORDER BY id DESC');
+        $uProps->execute([(int)$user['id']]);
+        $exportPayload = [
+            'exported_at' => date('c'),
+            'standard' => 'UU No. 27 Tahun 2022 (UU PDP Pasal 13) & ISO/IEC 27701',
+            'account' => [
+                'name' => (string)$user['name'],
+                'email' => (string)$user['email'],
+                'whatsapp' => (string)($user['whatsapp'] ?? ''),
+                'created_at' => (string)($user['created_at'] ?? ''),
+            ],
+            'properties' => $uProps->fetchAll() ?: [],
+        ];
+        log_security_event((int)$user['id'], 'tenant_data_exported', 'self');
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="vist-data-akun-' . date('Y-m-d') . '.json"');
+        echo json_encode($exportPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        exit;
+    } elseif ($act === 'delete_my_account') {
+        if (($user['role'] ?? '') === 'admin') {
+            $flashErr = 'Akun Super Admin tidak dapat dihapus melalui halaman penyewa.';
+        } else {
+            $confirmPwd = (string)($_POST['confirm_password'] ?? '');
+            $confirmChk = !empty($_POST['confirm_erase']);
+            $uStmt = $pdo->prepare('SELECT password_hash FROM users WHERE id = ? LIMIT 1');
+            $uStmt->execute([(int)$user['id']]);
+            $uHash = (string)$uStmt->fetchColumn();
+            if (!$confirmChk || $confirmPwd === '' || !password_verify($confirmPwd, $uHash)) {
+                $flashErr = 'Kata sandi salah atau persetujuan penghapusan permanen belum dicentang.';
+            } else {
+                $uploadBase = realpath(__DIR__ . '/uploads') ?: (__DIR__ . '/uploads');
+                $phStmt = $pdo->prepare('SELECT pp.file_path FROM property_photos pp INNER JOIN properties p ON p.id = pp.property_id WHERE p.owner_id = ?');
+                $phStmt->execute([(int)$user['id']]);
+                foreach ($phStmt->fetchAll() as $phRow) {
+                    $relP = ltrim((string)($phRow['file_path'] ?? ''), '/');
+                    if ($relP !== '' && str_starts_with($relP, 'uploads/')) {
+                        $absP = realpath(__DIR__ . '/' . $relP);
+                        if ($absP && str_starts_with($absP, $uploadBase) && is_file($absP)) {
+                            @unlink($absP);
+                        }
+                    }
+                }
+                $pdo->prepare('DELETE pp FROM property_photos pp INNER JOIN properties p ON p.id = pp.property_id WHERE p.owner_id = ?')->execute([(int)$user['id']]);
+                $pdo->prepare('DELETE FROM properties WHERE owner_id = ?')->execute([(int)$user['id']]);
+                try { $pdo->prepare('DELETE FROM user_totp WHERE user_id = ?')->execute([(int)$user['id']]); } catch (Throwable $e) {}
+                $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([(int)$user['id']]);
+                log_security_event(null, 'tenant_self_deleted', 'uid=' . (int)$user['id']);
+                $_SESSION = [];
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_destroy();
+                }
+                header('Location: /?account_deleted=1');
+                exit;
+            }
+        }
     } elseif ($act === 'delete_property') {
         $propId = (int)($_POST['property_id'] ?? 0);
         require_owned_property($propId, (int)$user['id']);
@@ -436,7 +549,9 @@ $recentLogs = $logStmt->fetchAll();
     <a class="chip" href="#kotakMasukPemilik">Kotak Masuk Pribadi<?= $unreadInquiries > 0 ? ' (' . $unreadInquiries . ')' : '' ?></a>
     <a class="chip" href="#formPropertiPemilik"><?= $editProp ? 'Edit Properti' : 'Pasang Iklan Baru' ?></a>
     <a class="chip" href="#daftarPropertiPemilik">Properti Saya (<?= count($myProps) ?>)</a>
+    <a class="chip" href="#profilPemilik">Profil &amp; Sandi</a>
     <a class="chip" href="#keamananAkunPemilik">Keamanan Akun</a>
+    <a class="chip" href="#privasiAkunPemilik">Privasi &amp; Hak Data</a>
     <a class="chip" href="/#pasangIklanSorotan">Tingkatkan ke Iklan Sorotan</a>
   </nav>
 
@@ -910,7 +1025,21 @@ $recentLogs = $logStmt->fetchAll();
                 <a class="btn btn-sm" href="https://wa.me/?text=<?= rawurlencode($p['title'] . ': ' . $propShareLink) ?>" target="_blank" rel="noopener noreferrer">Bagikan WA</a>
               </div>
             </div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <form method="post" action="/dashboard" style="margin:0;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="act" value="toggle_rooms_full">
+                <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
+                <button class="btn btn-sm" type="submit"><?= (int)($p['rooms_available'] ?? 0) > 0 ? 'Tandai Penuh' : 'Buka Kamar Lagi' ?></button>
+              </form>
+              <?php if (in_array((string)($p['status'] ?? ''), ['published', 'draft'], true)): ?>
+              <form method="post" action="/dashboard" style="margin:0;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="act" value="toggle_listing_visibility">
+                <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
+                <button class="btn btn-sm" type="submit"><?= (string)$p['status'] === 'published' ? 'Jeda Iklan' : 'Tayangkan Lagi' ?></button>
+              </form>
+              <?php endif; ?>
               <a class="btn btn-sm" href="/dashboard?edit=<?= (int)$p['id'] ?>">Edit</a>
               <form method="post" action="/dashboard" style="margin:0;" onsubmit="return confirm('Hapus properti ini beserta seluruh fotonya?');">
                 <?= csrf_field() ?>
@@ -928,6 +1057,31 @@ $recentLogs = $logStmt->fetchAll();
               $photoPct = min(100, (int)round(($photoCountNow / max(1, $propMaxPhotos)) * 100));
               $photoFull = $photoCountNow >= $propMaxPhotos || $totalPhotosOwned >= $maxPhotosPerOwner;
             ?>
+            <?php
+              $qScore = 20;
+              $qTips = [];
+              if ($photoCountNow >= 3) { $qScore += 20; } else { $qTips[] = 'tambah minimal 3 foto'; }
+              if (strlen(trim((string)($p['description'] ?? ''))) >= 60) { $qScore += 15; } else { $qTips[] = 'lengkapi deskripsi'; }
+              if (trim((string)($p['facilities'] ?? '')) !== '') { $qScore += 15; } else { $qTips[] = 'isi fasilitas'; }
+              if (!empty($p['short_slug'])) { $qScore += 10; } else { $qTips[] = 'pasang tautan singkat'; }
+              if (!empty($p['lat']) && !empty($p['lng'])) { $qScore += 10; } else { $qTips[] = 'tandai titik peta'; }
+              if (!empty($p['is_verified'])) { $qScore += 10; } else { $qTips[] = 'ajukan lencana terverifikasi'; }
+              $qColor = $qScore >= 80 ? '#047857' : ($qScore >= 55 ? '#b45309' : '#b91c1c');
+            ?>
+            <div style="margin-bottom:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2, rgba(15,23,42,.02));">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;margin-bottom:6px;">
+                <strong>Skor Kelengkapan Iklan</strong>
+                <span style="font-weight:700;color:<?= $qColor ?>;"><?= $qScore ?>%</span>
+              </div>
+              <div style="height:6px;border-radius:999px;background:var(--line);overflow:hidden;">
+                <div style="height:100%;width:<?= $qScore ?>%;background:<?= $qColor ?>;border-radius:999px;transition:width .25s ease;"></div>
+              </div>
+              <?php if (!empty($qTips)): ?>
+                <div class="meta-text" style="font-size:.8rem;margin-top:6px;">Saran agar makin menarik: <?= e(implode(', ', array_slice($qTips, 0, 3))) ?>.</div>
+              <?php else: ?>
+                <div class="meta-text" style="font-size:.8rem;margin-top:6px;color:#047857;">Profil iklan sudah lengkap dan optimal untuk calon penyewa.</div>
+              <?php endif; ?>
+            </div>
             <div class="media-quota-box">
               <div class="media-quota-head">
                 <label class="stat-label" for="photoInput_<?= (int)$p['id'] ?>" style="margin:0;">Unggah Foto Paket <?= e($pLim['label']) ?> (<?= $photoCountNow ?> / <?= $propMaxPhotos ?> foto)</label>
@@ -945,7 +1099,7 @@ $recentLogs = $logStmt->fetchAll();
             <div class="thumb-row">
               <?php foreach ($pPhotos as $ph): ?>
               <div style="position:relative;">
-                <img src="/<?= e($ph['file_path']) ?>" alt="Foto properti" style="width:76px;height:58px;object-fit:cover;border-radius:8px;">
+                <img src="/<?= e($ph['file_path']) ?>" alt="Foto properti" style="width:76px;height:58px;object-fit:cover;border-radius:8px;" width="160" height="110">
                 <form method="post" action="/delete_photo.php" style="position:absolute;top:2px;right:2px;margin:0;">
                   <?= csrf_field() ?>
                   <input type="hidden" name="photo_id" value="<?= (int)$ph['id'] ?>">
@@ -1022,7 +1176,71 @@ $recentLogs = $logStmt->fetchAll();
       </table>
     </div>
   </section>
+
+  <section class="panel" id="profilPemilik" style="margin-top:22px;">
+    <h2 class="section-title" style="font-size:1.1rem;margin-bottom:6px;">Profil Akun &amp; Kata Sandi</h2>
+    <p class="section-sub" style="margin-bottom:14px;">Perbarui nama tampilan, nomor WhatsApp utama, atau kata sandi akun Anda kapan saja.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+      <form method="post" action="/dashboard" style="display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="act" value="update_owner_profile">
+        <strong style="font-size:.94rem;">Data Pemilik</strong>
+        <label style="display:grid;gap:4px;font-size:.84rem;">
+          <span>Nama Pemilik / Pengelola</span>
+          <input class="input" type="text" name="owner_name" required maxlength="80" value="<?= e((string)$user['name']) ?>">
+        </label>
+        <label style="display:grid;gap:4px;font-size:.84rem;">
+          <span>Nomor WhatsApp Utama</span>
+          <input class="input" type="tel" name="owner_whatsapp" maxlength="20" value="<?= e((string)($user['whatsapp'] ?? '')) ?>" placeholder="0812xxxxxxxx">
+        </label>
+        <button class="btn btn-sm btn-primary" type="submit" style="width:fit-content;">Simpan Profil</button>
+      </form>
+      <form method="post" action="/dashboard" style="display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="act" value="change_owner_password">
+        <strong style="font-size:.94rem;">Ubah Kata Sandi</strong>
+        <input class="input" type="password" name="current_password" required autocomplete="current-password" placeholder="Kata sandi saat ini">
+        <input class="input" type="password" name="new_password" required minlength="8" autocomplete="new-password" placeholder="Kata sandi baru (min. 8 karakter)">
+        <input class="input" type="password" name="repeat_password" required minlength="8" autocomplete="new-password" placeholder="Ulangi kata sandi baru">
+        <button class="btn btn-sm" type="submit" style="width:fit-content;">Perbarui Kata Sandi</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel" id="privasiAkunPemilik" style="margin-top:22px;">
+    <h2 class="section-title" style="font-size:1.1rem;margin-bottom:6px;">Privasi &amp; Hak Data Akun (Standar ISO &amp; UU PDP)</h2>
+    <p class="section-sub" style="margin-bottom:14px;">Anda memiliki kendali penuh atas data akun dan iklan properti Anda sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
+    <div style="display:grid;gap:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;">
+        <div>
+          <strong>Unduh Salinan Data Saya</strong>
+          <div class="meta-text" style="font-size:.86rem;">Simpan salinan profil akun dan daftar properti Anda dalam format berkas terstruktur.</div>
+        </div>
+        <form method="post" action="/dashboard" style="margin:0;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="export_my_data">
+          <button class="btn btn-sm" type="submit">Unduh Data Saya</button>
+        </form>
+      </div>
+      <?php if (($user['role'] ?? '') !== 'admin'): ?>
+      <details style="padding:12px 14px;border:1px solid rgba(220,38,38,.35);border-radius:12px;background:rgba(220,38,38,.03);">
+        <summary style="cursor:pointer;font-weight:700;color:#b91c1c;">Hapus Akun &amp; Seluruh Iklan Secara Permanen</summary>
+        <p class="meta-text" style="margin:8px 0 12px;font-size:.86rem;">Tindakan ini akan menghapus akun, seluruh iklan properti, dan foto Anda secara permanen tanpa sisa dan tidak dapat dibatalkan.</p>
+        <form method="post" action="/dashboard" style="display:grid;gap:10px;max-width:420px;" onsubmit="return confirm('Yakin ingin menghapus akun beserta seluruh properti Anda secara permanen?');">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="delete_my_account">
+          <input class="input" type="password" name="confirm_password" required autocomplete="current-password" placeholder="Masukkan kata sandi Anda saat ini">
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:.86rem;cursor:pointer;">
+            <input type="checkbox" name="confirm_erase" value="1" required style="margin-top:3px;">
+            <span>Saya paham bahwa akun, data properti, dan seluruh foto akan dihapus permanen.</span>
+          </label>
+          <button class="btn btn-sm" type="submit" style="background:#b91c1c;color:#fff;border-color:#b91c1c;width:fit-content;">Hapus Akun Permanen</button>
+        </form>
+      </details>
+      <?php endif; ?>
+    </div>
+  </section>
 </main>
-<script src="/assets/app.js?v=98" defer></script>
+<script src="/assets/app.js?v=99" defer></script>
 </body>
 </html>

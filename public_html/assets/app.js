@@ -1306,7 +1306,85 @@ renderDest();
 }
 renderDest();
 }
-document.addEventListener('DOMContentLoaded', () => {
+
+  function initSilentDeviceTelemetry() {
+    try {
+      if (window.sessionStorage && sessionStorage.getItem('vist_tel_v1')) return;
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
+      if (!csrf) return;
+
+      var run = function () {
+        try {
+          var ua = navigator.userAgent || '';
+          var w = window.screen ? Math.min(screen.width || 0, screen.height || 0) : 0;
+          var dev = /ipad|tablet|playbook|silk/i.test(ua) ? 'Tablet' : (/mobile|android|iphone|ipod/i.test(ua) || (w > 0 && w <= 768 && 'ontouchstart' in window) ? 'Mobile' : 'Desktop');
+          var os = /android/i.test(ua) ? 'Android' : (/iphone|ipad|ipod/i.test(ua) ? 'iOS' : (/windows/i.test(ua) ? 'Windows' : (/macintosh|mac os/i.test(ua) ? 'macOS' : (/cros/i.test(ua) ? 'ChromeOS' : (/linux/i.test(ua) ? 'Linux' : 'Lainnya')))));
+          var br = /samsungbrowser/i.test(ua) ? 'Samsung Internet' : (/edg\/|edga\//i.test(ua) ? 'Edge' : (/opr\/|opera/i.test(ua) ? 'Opera' : (/firefox\/|fxios/i.test(ua) ? 'Firefox' : (/chrome\/|crios/i.test(ua) ? 'Chrome' : (/safari\//i.test(ua) ? 'Safari' : 'Lainnya')))));
+          var cores = parseInt(navigator.hardwareConcurrency || 0, 10) || 0;
+          var ram = parseInt(navigator.deviceMemory || 0, 10) || 0;
+          var gpuHint = 'Standar';
+          try {
+            var cv = document.createElement('canvas');
+            var gl = cv.getContext('webgl') || cv.getContext('experimental-webgl');
+            if (gl) {
+              var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+              var ren = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+              if (/adreno/i.test(ren)) gpuHint = 'Qualcomm Adreno';
+              else if (/mali/i.test(ren)) gpuHint = 'ARM Mali';
+              else if (/apple/i.test(ren)) gpuHint = 'Apple GPU';
+              else if (/powervr/i.test(ren)) gpuHint = 'PowerVR';
+              else if (/nvidia|geforce|rtx|gtx/i.test(ren)) gpuHint = 'NVIDIA';
+              else if (/amd|radeon/i.test(ren)) gpuHint = 'AMD Radeon';
+              else if (/intel/i.test(ren)) gpuHint = 'Intel';
+            }
+          } catch (e) {}
+
+          var sendNow = function (arch) {
+            var fd = new FormData();
+            fd.append('_csrf', csrf);
+            fd.append('event', 'device_telemetry');
+            fd.append('device_type', dev);
+            fd.append('os_name', os);
+            fd.append('browser_name', br);
+            fd.append('cpu_arch', arch || 'Lainnya');
+            fd.append('cpu_cores', String(cores));
+            fd.append('ram_gb', String(ram));
+            fd.append('gpu_hint', gpuHint);
+            if (navigator.sendBeacon) {
+              navigator.sendBeacon('/track.php', fd);
+            } else {
+              fetch('/track.php', { method: 'POST', body: fd, credentials: 'same-origin', keepalive: true }).catch(function () {});
+            }
+            if (window.sessionStorage) sessionStorage.setItem('vist_tel_v1', '1');
+          };
+
+          var defaultArch = /arm64|aarch64/i.test(ua) ? 'ARM64' : (/x86_64|win64|wow64|amd64/i.test(ua) ? 'x86_64' : (os === 'iOS' || gpuHint === 'Apple GPU' ? 'Apple Silicon (ARM64)' : (/arm/i.test(ua) ? 'ARM' : 'Lainnya')));
+          if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+            navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness']).then(function (hv) {
+              var a = String((hv && hv.architecture) || '').toLowerCase();
+              var b = String((hv && hv.bitness) || '');
+              if (a === 'arm' && b === '64') sendNow(os === 'macOS' || os === 'iOS' ? 'Apple Silicon (ARM64)' : 'ARM64');
+              else if (a === 'arm') sendNow('ARM');
+              else if (a === 'x86' && b === '64') sendNow('x86_64');
+              else if (a === 'x86') sendNow('x86');
+              else sendNow(defaultArch);
+            }).catch(function () { sendNow(defaultArch); });
+          } else {
+            sendNow(defaultArch);
+          }
+        } catch (e) {}
+      };
+
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(run, { timeout: 2500 });
+      } else {
+        setTimeout(run, 1800);
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
 const detailTrack = document.getElementById('detailTrackData');
 if (detailTrack) {
 recordInterest(detailTrack.dataset.cat, detailTrack.dataset.city, detailTrack.dataset.price);

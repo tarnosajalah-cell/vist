@@ -77,7 +77,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=98" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=99" defer></script></body></html>';
     exit;
 }
 
@@ -297,6 +297,106 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $flashErr = 'Tidak dapat mereset sandi akun admin aktif dari sini.';
         }
+    } elseif ($act === 'admin_edit_tenant' && verify_signed_action('admin_edit_tenant', $targetId, $sig)) {
+        $uid = (int)$targetId;
+        $newName = trim(strip_tags((string)($_POST['tenant_name'] ?? '')));
+        $newWa = sanitize_whatsapp((string)($_POST['tenant_whatsapp'] ?? ''));
+        $nLen = function_exists('mb_strlen') ? mb_strlen($newName) : strlen($newName);
+        if ($uid <= 0 || $uid === (int)$admin['id']) {
+            $flashErr = 'Akun Super Admin tidak diubah dari tabel penyewa.';
+        } elseif ($nLen < 2 || $nLen > 80) {
+            $flashErr = 'Nama pemilik wajib 2 sampai 80 karakter.';
+        } else {
+            $pdo->prepare("UPDATE users SET name = ?, whatsapp = ? WHERE id = ? AND role <> 'admin'")->execute([$newName, $newWa, $uid]);
+            log_security_event((int)$admin['id'], 'admin_edit_tenant', 'uid=' . $uid);
+            $flashOk = 'Data kontak pemilik berhasil diperbarui.';
+        }
+    } elseif ($act === 'admin_pause_tenant_props' && verify_signed_action('admin_pause_tenant_props', $targetId, $sig)) {
+        $uid = (int)$targetId;
+        if ($uid > 0 && $uid !== (int)$admin['id']) {
+            $st = $pdo->prepare("UPDATE properties SET status = 'draft' WHERE owner_id = ? AND status = 'published'");
+            $st->execute([$uid]);
+            log_security_event((int)$admin['id'], 'admin_pause_tenant_props', 'uid=' . $uid . ',cnt=' . $st->rowCount());
+            $flashOk = $st->rowCount() . ' iklan milik penyewa ini berhasil dijeda sementara.';
+        }
+    } elseif ($act === 'admin_resume_tenant_props' && verify_signed_action('admin_resume_tenant_props', $targetId, $sig)) {
+        $uid = (int)$targetId;
+        if ($uid > 0 && $uid !== (int)$admin['id']) {
+            $st = $pdo->prepare("UPDATE properties SET status = 'published' WHERE owner_id = ? AND status = 'draft'");
+            $st->execute([$uid]);
+            log_security_event((int)$admin['id'], 'admin_resume_tenant_props', 'uid=' . $uid . ',cnt=' . $st->rowCount());
+            $flashOk = $st->rowCount() . ' iklan milik penyewa ini berhasil ditayangkan kembali.';
+        }
+    } elseif ($act === 'admin_ban_delete_tenant' && verify_signed_action('admin_ban_delete_tenant', $targetId, $sig)) {
+        $uid = (int)$targetId;
+        $banReason = trim(strip_tags((string)($_POST['ban_reason'] ?? 'Pelanggaran ketentuan VIST (Owner Action)')));
+        if ($banReason === '') {
+            $banReason = 'Pelanggaran ketentuan VIST (Owner Action)';
+        }
+        if ($uid <= 0 || $uid === (int)$admin['id']) {
+            $flashErr = 'Akun Super Admin dilindungi dan tidak dapat diblokir.';
+        } else {
+            $uRowStmt = $pdo->prepare("SELECT id, name, email, whatsapp, role FROM users WHERE id = ? LIMIT 1");
+            $uRowStmt->execute([$uid]);
+            $uRow = $uRowStmt->fetch();
+            if (!$uRow || ($uRow['role'] ?? '') === 'admin') {
+                $flashErr = 'Akun penyewa tidak ditemukan atau dilindungi.';
+            } else {
+                $uploadBase = realpath(__DIR__ . '/uploads') ?: (__DIR__ . '/uploads');
+                $phStmt = $pdo->prepare('SELECT pp.file_path FROM property_photos pp INNER JOIN properties p ON p.id = pp.property_id WHERE p.owner_id = ?');
+                $phStmt->execute([$uid]);
+                foreach ($phStmt->fetchAll() as $phRow) {
+                    $relP = ltrim((string)($phRow['file_path'] ?? ''), '/');
+                    if ($relP !== '' && str_starts_with($relP, 'uploads/')) {
+                        $absP = realpath(__DIR__ . '/' . $relP);
+                        if ($absP && str_starts_with($absP, $uploadBase) && is_file($absP)) {
+                            @unlink($absP);
+                        }
+                    }
+                }
+                try {
+                    $pdo->prepare('INSERT INTO banned_tenants (email, whatsapp, reason) VALUES (?, ?, ?)')->execute([
+                        strtolower(trim((string)($uRow['email'] ?? ''))),
+                        sanitize_whatsapp((string)($uRow['whatsapp'] ?? '')),
+                        substr($banReason, 0, 240),
+                    ]);
+                } catch (Throwable $e) {
+                }
+                $pdo->prepare('DELETE pp FROM property_photos pp INNER JOIN properties p ON p.id = pp.property_id WHERE p.owner_id = ?')->execute([$uid]);
+                $pdo->prepare('DELETE FROM properties WHERE owner_id = ?')->execute([$uid]);
+                try { $pdo->prepare('DELETE FROM user_totp WHERE user_id = ?')->execute([$uid]); } catch (Throwable $e) {}
+                $pdo->prepare("DELETE FROM users WHERE id = ? AND role <> 'admin'")->execute([$uid]);
+                log_security_event((int)$admin['id'], 'admin_ban_delete_tenant', 'uid=' . $uid . ',email=' . (string)($uRow['email'] ?? ''));
+                $flashOk = 'Akun, seluruh iklan, dan foto milik ' . (string)$uRow['name'] . ' telah dihapus permanen tanpa sisa serta masuk daftar blokir.';
+            }
+        }
+    } elseif ($act === 'admin_unban_tenant' && verify_signed_action('admin_unban_tenant', $targetId, $sig)) {
+        $bid = (int)$targetId;
+        if ($bid > 0) {
+            try {
+                $pdo->prepare('DELETE FROM banned_tenants WHERE id = ?')->execute([$bid]);
+                log_security_event((int)$admin['id'], 'admin_unban_tenant', 'ban_id=' . $bid);
+                $flashOk = 'Blokir permanen penyewa berhasil dicabut.';
+            } catch (Throwable $e) {
+                $flashErr = 'Gagal mencabut blokir penyewa.';
+            }
+        }
+    } elseif ($act === 'export_tenants_csv' && verify_signed_action('export_tenants_csv', 'tenants', $sig)) {
+        $tRows = $pdo->query(
+            "SELECT u.id, u.name, u.email, u.whatsapp, u.role, u.created_at,
+                    COUNT(p.id) AS total_props, COALESCE(SUM(p.views_count),0) AS total_views, COALESCE(SUM(p.wa_clicks),0) AS total_wa
+             FROM users u LEFT JOIN properties p ON p.owner_id = u.id
+             GROUP BY u.id ORDER BY u.id DESC"
+        )->fetchAll() ?: [];
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="vist-daftar-penyewa-' . date('Y-m-d') . '.csv"');
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['ID', 'Nama', 'Email', 'WhatsApp', 'Peran', 'Total Iklan', 'Total Views', 'Total Klik WA', 'Tanggal Daftar']);
+        foreach ($tRows as $tr) {
+            fputcsv($out, [$tr['id'], $tr['name'], $tr['email'], $tr['whatsapp'], $tr['role'], $tr['total_props'], $tr['total_views'], $tr['total_wa'], $tr['created_at']]);
+        }
+        fclose($out);
+        exit;
     } elseif ($act === 'add_location') {
         $prov = trim((string)($_POST['province'] ?? ''));
         $city = trim((string)($_POST['city'] ?? ''));
@@ -1810,6 +1910,94 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </section>
       </div>
 
+      <?php $telSummary = get_device_telemetry_summary($pdo, 30); ?>
+      <section class="panel" style="margin-bottom:18px;">
+        <div class="section-head" style="margin-bottom:12px;">
+          <div>
+            <h2 class="section-title" style="font-size:1.12rem;">Intelijen Perangkat, Prosesor &amp; Kepatuhan ISO (30 Hari)</h2>
+            <p class="section-sub">Berjalan senyap di latar belakang secara anonim (tanpa data pribadi) sesuai Pasal 20 UU PDP &amp; ISO/IEC 27701 untuk optimasi kecepatan dan keamanan.</p>
+          </div>
+          <span class="pill" style="background:rgba(16,185,129,.14);color:#047857;font-weight:700;">ISO 27001 · 27701 · 25010 Aktif</span>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card">
+            <div class="kpi-label">Sesi Perangkat Anonim</div>
+            <div class="kpi-val"><?= number_format((int)$telSummary['total']) ?></div>
+            <div class="kpi-sub">Tercatat otomatis 30 hari</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Perangkat Terbanyak</div>
+            <div class="kpi-val" style="font-size:1.05rem;"><?= e((string)$telSummary['top_device']) ?></div>
+            <div class="kpi-sub">Jenis perangkat &amp; OS utama</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Rata-Rata Prosesor &amp; RAM</div>
+            <div class="kpi-val" style="font-size:1.15rem;"><?= $telSummary['avg_cores'] > 0 ? e((string)$telSummary['avg_cores'] . ' Core') : '-' ?> · <?= $telSummary['avg_ram'] > 0 ? e((string)$telSummary['avg_ram'] . ' GB') : '-' ?></div>
+            <div class="kpi-sub">Profil performa perangkat pengunjung</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Status Privasi &amp; Hukum</div>
+            <div class="kpi-val" style="font-size:1.05rem;color:#047857;">Patuh UU PDP</div>
+            <div class="kpi-sub">Hash harian · Tanpa PII · Hak Hapus Mandiri</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;">
+          <div style="border:1px solid var(--line);border-radius:12px;padding:12px;">
+            <h3 style="font-size:.95rem;margin:0 0 8px;">Jenis Perangkat &amp; Sistem Operasi</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Perangkat</th><th>Sistem Operasi</th><th>Sesi</th></tr></thead>
+                <tbody>
+                  <?php if (empty($telSummary['by_device_os'])): ?>
+                    <tr><td colspan="3" class="meta-text">Menunggu kunjungan baru setelah pembaruan aktif.</td></tr>
+                  <?php else: foreach ($telSummary['by_device_os'] as $r): ?>
+                    <tr><td><?= e((string)$r['device_type']) ?></td><td><?= e((string)$r['os_name']) ?></td><td><strong><?= number_format((int)$r['cnt']) ?></strong></td></tr>
+                  <?php endforeach; endif; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="border:1px solid var(--line);border-radius:12px;padding:12px;">
+            <h3 style="font-size:.95rem;margin:0 0 8px;">Arsitektur Prosesor, Core, RAM &amp; Chip</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Arsitektur / Chip</th><th>Core · RAM</th><th>Sesi</th></tr></thead>
+                <tbody>
+                  <?php if (empty($telSummary['by_cpu_gpu'])): ?>
+                    <tr><td colspan="3" class="meta-text">Menunggu kunjungan baru setelah pembaruan aktif.</td></tr>
+                  <?php else: foreach ($telSummary['by_cpu_gpu'] as $r): ?>
+                    <tr>
+                      <td><strong><?= e((string)$r['cpu_arch']) ?></strong><div class="meta-text" style="font-size:.78rem;"><?= e((string)$r['gpu_hint']) ?></div></td>
+                      <td><?= (int)$r['cpu_cores'] > 0 ? ((int)$r['cpu_cores'] . 'C') : '-' ?> · <?= (int)$r['ram_gb'] > 0 ? ((int)$r['ram_gb'] . 'GB') : '-' ?></td>
+                      <td><strong><?= number_format((int)$r['cnt']) ?></strong></td>
+                    </tr>
+                  <?php endforeach; endif; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="border:1px solid var(--line);border-radius:12px;padding:12px;">
+            <h3 style="font-size:.95rem;margin:0 0 8px;">Browser &amp; Negara Akses</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Browser</th><th>Negara</th><th>Sesi</th></tr></thead>
+                <tbody>
+                  <?php if (empty($telSummary['by_browser_country'])): ?>
+                    <tr><td colspan="3" class="meta-text">Menunggu kunjungan baru setelah pembaruan aktif.</td></tr>
+                  <?php else: foreach ($telSummary['by_browser_country'] as $r): ?>
+                    <tr><td><?= e((string)$r['browser_name']) ?></td><td><?= e((string)$r['country_label']) ?></td><td><strong><?= number_format((int)$r['cnt']) ?></strong></td></tr>
+                  <?php endforeach; endif; ?>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="panel">
         <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Daftar Destinasi Terdaftar (<?= count($allLocations) ?>)</h2>
         <div class="table-wrap">
@@ -2003,52 +2191,156 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
       </section>
 
-    <?php elseif ($tab === 'pengguna'): ?>
-      <div class="section-head" style="margin-bottom:16px;">
+    <?php elseif ($tab === 'pengguna'):
+      $uq = sanitize_search_input((string)($_GET['uq'] ?? ''));
+      $filteredUsers = $allUsers;
+      if ($uq !== '') {
+          $uqLow = strtolower($uq);
+          $filteredUsers = array_values(array_filter($allUsers, static function (array $row) use ($uqLow): bool {
+              return str_contains(strtolower((string)($row['name'] ?? '')), $uqLow)
+                  || str_contains(strtolower((string)($row['email'] ?? '')), $uqLow)
+                  || str_contains(strtolower((string)($row['whatsapp'] ?? '')), $uqLow);
+          }));
+      }
+      $bannedTenantsList = [];
+      try {
+          $bannedTenantsList = $pdo->query('SELECT id, email, whatsapp, reason, banned_at FROM banned_tenants ORDER BY id DESC LIMIT 100')->fetchAll() ?: [];
+      } catch (Throwable $e) {
+      }
+    ?>
+      <div class="section-head" style="margin-bottom:16px;gap:12px;flex-wrap:wrap;">
         <div>
-          <h1 class="section-title">Daftar Pemilik Properti</h1>
-          <p class="section-sub">Pantau pemilik properti, performa iklan, dan verifikasi persetujuan legal.</p>
+          <h1 class="section-title">Pusat Kontrol Pemilik Properti (<?= count($filteredUsers) ?>)</h1>
+          <p class="section-sub">Kendali penuh standar ISO &amp; W3C: pantau performa, ubah kontak, jeda/tayangkan iklan massal, pemulihan akun, hingga blokir permanen.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <form method="get" action="<?= e($adminPath) ?>" role="search" aria-label="Cari pemilik properti" style="display:flex;gap:6px;margin:0;">
+            <input type="hidden" name="tab" value="pengguna">
+            <label for="admTenantSearch" class="skip-link">Cari nama, email, atau WhatsApp pemilik</label>
+            <input id="admTenantSearch" class="input" type="search" name="uq" value="<?= e($uq) ?>" placeholder="Cari nama / email / WA..." style="min-width:210px;padding:7px 11px;">
+            <button type="submit" class="btn btn-sm">Cari</button>
+            <?php if ($uq !== ''): ?><a class="btn btn-sm" href="<?= e($adminPath) ?>?tab=pengguna">Reset</a><?php endif; ?>
+          </form>
+          <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="margin:0;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="export_tenants_csv">
+            <input type="hidden" name="target_id" value="tenants">
+            <input type="hidden" name="sig" value="<?= e(sign_action('export_tenants_csv', 'tenants')) ?>">
+            <button type="submit" class="btn btn-sm btn-primary">Unduh CSV Pemilik</button>
+          </form>
         </div>
       </div>
 
-      <section class="panel">
+      <section class="panel" style="margin-bottom:20px;" aria-label="Tabel pemilik properti terdaftar">
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Nama</th><th>Kontak</th><th>Role</th><th>Iklan</th><th>Views / WA</th><th>Persetujuan Legal</th><th>Daftar</th><th>Pemulihan Akun</th></tr></thead>
+            <thead><tr><th scope="col">Pemilik</th><th scope="col">Kontak</th><th scope="col">Peran</th><th scope="col">Iklan</th><th scope="col">Views / WA</th><th scope="col">Legal UU PDP</th><th scope="col">Daftar</th><th scope="col">Kontrol Penuh Owner</th></tr></thead>
             <tbody>
-              <?php foreach ($allUsers as $u): ?>
+              <?php if (empty($filteredUsers)): ?>
+                <tr><td colspan="8" class="meta-text">Tidak ada pemilik properti yang cocok dengan pencarian Anda.</td></tr>
+              <?php else: foreach ($filteredUsers as $u): $uidRow = (int)$u['id']; ?>
               <tr>
-                <td><strong><?= e($u['name']) ?></strong></td>
-                <td><?= e($u['email']) ?><br><a href="https://wa.me/<?= e($u['whatsapp']) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--ok);font-size:.78rem;">WA <?= e($u['whatsapp']) ?></a></td>
-                <td><span class="fac-tag"><?= e($u['role']) ?></span></td>
+                <td><strong><?= e((string)$u['name']) ?></strong></td>
+                <td><?= e((string)$u['email']) ?><br><a href="https://wa.me/<?= e((string)$u['whatsapp']) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--ok);font-size:.78rem;">WA <?= e((string)$u['whatsapp']) ?></a></td>
+                <td><span class="fac-tag"><?= e((string)$u['role']) ?></span></td>
                 <td><?= (int)$u['total_props'] ?></td>
                 <td><?= (int)$u['total_views'] ?> / <strong style="color:var(--ok);"><?= (int)$u['total_wa'] ?></strong></td>
                 <td><?= (int)$u['has_consent'] > 0 ? '<span class="pill pill-ok">Tercatat</span>' : '<span class="fac-tag">Akun Lama</span>' ?></td>
                 <td><?= e(format_date_indo((string)$u['created_at'])) ?></td>
                 <td>
                   <?php if (($u['role'] ?? '') !== 'admin'): ?>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                    <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="admin_pause_tenant_props">
+                      <input type="hidden" name="target_id" value="<?= $uidRow ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('admin_pause_tenant_props', (string)$uidRow)) ?>">
+                      <button type="submit" class="btn btn-sm">Jeda Semua</button>
+                    </form>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="admin_resume_tenant_props">
+                      <input type="hidden" name="target_id" value="<?= $uidRow ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('admin_resume_tenant_props', (string)$uidRow)) ?>">
+                      <button type="submit" class="btn btn-sm">Tayangkan</button>
+                    </form>
                     <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="margin:0;">
                       <?= csrf_field() ?>
                       <input type="hidden" name="act" value="reset_2fa">
-                      <input type="hidden" name="target_id" value="<?= (int)$u['id'] ?>">
-                      <input type="hidden" name="sig" value="<?= e(sign_action('reset_2fa', (string)$u['id'])) ?>">
+                      <input type="hidden" name="target_id" value="<?= $uidRow ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('reset_2fa', (string)$uidRow)) ?>">
                       <button type="submit" class="btn btn-sm">Reset 2FA</button>
                     </form>
                     <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="margin:0;">
                       <?= csrf_field() ?>
                       <input type="hidden" name="act" value="reset_password">
-                      <input type="hidden" name="target_id" value="<?= (int)$u['id'] ?>">
-                      <input type="hidden" name="sig" value="<?= e(sign_action('reset_password', (string)$u['id'])) ?>">
+                      <input type="hidden" name="target_id" value="<?= $uidRow ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('reset_password', (string)$uidRow)) ?>">
                       <button type="submit" class="btn btn-sm">Reset Sandi</button>
                     </form>
                   </div>
+                  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+                    <details>
+                      <summary style="cursor:pointer;font-size:.78rem;font-weight:700;color:var(--accent);">Ubah Kontak</summary>
+                      <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="display:grid;gap:6px;margin-top:6px;min-width:210px;">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="act" value="admin_edit_tenant">
+                        <input type="hidden" name="target_id" value="<?= $uidRow ?>">
+                        <input type="hidden" name="sig" value="<?= e(sign_action('admin_edit_tenant', (string)$uidRow)) ?>">
+                        <input class="input" type="text" name="tenant_name" required maxlength="80" value="<?= e((string)$u['name']) ?>" aria-label="Nama pemilik" style="padding:6px 8px;font-size:.8rem;">
+                        <input class="input" type="tel" name="tenant_whatsapp" maxlength="20" value="<?= e((string)$u['whatsapp']) ?>" aria-label="WhatsApp pemilik" style="padding:6px 8px;font-size:.8rem;">
+                        <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+                      </form>
+                    </details>
+                    <details>
+                      <summary style="cursor:pointer;font-size:.78rem;font-weight:700;color:#b91c1c;">Hapus &amp; Blokir</summary>
+                      <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="display:grid;gap:6px;margin-top:6px;min-width:220px;" onsubmit="return confirm('Hapus permanen akun, seluruh iklan, foto, dan blokir pemilik ini tanpa sisa?');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="act" value="admin_ban_delete_tenant">
+                        <input type="hidden" name="target_id" value="<?= $uidRow ?>">
+                        <input type="hidden" name="sig" value="<?= e(sign_action('admin_ban_delete_tenant', (string)$uidRow)) ?>">
+                        <input class="input" type="text" name="ban_reason" required maxlength="200" placeholder="Alasan blokir permanen..." aria-label="Alasan blokir permanen" style="padding:6px 8px;font-size:.8rem;">
+                        <button type="submit" class="btn btn-sm" style="background:#b91c1c;color:#fff;border-color:#b91c1c;">Konfirmasi Hapus &amp; Blokir</button>
+                      </form>
+                    </details>
+                  </div>
                   <?php else: ?>
-                    <span class="stat-label">Owner</span>
+                    <span class="pill pill-ok">Super Admin (Dilindungi)</span>
                   <?php endif; ?>
                 </td>
               </tr>
-              <?php endforeach; ?>
+              <?php endforeach; endif; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Daftar blokir permanen penyewa">
+        <h2 class="section-title" style="font-size:1.08rem;margin-bottom:8px;">Daftar Blokir Permanen Penyewa (<?= count($bannedTenantsList) ?>)</h2>
+        <p class="section-sub" style="margin-bottom:12px;">Email dan nomor WhatsApp di bawah otomatis ditolak saat mencoba masuk atau mendaftar kembali (termasuk penghapusan H+7).</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Email</th><th scope="col">WhatsApp</th><th scope="col">Alasan</th><th scope="col">Tanggal</th><th scope="col">Aksi</th></tr></thead>
+            <tbody>
+              <?php if (empty($bannedTenantsList)): ?>
+                <tr><td colspan="5" class="meta-text">Belum ada penyewa dalam daftar blokir permanen.</td></tr>
+              <?php else: foreach ($bannedTenantsList as $bt): $btId = (int)$bt['id']; ?>
+                <tr>
+                  <td><?= e((string)($bt['email'] ?: '-')) ?></td>
+                  <td><?= e((string)($bt['whatsapp'] ?: '-')) ?></td>
+                  <td><?= e((string)$bt['reason']) ?></td>
+                  <td><?= e(format_date_indo((string)$bt['banned_at'])) ?></td>
+                  <td>
+                    <form method="post" action="<?= e($adminPath) ?>?tab=pengguna" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="admin_unban_tenant">
+                      <input type="hidden" name="target_id" value="<?= $btId ?>">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('admin_unban_tenant', (string)$btId)) ?>">
+                      <button type="submit" class="btn btn-sm">Cabut Blokir</button>
+                    </form>
+                  </td>
+                </tr>
+              <?php endforeach; endif; ?>
             </tbody>
           </table>
         </div>
@@ -2448,6 +2740,6 @@ if ($ownerWidgetToken === '') {
   } catch (_) {}
 })();
 </script>
-<script src="/assets/app.js?v=98" defer></script>
+<script src="/assets/app.js?v=99" defer></script>
 </body>
 </html>

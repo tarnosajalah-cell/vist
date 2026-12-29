@@ -466,7 +466,7 @@ $schemas = [
         <?php foreach ($cmsHeroes as $chi => $ch): ?>
           <?php $chImg = !empty($ch['image_path']) ? (string)$ch['image_path'] : '/assets/hero-beach.webp'; ?>
           <div class="hero-slide<?= $chi === $cmsSlideIdx ? ' active' : '' ?>">
-            <img src="<?= $chi === $cmsSlideIdx ? e($chImg) : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="<?= e($chImg) ?>" alt="<?= e((string)($ch['image_alt'] ?: $ch['title'])) ?>"<?= $chi === $cmsSlideIdx ? ' fetchpriority="high"' : '' ?> decoding="async">
+            <img src="<?= $chi === $cmsSlideIdx ? e($chImg) : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="<?= e($chImg) ?>" alt="<?= e((string)($ch['image_alt'] ?: $ch['title'])) ?>"<?= $chi === $cmsSlideIdx ? ' fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
             <div class="hero-badges">
               <?php if ($chi === 0): ?>
                 <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
@@ -496,7 +496,7 @@ $schemas = [
         </div>
       <?php else: ?>
       <div class="hero-slide<?= $initialSlide === 0 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 0 ? '/assets/hero-beach.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async">
+        <img src="<?= $initialSlide === 0 ? '/assets/hero-beach.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
           <span class="glass-pill"><?= $activeCityName !== '' ? ($lang === 'en' ? 'Explore ' . e($activeCityName) : 'Jelajah ' . e($activeCityName)) : ($lang === 'en' ? 'Beachfront & Villas' : 'Pantai & Vila Tropis') ?></span>
@@ -512,7 +512,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 1 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 1 ? '/assets/hero-bedroom.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-bedroom.webp" alt="Kamar Tidur Penginapan & Homestay Modern Indonesia" <?= $initialSlide === 1 ? 'fetchpriority="high"' : '' ?> decoding="async">
+        <img src="<?= $initialSlide === 1 ? '/assets/hero-bedroom.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-bedroom.webp" alt="Kamar Tidur Penginapan & Homestay Modern Indonesia" <?= $initialSlide === 1 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Boutique Rooms' : 'Kamar Tidur Pilihan' ?></span>
           <span class="glass-pill"><?= e(t('hero_badge_1')) ?></span>
@@ -522,7 +522,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 2 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 2 ? '/assets/hero-indonesia.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" <?= $initialSlide === 2 ? 'fetchpriority="high"' : '' ?> decoding="async">
+        <img src="<?= $initialSlide === 2 ? '/assets/hero-indonesia.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" <?= $initialSlide === 2 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Popular Spots' : 'Tujuan Liburan' ?></span>
           <span class="glass-pill">Bali · Lombok · Jogja · Raja Ampat</span>
@@ -532,7 +532,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 3 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 3 ? '/assets/studio-vist.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/studio-vist.webp" alt="Apartemen dan Kos Eksklusif Modern Perkotaan" <?= $initialSlide === 3 ? 'fetchpriority="high"' : '' ?> decoding="async">
+        <img src="<?= $initialSlide === 3 ? '/assets/studio-vist.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/studio-vist.webp" alt="Apartemen dan Kos Eksklusif Modern Perkotaan" <?= $initialSlide === 3 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'City Stays & Studios' : 'Kos & Apartemen Kota' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Daily · Monthly · Yearly' : 'Harian · Bulanan · Tahunan' ?></span>
@@ -542,7 +542,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 4 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 4 ? '/assets/hero-ubud-villa.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-ubud-villa.webp" alt="Vila Kolam Infinity Ubud Bali dan Panorama Sawah Terasering" <?= $initialSlide === 4 ? 'fetchpriority="high"' : '' ?> decoding="async">
+        <img src="<?= $initialSlide === 4 ? '/assets/hero-ubud-villa.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-ubud-villa.webp" alt="Vila Kolam Infinity Ubud Bali dan Panorama Sawah Terasering" <?= $initialSlide === 4 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Private Pool Villas' : 'Vila & Kolam Infinity' ?></span>
           <span class="glass-pill">Ubud · Canggu · Uluwatu</span>
@@ -552,7 +552,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 5 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 5 ? '/assets/hero-homestay-terrace.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-homestay-terrace.webp" alt="Teras Homestay Tropis Modern dan Nyaman untuk Keluarga" <?= $initialSlide === 5 ? 'fetchpriority="high"' : '' ?> decoding="async">
+        <img src="<?= $initialSlide === 5 ? '/assets/hero-homestay-terrace.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-homestay-terrace.webp" alt="Teras Homestay Tropis Modern dan Nyaman untuk Keluarga" <?= $initialSlide === 5 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Warm Homestays' : 'Homestay Keluarga' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Tropical Garden Living' : 'Teras Asri & Nyaman' ?></span>
@@ -562,7 +562,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 6 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 6 ? '/assets/hero-apartemen-skyline.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-apartemen-skyline.webp" alt="Apartemen Modern Minimalis dengan Panorama Langit Kota" <?= $initialSlide === 6 ? 'fetchpriority="high"' : '' ?> decoding="async">
+        <img src="<?= $initialSlide === 6 ? '/assets/hero-apartemen-skyline.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-apartemen-skyline.webp" alt="Apartemen Modern Minimalis dengan Panorama Langit Kota" <?= $initialSlide === 6 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Executive Apartments' : 'Apartemen Eksekutif' ?></span>
           <span class="glass-pill">Jakarta · Surabaya · Bandung</span>
@@ -572,7 +572,7 @@ $schemas = [
       </div>
 
       <div class="hero-slide<?= $initialSlide === 7 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 7 ? '/assets/hero-raja-ampat-resort.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-raja-ampat-resort.webp" alt="Resor Eco Atas Air Laguna Biru Raja Ampat Indonesia" <?= $initialSlide === 7 ? 'fetchpriority="high"' : '' ?> decoding="async">
+        <img src="<?= $initialSlide === 7 ? '/assets/hero-raja-ampat-resort.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-raja-ampat-resort.webp" alt="Resor Eco Atas Air Laguna Biru Raja Ampat Indonesia" <?= $initialSlide === 7 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Island Eco-Resorts' : 'Resor Pulau & Laguna' ?></span>
           <span class="glass-pill">Raja Ampat · Labuan Bajo · Belitung</span>
@@ -748,7 +748,7 @@ $schemas = [
           <article class="card cms-card">
             <?php if (!empty($cc['image_path'])): ?>
               <div class="cms-card-media">
-                <img src="<?= e((string)$cc['image_path']) ?>" alt="<?= e((string)($cc['image_alt'] ?: $cc['title'])) ?>" loading="lazy" decoding="async">
+                <img src="<?= e((string)$cc['image_path']) ?>" alt="<?= e((string)($cc['image_alt'] ?: $cc['title'])) ?>" loading="lazy" decoding="async" width="640" height="400">
               </div>
             <?php endif; ?>
             <div class="cms-card-body">
@@ -1115,7 +1115,7 @@ $schemas = [
           data-featured="<?= (int)$p['is_featured'] ?>">
           <div class="card-media">
             <a href="<?= e($propUrl) ?>">
-              <img src="<?= e($coverSrc) ?>" alt="<?= e($p['title']) ?>" loading="lazy" decoding="async">
+              <img src="<?= e($coverSrc) ?>" alt="<?= e($p['title']) ?>" loading="lazy" decoding="async" width="640" height="400">
             </a>
             <div class="card-badges">
               <span class="pill"><?= e(seo_category_label((string)$p['category'])) ?></span>
@@ -1664,7 +1664,7 @@ $destShowAllLabel = match ($cat) {
       ?>
       <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
         <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async">
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
         <?php if ($topLivingAffId > 0 && (int)$ao['id'] === $topLivingAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
@@ -1743,7 +1743,7 @@ $destShowAllLabel = match ($cat) {
       ?>
       <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
         <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async">
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
         <?php if ($topSouvenirAffId > 0 && (int)$ao['id'] === $topSouvenirAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
@@ -1873,7 +1873,7 @@ $destShowAllLabel = match ($cat) {
       ?>
       <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
         <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async">
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
         <div class="aff-story-scrim">
@@ -2211,7 +2211,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
       <span id="storyViewerBadge" class="glass-pill"></span>
       <button type="button" id="storyCloseBtn" class="story-close-btn" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">×</button>
     </div>
-    <img id="storyViewerImg" class="story-bg-img" src="/assets/hero-beach.webp" alt="VIST Highlight">
+    <img id="storyViewerImg" class="story-bg-img" src="/assets/hero-beach.webp" alt="VIST Highlight" width="640" height="400">
     <button type="button" id="storyPrevZone" class="story-tap-zone story-tap-prev" aria-label="<?= $lang === 'en' ? 'Previous' : 'Sebelumnya' ?>"></button>
     <button type="button" id="storyNextZone" class="story-tap-zone story-tap-next" aria-label="<?= $lang === 'en' ? 'Next' : 'Berikutnya' ?>"></button>
     <div class="story-body">
@@ -2354,6 +2354,6 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=98" defer></script>
+<script src="/assets/app.js?v=99" defer></script>
 </body>
 </html>
