@@ -523,6 +523,8 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <a class="footer-tag" href="/kategori/apartemen"><?= $lang === 'en' ? 'Apartments' : 'Apartemen' ?></a>
       <a class="footer-tag" href="/kategori/homestay">Homestay</a>
       <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
+        <a class="footer-tag" href="/kategori/oleh-oleh"><?= $lang === 'en' ? 'Souvenir Shops' : 'Toko Oleh-Oleh' ?></a>
+        <a class="footer-tag" href="/kategori/rental"><?= $lang === 'en' ? 'Vehicle Rental' : 'Rental Kendaraan' ?></a>
       <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
       <a class="footer-tag" href="/masuk"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
     </div>
@@ -567,6 +569,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=99" defer></script>
+<script src="/assets/app.js?v=101" defer></script>
 </body>
 </html>

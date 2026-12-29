@@ -38,7 +38,7 @@ ServerSignature Off
   Require all denied
 </FilesMatch>
 
-<FilesMatch "^(?!index\.php$|properti\.php$|auth\.php$|2fa\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|api_interactions\.php$|api_bot\.php$|api_owner_widget\.php$|api_owner_native\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$|go\.php$).*\.php$">
+<FilesMatch "^(?!index\.php$|properti\.php$|artikel\.php$|auth\.php$|2fa\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|api_interactions\.php$|api_bot\.php$|api_owner_widget\.php$|api_owner_native\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$|go\.php$).*\.php$">
   Require all denied
 </FilesMatch>
 
@@ -88,8 +88,10 @@ ServerSignature Off
   RewriteRule ^disclaimer/?$ legal.php?doc=disclaimer [L,QSA]
   RewriteRule ^laporkan/?$ legal.php?doc=laporkan [L,QSA]
   RewriteRule ^properti/([a-z0-9\-]+)/?$ properti.php?slug=$1 [L,QSA]
+  RewriteRule ^artikel/?$ artikel.php [L,QSA]
+  RewriteRule ^artikel/([a-z0-9\-]+)/?$ artikel.php?slug=$1 [L,QSA]
   RewriteRule ^lokasi/([a-z0-9\-]+)/?$ index.php?city_slug=$1 [L,QSA]
-  RewriteRule ^kategori/(kos|homestay|apartemen|penginapan)/?$ index.php?cat=$1 [L,QSA]
+  RewriteRule ^kategori/(kos|homestay|apartemen|penginapan|oleh-oleh|rental)/?$ index.php?cat=$1 [L,QSA]
   RewriteRule ^partner/([0-9]+)/?$ go.php?id=$1 [L,QSA]
 
   RewriteCond %{REQUEST_FILENAME} !-f

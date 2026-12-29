@@ -118,11 +118,16 @@ function seo_property_schemas(array $prop, array $photos): array {
         ];
     }
 
+    $schemaType = match ((string)($prop['category'] ?? '')) {
+        'oleh-oleh' => 'Store',
+        'rental' => 'AutoRental',
+        default => 'LodgingBusiness',
+    };
     $lodging = [
         '@context' => 'https://schema.org',
-        '@type' => 'LodgingBusiness',
+        '@type' => $schemaType,
         'name' => $prop['title'],
-        'description' => mb_substr(strip_tags((string)$prop['description']), 0, 300),
+        'description' => (function_exists('mb_substr') ? mb_substr(strip_tags((string)$prop['description']), 0, 300) : substr(strip_tags((string)$prop['description']), 0, 300)),
         'url' => $url,
         'priceRange' => format_rupiah((int)$prop['price_amount']) . '/' . $prop['price_unit'],
         'image' => $images,
@@ -165,7 +170,7 @@ function seo_property_schemas(array $prop, array $photos): array {
                 'name' => 'Di mana lokasi ' . $prop['title'] . '?',
                 'acceptedAnswer' => [
                     '@type' => 'Answer',
-                    'text' => 'Berada di ' . $prop['city'] . ', ' . $prop['province'] . ', dekat ' . $prop['landmark'] . '.',
+                    'text' => 'Berada di ' . $prop['city'] . ', ' . $prop['province'] . ', dekat ' . ($prop['landmark'] ?? '') . '.',
                 ],
             ],
         ],

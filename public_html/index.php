@@ -8,6 +8,7 @@ require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/inquiries.php';
 require_once dirname(__DIR__) . '/app_core/property_suite.php';
+require_once dirname(__DIR__) . '/app_core/editorial_trends.php';
 boot_security();
 track_page_visit('home');
 
@@ -84,13 +85,13 @@ if (!in_array($facFilter, $allowedFacFilters, true)) {
     $facFilter = '';
 }
 
-$allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan'];
+$allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental'];
 if (!in_array($cat, $allowedCats, true)) {
     $cat = '';
 }
 $isAllTab = ($cat === '');
 $isLivingTab = in_array($cat, ['kos', 'apartemen'], true);
-$isTravelTab = in_array($cat, ['homestay', 'penginapan'], true);
+$isTravelTab = in_array($cat, ['homestay', 'penginapan', 'oleh-oleh', 'rental'], true);
 $recPack = contextual_recommendation_pack($cat, $citySlug, $lang);
 $storyItems = array_slice($recPack['items'], 0, 10);
 $dailyPickIdx = !empty($recPack['items']) ? (abs(crc32(date('Y-m-d') . '|' . $cat)) % count($recPack['items'])) : -1;
@@ -114,6 +115,8 @@ $searchPlaceholder = match ($cat) {
     'apartemen' => $lang === 'en' ? 'Search apartments, CBD, or city...' : 'Cari apartemen, CBD, atau kota...',
     'homestay' => $lang === 'en' ? 'Search homestay, village, or city...' : 'Cari homestay, desa wisata, kota...',
     'penginapan' => $lang === 'en' ? 'Search lodging, destination, city...' : 'Cari penginapan, wisata, atau kota...',
+    'oleh-oleh' => $lang === 'en' ? 'Search souvenirs, batik, coffee, city...' : 'Cari bakpia, batik, kopi, atau toko oleh-oleh...',
+    'rental' => $lang === 'en' ? 'Search car/motorbike rental, city...' : 'Cari rental mobil, motor, hiace, atau kota...',
     default => $lang === 'en' ? 'Search stays, tourism, or city...' : 'Cari wisata, kos, apartemen, kota...',
 };
 
@@ -639,19 +642,19 @@ $schemas = [
     </form>
     <nav id="quickJumpDock" class="quick-jump-dock" aria-label="<?= $lang === 'en' ? 'Quick section navigation' : 'Navigasi cepat bagian halaman' ?>">
       <a class="qj-pill active" href="#katalogHunian" data-qj-target="katalogHunian"><?= $lang === 'en' ? 'Listings' : 'Katalog Hunian' ?></a>
+      <a class="qj-pill" href="#archipelagoMapSection" data-qj-target="archipelagoMapSection"><?= $lang === 'en' ? 'Indonesia Map' : 'Peta Wilayah' ?></a>
       <?php if ($liveGpsEnabled && ($isTravelTab || $isAllTab)): ?>
       <a class="qj-pill" href="#wisataSekitarGps" data-qj-target="wisataSekitarGps"><?= $lang === 'en' ? 'Near Me (GPS)' : 'Wisata Sekitar' ?></a>
       <?php endif; ?>
       <a class="qj-pill" href="#destinasiNusantara" data-qj-target="destinasiNusantara"><?= $isLivingTab ? ($lang === 'en' ? 'Top Areas' : 'Kawasan Pilihan') : ($lang === 'en' ? 'Destinations' : 'Destinasi') ?></a>
       <?php if ($isTravelTab || $isAllTab): ?>
       <a class="qj-pill" href="#sorotanPancoh" data-qj-target="sorotanPancoh"><?= $lang === 'en' ? 'Top Spotlight' : 'Sorotan Populer' ?></a>
+      <a class="qj-pill" href="#kulinerOlehOleh" data-qj-target="kulinerOlehOleh"><?= $lang === 'en' ? 'Specialties & Crafts' : 'Oleh-Oleh & Wastra' ?></a>
       <?php endif; ?>
       <?php if ($isLivingTab || $isAllTab): ?>
       <a class="qj-pill" href="#keperluanHunian" data-qj-target="keperluanHunian"><?= $lang === 'en' ? 'Room Essentials' : 'Perlengkapan Kamar' ?></a>
       <?php endif; ?>
-      <?php if ($isTravelTab || $isAllTab): ?>
-      <a class="qj-pill" href="#kulinerOlehOleh" data-qj-target="kulinerOlehOleh"><?= $lang === 'en' ? 'Specialties & Crafts' : 'Oleh-Oleh & Wastra' ?></a>
-      <?php endif; ?>
+      <a class="qj-pill" href="#jurnalVist" data-qj-target="jurnalVist"><?= $lang === 'en' ? 'Journal' : 'Jurnal Tren' ?></a>
       <a class="qj-pill" href="#panduanKawasan" data-qj-target="panduanKawasan"><?= $lang === 'en' ? 'Area Guide' : 'Panduan Kawasan' ?></a>
       <a class="qj-pill" href="#faqVist" data-qj-target="faqVist">FAQ</a>
     </nav>
@@ -694,25 +697,6 @@ $schemas = [
       <?php endforeach; ?>
     </div>
   </section>
-
-  <?php if ($isAllTab): ?>
-  <section class="section reveal" id="bentoShowcase">
-    <div class="bento-showcase">
-      <a class="visual-tile" href="/kategori/homestay">
-        <img src="/assets/card-homestay.webp" alt="Homestay dan Vila Tropis Indonesia" width="640" height="360" loading="lazy" decoding="async">
-        <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('homestay')) ?> &amp; <?= e(seo_category_label('penginapan')) ?></span>
-        <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
-        <p><?= $lang === 'en' ? 'Local stays near beaches, hills, and heritage towns.' : 'Homestay dan penginapan dekat pantai, gunung, atau kota wisata.' ?></p>
-      </a>
-      <a class="visual-tile" href="/kategori/kos">
-        <img src="/assets/card-kos.webp" alt="<?= $lang === 'en' ? 'Exclusive Boarding Rooms and City Apartments' : 'Kos Eksklusif dan Apartemen Kota' ?>" width="640" height="360" loading="lazy" decoding="async">
-        <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('kos')) ?> &amp; <?= e(seo_category_label('apartemen')) ?></span>
-        <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
-        <p><?= $lang === 'en' ? 'Monthly and daily rooms close to airports, train hubs, offices, and campuses.' : 'Hunian bulanan maupun harian dekat bandara, stasiun KRL/MRT, perkantoran, dan kampus.' ?></p>
-      </a>
-    </div>
-  </section>
-  <?php endif; ?>
 
   <section id="recShelf" class="rec-shelf hidden">
     <div class="section-head">
@@ -765,109 +749,12 @@ $schemas = [
     </section>
   <?php endif; ?>
 
-  <div class="ed-marquee" aria-label="<?= $lang === 'en' ? 'Featured Indonesian Destinations' : 'Destinasi Unggulan Nusantara' ?>">
-    <div class="ed-marquee-vel" id="edMarqueeVel"><div class="ed-marquee-track">
-      <span>UBUD</span><i>·</i><span>RAJA AMPAT</span><i>·</i><span>BROMO</span><i>·</i><span>LABUAN BAJO</span><i>·</i><span>SUMBA</span><i>·</i><span>YOGYAKARTA</span><i>·</i><span>DANAU TOBA</span><i>·</i><span>DIENG</span><i>·</i><span>LOMBOK</span><i>·</i><span>TANA TORAJA</span><i>·</i><span>BELITUNG</span><i>·</i><span>WAKATOBI</span><i>·</i>
-      <span aria-hidden="true">UBUD</span><i aria-hidden="true">·</i><span aria-hidden="true">RAJA AMPAT</span><i aria-hidden="true">·</i><span aria-hidden="true">BROMO</span><i aria-hidden="true">·</i><span aria-hidden="true">LABUAN BAJO</span><i aria-hidden="true">·</i><span aria-hidden="true">SUMBA</span><i aria-hidden="true">·</i><span aria-hidden="true">YOGYAKARTA</span><i aria-hidden="true">·</i><span aria-hidden="true">DANAU TOBA</span><i aria-hidden="true">·</i><span aria-hidden="true">DIENG</span><i aria-hidden="true">·</i><span aria-hidden="true">LOMBOK</span><i aria-hidden="true">·</i><span aria-hidden="true">TANA TORAJA</span><i aria-hidden="true">·</i><span aria-hidden="true">BELITUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">WAKATOBI</span><i aria-hidden="true">·</i>
-    </div></div>
-  </div>
-
-  <section class="section reveal arch-section" id="archipelagoMapSection" aria-label="<?= $lang === 'en' ? 'Interactive Indonesian Archipelago Explorer' : 'Peta Eksplorasi Interaktif Nusantara' ?>">
-    <div class="section-head">
-      <div>
-        <span class="ed-num" aria-hidden="true">01</span>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Interactive Map · 7 Regions' : 'Peta Wilayah · 7 Area Utama' ?></span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Pick a Region in Indonesia' : 'Pilih Wilayah Tujuan Anda' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Tap any pin on the map to preview the area and browse direct local hosts.' : 'Ketuk titik di peta untuk lihat gambaran area dan daftar tempat tinggalnya.' ?></p>
-      </div>
-    </div>
-    <div class="arch-grid">
-      <div class="arch-map-stage">
-        <svg class="arch-svg" viewBox="0 0 800 320" role="group" aria-label="<?= $lang === 'en' ? 'Interactive flat map of Indonesia showing seven signature regions' : 'Peta flat interaktif Indonesia menampilkan tujuh kawasan utama' ?>">
-          <defs>
-            <linearGradient id="archLand" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#0F766E" stop-opacity="0.24"/>
-              <stop offset="100%" stop-color="#0369A1" stop-opacity="0.34"/>
-            </linearGradient>
-          </defs>
-          <g class="arch-gridlines" pointer-events="none" stroke="currentColor" stroke-opacity="0.06" stroke-width="1">
-            <line x1="0" y1="80" x2="800" y2="80"/><line x1="0" y1="160" x2="800" y2="160"/><line x1="0" y1="240" x2="800" y2="240"/>
-            <line x1="160" y1="0" x2="160" y2="320"/><line x1="320" y1="0" x2="320" y2="320"/><line x1="480" y1="0" x2="480" y2="320"/><line x1="640" y1="0" x2="640" y2="320"/>
-          </g>
-          <g class="arch-islands" pointer-events="none" fill="url(#archLand)" stroke="#0F766E" stroke-opacity="0.52" stroke-width="0.95" stroke-linejoin="round" stroke-linecap="round">
-            <path d="M69.5 95.6L78.7 104.6L77.0 111.1L74.8 110.6L73.5 106.8L70.3 105.0L65.1 97.4L67.8 97.4Z M98.4 148.5L93.0 145.8L89.4 139.2L90.6 135.6L94.7 135.3L100.0 146.1L100.1 147.8Z M378.1 253.0L374.9 260.7L376.0 261.8L370.5 262.2L364.4 260.2L367.9 259.5L367.6 254.6L373.1 250.9Z M357.9 250.1L362.0 254.1L356.1 257.4L353.0 261.2L351.6 256.8L344.6 253.7L342.2 250.3L349.8 250.6L353.2 248.7Z M205.9 144.1L213.1 159.4L220.3 161.1L217.1 166.3L217.9 169.1L207.3 165.2L203.9 154.9L193.5 152.7L197.3 149.0L198.7 145.2L200.7 144.5L202.5 147.7L202.8 144.6Z M481.1 192.7L481.3 197.0L479.1 195.8L477.8 202.0L480.6 203.4L481.2 205.1L477.7 206.3L475.2 210.5L472.6 210.4L471.6 207.6L474.5 203.2L475.9 193.7L479.4 190.0Z M472.6 204.1L471.3 206.0L466.8 204.9L468.6 200.9L468.2 196.1L473.5 193.7L474.4 198.8L472.1 202.0Z M244.2 61.3L240.8 61.1L243.1 59.4L240.6 58.7L239.2 56.7L243.1 52.9L245.4 56.6Z M243.8 165.2L240.1 171.6L236.9 169.3L233.0 171.3L232.2 166.7L233.9 161.0L236.6 160.5L242.6 163.1Z M675.6 130.5L683.7 131.7L691.4 137.6L688.0 139.5L684.0 138.9L681.4 133.3L679.8 134.2L676.3 132.4Z M677.0 145.5L688.6 146.5L699.6 148.8L689.0 150.3L677.2 146.7Z M602.7 120.2L610.1 122.5L611.1 124.8L609.2 126.1L605.8 125.9L599.7 121.5L601.9 124.8L604.1 125.6L604.1 126.8L601.7 127.2L600.8 124.9L598.6 126.0L597.7 124.4L593.6 123.5L595.6 121.3Z M565.1 87.4L562.6 87.7L561.4 83.5L563.2 80.8L567.5 78.7L568.9 80.7L567.8 84.7Z M560.3 146.6L550.9 147.7L548.3 145.5L552.3 141.4Z M526.9 159.2L523.9 153.2L524.8 151.6L525.9 152.2Z M516.3 149.5L531.3 149.2L517.7 151.1Z M500.8 146.6L513.1 147.4L515.1 150.1L500.8 152.1L499.4 149.8Z M610.9 247.6L607.5 247.6L607.9 242.6L616.0 233.5L617.4 234.8L616.0 235.9L616.7 238.7L615.7 241.7Z M535.8 240.8L539.0 243.5L535.2 244.6L533.6 246.8L526.7 245.8L522.8 247.4L525.6 242.3L529.4 243.0Z M503.3 249.9L503.7 250.8L510.9 250.5L512.2 252.8L500.2 254.2L501.0 250.5Z M605.7 141.1L602.2 140.1L600.5 135.4L606.2 134.8Z M50.1 35.8L72.6 37.2L83.8 49.8L84.7 54.9L107.4 69.4L120.0 85.3L125.8 89.1L124.9 84.4L128.4 84.2L135.2 93.2L140.1 94.3L143.9 97.2L149.8 106.7L157.1 108.7L160.0 110.9L159.6 113.5L152.3 116.7L157.8 115.7L164.9 112.0L170.2 115.5L172.0 119.4L166.3 123.2L166.0 125.9L167.6 127.6L166.5 129.3L171.0 134.3L181.2 136.7L183.7 149.1L188.9 153.5L188.6 155.7L185.7 158.9L185.8 161.5L190.9 157.9L197.7 158.1L200.6 159.9L208.0 169.6L204.8 177.7L206.2 181.2L204.6 186.5L205.5 200.0L203.3 212.9L201.2 212.6L196.9 208.6L192.7 211.7L185.6 208.1L186.3 214.0L185.0 214.2L172.7 201.1L152.1 186.3L145.6 177.5L136.8 170.6L125.9 156.0L125.3 151.0L116.6 133.3L109.5 125.1L106.4 119.4L98.3 114.5L92.5 96.3L89.3 90.4L75.0 82.6L73.3 74.8L70.1 72.7L63.4 63.2L55.0 59.3L41.2 45.8L35.3 35.9L35.6 31.5L42.0 30.7Z M474.8 257.4L456.7 262.0L453.0 260.6L451.6 262.2L446.9 262.5L439.2 260.4L432.3 260.0L429.0 261.3L427.4 258.7L428.4 254.3L440.1 251.5L453.4 256.8L461.8 254.9L467.4 257.6L475.8 252.5L476.9 251.2L474.4 250.6L476.9 249.3L478.3 252.9L475.2 255.3Z M429.5 268.4L435.1 273.9L439.3 275.0L442.9 278.8L443.2 281.2L437.4 284.2L434.5 283.4L424.1 275.9L415.8 274.8L413.8 271.8L419.2 269.4L427.2 269.6Z M402.4 252.7L408.3 252.1L409.9 254.2L410.5 252.9L413.3 252.4L416.5 258.3L414.6 259.6L410.4 259.4L411.8 260.9L406.2 261.3L404.6 258.4L401.6 261.0L383.6 265.1L379.2 263.7L380.0 256.1L385.2 253.5L391.6 254.4L395.5 259.0L398.1 259.2L402.3 257.1L395.6 253.1L394.6 250.0L400.4 249.6Z M513.8 96.2L501.0 112.6L490.2 115.3L482.5 114.9L478.2 112.3L446.6 113.1L439.6 111.7L436.0 113.0L433.5 115.9L430.6 123.3L431.4 129.0L434.3 134.0L438.7 136.7L441.1 142.0L446.9 142.6L448.7 141.5L455.5 133.3L461.8 135.0L466.8 132.2L476.5 132.2L475.5 130.6L481.0 129.2L484.3 130.5L485.1 132.5L484.2 136.1L479.0 134.0L476.7 134.5L466.3 144.9L460.0 147.1L456.7 150.3L452.0 150.1L455.5 154.4L458.6 155.9L463.6 164.0L466.9 166.5L468.6 171.1L466.3 177.8L471.5 182.0L473.3 185.2L475.8 184.9L476.2 190.1L473.8 189.3L473.8 190.4L464.1 192.5L462.9 197.1L455.7 196.0L454.1 193.1L456.2 185.4L444.6 176.2L447.2 170.6L447.2 164.0L444.4 162.3L440.8 162.6L434.6 167.1L437.4 179.2L436.2 185.3L437.1 193.7L434.9 202.1L437.3 209.2L429.6 209.0L425.9 210.9L423.4 209.6L420.2 204.8L423.9 192.2L424.4 184.4L421.9 176.1L420.3 175.3L414.4 176.5L412.4 174.3L411.0 163.5L415.9 159.7L417.2 154.2L419.6 150.9L419.4 142.6L422.6 134.6L425.8 131.0L427.9 133.9L426.0 121.5L428.3 119.5L427.4 116.3L429.0 113.0L434.7 104.7L437.0 106.6L440.0 106.5L444.2 100.2L447.7 99.0L452.8 100.3L455.8 103.1L469.2 103.9L475.6 106.7L479.3 105.1L493.1 106.6L502.7 100.5L503.7 97.9L506.7 96.7L509.3 93.5L511.9 93.3Z M224.0 214.2L233.9 219.2L244.4 220.3L250.0 228.4L277.8 230.9L284.4 222.5L286.5 222.7L289.9 226.7L295.6 226.1L304.3 230.0L311.5 230.5L313.3 235.2L315.6 236.5L315.6 240.5L319.1 242.2L326.8 243.2L335.9 241.8L341.3 244.3L341.0 254.1L344.1 259.9L322.9 252.2L313.7 254.2L295.1 252.5L280.7 250.0L271.7 245.9L259.6 242.9L251.0 242.3L246.4 244.4L237.9 243.2L227.8 239.2L214.6 237.6L213.9 235.5L215.6 232.5L210.5 230.5L195.4 229.1L197.3 226.3L199.1 228.2L201.8 223.2L203.9 223.0L205.2 217.6L208.5 214.4L220.5 217.3L223.4 215.9Z M265.1 87.8L263.7 89.9L265.5 94.4L279.1 106.4L288.6 103.4L299.9 104.0L304.2 101.9L305.9 97.2L310.5 95.3L318.0 95.2L319.0 97.3L328.8 100.4L333.2 97.3L343.0 97.0L348.0 88.6L347.3 84.3L353.6 79.9L352.0 78.2L352.6 74.0L354.7 71.9L358.0 71.8L359.8 65.2L359.8 57.4L361.6 53.3L364.5 50.8L367.0 51.8L370.4 50.6L384.2 51.0L391.8 53.7L390.0 55.2L395.0 61.3L392.6 62.2L390.7 60.7L389.8 62.3L383.5 62.4L388.1 65.5L388.2 69.2L392.3 71.3L392.8 73.1L391.7 73.5L393.7 74.1L392.8 75.1L395.1 76.4L399.6 83.2L395.2 87.8L414.2 104.5L412.8 106.0L407.1 107.2L401.7 106.2L397.1 102.6L398.0 106.0L394.5 108.5L390.9 116.4L390.0 125.3L391.6 132.4L386.4 134.9L381.2 139.6L379.4 139.0L378.5 136.8L378.7 141.3L371.1 148.6L373.4 148.6L373.9 150.8L371.7 154.2L375.1 155.3L375.7 156.8L375.1 160.1L371.7 160.8L372.7 161.2L371.9 166.4L369.3 166.9L370.8 170.0L367.6 173.5L366.0 177.4L345.9 186.6L343.2 173.9L341.9 175.6L340.3 175.0L340.3 171.7L338.6 173.7L336.1 172.4L330.1 175.2L328.6 171.1L324.3 171.9L319.4 166.9L318.4 170.9L315.0 173.1L312.5 174.3L307.5 173.1L300.7 176.7L300.1 168.9L298.1 166.2L297.0 167.6L292.8 166.9L285.9 169.1L284.3 167.9L285.4 166.5L282.3 168.3L280.2 166.2L275.1 167.4L272.6 152.0L270.4 149.8L271.6 144.5L270.8 140.5L267.7 136.3L259.2 133.0L261.1 130.3L257.0 126.4L259.2 119.6L254.2 114.5L253.8 105.6L254.5 102.1L257.2 100.2L255.3 100.4L256.3 96.3L261.1 89.5Z M553.6 106.6L556.0 106.9L557.4 103.5L560.5 101.7L561.5 97.8L568.9 95.1L569.1 102.5L562.7 106.2L562.1 108.4L567.6 111.4L568.9 114.4L572.2 116.7L557.6 112.6L556.1 115.4L557.6 124.1L564.7 134.4L558.6 131.4L553.0 124.0L553.3 115.5L550.5 110.4L551.7 106.6L548.8 102.0L552.0 90.8L558.5 85.1L556.1 90.9L558.1 93.0L558.1 98.9L552.4 104.0Z M581.6 164.5L589.5 167.6L595.8 167.8L598.9 170.0L600.5 174.2L603.5 177.0L602.6 181.6L587.3 173.2L582.0 173.2L581.3 175.2L571.7 171.7L566.1 175.1L560.0 170.5L556.4 175.9L556.0 171.5L561.1 165.8L573.7 165.2L576.6 166.9Z M539.8 169.3L545.6 174.2L545.6 178.0L537.0 181.1L529.5 177.6L526.9 174.7L527.4 169.6Z M508.9 262.6L509.1 264.4L512.5 264.2L511.7 266.6L509.5 267.0L511.2 271.7L509.5 274.2L501.0 281.9L491.9 285.0L488.5 284.5L488.0 282.9L489.6 280.8L487.6 279.0L489.5 273.4L494.7 269.0L496.0 270.3L499.3 270.2L501.2 266.6Z M665.4 211.1L664.9 220.5L663.7 221.6L660.6 221.1L656.0 216.8L658.3 215.9L659.0 213.1L656.8 211.1L659.0 211.2L662.6 206.6Z M662.1 222.8L658.7 229.3L656.7 230.2L655.0 229.0L655.2 223.3L656.6 223.1L655.5 222.6L655.4 218.8Z M729.8 248.6L722.0 254.1L711.7 253.8L718.6 240.7L722.0 238.7L729.5 237.9L733.0 242.8Z M764.7 161.7L764.7 221.3L762.9 227.6L764.7 230.2L764.7 265.5L749.2 250.7L751.0 246.4L748.1 249.2L739.4 250.6L737.2 247.3L731.5 251.4L730.9 249.9L734.6 241.1L729.2 235.7L731.1 234.9L734.2 235.3L736.0 234.7L730.8 233.9L726.9 230.7L731.1 229.4L724.3 221.2L722.0 214.9L723.2 213.3L720.5 212.7L722.7 210.6L718.7 211.1L718.2 207.2L705.8 199.0L704.5 199.7L695.3 196.9L685.1 192.3L672.6 191.1L664.4 185.1L664.8 183.2L667.7 182.9L657.8 183.0L655.9 180.6L653.1 181.0L648.4 175.6L648.7 171.9L651.0 168.8L648.8 169.3L648.0 173.8L645.8 174.5L644.0 182.3L641.6 184.9L636.2 184.8L633.7 179.2L635.5 176.7L633.6 172.6L627.2 167.6L622.5 166.6L621.2 164.6L625.3 162.9L633.2 164.6L638.1 159.8L640.6 159.0L648.7 162.0L649.6 159.2L652.0 158.2L651.9 156.9L650.2 156.7L652.3 153.6L637.0 156.4L626.6 155.9L622.0 151.9L620.5 145.0L610.4 142.3L605.7 142.8L608.8 138.7L609.8 133.8L618.5 131.4L627.9 125.8L635.3 126.8L645.1 131.7L653.1 132.0L655.3 133.6L654.7 136.1L657.7 141.9L655.2 147.6L656.6 156.9L660.9 165.3L661.2 161.3L663.5 160.6L664.7 166.9L667.0 166.5L667.7 171.3L673.5 173.8L677.2 173.4L683.2 167.9L685.6 163.7L689.3 161.3L691.6 156.4L702.5 153.7L704.1 152.4L703.3 149.5L714.2 143.8L727.6 148.7L745.8 157.6L759.1 159.1L761.1 161.7Z M731.5 253.8L726.7 253.6L726.3 252.6L730.0 250.4Z M137.8 86.2L139.9 89.2L139.1 91.6L135.6 92.5L134.2 87.9Z M150.4 104.4L148.0 103.0L147.6 97.9L150.6 100.5Z M151.4 96.9L151.5 98.9L144.8 96.3L143.9 94.5Z M159.9 108.2L151.4 106.5L151.6 102.8L152.3 102.1L159.5 106.4Z M162.1 106.3L154.7 103.3L155.1 101.7L159.5 103.1Z M164.0 111.5L161.7 111.4L162.5 109.0L164.2 110.4Z M175.8 101.3L177.7 101.6L176.5 104.4L174.4 103.1Z M184.8 100.8L186.0 103.4L184.6 106.9L182.3 104.9L182.4 103.4L179.4 104.0L181.2 101.3Z M187.8 122.9L188.9 122.4L191.5 124.6L190.0 125.3L182.6 123.2L184.1 119.9Z M183.0 125.5L184.8 127.6L181.2 130.6L179.5 127.5Z M171.2 125.7L169.2 126.2L166.8 125.8L168.2 123.8Z M266.4 139.0L262.5 140.5L262.7 135.8L267.0 136.7Z M332.3 233.4L320.9 235.3L314.5 232.9L316.8 230.1L319.9 229.8L334.4 229.7L336.0 231.1Z M669.4 136.6L667.3 137.9L666.7 135.7L667.7 135.1Z M546.0 128.0L543.9 128.4L544.0 124.6L546.6 124.7Z M551.0 125.2L552.8 127.6L551.6 129.9L556.0 133.0L554.1 134.2L551.9 132.3L549.3 133.0L549.4 130.4L546.8 128.1L547.2 125.5L549.2 126.6Z M639.5 209.0L635.1 215.6L639.8 204.9Z M634.5 213.4L633.5 214.9L632.5 214.4L631.7 209.5Z M562.3 178.7L557.6 180.2L556.7 179.1L563.2 176.2Z M539.0 55.9L537.3 55.3L539.0 52.3L537.5 50.9L538.1 47.7L540.7 51.8Z M520.6 65.4L518.3 65.0L517.6 60.6L518.8 61.6Z M608.5 249.7L602.1 253.2L606.0 249.1Z M587.2 246.9L585.2 248.3L583.3 246.3L583.6 244.5L586.8 244.8Z M555.1 249.2L559.5 249.8L559.8 250.4L558.3 251.7L555.1 250.7Z M595.4 147.1L596.5 151.6L593.7 152.8L588.0 151.8L585.6 149.9Z M149.4 207.4L148.1 207.5L145.3 205.0L149.5 205.7Z M118.9 168.0L119.1 173.2L114.9 167.7L114.8 164.5Z M114.9 162.8L111.9 165.1L111.5 160.4Z M109.2 157.5L105.4 156.1L104.9 152.4L106.7 153.0Z M87.1 128.6L84.7 128.6L86.6 123.7L85.0 120.2L86.4 120.4L88.5 124.2Z M55.3 82.5L44.9 77.8L43.4 75.1L44.9 73.7L46.3 74.1L54.6 80.1Z M463.0 206.8L462.0 207.2L459.2 203.9L460.9 201.0L462.9 202.4Z M481.6 138.8L482.0 142.3L485.2 139.8L486.9 141.5L486.4 143.2L484.1 144.2L482.6 143.0L481.0 145.9L480.6 140.9L476.5 145.4L475.2 143.0L476.8 139.0Z M460.1 126.6L460.4 128.1L456.8 128.5L458.3 126.6Z M439.2 215.3L438.2 223.2L438.0 212.2Z M359.4 230.7L354.2 230.9L354.6 229.5L357.3 229.1Z M371.5 181.8L368.2 184.7L367.6 184.0L367.7 175.2L371.0 171.9Z M477.4 294.0L475.5 293.8L475.8 291.6L484.1 287.1L484.9 289.9Z M498.7 252.9L496.5 256.1L493.0 254.8L498.0 250.9Z M493.0 252.0L490.7 252.4L487.0 256.7L481.9 256.1L485.8 252.8L484.5 252.1L487.8 252.3L490.6 250.7Z M483.6 251.9L483.0 254.0L478.6 253.9L481.7 251.4Z M487.7 147.3L485.9 146.9L486.6 144.1L488.0 146.1Z M482.1 185.7L479.4 187.5L477.7 184.4L481.6 183.8Z M421.9 259.4L420.6 259.4L421.6 254.5L423.4 255.9Z M392.9 53.7L396.7 53.4L397.3 55.5L394.3 56.3Z M391.5 253.5L390.4 253.2L390.4 250.6L393.2 250.0Z M604.2 132.5L603.0 133.9L596.2 134.9L597.5 133.4Z"/>
-          </g>
-          <g class="arch-routes" pointer-events="none" fill="none" stroke="#0F766E" stroke-opacity="0.34" stroke-width="1.25" stroke-dasharray="4 5" stroke-linecap="round">
-            <path d="M97.3 85.1 Q159.1 170.1 220.9 219.1"/>
-            <path d="M220.9 219.1 Q248.9 221.8 276.8 244.4"/>
-            <path d="M276.8 244.4 Q315.3 259.3 353.8 254.2"/>
-            <path d="M353.8 254.2 Q391.1 264.8 428.5 255.4"/>
-            <path d="M353.8 254.2 Q393.7 198.6 433.6 171.1"/>
-            <path d="M433.6 171.1 Q515.7 132.1 597.8 129.1"/>
-            <path d="M428.5 255.4 Q513.1 208.2 597.8 129.1"/>
-          </g>
-          <g class="arch-pins">
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Sumatra" data-arch-id="sumatra" transform="translate(97.3,85.1)">
-              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="16" y="4">Sumatra</text>
-            </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Jakarta" data-arch-id="jakarta" transform="translate(220.9,219.1)">
-              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="-8" y="-14">Jakarta</text>
-            </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Yogyakarta" data-arch-id="jogja" transform="translate(276.8,244.4)">
-              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="-26" y="24">Yogyakarta</text>
-            </g>
-            <g class="arch-pin is-active" tabindex="0" role="button" aria-pressed="true" aria-label="Bali" data-arch-id="bali" transform="translate(353.8,254.2)">
-              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="16"/><circle class="arch-dot" r="6"/>
-              <text x="0" y="26">Bali</text>
-            </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Labuan Bajo" data-arch-id="komodo" transform="translate(428.5,255.4)">
-              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="14" y="24">Labuan Bajo</text>
-            </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Sulawesi" data-arch-id="sulawesi" transform="translate(433.6,171.1)">
-              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="16" y="4">Sulawesi</text>
-            </g>
-            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Raja Ampat" data-arch-id="papua" transform="translate(597.8,129.1)">
-              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
-              <text x="16" y="-10">Raja Ampat</text>
-            </g>
-          </g>
-        </svg>
-        <div class="arch-pills" role="group" aria-label="<?= $lang === 'en' ? 'Select Indonesian region' : 'Pilih kawasan Indonesia' ?>">
-          <button type="button" class="arch-chip" data-arch-id="sumatra">Sumatra</button>
-          <button type="button" class="arch-chip" data-arch-id="jakarta">Jakarta</button>
-          <button type="button" class="arch-chip" data-arch-id="jogja">Yogyakarta</button>
-          <button type="button" class="arch-chip is-active" data-arch-id="bali">Bali</button>
-          <button type="button" class="arch-chip" data-arch-id="komodo">Labuan Bajo</button>
-          <button type="button" class="arch-chip" data-arch-id="sulawesi">Sulawesi</button>
-          <button type="button" class="arch-chip" data-arch-id="papua">Raja Ampat</button>
-        </div>
-      </div>
-      <aside class="arch-dossier" id="archDossier" aria-live="polite">
-        <div class="arch-dossier-top">
-          <span class="arch-coord" id="archCoord">08°24'S · 115°11'E</span>
-          <span class="arch-tag" id="archTag"><?= $lang === 'en' ? 'Island of Stays' : 'Pulau Penginapan' ?></span>
-        </div>
-        <h3 class="arch-title" id="archTitle"><?= $lang === 'en' ? 'Bali: Ubud Terraces & Coastal Villas' : 'Bali: Vila Tropis Ubud & Pesisir Selatan' ?></h3>
-        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Homestays by the rice fields in Ubud and coastal villas in Canggu and Uluwatu. Message local hosts directly with 0% commission.' : 'Homestay di pinggir sawah Ubud sampai vila pantai di Canggu dan Uluwatu, langsung chat pemilik tanpa komisi.' ?></p>
-        <div class="arch-meta-row">
-          <div><small><?= $lang === 'en' ? 'Best For' : 'Cocok Untuk' ?></small><strong id="archBest"><?= $lang === 'en' ? 'Villas, Homestays & Remote Work' : 'Vila, Homestay & Workation' ?></strong></div>
-          <div><small><?= $lang === 'en' ? 'Typical Range' : 'Kisaran Tarif' ?></small><strong id="archRate"><?= $lang === 'en' ? 'Rp 350K – Rp 1.8M / night' : 'Rp350 rb – Rp1,8 jt / malam' ?></strong></div>
-        </div>
-        <a class="btn btn-primary" id="archCta" href="/lokasi/bali"><?= $lang === 'en' ? 'See Bali Stays →' : 'Lihat Unit di Bali →' ?></a>
-      </aside>
-    </div>
-  </section>
-
   <?php $hasActiveFilter = ($q !== '' || $cat !== '' || $citySlug !== '' || $minPrice > 0 || $maxPrice > 0 || $facFilter !== ''); ?>
   <section class="section reveal" id="katalogHunian">
     <?php if (!empty($properties) || $hasActiveFilter): ?>
     <div class="section-head">
       <div>
+        <span class="ed-num" aria-hidden="true">01</span>
         <h2 class="section-title"><?= e(t('catalog_title')) ?></h2>
         <p class="section-sub"><?= count($properties) ?> <?= e(t('catalog_available')) ?><?= $activeCityName !== '' ? ' · ' . e($activeCityName) : '' ?>.</p>
       </div>
@@ -1234,6 +1121,135 @@ $schemas = [
     <?php endif; ?>
   </section>
 
+  <?php if ($isAllTab && !$hasActiveFilter): ?>
+  <section class="section reveal" id="bentoShowcase">
+    <div class="bento-showcase">
+      <a class="visual-tile" href="/kategori/homestay">
+        <img src="/assets/card-homestay.webp" alt="Homestay dan Vila Tropis Indonesia" width="640" height="360" loading="lazy" decoding="async">
+        <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('homestay')) ?> &amp; <?= e(seo_category_label('penginapan')) ?></span>
+        <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Tropical Homestays & Nature Escapes' : 'Homestay Tropis & Penginapan Wisata' ?></h3>
+        <p><?= $lang === 'en' ? 'Local stays near beaches, hills, and heritage towns.' : 'Homestay dan penginapan dekat pantai, gunung, atau kota wisata.' ?></p>
+      </a>
+      <a class="visual-tile" href="/kategori/kos">
+        <img src="/assets/card-kos.webp" alt="<?= $lang === 'en' ? 'Exclusive Boarding Rooms and City Apartments' : 'Kos Eksklusif dan Apartemen Kota' ?>" width="640" height="360" loading="lazy" decoding="async">
+        <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('kos')) ?> &amp; <?= e(seo_category_label('apartemen')) ?></span>
+        <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Urban Boarding Rooms & City Studios' : 'Kos Eksklusif & Apartemen Strategis' ?></h3>
+        <p><?= $lang === 'en' ? 'Monthly and daily rooms close to airports, train hubs, offices, and campuses.' : 'Hunian bulanan maupun harian dekat bandara, stasiun KRL/MRT, perkantoran, dan kampus.' ?></p>
+      </a>
+      <a class="visual-tile" href="/kategori/oleh-oleh">
+        <img src="/assets/dest/yogyakarta.webp" alt="<?= $lang === 'en' ? 'Regional Souvenir Shops and Local Culinary' : 'Toko Oleh-Oleh dan Kuliner Khas Daerah' ?>" width="640" height="360" loading="lazy" decoding="async">
+        <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('oleh-oleh')) ?></span>
+        <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Local Souvenir &amp; Culinary Shops' : 'Toko Oleh-Oleh &amp; Kuliner Khas' ?></h3>
+        <p><?= $lang === 'en' ? 'Direct from trusted local shops: snacks, regional coffee, batik, and crafts.' : 'Langsung ke toko oleh-oleh lokal: jajanan khas, kopi daerah, batik, dan kerajinan.' ?></p>
+      </a>
+      <a class="visual-tile" href="/kategori/rental">
+        <img src="/assets/hero-beach.webp" alt="<?= $lang === 'en' ? 'Local Car and Motorbike Rentals' : 'Rental Mobil dan Motor Lokal' ?>" width="640" height="360" loading="lazy" decoding="async">
+        <span class="glass-pill" style="width:fit-content;"><?= e(seo_category_label('rental')) ?></span>
+        <h3 style="font-size:1.2rem;margin:8px 0 4px;"><?= $lang === 'en' ? 'Car, Motorbike &amp; Tour Rentals' : 'Rental Mobil, Motor &amp; Wisata' ?></h3>
+        <p><?= $lang === 'en' ? 'Self-drive or with local driver, airport pickup, transparent daily rates.' : 'Lepas kunci atau dengan supir, antar-jemput bandara/stasiun, tarif harian transparan.' ?></p>
+      </a>
+    </div>
+  </section>
+  <?php endif; ?>
+
+  <div class="ed-marquee" aria-label="<?= $lang === 'en' ? 'Featured Indonesian Destinations' : 'Destinasi Unggulan Nusantara' ?>">
+    <div class="ed-marquee-vel" id="edMarqueeVel"><div class="ed-marquee-track">
+      <span>UBUD</span><i>·</i><span>RAJA AMPAT</span><i>·</i><span>BROMO</span><i>·</i><span>LABUAN BAJO</span><i>·</i><span>SUMBA</span><i>·</i><span>YOGYAKARTA</span><i>·</i><span>DANAU TOBA</span><i>·</i><span>DIENG</span><i>·</i><span>LOMBOK</span><i>·</i><span>TANA TORAJA</span><i>·</i><span>BELITUNG</span><i>·</i><span>WAKATOBI</span><i>·</i>
+      <span aria-hidden="true">UBUD</span><i aria-hidden="true">·</i><span aria-hidden="true">RAJA AMPAT</span><i aria-hidden="true">·</i><span aria-hidden="true">BROMO</span><i aria-hidden="true">·</i><span aria-hidden="true">LABUAN BAJO</span><i aria-hidden="true">·</i><span aria-hidden="true">SUMBA</span><i aria-hidden="true">·</i><span aria-hidden="true">YOGYAKARTA</span><i aria-hidden="true">·</i><span aria-hidden="true">DANAU TOBA</span><i aria-hidden="true">·</i><span aria-hidden="true">DIENG</span><i aria-hidden="true">·</i><span aria-hidden="true">LOMBOK</span><i aria-hidden="true">·</i><span aria-hidden="true">TANA TORAJA</span><i aria-hidden="true">·</i><span aria-hidden="true">BELITUNG</span><i aria-hidden="true">·</i><span aria-hidden="true">WAKATOBI</span><i aria-hidden="true">·</i>
+    </div></div>
+  </div>
+
+  <section class="section reveal arch-section" id="archipelagoMapSection" aria-label="<?= $lang === 'en' ? 'Interactive Indonesian Archipelago Explorer' : 'Peta Eksplorasi Interaktif Nusantara' ?>">
+    <div class="section-head">
+      <div>
+        <span class="ed-num" aria-hidden="true">02</span>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Interactive Map · 7 Regions' : 'Peta Wilayah · 7 Area Utama' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Pick a Region in Indonesia' : 'Pilih Wilayah Tujuan Anda' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Tap any pin on the map to preview the area and browse direct local hosts.' : 'Ketuk titik di peta untuk lihat gambaran area dan daftar tempat tinggalnya.' ?></p>
+      </div>
+    </div>
+    <div class="arch-grid">
+      <div class="arch-map-stage">
+        <svg class="arch-svg" viewBox="0 0 800 320" role="group" aria-label="<?= $lang === 'en' ? 'Interactive flat map of Indonesia showing seven signature regions' : 'Peta flat interaktif Indonesia menampilkan tujuh kawasan utama' ?>">
+          <defs>
+            <linearGradient id="archLand" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0F766E" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="#0369A1" stop-opacity="0.34"/>
+            </linearGradient>
+          </defs>
+          <g class="arch-gridlines" pointer-events="none" stroke="currentColor" stroke-opacity="0.06" stroke-width="1">
+            <line x1="0" y1="80" x2="800" y2="80"/><line x1="0" y1="160" x2="800" y2="160"/><line x1="0" y1="240" x2="800" y2="240"/>
+            <line x1="160" y1="0" x2="160" y2="320"/><line x1="320" y1="0" x2="320" y2="320"/><line x1="480" y1="0" x2="480" y2="320"/><line x1="640" y1="0" x2="640" y2="320"/>
+          </g>
+          <g class="arch-islands" pointer-events="none" fill="url(#archLand)" stroke="#0F766E" stroke-opacity="0.52" stroke-width="0.95" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M69.5 95.6L78.7 104.6L77.0 111.1L74.8 110.6L73.5 106.8L70.3 105.0L65.1 97.4L67.8 97.4Z M98.4 148.5L93.0 145.8L89.4 139.2L90.6 135.6L94.7 135.3L100.0 146.1L100.1 147.8Z M378.1 253.0L374.9 260.7L376.0 261.8L370.5 262.2L364.4 260.2L367.9 259.5L367.6 254.6L373.1 250.9Z M357.9 250.1L362.0 254.1L356.1 257.4L353.0 261.2L351.6 256.8L344.6 253.7L342.2 250.3L349.8 250.6L353.2 248.7Z M205.9 144.1L213.1 159.4L220.3 161.1L217.1 166.3L217.9 169.1L207.3 165.2L203.9 154.9L193.5 152.7L197.3 149.0L198.7 145.2L200.7 144.5L202.5 147.7L202.8 144.6Z M481.1 192.7L481.3 197.0L479.1 195.8L477.8 202.0L480.6 203.4L481.2 205.1L477.7 206.3L475.2 210.5L472.6 210.4L471.6 207.6L474.5 203.2L475.9 193.7L479.4 190.0Z M472.6 204.1L471.3 206.0L466.8 204.9L468.6 200.9L468.2 196.1L473.5 193.7L474.4 198.8L472.1 202.0Z M244.2 61.3L240.8 61.1L243.1 59.4L240.6 58.7L239.2 56.7L243.1 52.9L245.4 56.6Z M243.8 165.2L240.1 171.6L236.9 169.3L233.0 171.3L232.2 166.7L233.9 161.0L236.6 160.5L242.6 163.1Z M675.6 130.5L683.7 131.7L691.4 137.6L688.0 139.5L684.0 138.9L681.4 133.3L679.8 134.2L676.3 132.4Z M677.0 145.5L688.6 146.5L699.6 148.8L689.0 150.3L677.2 146.7Z M602.7 120.2L610.1 122.5L611.1 124.8L609.2 126.1L605.8 125.9L599.7 121.5L601.9 124.8L604.1 125.6L604.1 126.8L601.7 127.2L600.8 124.9L598.6 126.0L597.7 124.4L593.6 123.5L595.6 121.3Z M565.1 87.4L562.6 87.7L561.4 83.5L563.2 80.8L567.5 78.7L568.9 80.7L567.8 84.7Z M560.3 146.6L550.9 147.7L548.3 145.5L552.3 141.4Z M526.9 159.2L523.9 153.2L524.8 151.6L525.9 152.2Z M516.3 149.5L531.3 149.2L517.7 151.1Z M500.8 146.6L513.1 147.4L515.1 150.1L500.8 152.1L499.4 149.8Z M610.9 247.6L607.5 247.6L607.9 242.6L616.0 233.5L617.4 234.8L616.0 235.9L616.7 238.7L615.7 241.7Z M535.8 240.8L539.0 243.5L535.2 244.6L533.6 246.8L526.7 245.8L522.8 247.4L525.6 242.3L529.4 243.0Z M503.3 249.9L503.7 250.8L510.9 250.5L512.2 252.8L500.2 254.2L501.0 250.5Z M605.7 141.1L602.2 140.1L600.5 135.4L606.2 134.8Z M50.1 35.8L72.6 37.2L83.8 49.8L84.7 54.9L107.4 69.4L120.0 85.3L125.8 89.1L124.9 84.4L128.4 84.2L135.2 93.2L140.1 94.3L143.9 97.2L149.8 106.7L157.1 108.7L160.0 110.9L159.6 113.5L152.3 116.7L157.8 115.7L164.9 112.0L170.2 115.5L172.0 119.4L166.3 123.2L166.0 125.9L167.6 127.6L166.5 129.3L171.0 134.3L181.2 136.7L183.7 149.1L188.9 153.5L188.6 155.7L185.7 158.9L185.8 161.5L190.9 157.9L197.7 158.1L200.6 159.9L208.0 169.6L204.8 177.7L206.2 181.2L204.6 186.5L205.5 200.0L203.3 212.9L201.2 212.6L196.9 208.6L192.7 211.7L185.6 208.1L186.3 214.0L185.0 214.2L172.7 201.1L152.1 186.3L145.6 177.5L136.8 170.6L125.9 156.0L125.3 151.0L116.6 133.3L109.5 125.1L106.4 119.4L98.3 114.5L92.5 96.3L89.3 90.4L75.0 82.6L73.3 74.8L70.1 72.7L63.4 63.2L55.0 59.3L41.2 45.8L35.3 35.9L35.6 31.5L42.0 30.7Z M474.8 257.4L456.7 262.0L453.0 260.6L451.6 262.2L446.9 262.5L439.2 260.4L432.3 260.0L429.0 261.3L427.4 258.7L428.4 254.3L440.1 251.5L453.4 256.8L461.8 254.9L467.4 257.6L475.8 252.5L476.9 251.2L474.4 250.6L476.9 249.3L478.3 252.9L475.2 255.3Z M429.5 268.4L435.1 273.9L439.3 275.0L442.9 278.8L443.2 281.2L437.4 284.2L434.5 283.4L424.1 275.9L415.8 274.8L413.8 271.8L419.2 269.4L427.2 269.6Z M402.4 252.7L408.3 252.1L409.9 254.2L410.5 252.9L413.3 252.4L416.5 258.3L414.6 259.6L410.4 259.4L411.8 260.9L406.2 261.3L404.6 258.4L401.6 261.0L383.6 265.1L379.2 263.7L380.0 256.1L385.2 253.5L391.6 254.4L395.5 259.0L398.1 259.2L402.3 257.1L395.6 253.1L394.6 250.0L400.4 249.6Z M513.8 96.2L501.0 112.6L490.2 115.3L482.5 114.9L478.2 112.3L446.6 113.1L439.6 111.7L436.0 113.0L433.5 115.9L430.6 123.3L431.4 129.0L434.3 134.0L438.7 136.7L441.1 142.0L446.9 142.6L448.7 141.5L455.5 133.3L461.8 135.0L466.8 132.2L476.5 132.2L475.5 130.6L481.0 129.2L484.3 130.5L485.1 132.5L484.2 136.1L479.0 134.0L476.7 134.5L466.3 144.9L460.0 147.1L456.7 150.3L452.0 150.1L455.5 154.4L458.6 155.9L463.6 164.0L466.9 166.5L468.6 171.1L466.3 177.8L471.5 182.0L473.3 185.2L475.8 184.9L476.2 190.1L473.8 189.3L473.8 190.4L464.1 192.5L462.9 197.1L455.7 196.0L454.1 193.1L456.2 185.4L444.6 176.2L447.2 170.6L447.2 164.0L444.4 162.3L440.8 162.6L434.6 167.1L437.4 179.2L436.2 185.3L437.1 193.7L434.9 202.1L437.3 209.2L429.6 209.0L425.9 210.9L423.4 209.6L420.2 204.8L423.9 192.2L424.4 184.4L421.9 176.1L420.3 175.3L414.4 176.5L412.4 174.3L411.0 163.5L415.9 159.7L417.2 154.2L419.6 150.9L419.4 142.6L422.6 134.6L425.8 131.0L427.9 133.9L426.0 121.5L428.3 119.5L427.4 116.3L429.0 113.0L434.7 104.7L437.0 106.6L440.0 106.5L444.2 100.2L447.7 99.0L452.8 100.3L455.8 103.1L469.2 103.9L475.6 106.7L479.3 105.1L493.1 106.6L502.7 100.5L503.7 97.9L506.7 96.7L509.3 93.5L511.9 93.3Z M224.0 214.2L233.9 219.2L244.4 220.3L250.0 228.4L277.8 230.9L284.4 222.5L286.5 222.7L289.9 226.7L295.6 226.1L304.3 230.0L311.5 230.5L313.3 235.2L315.6 236.5L315.6 240.5L319.1 242.2L326.8 243.2L335.9 241.8L341.3 244.3L341.0 254.1L344.1 259.9L322.9 252.2L313.7 254.2L295.1 252.5L280.7 250.0L271.7 245.9L259.6 242.9L251.0 242.3L246.4 244.4L237.9 243.2L227.8 239.2L214.6 237.6L213.9 235.5L215.6 232.5L210.5 230.5L195.4 229.1L197.3 226.3L199.1 228.2L201.8 223.2L203.9 223.0L205.2 217.6L208.5 214.4L220.5 217.3L223.4 215.9Z M265.1 87.8L263.7 89.9L265.5 94.4L279.1 106.4L288.6 103.4L299.9 104.0L304.2 101.9L305.9 97.2L310.5 95.3L318.0 95.2L319.0 97.3L328.8 100.4L333.2 97.3L343.0 97.0L348.0 88.6L347.3 84.3L353.6 79.9L352.0 78.2L352.6 74.0L354.7 71.9L358.0 71.8L359.8 65.2L359.8 57.4L361.6 53.3L364.5 50.8L367.0 51.8L370.4 50.6L384.2 51.0L391.8 53.7L390.0 55.2L395.0 61.3L392.6 62.2L390.7 60.7L389.8 62.3L383.5 62.4L388.1 65.5L388.2 69.2L392.3 71.3L392.8 73.1L391.7 73.5L393.7 74.1L392.8 75.1L395.1 76.4L399.6 83.2L395.2 87.8L414.2 104.5L412.8 106.0L407.1 107.2L401.7 106.2L397.1 102.6L398.0 106.0L394.5 108.5L390.9 116.4L390.0 125.3L391.6 132.4L386.4 134.9L381.2 139.6L379.4 139.0L378.5 136.8L378.7 141.3L371.1 148.6L373.4 148.6L373.9 150.8L371.7 154.2L375.1 155.3L375.7 156.8L375.1 160.1L371.7 160.8L372.7 161.2L371.9 166.4L369.3 166.9L370.8 170.0L367.6 173.5L366.0 177.4L345.9 186.6L343.2 173.9L341.9 175.6L340.3 175.0L340.3 171.7L338.6 173.7L336.1 172.4L330.1 175.2L328.6 171.1L324.3 171.9L319.4 166.9L318.4 170.9L315.0 173.1L312.5 174.3L307.5 173.1L300.7 176.7L300.1 168.9L298.1 166.2L297.0 167.6L292.8 166.9L285.9 169.1L284.3 167.9L285.4 166.5L282.3 168.3L280.2 166.2L275.1 167.4L272.6 152.0L270.4 149.8L271.6 144.5L270.8 140.5L267.7 136.3L259.2 133.0L261.1 130.3L257.0 126.4L259.2 119.6L254.2 114.5L253.8 105.6L254.5 102.1L257.2 100.2L255.3 100.4L256.3 96.3L261.1 89.5Z M553.6 106.6L556.0 106.9L557.4 103.5L560.5 101.7L561.5 97.8L568.9 95.1L569.1 102.5L562.7 106.2L562.1 108.4L567.6 111.4L568.9 114.4L572.2 116.7L557.6 112.6L556.1 115.4L557.6 124.1L564.7 134.4L558.6 131.4L553.0 124.0L553.3 115.5L550.5 110.4L551.7 106.6L548.8 102.0L552.0 90.8L558.5 85.1L556.1 90.9L558.1 93.0L558.1 98.9L552.4 104.0Z M581.6 164.5L589.5 167.6L595.8 167.8L598.9 170.0L600.5 174.2L603.5 177.0L602.6 181.6L587.3 173.2L582.0 173.2L581.3 175.2L571.7 171.7L566.1 175.1L560.0 170.5L556.4 175.9L556.0 171.5L561.1 165.8L573.7 165.2L576.6 166.9Z M539.8 169.3L545.6 174.2L545.6 178.0L537.0 181.1L529.5 177.6L526.9 174.7L527.4 169.6Z M508.9 262.6L509.1 264.4L512.5 264.2L511.7 266.6L509.5 267.0L511.2 271.7L509.5 274.2L501.0 281.9L491.9 285.0L488.5 284.5L488.0 282.9L489.6 280.8L487.6 279.0L489.5 273.4L494.7 269.0L496.0 270.3L499.3 270.2L501.2 266.6Z M665.4 211.1L664.9 220.5L663.7 221.6L660.6 221.1L656.0 216.8L658.3 215.9L659.0 213.1L656.8 211.1L659.0 211.2L662.6 206.6Z M662.1 222.8L658.7 229.3L656.7 230.2L655.0 229.0L655.2 223.3L656.6 223.1L655.5 222.6L655.4 218.8Z M729.8 248.6L722.0 254.1L711.7 253.8L718.6 240.7L722.0 238.7L729.5 237.9L733.0 242.8Z M764.7 161.7L764.7 221.3L762.9 227.6L764.7 230.2L764.7 265.5L749.2 250.7L751.0 246.4L748.1 249.2L739.4 250.6L737.2 247.3L731.5 251.4L730.9 249.9L734.6 241.1L729.2 235.7L731.1 234.9L734.2 235.3L736.0 234.7L730.8 233.9L726.9 230.7L731.1 229.4L724.3 221.2L722.0 214.9L723.2 213.3L720.5 212.7L722.7 210.6L718.7 211.1L718.2 207.2L705.8 199.0L704.5 199.7L695.3 196.9L685.1 192.3L672.6 191.1L664.4 185.1L664.8 183.2L667.7 182.9L657.8 183.0L655.9 180.6L653.1 181.0L648.4 175.6L648.7 171.9L651.0 168.8L648.8 169.3L648.0 173.8L645.8 174.5L644.0 182.3L641.6 184.9L636.2 184.8L633.7 179.2L635.5 176.7L633.6 172.6L627.2 167.6L622.5 166.6L621.2 164.6L625.3 162.9L633.2 164.6L638.1 159.8L640.6 159.0L648.7 162.0L649.6 159.2L652.0 158.2L651.9 156.9L650.2 156.7L652.3 153.6L637.0 156.4L626.6 155.9L622.0 151.9L620.5 145.0L610.4 142.3L605.7 142.8L608.8 138.7L609.8 133.8L618.5 131.4L627.9 125.8L635.3 126.8L645.1 131.7L653.1 132.0L655.3 133.6L654.7 136.1L657.7 141.9L655.2 147.6L656.6 156.9L660.9 165.3L661.2 161.3L663.5 160.6L664.7 166.9L667.0 166.5L667.7 171.3L673.5 173.8L677.2 173.4L683.2 167.9L685.6 163.7L689.3 161.3L691.6 156.4L702.5 153.7L704.1 152.4L703.3 149.5L714.2 143.8L727.6 148.7L745.8 157.6L759.1 159.1L761.1 161.7Z M731.5 253.8L726.7 253.6L726.3 252.6L730.0 250.4Z M137.8 86.2L139.9 89.2L139.1 91.6L135.6 92.5L134.2 87.9Z M150.4 104.4L148.0 103.0L147.6 97.9L150.6 100.5Z M151.4 96.9L151.5 98.9L144.8 96.3L143.9 94.5Z M159.9 108.2L151.4 106.5L151.6 102.8L152.3 102.1L159.5 106.4Z M162.1 106.3L154.7 103.3L155.1 101.7L159.5 103.1Z M164.0 111.5L161.7 111.4L162.5 109.0L164.2 110.4Z M175.8 101.3L177.7 101.6L176.5 104.4L174.4 103.1Z M184.8 100.8L186.0 103.4L184.6 106.9L182.3 104.9L182.4 103.4L179.4 104.0L181.2 101.3Z M187.8 122.9L188.9 122.4L191.5 124.6L190.0 125.3L182.6 123.2L184.1 119.9Z M183.0 125.5L184.8 127.6L181.2 130.6L179.5 127.5Z M171.2 125.7L169.2 126.2L166.8 125.8L168.2 123.8Z M266.4 139.0L262.5 140.5L262.7 135.8L267.0 136.7Z M332.3 233.4L320.9 235.3L314.5 232.9L316.8 230.1L319.9 229.8L334.4 229.7L336.0 231.1Z M669.4 136.6L667.3 137.9L666.7 135.7L667.7 135.1Z M546.0 128.0L543.9 128.4L544.0 124.6L546.6 124.7Z M551.0 125.2L552.8 127.6L551.6 129.9L556.0 133.0L554.1 134.2L551.9 132.3L549.3 133.0L549.4 130.4L546.8 128.1L547.2 125.5L549.2 126.6Z M639.5 209.0L635.1 215.6L639.8 204.9Z M634.5 213.4L633.5 214.9L632.5 214.4L631.7 209.5Z M562.3 178.7L557.6 180.2L556.7 179.1L563.2 176.2Z M539.0 55.9L537.3 55.3L539.0 52.3L537.5 50.9L538.1 47.7L540.7 51.8Z M520.6 65.4L518.3 65.0L517.6 60.6L518.8 61.6Z M608.5 249.7L602.1 253.2L606.0 249.1Z M587.2 246.9L585.2 248.3L583.3 246.3L583.6 244.5L586.8 244.8Z M555.1 249.2L559.5 249.8L559.8 250.4L558.3 251.7L555.1 250.7Z M595.4 147.1L596.5 151.6L593.7 152.8L588.0 151.8L585.6 149.9Z M149.4 207.4L148.1 207.5L145.3 205.0L149.5 205.7Z M118.9 168.0L119.1 173.2L114.9 167.7L114.8 164.5Z M114.9 162.8L111.9 165.1L111.5 160.4Z M109.2 157.5L105.4 156.1L104.9 152.4L106.7 153.0Z M87.1 128.6L84.7 128.6L86.6 123.7L85.0 120.2L86.4 120.4L88.5 124.2Z M55.3 82.5L44.9 77.8L43.4 75.1L44.9 73.7L46.3 74.1L54.6 80.1Z M463.0 206.8L462.0 207.2L459.2 203.9L460.9 201.0L462.9 202.4Z M481.6 138.8L482.0 142.3L485.2 139.8L486.9 141.5L486.4 143.2L484.1 144.2L482.6 143.0L481.0 145.9L480.6 140.9L476.5 145.4L475.2 143.0L476.8 139.0Z M460.1 126.6L460.4 128.1L456.8 128.5L458.3 126.6Z M439.2 215.3L438.2 223.2L438.0 212.2Z M359.4 230.7L354.2 230.9L354.6 229.5L357.3 229.1Z M371.5 181.8L368.2 184.7L367.6 184.0L367.7 175.2L371.0 171.9Z M477.4 294.0L475.5 293.8L475.8 291.6L484.1 287.1L484.9 289.9Z M498.7 252.9L496.5 256.1L493.0 254.8L498.0 250.9Z M493.0 252.0L490.7 252.4L487.0 256.7L481.9 256.1L485.8 252.8L484.5 252.1L487.8 252.3L490.6 250.7Z M483.6 251.9L483.0 254.0L478.6 253.9L481.7 251.4Z M487.7 147.3L485.9 146.9L486.6 144.1L488.0 146.1Z M482.1 185.7L479.4 187.5L477.7 184.4L481.6 183.8Z M421.9 259.4L420.6 259.4L421.6 254.5L423.4 255.9Z M392.9 53.7L396.7 53.4L397.3 55.5L394.3 56.3Z M391.5 253.5L390.4 253.2L390.4 250.6L393.2 250.0Z M604.2 132.5L603.0 133.9L596.2 134.9L597.5 133.4Z"/>
+          </g>
+          <g class="arch-routes" pointer-events="none" fill="none" stroke="#0F766E" stroke-opacity="0.34" stroke-width="1.25" stroke-dasharray="4 5" stroke-linecap="round">
+            <path d="M97.3 85.1 Q159.1 170.1 220.9 219.1"/>
+            <path d="M220.9 219.1 Q248.9 221.8 276.8 244.4"/>
+            <path d="M276.8 244.4 Q315.3 259.3 353.8 254.2"/>
+            <path d="M353.8 254.2 Q391.1 264.8 428.5 255.4"/>
+            <path d="M353.8 254.2 Q393.7 198.6 433.6 171.1"/>
+            <path d="M433.6 171.1 Q515.7 132.1 597.8 129.1"/>
+            <path d="M428.5 255.4 Q513.1 208.2 597.8 129.1"/>
+          </g>
+          <g class="arch-pins">
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Sumatra" data-arch-id="sumatra" transform="translate(97.3,85.1)">
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="16" y="4">Sumatra</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Jakarta" data-arch-id="jakarta" transform="translate(220.9,219.1)">
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="-8" y="-14">Jakarta</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Yogyakarta" data-arch-id="jogja" transform="translate(276.8,244.4)">
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="-26" y="24">Yogyakarta</text>
+            </g>
+            <g class="arch-pin is-active" tabindex="0" role="button" aria-pressed="true" aria-label="Bali" data-arch-id="bali" transform="translate(353.8,254.2)">
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="16"/><circle class="arch-dot" r="6"/>
+              <text x="0" y="26">Bali</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Labuan Bajo" data-arch-id="komodo" transform="translate(428.5,255.4)">
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="14" y="24">Labuan Bajo</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Sulawesi" data-arch-id="sulawesi" transform="translate(433.6,171.1)">
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="16" y="4">Sulawesi</text>
+            </g>
+            <g class="arch-pin" tabindex="0" role="button" aria-pressed="false" aria-label="Raja Ampat" data-arch-id="papua" transform="translate(597.8,129.1)">
+              <circle class="arch-hit" r="22" fill="transparent"/><circle class="arch-pulse" r="14"/><circle class="arch-dot" r="5.5"/>
+              <text x="16" y="-10">Raja Ampat</text>
+            </g>
+          </g>
+        </svg>
+        <div class="arch-pills" role="group" aria-label="<?= $lang === 'en' ? 'Select Indonesian region' : 'Pilih kawasan Indonesia' ?>">
+          <button type="button" class="arch-chip" data-arch-id="sumatra">Sumatra</button>
+          <button type="button" class="arch-chip" data-arch-id="jakarta">Jakarta</button>
+          <button type="button" class="arch-chip" data-arch-id="jogja">Yogyakarta</button>
+          <button type="button" class="arch-chip is-active" data-arch-id="bali">Bali</button>
+          <button type="button" class="arch-chip" data-arch-id="komodo">Labuan Bajo</button>
+          <button type="button" class="arch-chip" data-arch-id="sulawesi">Sulawesi</button>
+          <button type="button" class="arch-chip" data-arch-id="papua">Raja Ampat</button>
+        </div>
+      </div>
+      <aside class="arch-dossier" id="archDossier" aria-live="polite">
+        <div class="arch-dossier-top">
+          <span class="arch-coord" id="archCoord">08°24'S · 115°11'E</span>
+          <span class="arch-tag" id="archTag"><?= $lang === 'en' ? 'Island of Stays' : 'Pulau Penginapan' ?></span>
+        </div>
+        <h3 class="arch-title" id="archTitle"><?= $lang === 'en' ? 'Bali: Ubud Terraces & Coastal Villas' : 'Bali: Vila Tropis Ubud & Pesisir Selatan' ?></h3>
+        <p class="arch-desc" id="archDesc"><?= $lang === 'en' ? 'Homestays by the rice fields in Ubud and coastal villas in Canggu and Uluwatu. Message local hosts directly with 0% commission.' : 'Homestay di pinggir sawah Ubud sampai vila pantai di Canggu dan Uluwatu, langsung chat pemilik tanpa komisi.' ?></p>
+        <div class="arch-meta-row">
+          <div><small><?= $lang === 'en' ? 'Best For' : 'Cocok Untuk' ?></small><strong id="archBest"><?= $lang === 'en' ? 'Villas, Homestays & Remote Work' : 'Vila, Homestay & Workation' ?></strong></div>
+          <div><small><?= $lang === 'en' ? 'Typical Range' : 'Kisaran Tarif' ?></small><strong id="archRate"><?= $lang === 'en' ? 'Rp 350K – Rp 1.8M / night' : 'Rp350 rb – Rp1,8 jt / malam' ?></strong></div>
+        </div>
+        <a class="btn btn-primary" id="archCta" href="/lokasi/bali"><?= $lang === 'en' ? 'See Bali Stays →' : 'Lihat Unit di Bali →' ?></a>
+      </aside>
+    </div>
+  </section>
+
   <?php
 $destPartnerOffer = null;
 $destPartnerLabel = $lang === 'en' ? 'Partner Tickets ↗' : 'Tiket & Promo Partner ↗';
@@ -1310,8 +1326,7 @@ $destShowAllLabel = match ($cat) {
 <section class="section reveal" id="destinasiNusantara"<?= $sectionThemeAttr ?>>
     <div class="section-head">
       <div>
-        <span class="ed-num" aria-hidden="true">02</span>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($recPack['pill']) ?></span>
+          <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($recPack['pill']) ?></span>
         <h2 class="section-title"><?= e($recPack['title']) ?></h2>
         <p class="section-sub"><?= e($recPack['sub']) ?></p>
       </div>
@@ -1623,38 +1638,62 @@ $destShowAllLabel = match ($cat) {
       return !($c === 'keperluan-hunian' || str_contains($c, 'hunian')) && !in_array($c, $souvenirCats, true);
   }));
   ?>
-  <?php if ($isLivingTab || $isAllTab):
-    $livingEssentials = kos_apartemen_essentials();
-    $livingPill = match ($cat) {
-        'kos' => $lang === 'en' ? 'Boarding Room Gear' : 'Keperluan Kos',
-        'apartemen' => $lang === 'en' ? 'Apartment Gear' : 'Keperluan Apartemen',
-        default => $lang === 'en' ? 'Room & Apartment Gear' : 'Keperluan Kos & Apartemen',
-    };
-    $livingTitle = match ($cat) {
-        'kos' => $lang === 'en' ? 'Moving Into a Boarding Room?' : 'Baru Pindah Kos? Ini yang Biasa Dicari',
-        'apartemen' => $lang === 'en' ? 'Setting Up Your Apartment?' : 'Kebutuhan Harian Apartemen',
-        default => $lang === 'en' ? 'Room & Apartment Essentials' : 'Kebutuhan Harian Kos & Apartemen',
-    };
-  ?>
-  <section class="section reveal" id="keperluanHunian">
+  <?php if (($isTravelTab || $isAllTab) && !empty($travelAffiliateOffers)): ?>
+  <section class="section reveal" id="partnerOffersSection">
     <div class="section-head">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($livingPill) ?></span>
-        <h2 class="section-title"><?= e($livingTitle) ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Bedding, low-watt cookers, folding desks, and smart-room gear from partner stores.' : 'Sprei, kasur lipat, rice cooker mini, sampai meja laptop dari toko partner.' ?></p>
+        <span class="ed-num" aria-hidden="true">03</span>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners' : 'Partner Perjalanan' ?></span>
+        <h2 class="section-title"><?= $lang === 'en' ? 'Book Tickets &amp; Hotels' : 'Sekalian Cek Tiket &amp; Hotel' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, hotels, and attraction tickets from our partners.' : 'Tiket pesawat, kereta, hotel, dan tiket wisata dari partner resmi.' ?></p>
       </div>
     </div>
-    <?php if (!empty($livingAffiliateOffers)):
-      $topLivingAffId = 0; $topLivingClicks = 0;
-      foreach ($livingAffiliateOffers as $lao) {
-          if ((int)($lao['clicks_count'] ?? 0) > $topLivingClicks) {
-              $topLivingClicks = (int)$lao['clicks_count'];
-              $topLivingAffId = (int)$lao['id'];
+    <?php
+      $topAffOffer = null;
+      $bestAffClicks = -1;
+      foreach ($travelAffiliateOffers as $candAff) {
+          $cc = (int)($candAff['clicks_count'] ?? 0);
+          if ($cc > $bestAffClicks) {
+              $bestAffClicks = $cc;
+              $topAffOffer = $candAff;
           }
       }
+      if (is_array($topAffOffer) && count($travelAffiliateOffers) > 1):
+        $taImg = affiliate_smart_image_for_offer($topAffOffer);
+        $taPartner = (string)($topAffOffer['partner_name'] ?? 'Partner Resmi');
+        $taTitle = trim((string)($topAffOffer['title'] ?? ''));
+        $taSub = trim((string)($topAffOffer['subtitle'] ?? ''));
+        $taCta = affiliate_consistent_cta_label($topAffOffer, $lang);
+        $taClicks = (int)($topAffOffer['clicks_count'] ?? 0);
     ?>
-    <div class="aff-stage-rail<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
-      <?php foreach ($livingAffiliateOffers as $ao):
+    <div class="auto-spot-grid is-single" style="margin-bottom:16px;">
+      <article class="auto-spot-card auto-spot-partner">
+        <div class="auto-spot-media ptz-stage" data-ptz-stage="1">
+          <?php if ($taImg !== ''): ?><img class="ptz-img" src="<?= e($taImg) ?>" alt="<?= e($taTitle !== '' ? $taTitle : $taCta) ?>" width="480" height="300" loading="lazy" decoding="async" draggable="false"><?php endif; ?>
+          <div class="ptz-controls" role="group" aria-label="<?= $lang === 'en' ? 'Image zoom controls' : 'Kontrol perbesar gambar' ?>">
+            <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
+            <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
+            <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
+            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+          </div>
+        </div>
+        <div class="auto-spot-body">
+          <span class="auto-spot-badge"><?= $lang === 'en' ? 'Most Visited Partner' : 'Sorotan Paling Ramai' ?> · <?= e($taPartner) ?></span>
+          <div class="auto-spot-meta">
+            <span>Partner · <?= e($taPartner) ?></span>
+            <?php if ($taClicks > 0): ?><span><?= number_format($taClicks, 0, ',', '.') ?> <?= $lang === 'en' ? 'visits' : 'kunjungan' ?></span><?php endif; ?>
+          </div>
+          <h3><a href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>"><?= e($taTitle !== '' ? $taTitle : $taCta) ?></a></h3>
+          <?php if ($taSub !== ''): ?><p class="auto-spot-sub"><?= e($taSub) ?></p><?php endif; ?>
+          <div class="auto-spot-foot">
+            <a class="btn btn-primary btn-sm" href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>"><?= e($taCta) ?> →</a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <?php endif; ?>
+    <div class="aff-stage-rail<?= count($travelAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="affStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Official travel partner offers' : 'Penawaran partner perjalanan resmi' ?>">
+      <?php foreach ($travelAffiliateOffers as $ao):
         $aoImg = affiliate_smart_image_for_offer($ao);
         $aoPoster = affiliate_is_poster_mode($ao);
         $aoEffCat = affiliate_effective_category($ao);
@@ -1667,7 +1706,6 @@ $destShowAllLabel = match ($cat) {
           <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
-        <?php if ($topLivingAffId > 0 && (int)$ao['id'] === $topLivingAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
         <div class="aff-story-scrim">
           <?php if (!$aoPoster && $aoTitle !== ''): ?>
             <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
@@ -1677,33 +1715,9 @@ $destShowAllLabel = match ($cat) {
       </a>
       <?php endforeach; ?>
     </div>
-    <?php else: ?>
-    <div class="grid-4 m-rail" data-mobile-carousel="auto">
-      <?php foreach ($livingEssentials as $le):
-        $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
-      ?>
-      <article class="guide-card dest-card">
-        <div class="dest-media">
-          <img src="/assets/dest/<?= e($le['photo']) ?>.webp" alt="<?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?>" loading="lazy" width="768" height="432">
-          <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
-        </div>
-        <span class="guide-meta"><?= e($lang === 'en' ? $le['tag_en'] : $le['tag_id']) ?></span>
-        <h3><?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?></h3>
-        <p><?= e($lang === 'en' ? $le['desc_en'] : $le['desc_id']) ?></p>
-        <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
-          <?php if ($matchedLiving !== null): ?>
-            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedLiving['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedLiving['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedLiving, $lang)) ?> ↗</a>
-          <?php else: ?>
-            <a class="btn btn-sm" href="/?cat=<?= e($le['fallback_cat']) ?>"><?= $le['fallback_cat'] === 'kos' ? ($lang === 'en' ? 'Browse Boarding Rooms' : 'Lihat Daftar Kos') : ($lang === 'en' ? 'Browse Apartments' : 'Lihat Apartemen') ?></a>
-          <?php endif; ?>
-        </div>
-      </article>
-      <?php endforeach; ?>
-    </div>
-    <?php endif; ?>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
-        ? 'Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
+        ? 'Partner links may earn us a commission at no extra cost to you. '
         : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
       <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
     </p>
@@ -1809,61 +1823,38 @@ $destShowAllLabel = match ($cat) {
   </section>
   <?php endif; ?>
 
-  <?php if (($isTravelTab || $isAllTab) && !empty($travelAffiliateOffers)): ?>
-  <section class="section reveal" id="partnerOffersSection">
+  <?php if ($isLivingTab || $isAllTab):
+    $livingEssentials = kos_apartemen_essentials();
+    $livingPill = match ($cat) {
+        'kos' => $lang === 'en' ? 'Boarding Room Gear' : 'Keperluan Kos',
+        'apartemen' => $lang === 'en' ? 'Apartment Gear' : 'Keperluan Apartemen',
+        default => $lang === 'en' ? 'Room & Apartment Gear' : 'Keperluan Kos & Apartemen',
+    };
+    $livingTitle = match ($cat) {
+        'kos' => $lang === 'en' ? 'Moving Into a Boarding Room?' : 'Baru Pindah Kos? Ini yang Biasa Dicari',
+        'apartemen' => $lang === 'en' ? 'Setting Up Your Apartment?' : 'Kebutuhan Harian Apartemen',
+        default => $lang === 'en' ? 'Room & Apartment Essentials' : 'Kebutuhan Harian Kos & Apartemen',
+    };
+  ?>
+  <section class="section reveal" id="keperluanHunian">
     <div class="section-head">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners' : 'Partner Perjalanan' ?></span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Book Tickets &amp; Hotels' : 'Sekalian Cek Tiket &amp; Hotel' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, hotels, and attraction tickets from our partners.' : 'Tiket pesawat, kereta, hotel, dan tiket wisata dari partner resmi.' ?></p>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($livingPill) ?></span>
+        <h2 class="section-title"><?= e($livingTitle) ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Bedding, low-watt cookers, folding desks, and smart-room gear from partner stores.' : 'Sprei, kasur lipat, rice cooker mini, sampai meja laptop dari toko partner.' ?></p>
       </div>
     </div>
-    <?php
-      $topAffOffer = null;
-      $bestAffClicks = -1;
-      foreach ($travelAffiliateOffers as $candAff) {
-          $cc = (int)($candAff['clicks_count'] ?? 0);
-          if ($cc > $bestAffClicks) {
-              $bestAffClicks = $cc;
-              $topAffOffer = $candAff;
+    <?php if (!empty($livingAffiliateOffers)):
+      $topLivingAffId = 0; $topLivingClicks = 0;
+      foreach ($livingAffiliateOffers as $lao) {
+          if ((int)($lao['clicks_count'] ?? 0) > $topLivingClicks) {
+              $topLivingClicks = (int)$lao['clicks_count'];
+              $topLivingAffId = (int)$lao['id'];
           }
       }
-      if (is_array($topAffOffer) && count($travelAffiliateOffers) > 1):
-        $taImg = affiliate_smart_image_for_offer($topAffOffer);
-        $taPartner = (string)($topAffOffer['partner_name'] ?? 'Partner Resmi');
-        $taTitle = trim((string)($topAffOffer['title'] ?? ''));
-        $taSub = trim((string)($topAffOffer['subtitle'] ?? ''));
-        $taCta = affiliate_consistent_cta_label($topAffOffer, $lang);
-        $taClicks = (int)($topAffOffer['clicks_count'] ?? 0);
     ?>
-    <div class="auto-spot-grid is-single" style="margin-bottom:16px;">
-      <article class="auto-spot-card auto-spot-partner">
-        <div class="auto-spot-media ptz-stage" data-ptz-stage="1">
-          <?php if ($taImg !== ''): ?><img class="ptz-img" src="<?= e($taImg) ?>" alt="<?= e($taTitle !== '' ? $taTitle : $taCta) ?>" width="480" height="300" loading="lazy" decoding="async" draggable="false"><?php endif; ?>
-          <div class="ptz-controls" role="group" aria-label="<?= $lang === 'en' ? 'Image zoom controls' : 'Kontrol perbesar gambar' ?>">
-            <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
-            <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
-            <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
-            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
-          </div>
-        </div>
-        <div class="auto-spot-body">
-          <span class="auto-spot-badge"><?= $lang === 'en' ? 'Most Visited Partner' : 'Sorotan Paling Ramai' ?> · <?= e($taPartner) ?></span>
-          <div class="auto-spot-meta">
-            <span>Partner · <?= e($taPartner) ?></span>
-            <?php if ($taClicks > 0): ?><span><?= number_format($taClicks, 0, ',', '.') ?> <?= $lang === 'en' ? 'visits' : 'kunjungan' ?></span><?php endif; ?>
-          </div>
-          <h3><a href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>"><?= e($taTitle !== '' ? $taTitle : $taCta) ?></a></h3>
-          <?php if ($taSub !== ''): ?><p class="auto-spot-sub"><?= e($taSub) ?></p><?php endif; ?>
-          <div class="auto-spot-foot">
-            <a class="btn btn-primary btn-sm" href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>"><?= e($taCta) ?> →</a>
-          </div>
-        </div>
-      </article>
-    </div>
-    <?php endif; ?>
-    <div class="aff-stage-rail<?= count($travelAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="affStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Official travel partner offers' : 'Penawaran partner perjalanan resmi' ?>">
-      <?php foreach ($travelAffiliateOffers as $ao):
+    <div class="aff-stage-rail<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
+      <?php foreach ($livingAffiliateOffers as $ao):
         $aoImg = affiliate_smart_image_for_offer($ao);
         $aoPoster = affiliate_is_poster_mode($ao);
         $aoEffCat = affiliate_effective_category($ao);
@@ -1876,6 +1867,7 @@ $destShowAllLabel = match ($cat) {
           <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
+        <?php if ($topLivingAffId > 0 && (int)$ao['id'] === $topLivingAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
         <div class="aff-story-scrim">
           <?php if (!$aoPoster && $aoTitle !== ''): ?>
             <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
@@ -1885,19 +1877,92 @@ $destShowAllLabel = match ($cat) {
       </a>
       <?php endforeach; ?>
     </div>
+    <?php else: ?>
+    <div class="grid-4 m-rail" data-mobile-carousel="auto">
+      <?php foreach ($livingEssentials as $le):
+        $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
+      ?>
+      <article class="guide-card dest-card">
+        <div class="dest-media">
+          <img src="/assets/dest/<?= e($le['photo']) ?>.webp" alt="<?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?>" loading="lazy" width="768" height="432">
+          <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
+        </div>
+        <span class="guide-meta"><?= e($lang === 'en' ? $le['tag_en'] : $le['tag_id']) ?></span>
+        <h3><?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?></h3>
+        <p><?= e($lang === 'en' ? $le['desc_en'] : $le['desc_id']) ?></p>
+        <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+          <?php if ($matchedLiving !== null): ?>
+            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedLiving['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedLiving['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedLiving, $lang)) ?> ↗</a>
+          <?php else: ?>
+            <a class="btn btn-sm" href="/?cat=<?= e($le['fallback_cat']) ?>"><?= $le['fallback_cat'] === 'kos' ? ($lang === 'en' ? 'Browse Boarding Rooms' : 'Lihat Daftar Kos') : ($lang === 'en' ? 'Browse Apartments' : 'Lihat Apartemen') ?></a>
+          <?php endif; ?>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
     <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
       <?= $lang === 'en'
-        ? 'Partner links may earn us a commission at no extra cost to you. '
+        ? 'Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
         : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
       <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
     </p>
   </section>
   <?php endif; ?>
 
+  <?php
+  $editorialArticles = [];
+  try {
+      $editorialArticles = editorial_get_latest($pdo, 3);
+  } catch (Throwable $eEd) {
+  }
+  ?>
+  <?php if (!empty($editorialArticles)): ?>
+  <section class="section reveal" id="jurnalVist" aria-labelledby="jurnalVistHeading">
+    <div class="section-head">
+      <div>
+        <span class="ed-num" aria-hidden="true">04</span>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Google Trends · VIST Editorial' : 'Referensi Google Trends · Jurnal VIST' ?></span>
+        <h2 class="section-title" id="jurnalVistHeading"><?= $lang === 'en' ? 'Indonesia Travel &amp; Living Journal' : 'Jurnal Tren Wisata &amp; Hunian Indonesia' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Editorial stories curated from live Indonesian Google Trends—practical insights for stays, local food, and rentals.' : 'Artikel editorial yang disusun dari topik hangat Google Trends Indonesia—ringan dibaca, praktis, dan relevan dengan rencana perjalanan maupun hunian Anda.' ?></p>
+      </div>
+      <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'All Articles →' : 'Semua Artikel →' ?></a>
+    </div>
+    <div class="grid-3 m-rail" data-mobile-carousel="auto">
+      <?php foreach ($editorialArticles as $ea):
+        $eaTitle = ($lang === 'en' && !empty($ea['title_en'])) ? (string)$ea['title_en'] : (string)$ea['title_id'];
+        $eaEx = ($lang === 'en' && !empty($ea['excerpt_en'])) ? (string)$ea['excerpt_en'] : (string)$ea['excerpt_id'];
+        $eaTag = editorial_category_badge((string)($ea['category_tag'] ?? 'wisata'), $lang);
+        $eaUrl = '/artikel/' . (string)$ea['slug'];
+      ?>
+      <article class="card">
+        <a href="<?= e($eaUrl) ?>" class="card-media" style="display:block;aspect-ratio:16/10;overflow:hidden;">
+          <img src="<?= e((string)$ea['cover_image']) ?>" alt="<?= e($eaTitle) ?>" width="640" height="400" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">
+        </a>
+        <div class="card-body">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">
+            <span class="fac-tag"><?= e($eaTag) ?></span>
+            <?php if (!empty($ea['trend_keyword'])): ?>
+              <span style="font-size:.76rem;color:var(--accent);font-weight:600;">↗ <?= e((string)$ea['trend_keyword']) ?></span>
+            <?php endif; ?>
+          </div>
+          <h3 class="card-title"><a href="<?= e($eaUrl) ?>"><?= e($eaTitle) ?></a></h3>
+          <p style="font-size:.88rem;color:var(--muted);margin:8px 0 12px;line-height:1.58;"><?= e($eaEx) ?></p>
+          <div class="card-foot" style="font-size:.82rem;color:var(--muted);">
+            <span><?= (int)($ea['read_minutes'] ?? 3) ?> <?= $lang === 'en' ? 'min read' : 'mnt baca' ?></span>
+            <a href="<?= e($eaUrl) ?>" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read story →' : 'Baca artikel →' ?></a>
+          </div>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+  </section>
+  <?php endif; ?>
+
   <section class="section reveal" id="panduanKawasan">
     <div class="section-head">
       <div>
-        <span class="ed-num" aria-hidden="true">03</span>
+        <span class="ed-num" aria-hidden="true">05</span>
         <h2 class="section-title"><?= $lang === 'en' ? 'Area &amp; Budget Guides' : 'Panduan Area &amp; Kisaran Harga' ?></h2>
         <p class="section-sub"><?= $lang === 'en' ? 'Airport access, best seasons to visit, and realistic stay prices by region.' : 'Info akses bandara/stasiun, waktu enak berkunjung, dan kisaran tarif menginap tiap daerah.' ?></p>
       </div>
@@ -1991,7 +2056,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
     : '/daftar';
   $waCustomWebUrl = $sponsorWa !== ''
     ? 'https://wa.me/' . $sponsorWa . '?text=' . rawurlencode($lang === 'en'
-        ? 'Hello VIST, I am interested in a Custom Brand Website (Turnkey VPS, mudah ditemukan di Google, Integrated AI Chat, Security, starting from Rp4.9 million). Could we discuss details?'
+        ? 'Hello VIST, I am interested in a Custom Brand Website (Turnkey fast server, Google search-friendly, Integrated AI Chat, Security, starting from Rp4.9 million). Could we discuss details?'
         : 'Halo VIST, saya tertarik jasa pembuatan Website Brand Sendiri terima beres (server cepat, mudah ditemukan di Google, AI terintegrasi, keamanan lengkap, mulai Rp4,9 juta). Boleh konsultasi detailnya?')
     : '/daftar';
   $waExtAttr = $sponsorWa !== '' ? ' target="_blank" rel="noopener noreferrer"' : '';
@@ -2054,14 +2119,14 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
     <article class="monetize-enterprise-card">
       <div class="monetize-enterprise-copy">
         <span class="monetize-tier is-pro"><?= $lang === 'en' ? 'Enterprise · Turnkey Brand Website' : 'Eksklusif · Website Brand Sendiri' ?></span>
-        <h3><?= $lang === 'en' ? 'Build Your Own Turnkey Website: mudah ditemukan di Google &amp; Modern Security' : 'Jasa Buat Website Sendiri: mudah ditemukan di Google, Aman, dan Tinggal Pakai' ?></h3>
+        <h3><?= $lang === 'en' ? 'Build Your Own Turnkey Website: Search-Friendly &amp; Modern Security' : 'Jasa Buat Website Brand Sendiri: Siap Tampil di Google, Aman &amp; Terima Beres' ?></h3>
         <p><?= $lang === 'en'
-          ? 'Own a fast, modern website under your own brand domain on dedicated VPS hosting with mudah ditemukan di Google, integrated AI guest assistant, layered security, and a complete management panel, ready to use.'
-          : 'Miliki website profesional dengan domain brand Anda sendiri di server server cepat, lengkap dengan struktur mudah ditemukan di Google Google, asisten AI terintegrasi, keamanan berlapis, dan panel kelola yang langsung siap pakai.' ?></p>
+          ? 'Own a fast, modern website under your own brand domain on dedicated high-speed hosting with search-friendly structure, integrated AI guest assistant, layered security, and a complete management panel, ready to use.'
+          : 'Miliki website profesional dengan domain brand Anda sendiri di server cepat, lengkap dengan struktur ramah mesin pencari Google, asisten AI terintegrasi, keamanan berlapis, dan panel kelola yang langsung siap pakai.' ?></p>
         <ul class="monetize-enterprise-tags">
           <li><?= $lang === 'en' ? 'Custom Domain &amp; Fast VPS' : 'Domain Sendiri &amp; Server VPS Cepat' ?></li>
           <li><?= $lang === 'en' ? 'Integrated AI Assistant' : 'Asisten AI Terintegrasi' ?></li>
-          <li><?= $lang === 'en' ? 'mudah ditemukan di Google Ready' : 'mudah ditemukan di Google Siap Google' ?></li>
+          <li><?= $lang === 'en' ? 'Google Search Ready' : 'Struktur Ramah Google' ?></li>
           <li><?= $lang === 'en' ? 'Layered Security &amp; 2FA' : 'Keamanan Berlapis &amp; 2FA' ?></li>
           <li><?= $lang === 'en' ? 'Turnkey · Custom Scale' : 'Terima Beres · Bisa Disesuaikan' ?></li>
         </ul>
@@ -2107,6 +2172,8 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
       <a class="footer-tag" href="/kategori/apartemen"><?= $lang === 'en' ? 'Apartments' : 'Apartemen' ?></a>
       <a class="footer-tag" href="/kategori/homestay">Homestay</a>
       <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
+        <a class="footer-tag" href="/kategori/oleh-oleh"><?= $lang === 'en' ? 'Souvenir Shops' : 'Toko Oleh-Oleh' ?></a>
+        <a class="footer-tag" href="/kategori/rental"><?= $lang === 'en' ? 'Vehicle Rental' : 'Rental Kendaraan' ?></a>
       <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
       <a class="footer-tag" href="/masuk" data-open-monetize-modal="1"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
       <a class="footer-tag" href="/#pasangIklanSorotan" data-open-monetize-modal="1"><?= $lang === 'en' ? 'Featured Ads' : 'Iklan Sorotan' ?></a>
@@ -2354,6 +2421,6 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=99" defer></script>
+<script src="/assets/app.js?v=101" defer></script>
 </body>
 </html>

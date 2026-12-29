@@ -71,11 +71,15 @@ function bot_collect_site_context(PDO $pdo, string $q, string $lang): array {
             $catFilter = 'homestay';
         } elseif (preg_match('/\b(hotel|penginapan|villa|resort|staycation)\b/iu', $low)) {
             $catFilter = 'penginapan';
+        } elseif (preg_match('/\b(oleh[- ]?oleh|souvenir|bakpia|batik|kopi|kuliner|toko\s*khas)\b/iu', $low)) {
+            $catFilter = 'oleh-oleh';
+        } elseif (preg_match('/\b(rental|sewa\s*mobil|sewa\s*motor|kendaraan|supir|hiace|avanza|innova)\b/iu', $low)) {
+            $catFilter = 'rental';
         }
 
         $sql = "SELECT title, slug, category, city, province, price_amount, price_unit, is_verified
                 FROM properties
-                WHERE status = 'published' AND category IN ('kos','apartemen','homestay','penginapan')";
+                WHERE status = 'published' AND category IN ('kos','apartemen','homestay','penginapan','oleh-oleh','rental')";
         $params = [];
         if ($catFilter !== '') {
             $sql .= ' AND category = ?';
@@ -211,7 +215,7 @@ function bot_ask_gemini(PDO $pdo, string $question, string $lang = 'id'): array 
         . "- Jika singkat/ambigu, gunakan: " . ($lang === 'en' ? 'English' : 'Bahasa Indonesia') . ".\n"
         . "- Gaya manusiawi, hangat, langsung ke inti, tanpa kalimat klise 'Sebagai AI...', tanpa markdown rumit.\n"
         . "ATURAN WAJIB:\n"
-        . "1. Jawab HANYA topik WISATA (destinasi & desa wisata), KOS, APARTEMEN, HOMESTAY, dan HOTEL/PENGINAPAN di VIST.\n"
+        . "1. Jawab HANYA topik WISATA, KOS, APARTEMEN, HOMESTAY, HOTEL/PENGINAPAN, TOKO OLEH-OLEH, dan RENTAL KENDARAAN yang terdaftar di VIST.\n"
         . "2. DILARANG KERAS membahas atau menyebut AFILIASI, promo partner eksternal, Blibli, Agoda, Tiket.com, Traveloka, Shopee, atau tautan pihak ketiga.\n"
         . "3. Gunakan hanya fakta dari data situs berikut. Jangan mengarang harga, alamat, atau properti.\n"
         . "4. Jawaban ringkas (maksimal 3 kalimat / 380 karakter).\n"

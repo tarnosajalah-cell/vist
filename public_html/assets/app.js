@@ -648,7 +648,7 @@ const provEl = document.getElementById('f_province');
 const priceEl = document.getElementById('f_price');
 const unitEl = document.getElementById('f_unit');
 const noteEl = document.getElementById('seoAssistantStatus');
-const catMap = { kos: 'Kos', homestay: 'Homestay', apartemen: 'Apartemen', penginapan: 'Penginapan' };
+const catMap = { kos: 'Kos', homestay: 'Homestay', apartemen: 'Apartemen', penginapan: 'Penginapan', 'oleh-oleh': 'Oleh-Oleh', rental: 'Rental Kendaraan' };
 const catLabel = catMap[catEl.value] || 'Hunian';
 const city = (cityEl.value || '').trim();
 const prov = (provEl.value || '').trim();
@@ -1136,6 +1136,8 @@ if (c === 'kos') return isEn ? 'Boarding' : 'Kos';
 if (c === 'apartemen') return isEn ? 'Apartment' : 'Apartemen';
 if (c === 'homestay') return 'Homestay';
 if (c === 'penginapan') return isEn ? 'Stay' : 'Wisata';
+    if (c === 'oleh-oleh') return isEn ? 'Souvenirs' : 'Oleh-Oleh';
+    if (c === 'rental') return isEn ? 'Rental' : 'Rental';
 if (c === 'kec') return isEn ? 'District' : 'Kecamatan';
 if (c === 'kab') return isEn ? 'City / Reg.' : 'Kab / Kota';
 if (c === 'prov') return isEn ? 'Province' : 'Provinsi';
@@ -3771,6 +3773,20 @@ selectRegion(el.getAttribute('data-arch-id'));
         gender: 'Peruntukan Tamu', rooms: 'Unit / Vila Tersedia', size: 'Luas / Kapasitas Tamu',
         elec: 'Fasilitas Utilitas', minStay: 'Min. Inap (Malam)', curfew: 'Jam Check-in / Check-out',
         curfewPh: 'Check-in 14.00 · Check-out 12.00', titlePh: 'Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong'
+      },
+      'oleh-oleh': {
+        label: 'Toko Oleh-Oleh', unit: 'paket', living: false,
+        head: 'Spesifikasi Toko Oleh-Oleh & Pengiriman (Tampil di Bagian Atas Halaman)',
+        gender: 'Target Pengunjung', rooms: 'Jumlah Varian Produk', size: 'Kapasitas Parkir / Toko',
+        elec: 'Layanan Toko', minStay: 'Min. Pembelian (Paket)', curfew: 'Jam Operasional Toko',
+        curfewPh: 'Buka Setiap Hari 08.00 – 21.00 WIB', titlePh: 'Contoh: Pusat Bakpia Pathok & Oleh-Oleh Khas Malioboro'
+      },
+      rental: {
+        label: 'Rental Kendaraan', unit: 'hari', living: false,
+        head: 'Spesifikasi Armada Rental & Syarat Sewa (Tampil di Bagian Atas Halaman)',
+        gender: 'Layanan Sewa', rooms: 'Jumlah Armada Tersedia', size: 'Kapasitas Penumpang / CC',
+        elec: 'Ketentuan BBM / Supir', minStay: 'Min. Sewa (Hari/Jam)', curfew: 'Jam Layanan & Antar-Jemput',
+        curfewPh: 'Antar-Jemput Bandara/Stasiun 24 Jam', titlePh: 'Contoh: Rental Mobil Avanza & Motor Matic Stasiun Tugu'
       }
     };
 
@@ -3866,4 +3882,20 @@ selectRegion(el.getAttribute('data-arch-id'));
 
     updatePreview(false);
   })();
+})();
+
+(function initEditorialTrendsAutoRefresh() {
+  if (!document.getElementById('jurnalVist')) return;
+  try {
+    if (sessionStorage.getItem('vist_editorial_bg_ping')) return;
+    sessionStorage.setItem('vist_editorial_bg_ping', '1');
+  } catch (e) {}
+  var run = function () {
+    fetch('/artikel?auto_refresh=1', { method: 'GET', credentials: 'same-origin', keepalive: true }).catch(function () {});
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 5000 });
+  } else {
+    setTimeout(run, 3500);
+  }
 })();

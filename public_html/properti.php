@@ -199,13 +199,20 @@ $inqDurations = inquiry_allowed_durations($lang);
         <p class="section-sub" style="margin-bottom:16px;"><?= e($prop['city']) ?>, <?= e($prop['province']) ?> · <?= e(prop_localized_field($prop, 'landmark', $lang)) ?></p>
         <?php
           $propCatKey = (string)($prop['category'] ?? 'kos');
-          $isNightlyMode = in_array($propCatKey, ['homestay', 'penginapan'], true) || ((string)($prop['price_unit'] ?? '') === 'malam');
+          $isOlehOlehMode = ($propCatKey === 'oleh-oleh');
+          $isRentalMode = ($propCatKey === 'rental');
+          $isCommerceMode = ($isOlehOlehMode || $isRentalMode);
+          $isNightlyMode = $isCommerceMode || in_array($propCatKey, ['homestay', 'penginapan'], true) || ((string)($prop['price_unit'] ?? '') === 'malam');
           $isAptMode = ($propCatKey === 'apartemen');
-          $kosGenderLabel = $isNightlyMode
-            ? ($lang === 'en' ? 'Guests & Families' : 'Umum & Keluarga')
-            : ($isAptMode
-              ? ($lang === 'en' ? 'Apartment Unit' : 'Unit Apartemen')
-              : format_kos_gender_label((string)($prop['kos_gender'] ?? 'campur'), $lang));
+          $kosGenderLabel = $isOlehOlehMode
+            ? ($lang === 'en' ? 'Souvenir & Local Shop' : 'Toko Oleh-Oleh & Kuliner')
+            : ($isRentalMode
+              ? ($lang === 'en' ? 'Vehicle Rental Fleet' : 'Rental Mobil & Motor')
+              : ($isNightlyMode
+                ? ($lang === 'en' ? 'Guests & Families' : 'Umum & Keluarga')
+                : ($isAptMode
+                  ? ($lang === 'en' ? 'Apartment Unit' : 'Unit Apartemen')
+                  : format_kos_gender_label((string)($prop['kos_gender'] ?? 'campur'), $lang))));
           $elecLabel = $isAptMode
             ? ($lang === 'en' ? 'Electricity / IPL' : (format_electricity_label((string)($prop['electricity_mode'] ?? 'token'), $lang)))
             : format_electricity_label((string)($prop['electricity_mode'] ?? 'token'), $lang);
@@ -230,7 +237,7 @@ $inqDurations = inquiry_allowed_durations($lang);
         ?>
         <div class="kos-spec-strip" aria-label="<?= $lang === 'en' ? 'Property specifications' : 'Spesifikasi utama hunian' ?>">
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $lang === 'en' ? 'Type' : 'Jenis Hunian' ?></span>
+            <span class="kos-spec-k"><?= $isCommerceMode ? ($lang === 'en' ? 'Service' : 'Jenis Layanan') : ($lang === 'en' ? 'Type' : 'Jenis Hunian') ?></span>
             <strong class="kos-spec-v"><?= e($kosGenderLabel) ?></strong>
           </div>
           <div class="kos-spec-item">
@@ -238,8 +245,12 @@ $inqDurations = inquiry_allowed_durations($lang);
             <strong class="kos-spec-v <?= $roomsAvail > 0 ? 'is-ok' : 'is-full' ?>">
               <?php if ($roomsAvail > 0): ?><span class="avail-dot" aria-hidden="true"></span><?php endif; ?>
               <?= $roomsAvail > 0
-                ? ($lang === 'en' ? $roomsAvail . ' rooms left' : 'Tersisa ' . $roomsAvail . ' kamar')
-                : ($lang === 'en' ? 'Currently full' : 'Sementara penuh') ?>
+                ? ($isOlehOlehMode
+                    ? ($lang === 'en' ? 'Open · ' . $roomsAvail . ' items ready' : 'Buka · ' . $roomsAvail . ' varian siap')
+                    : ($isRentalMode
+                        ? ($lang === 'en' ? $roomsAvail . ' vehicles ready' : 'Tersedia ' . $roomsAvail . ' armada')
+                        : ($lang === 'en' ? $roomsAvail . ' rooms left' : 'Tersisa ' . $roomsAvail . ' kamar')))
+                : ($isCommerceMode ? ($lang === 'en' ? 'Temporarily closed' : 'Sementara tutup / penuh') : ($lang === 'en' ? 'Currently full' : 'Sementara penuh')) ?>
             </strong>
           </div>
           <?php if (!$isNightlyMode): ?>
@@ -700,6 +711,8 @@ $inqDurations = inquiry_allowed_durations($lang);
       <a class="footer-tag" href="/kategori/apartemen"><?= $lang === 'en' ? 'Apartments' : 'Apartemen' ?></a>
       <a class="footer-tag" href="/kategori/homestay">Homestay</a>
       <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
+        <a class="footer-tag" href="/kategori/oleh-oleh"><?= $lang === 'en' ? 'Souvenir Shops' : 'Toko Oleh-Oleh' ?></a>
+        <a class="footer-tag" href="/kategori/rental"><?= $lang === 'en' ? 'Vehicle Rental' : 'Rental Kendaraan' ?></a>
       <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
       <a class="footer-tag" href="/masuk"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
     </div>
@@ -759,6 +772,6 @@ $inqDurations = inquiry_allowed_durations($lang);
   <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
 </div>
 
-<script src="/assets/app.js?v=99" defer></script>
+<script src="/assets/app.js?v=101" defer></script>
 </body>
 </html>

@@ -46,8 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $desc = trim((string)($_POST['description'] ?? ''));
         $suiteFields = extract_property_suite_fields($_POST);
 
-        $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan'];
-        $allowedUnits = ['malam', 'bulan', 'tahun'];
+        $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental'];
+        $allowedUnits = ['malam', 'bulan', 'tahun', 'hari', 'jam', 'paket'];
 
         $isAdminHost = (($user['role'] ?? '') === 'admin');
         $targetTier = 'free';
@@ -752,6 +752,8 @@ $recentLogs = $logStmt->fetchAll();
             <option value="homestay" <?= $curCat === 'homestay' ? 'selected' : '' ?>>Homestay</option>
             <option value="apartemen" <?= $curCat === 'apartemen' ? 'selected' : '' ?>>Apartemen</option>
             <option value="penginapan" <?= $curCat === 'penginapan' ? 'selected' : '' ?>>Penginapan</option>
+            <option value="oleh-oleh" <?= $curCat === 'oleh-oleh' ? 'selected' : '' ?>>Toko Oleh-Oleh &amp; Kuliner</option>
+            <option value="rental" <?= $curCat === 'rental' ? 'selected' : '' ?>>Rental Mobil &amp; Motor</option>
           </select>
         </div>
         <div>
@@ -789,7 +791,7 @@ $recentLogs = $logStmt->fetchAll();
             <button type="button" class="clear-btn hidden" data-clear-target="f_facilities">×</button>
           </div>
           <div class="fac-chip-picker" data-fac-picker="#f_facilities" aria-label="Pilih fasilitas cepat">
-            <?php foreach (['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ'] as $fChip): ?>
+            <?php foreach (['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ', 'Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Halal MUI', 'Kirim Luar Kota', 'Parkir Bus Wisata'] as $fChip): ?>
               <button type="button" class="chip" data-fac-add="<?= e($fChip) ?>">+ <?= e($fChip) ?></button>
             <?php endforeach; ?>
           </div>
@@ -801,9 +803,12 @@ $recentLogs = $logStmt->fetchAll();
           </div>
           <div>
             <label class="stat-label" for="f_unit">Per Satuan</label>
-            <?php $defaultUnitByCat = in_array($curCat, ['kos', 'apartemen'], true) ? 'bulan' : 'malam'; $curUnit = (string)($editProp['price_unit'] ?? $defaultUnitByCat); ?>
+            <?php $defaultUnitByCat = match ($curCat) { 'kos', 'apartemen' => 'bulan', 'oleh-oleh' => 'paket', 'rental' => 'hari', default => 'malam' }; $curUnit = (string)($editProp['price_unit'] ?? $defaultUnitByCat); ?>
             <select id="f_unit" class="select" name="price_unit">
               <option value="malam" <?= $curUnit === 'malam' ? 'selected' : '' ?>>Malam</option>
+              <option value="hari" <?= $curUnit === 'hari' ? 'selected' : '' ?>>Hari (Rental)</option>
+              <option value="jam" <?= $curUnit === 'jam' ? 'selected' : '' ?>>Jam (Rental)</option>
+              <option value="paket" <?= $curUnit === 'paket' ? 'selected' : '' ?>>Paket / Box (Oleh-Oleh)</option>
               <option value="bulan" <?= $curUnit === 'bulan' ? 'selected' : '' ?>>Bulan</option>
               <option value="tahun" <?= $curUnit === 'tahun' ? 'selected' : '' ?>>Tahun</option>
             </select>
@@ -1241,6 +1246,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=99" defer></script>
+<script src="/assets/app.js?v=101" defer></script>
 </body>
 </html>

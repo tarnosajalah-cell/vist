@@ -77,7 +77,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=99" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=101" defer></script></body></html>';
     exit;
 }
 
@@ -431,6 +431,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             seo_base_url() . '/kategori/homestay',
             seo_base_url() . '/kategori/apartemen',
             seo_base_url() . '/kategori/penginapan',
+            seo_base_url() . '/kategori/oleh-oleh',
+            seo_base_url() . '/kategori/rental',
         ];
         $slugs = $pdo->query("SELECT slug FROM properties WHERE status = 'published' ORDER BY updated_at DESC LIMIT 40")->fetchAll(PDO::FETCH_COLUMN);
         foreach ($slugs as $sl) {
@@ -965,8 +967,8 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         $linePath = implode(' ', $areaPts);
         $polyPath = '30,118 ' . $linePath . ' 370,118';
 
-        $catColors = ['kos' => '#0D9488', 'homestay' => '#0284C7', 'apartemen' => '#059669', 'penginapan' => '#06B6D4'];
-        $catLookup = ['kos' => 0, 'homestay' => 0, 'apartemen' => 0, 'penginapan' => 0];
+        $catColors = ['kos' => '#0D9488', 'homestay' => '#0284C7', 'apartemen' => '#059669', 'penginapan' => '#06B6D4', 'oleh-oleh' => '#D97706', 'rental' => '#4F46E5'];
+        $catLookup = ['kos' => 0, 'homestay' => 0, 'apartemen' => 0, 'penginapan' => 0, 'oleh-oleh' => 0, 'rental' => 0];
         foreach ($catStats as $cs) {
             $k = (string)$cs['category'];
             if (isset($catLookup[$k])) {
@@ -2740,6 +2742,6 @@ if ($ownerWidgetToken === '') {
   } catch (_) {}
 })();
 </script>
-<script src="/assets/app.js?v=99" defer></script>
+<script src="/assets/app.js?v=101" defer></script>
 </body>
 </html>
