@@ -760,35 +760,35 @@ $recentLogs = $logStmt->fetchAll();
           <label class="stat-label" for="f_title">Judul Properti</label>
           <div class="field-wrap">
             <input id="f_title" class="input" type="text" name="title" required value="<?= e((string)($editProp['title'] ?? '')) ?>" placeholder="Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong">
-            <button type="button" class="clear-btn hidden" data-clear-target="f_title">×</button>
+            <button type="button" class="clear-btn hidden" data-clear-target="f_title" aria-label="Bersihkan isian">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_province">Provinsi</label>
           <div class="field-wrap">
             <input id="f_province" class="input" type="text" name="province" list="dl_provinces" autocomplete="off" required value="<?= e((string)($editProp['province'] ?? '')) ?>" placeholder="Contoh: Bali">
-            <button type="button" class="clear-btn hidden" data-clear-target="f_province">×</button>
+            <button type="button" class="clear-btn hidden" data-clear-target="f_province" aria-label="Bersihkan isian">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_city">Kota / Kabupaten</label>
           <div class="field-wrap">
             <input id="f_city" class="input" type="text" name="city" list="dl_cities" autocomplete="off" data-city-province-map="<?= e(json_encode($acCitiesMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}') ?>" required value="<?= e((string)($editProp['city'] ?? '')) ?>" placeholder="Contoh: Badung">
-            <button type="button" class="clear-btn hidden" data-clear-target="f_city">×</button>
+            <button type="button" class="clear-btn hidden" data-clear-target="f_city" aria-label="Bersihkan isian">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_landmark">Patokan Terdekat (Stasiun, Wisata, atau Kampus)</label>
           <div class="field-wrap">
             <input id="f_landmark" class="input" type="text" name="landmark" list="dl_landmarks" autocomplete="off" required value="<?= e((string)($editProp['landmark'] ?? '')) ?>" placeholder="Contoh: 5 menit ke Pantai Batu Bolong">
-            <button type="button" class="clear-btn hidden" data-clear-target="f_landmark">×</button>
+            <button type="button" class="clear-btn hidden" data-clear-target="f_landmark" aria-label="Bersihkan isian">×</button>
           </div>
         </div>
         <div>
           <label class="stat-label" for="f_facilities">Fasilitas (pisahkan dengan koma)</label>
           <div class="field-wrap">
             <input id="f_facilities" class="input" type="text" name="facilities" value="<?= e((string)($editProp['facilities'] ?? '')) ?>" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir, SNI CHSE">
-            <button type="button" class="clear-btn hidden" data-clear-target="f_facilities">×</button>
+            <button type="button" class="clear-btn hidden" data-clear-target="f_facilities" aria-label="Bersihkan isian">×</button>
           </div>
           <div class="fac-chip-picker" data-fac-picker="#f_facilities" aria-label="Pilih fasilitas cepat">
             <?php foreach (['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ', 'Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Halal MUI', 'Kirim Luar Kota', 'Parkir Bus Wisata', 'SNI CHSE', 'Ramah Difabel'] as $fChip): ?>
@@ -818,7 +818,7 @@ $recentLogs = $logStmt->fetchAll();
           <label class="stat-label" for="f_wa">Nomor WhatsApp</label>
           <div class="field-wrap">
             <input id="f_wa" class="input" type="tel" name="whatsapp" value="<?= e((string)($editProp['whatsapp'] ?? $user['whatsapp'])) ?>" required>
-            <button type="button" class="clear-btn hidden" data-clear-target="f_wa">×</button>
+            <button type="button" class="clear-btn hidden" data-clear-target="f_wa" aria-label="Bersihkan isian">×</button>
           </div>
         </div>
       </div>
@@ -1108,7 +1108,7 @@ $recentLogs = $logStmt->fetchAll();
                 <form method="post" action="/delete_photo.php" style="position:absolute;top:2px;right:2px;margin:0;">
                   <?= csrf_field() ?>
                   <input type="hidden" name="photo_id" value="<?= (int)$ph['id'] ?>">
-                  <button type="submit" style="width:20px;height:20px;border:none;border-radius:999px;background:rgba(20,20,20,.8);color:#fff;font-size:.75rem;cursor:pointer;">×</button>
+                  <button type="submit" style="width:20px;height:20px;border:none;border-radius:999px;background:rgba(20,20,20,.8);color:#fff;font-size:.75rem;cursor:pointer;" aria-label="Tutup">×</button>
                 </form>
               </div>
               <?php endforeach; ?>

@@ -2059,7 +2059,7 @@ $destShowAllLabel = match ($cat) {
   <div class="modal-card">
     <div class="section-head">
       <h2 class="section-title"><?= e(t('compare_title')) ?></h2>
-      <button type="button" id="closeCompareModal" class="btn btn-sm"><?= e(t('close')) ?> ×</button>
+      <button type="button" id="closeCompareModal" class="btn btn-sm" aria-label="Tutup"><?= e(t('close')) ?> ×</button>
     </div>
     <div id="compareModalBody"></div>
   </div>
@@ -2330,7 +2330,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <h2 id="savedSpotsTitle" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Saved Places' : 'Disimpan' ?></h2>
         <p class="section-sub"><?= $lang === 'en' ? 'Places and areas you bookmarked.' : 'Daftar tempat dan area yang sempat Anda simpan.' ?></p>
       </div>
-      <button type="button" id="closeSavedSpotsModal" class="btn btn-sm"><?= e(t('close')) ?> ×</button>
+      <button type="button" id="closeSavedSpotsModal" class="btn btn-sm" aria-label="Tutup"><?= e(t('close')) ?> ×</button>
     </div>
     <div id="savedSpotsBody"></div>
   </div>

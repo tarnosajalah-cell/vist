@@ -523,7 +523,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
           <label class="stat-label" for="repTarget"><?= $lang === 'en' ? 'Listing Link or Property Name' : 'Tautan atau Nama Properti Terkait' ?></label>
           <div class="field-wrap">
             <input id="repTarget" class="input" type="text" name="target_url" required value="<?= $refSlug !== '' ? e(seo_base_url() . '/properti/' . $refSlug) : '' ?>" placeholder="https://vist.my.id/properti/...">
-            <button type="button" class="clear-btn hidden" data-clear-target="repTarget">×</button>
+            <button type="button" class="clear-btn hidden" data-clear-target="repTarget" aria-label="Bersihkan isian">×</button>
           </div>
         </div>
 
@@ -531,7 +531,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
           <label class="stat-label" for="repContact"><?= $lang === 'en' ? 'Your Email or WhatsApp' : 'Email atau WhatsApp Anda' ?></label>
           <div class="field-wrap">
             <input id="repContact" class="input" type="text" name="reporter_contact" required placeholder="<?= $lang === 'en' ? 'name@email.com or +62812xxxxxxxx' : 'nama@email.com atau 0812xxxxxxxx' ?>">
-            <button type="button" class="clear-btn hidden" data-clear-target="repContact">×</button>
+            <button type="button" class="clear-btn hidden" data-clear-target="repContact" aria-label="Bersihkan isian">×</button>
           </div>
         </div>
 

@@ -133,6 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <main id="mainContent" class="container section" style="max-width:460px;">
   <div class="panel">
+      <h1 class="section-title" style="margin-bottom:6px;"><?= $mode === 'register' ? 'Daftar Akun Mitra VIST' : 'Masuk ke Akun VIST' ?></h1>
     <div style="display:flex;gap:8px;margin-bottom:20px;">
       <a class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : '' ?>" style="flex:1;" href="/masuk"><?= $lang === 'en' ? 'Sign In' : 'Masuk' ?></a>
       <a class="btn btn-sm <?= $mode === 'register' ? 'btn-primary' : '' ?>" style="flex:1;" href="/daftar"><?= $lang === 'en' ? 'Register Host' : 'Daftar Pemilik' ?></a>
@@ -152,14 +153,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <label class="stat-label" for="authName"><?= $lang === 'en' ? 'Host / Property Name' : 'Nama Pemilik / Pengelola' ?></label>
         <div class="field-wrap">
           <input id="authName" class="input" type="text" name="name" required placeholder="<?= $lang === 'en' ? 'Example: Villa Sari Ubud' : 'Contoh: Ibu Sari Kos' ?>">
-          <button type="button" class="clear-btn hidden" data-clear-target="authName">×</button>
+          <button type="button" class="clear-btn hidden" data-clear-target="authName" aria-label="Bersihkan isian">×</button>
         </div>
       </div>
       <div>
         <label class="stat-label" for="authWa"><?= $lang === 'en' ? 'Active WhatsApp Number' : 'Nomor WhatsApp Aktif' ?></label>
         <div class="field-wrap">
           <input id="authWa" class="input" type="tel" name="whatsapp" required placeholder="0812xxxxxxxx">
-          <button type="button" class="clear-btn hidden" data-clear-target="authWa">×</button>
+          <button type="button" class="clear-btn hidden" data-clear-target="authWa" aria-label="Bersihkan isian">×</button>
         </div>
       </div>
       <?php endif; ?>
@@ -168,7 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <label class="stat-label" for="authEmail">Email</label>
         <div class="field-wrap">
           <input id="authEmail" class="input" type="email" name="email" required autocomplete="email" placeholder="<?= $lang === 'en' ? 'name@email.com' : 'nama@email.com' ?>">
-          <button type="button" class="clear-btn hidden" data-clear-target="authEmail">×</button>
+          <button type="button" class="clear-btn hidden" data-clear-target="authEmail" aria-label="Bersihkan isian">×</button>
         </div>
       </div>
 
