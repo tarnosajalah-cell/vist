@@ -144,7 +144,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <?= cms_render_safe_body((string)$cmsLegalDoc['body']) ?>
     <?php elseif ($page === 'syarat-ketentuan' && $lang === 'en'): ?>
       <h3>1. About VIST &amp; Our Role</h3>
-      <p>VIST (<strong>vist.my.id</strong>) is an open Indonesian directory for boarding rooms, homestays, apartments, and lodges. We provide a clear space for property owners to share their listings directly with travelers and tenants. VIST is <strong>not</strong> a property broker, landlord, or party to any rental contract.</p>
+      <p>VIST (<strong>vist.my.id</strong>) is an open Indonesian directory for boarding rooms, homestays, apartments, villas, regional souvenir shops, and local vehicle rentals. We provide a clear space for property owners to share their listings directly with travelers and tenants. VIST is <strong>not</strong> a property broker, landlord, or party to any rental contract.</p>
       <p>Following Indonesia Law No. 27 of 2022 on Personal Data Protection (UU PDP), you always remain in control of your personal data—you may view, update, or request permanent deletion at any time. We do not use third-party advertising trackers.</p>
 
       <h3>2. Direct Communication &amp; Payment</h3>
@@ -452,7 +452,21 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
           </tbody>
         </table>
       </div>
-    <?php else: ?>
+    
+      <h3 id="ketentuan-mitra-usaha">10. Strict Legal Terms for Souvenir &amp; Local Culinary Merchants</h3>
+      <ul>
+        <li><strong>Food Safety, Consumer Protection &amp; Halal Compliance:</strong> Every Souvenir &amp; Culinary partner must comply with Indonesian Law No. 18/2012 on Food (<em>UU Pangan</em>), Law No. 8/1999 on Consumer Protection (<em>UU Perlindungan Konsumen</em>), and Law No. 33/2014 on Halal Product Assurance (<em>UU JPH</em>), including holding valid BPOM / P-IRT / NIB permits where required by law.</li>
+        <li><strong>Honest Labeling &amp; Prohibited Goods:</strong> Merchants must state ingredients, net weight, expiry dates, and prices honestly. Selling expired, unsafe, counterfeit, illegal, or trademark/geographical-indication infringing products is strictly prohibited.</li>
+      </ul>
+
+      <h3>11. Strict Legal Terms for Vehicle Rental Partners (Cars, Motorbikes &amp; Tour Vans)</h3>
+      <ul>
+        <li><strong>Roadworthiness &amp; Traffic Law Compliance:</strong> Every Vehicle Rental partner must comply with Indonesian Law No. 22/2009 on Road Traffic and Land Transport (<em>UU LLAJ</em>). All listed vehicles must be legally owned or authorized (no disputed, stolen, or undocumented units), carry active vehicle registration (STNK) and tax, hold valid roadworthiness/KIR inspection where required for commercial transport, and meet safety standards (brakes, tires, lights, SNI helmets/seatbelts). Drivers provided by partners must hold a valid Indonesian driver's license (SIM) matching the vehicle class.</li>
+        <li><strong>Transparent Rates &amp; Full Party Liability:</strong> Partners must disclose rental rates, security deposits, overtime fees, and damage/insurance terms clearly upfront. Under Government Regulation No. 80/2019 (PMSE) and Indonesia's Electronic Information and Transactions Law (UU ITE), VIST acts solely as an intermediary directory; rental contracts, unit handovers, traffic fines (including ETLE), accidents, damages, or theft remain the sole legal responsibility of the rental provider and renter.</li>
+        <li><strong>Zero-Tolerance Enforcement:</strong> VIST reserves the right to immediately remove listings, suspend accounts permanently without refund, and cooperate with law enforcement authorities if any fraud, illegal product, or unlawful vehicle activity is reported or detected.</li>
+      </ul>
+
+      <?php else: ?>
       <h3><?= $lang === 'en' ? 'How to Report a Listing or Request Data Removal' : 'Cara Melaporkan Iklan atau Meminta Penghapusan Data' ?></h3>
       <p><?= $lang === 'en'
         ? 'If you spot a fake listing, suspected scam, photo copyright issue, or want to request personal data deletion under Indonesia Law No. 27/2022 (UU PDP), please let us know below. Our moderation team reviews every report within <strong>1×24 business hours</strong>.'
@@ -460,7 +474,21 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <?php if ($reportSuccess !== ''): ?>
         <div class="alert alert-ok" role="status" aria-live="polite"><?= e($reportSuccess) ?></div>
-      <?php endif; ?>
+      
+      <h3 id="ketentuan-mitra-usaha">10. Ketentuan Hukum Ketat Mitra Toko Oleh-Oleh &amp; Kuliner Khas</h3>
+      <ul>
+        <li><strong>Kepatuhan UU Pangan, Perlindungan Konsumen &amp; Halal:</strong> Setiap mitra Toko Oleh-Oleh &amp; Kuliner wajib mematuhi <strong>UU No. 18 Tahun 2012 tentang Pangan</strong>, <strong>UU No. 8 Tahun 1999 tentang Perlindungan Konsumen</strong>, serta <strong>UU No. 33 Tahun 2014 tentang Jaminan Produk Halal</strong>, termasuk memiliki izin usaha/edar yang berlaku (NIB, P-IRT, atau BPOM sesuai ketentuan jenis produk).</li>
+        <li><strong>Kejujuran Informasi &amp; Larangan Barang Terlarang:</strong> Mitra wajib mencantumkan harga, komposisi, status kehalalan, dan tanggal kedaluwarsa secara jujur. Dilarang keras memperdagangkan produk kedaluwarsa, mengandung bahan berbahaya, barang ilegal/palsu, atau melanggar hak merek dan indikasi geografis.</li>
+      </ul>
+
+      <h3>11. Ketentuan Hukum Ketat Mitra Rental Kendaraan (Mobil, Motor &amp; Minibus Wisata)</h3>
+      <ul>
+        <li><strong>Kepatuhan UU LLAJ &amp; Kelayakan Jalan:</strong> Setiap mitra Rental Kendaraan wajib mematuhi <strong>UU No. 22 Tahun 2009 tentang Lalu Lintas dan Angkutan Jalan (UU LLAJ)</strong>. Seluruh unit yang diiklankan wajib berstatus kepemilikan atau kuasa sah (dilarang keras memasarkan unit bodong, sengketa leasing/hukum, atau hasil tindak pidana), memiliki <strong>STNK dan pajak aktif</strong>, lulus uji berkala (<strong>KIR</strong> bila dipersyaratkan untuk angkutan wisata/komersial), berada dalam kondisi laik jalan (rem, ban, lampu, helm/sabuk pengaman SNI), serta pengemudi yang disediakan wajib memiliki <strong>SIM aktif</strong> sesuai golongan kendaraan.</li>
+        <li><strong>Transparansi Tarif &amp; Tanggung Jawab Mutlak Para Pihak:</strong> Mitra wajib menyampaikan rincian tarif sewa, syarat lepas kunci/supir, uang jaminan (<em>deposit</em>), denda keterlambatan, dan ketentuan risiko kerusakan secara transparan sebelum transaksi. Sesuai <strong>PP No. 80 Tahun 2019 (PMSE)</strong> dan <strong>UU ITE</strong>, VIST hanya bertindak sebagai direktori informasi perantara; segala perjanjian sewa, serah terima unit, pelanggaran lalu lintas (termasuk tilang elektronik/ETLE), kecelakaan, kerusakan, maupun kehilangan unit sepenuhnya menjadi tanggung jawab hukum antara penyedia rental dan penyewa.</li>
+        <li><strong>Tindakan Tegas Tanpa Toleransi:</strong> VIST berhak menurunkan iklan seketika, memblokir akun secara permanen tanpa pengembalian biaya paket, serta bekerja sama dengan aparat penegak hukum apabila ditemukan indikasi penipuan, pelanggaran hukum, atau laporan konsumen yang terverifikasi.</li>
+      </ul>
+
+    <?php endif; ?>
       <?php if ($reportError !== ''): ?>
         <div class="alert alert-err" role="alert" aria-live="assertive"><?= e($reportError) ?></div>
       <?php endif; ?>

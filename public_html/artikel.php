@@ -39,11 +39,14 @@ $pageTitle = $article
 $pageDesc = $article
     ? ($lang === 'en' && !empty($article['excerpt_en']) ? (string)$article['excerpt_en'] : (string)$article['excerpt_id'])
     : ($lang === 'en'
-        ? 'Human-crafted guides on Indonesian stays, tourism villages, souvenirs, and vehicle rentals inspired by live Google Trends Indonesia.'
-        : 'Artikel mendalam seputar wisata Nusantara, kos, apartemen, oleh-oleh, dan rental kendaraan dengan referensi Google Trends Indonesia.');
+        ? 'Human-crafted guides on Indonesian stays, tourism villages, souvenirs, and vehicle rentals curated by VIST Editorial.'
+        : 'Artikel mendalam seputar wisata Nusantara, kos, apartemen, oleh-oleh, dan rental kendaraan pilihan Redaksi VIST.');
 
 $canonicalUrl = $article ? ($base . '/artikel/' . (string)$article['slug']) : ($base . '/artikel');
 $ogImg = $article && !empty($article['cover_image']) ? ($base . (string)$article['cover_image']) : ($base . '/assets/og-default.webp');
+$csrfToken = csrf_token();
+$currentUser = current_user();
+$prefillName = is_array($currentUser) && !empty($currentUser['name']) ? (string)$currentUser['name'] : '';
 
 $schemas = [];
 if ($article) {
@@ -72,6 +75,26 @@ if ($article) {
     'type' => $article ? 'article' : 'website',
     'schemas' => $schemas,
 ]) ?>
+<meta name="csrf-token" content="<?= e($csrfToken) ?>">
+<style>
+.art-social-dock{margin-top:24px;padding:14px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.art-social-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.art-pill-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:.86rem;font-weight:600;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease,color .16s ease}
+.art-pill-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.art-pill-btn.is-active{background:rgba(13,148,136,.14);border-color:var(--accent);color:var(--accent)}
+.art-discuss-card{max-width:860px;margin:24px auto 0;padding:clamp(18px,3.5vw,30px);border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.art-starter-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.art-starter-chip{font-size:.78rem;padding:5px 11px;border-radius:999px;border:1px dashed var(--line);background:var(--surface-2);color:var(--muted);cursor:pointer;transition:border-color .15s,color .15s}
+.art-starter-chip:hover{border-color:var(--accent);color:var(--ink)}
+.art-comment-item{padding:14px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:10px}
+.art-comment-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:.84rem}
+.art-comment-author{font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.art-comment-meta{color:var(--muted);font-size:.78rem}
+.art-comment-body{margin:0;font-size:.94rem;line-height:1.62;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.art-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:.86rem;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:1200}
+.art-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.art-hp-field{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -94,6 +117,8 @@ if ($article) {
 
 <main id="mainContent" class="container" style="padding-top:24px;padding-bottom:48px;">
   <?php if ($article):
+    $artId = (int)$article['id'];
+    $cardKey = 'art-' . $artId;
     $artTitle = ($lang === 'en' && !empty($article['title_en'])) ? (string)$article['title_en'] : (string)$article['title_id'];
     $artExcerpt = ($lang === 'en' && !empty($article['excerpt_en'])) ? (string)$article['excerpt_en'] : (string)$article['excerpt_id'];
     $artBody = ($lang === 'en' && !empty($article['body_en'])) ? (string)$article['body_en'] : (string)$article['body_id'];
@@ -116,8 +141,7 @@ if ($article) {
           <span class="pill pill-ok"><?= e($catBadge) ?></span>
           <?php if (!empty($article['trend_keyword'])): ?>
             <span class="pill" style="background:rgba(13,148,136,.08);color:var(--accent);">
-              <?= $lang === 'en' ? 'Trend Ref:' : 'Referensi Tren:' ?> <?= e((string)$article['trend_keyword']) ?>
-              <?= !empty($article['trend_traffic']) ? ' · ' . e((string)$article['trend_traffic']) : '' ?>
+              <?= $lang === 'en' ? 'Trending Topic:' : 'Topik Populer:' ?> <?= e((string)$article['trend_keyword']) ?>
             </span>
           <?php endif; ?>
           <span style="font-size:.84rem;color:var(--muted);"><?= e($pubDate) ?> · <?= (int)$article['read_minutes'] ?> <?= $lang === 'en' ? 'min read' : 'mnt baca' ?></span>
@@ -132,10 +156,44 @@ if ($article) {
           <?php endforeach; ?>
         </div>
 
-        <div style="margin-top:28px;padding:16px 18px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <div class="art-social-dock" id="artSocialDock"
+             data-card-key="<?= e($cardKey) ?>"
+             data-title="<?= e($artTitle) ?>"
+             data-url="<?= e($canonicalUrl) ?>"
+             data-lang="<?= e($lang) ?>">
+          <div class="art-social-group">
+            <button type="button" class="art-pill-btn" id="artLikeBtn" aria-pressed="false">
+              <span id="artLikeIcon" aria-hidden="true">♡</span>
+              <span><?= $lang === 'en' ? 'Helpful' : 'Bermanfaat' ?></span>
+              <span id="artLikeCount">0</span>
+            </button>
+            <a href="#diskusiArtikel" class="art-pill-btn" id="artJumpDiscussBtn">
+              <span aria-hidden="true">💬</span>
+              <span><?= $lang === 'en' ? 'Discussion' : 'Diskusi' ?></span>
+              <span id="artCommentCount">0</span>
+            </a>
+            <button type="button" class="art-pill-btn" id="artSaveBtn" aria-pressed="false">
+              <span id="artSaveIcon" aria-hidden="true">☆</span>
+              <span id="artSaveLabel"><?= $lang === 'en' ? 'Save' : 'Simpan' ?></span>
+            </button>
+          </div>
+          <div class="art-social-group">
+            <button type="button" class="art-pill-btn" id="artShareBtn">
+              <span aria-hidden="true">↗</span>
+              <span><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></span>
+            </button>
+            <a class="art-pill-btn" id="artWaShareBtn"
+               href="https://wa.me/?text=<?= rawurlencode($artTitle . ' — ' . $canonicalUrl) ?>"
+               target="_blank" rel="noopener noreferrer">
+              <span>WhatsApp</span>
+            </a>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
           <div style="font-size:.86rem;color:var(--muted);">
-            <strong style="color:var(--ink);"><?= $lang === 'en' ? 'Source Reference:' : 'Referensi Topik:' ?></strong>
-            <?= e((string)$article['trend_source_ref']) ?> · <?= $lang === 'en' ? 'Curated by VIST Editorial AI' : 'Disusun oleh Redaksi Gemini Internal VIST' ?>
+            <strong style="color:var(--ink);"><?= $lang === 'en' ? 'VIST Editorial' : 'Redaksi VIST' ?></strong>
+            · <?= $lang === 'en' ? 'Indonesia Travel &amp; Living Insights' : 'Kurasi Wisata, Hunian &amp; Gaya Hidup Nusantara' ?>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a class="btn btn-sm btn-primary" href="/kategori/penginapan"><?= $lang === 'en' ? 'Find Stays' : 'Cari Penginapan' ?></a>
@@ -146,6 +204,65 @@ if ($article) {
         </div>
       </div>
     </article>
+
+    <section class="art-discuss-card" id="diskusiArtikel" aria-labelledby="diskusiHeading">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
+        <div>
+          <h2 id="diskusiHeading" style="font-size:1.18rem;margin:0;"><?= $lang === 'en' ? 'Reader Discussion' : 'Diskusi Pembaca' ?></h2>
+          <p style="font-size:.84rem;color:var(--muted);margin:4px 0 0;">
+            <?= $lang === 'en'
+              ? 'Safe, link-free community space. Share tips or ask fellow travelers.'
+              : 'Ruang berbagi aman tanpa spam tautan. Bagikan pengalaman atau tanya sesama pelancong.' ?>
+          </p>
+        </div>
+        <span class="pill" style="background:rgba(13,148,136,.1);color:var(--accent);font-size:.76rem;">
+          <?= $lang === 'en' ? 'Protected Community' : 'Komunitas Terjaga' ?>
+        </span>
+      </div>
+
+      <form id="artCommentForm" novalidate style="margin-bottom:18px;">
+        <input type="text" name="website_hp" id="artHpField" class="art-hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div style="display:grid;gap:10px;">
+          <input type="text" id="artAuthorInput" maxlength="48" value="<?= e($prefillName) ?>"
+                 placeholder="<?= $lang === 'en' ? 'Your name (optional)' : 'Nama panggilan kamu (opsional)' ?>"
+                 style="width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:.92rem;">
+          <textarea id="artCommentBody" rows="3" maxlength="400" required
+                    placeholder="<?= $lang === 'en' ? 'Write a helpful comment or question (no external links)...' : 'Tulis tanggapan, tips perjalanan, atau pertanyaan (tanpa tautan/link)...' ?>"
+                    style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:.94rem;resize:vertical;"></textarea>
+        </div>
+
+        <div class="art-starter-row" aria-label="<?= $lang === 'en' ? 'Quick comment ideas' : 'Ide komentar cepat' ?>">
+          <?php
+          $starters = $lang === 'en'
+            ? ['Very helpful travel tips!', 'Any recommended area to stay nearby?', 'Great guide for a family trip!']
+            : ['Tips perjalanannya sangat membantu!', 'Ada rekomendasi area menginap yang nyaman?', 'Cocok banget buat rencana liburan keluarga!'];
+          foreach ($starters as $st): ?>
+            <button type="button" class="art-starter-chip" data-starter="<?= e($st) ?>">+ <?= e($st) ?></button>
+          <?php endforeach; ?>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <label style="display:inline-flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" id="artTermsCheck" required>
+            <span><?= $lang === 'en' ? 'I agree to VIST Community Guidelines (respectful &amp; link-free).' : 'Saya setuju menjaga diskusi tetap sopan &amp; tanpa tautan spam.' ?></span>
+          </label>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="artCharCounter" style="font-size:.78rem;color:var(--muted);">0/400</span>
+            <button type="submit" class="btn btn-primary btn-sm" id="artSubmitCommentBtn">
+              <?= $lang === 'en' ? 'Post Comment' : 'Kirim Tanggapan' ?>
+            </button>
+          </div>
+        </div>
+        <div id="artCommentFeedback" role="status" aria-live="polite" style="font-size:.84rem;margin-top:8px;"></div>
+      </form>
+
+      <div id="artCommentList" aria-live="polite"></div>
+      <div id="artCommentPager" style="display:none;justify-content:space-between;align-items:center;margin-top:12px;">
+        <button type="button" class="btn btn-sm" id="artPrevPageBtn"><?= $lang === 'en' ? 'Previous' : 'Sebelumnya' ?></button>
+        <span id="artPageInfo" style="font-size:.82rem;color:var(--muted);"></span>
+        <button type="button" class="btn btn-sm" id="artNextPageBtn"><?= $lang === 'en' ? 'Next' : 'Berikutnya' ?></button>
+      </div>
+    </section>
 
     <section class="section" style="max-width:860px;margin:32px auto 0;">
       <div class="section-head">
@@ -172,12 +289,306 @@ if ($article) {
       </div>
     </section>
 
+    <div id="artToast" class="art-toast" role="status" aria-live="polite"></div>
+
+    <script>
+    (function(){
+      var dock = document.getElementById('artSocialDock');
+      if (!dock) return;
+      var cardKey = dock.getAttribute('data-card-key') || '';
+      var artTitle = dock.getAttribute('data-title') || document.title;
+      var artUrl = dock.getAttribute('data-url') || location.href;
+      var isEn = (dock.getAttribute('data-lang') || 'id') === 'en';
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+      var likeBtn = document.getElementById('artLikeBtn');
+      var likeIcon = document.getElementById('artLikeIcon');
+      var likeCountEl = document.getElementById('artLikeCount');
+      var commentCountEl = document.getElementById('artCommentCount');
+      var saveBtn = document.getElementById('artSaveBtn');
+      var saveIcon = document.getElementById('artSaveIcon');
+      var saveLabel = document.getElementById('artSaveLabel');
+      var shareBtn = document.getElementById('artShareBtn');
+      var waBtn = document.getElementById('artWaShareBtn');
+      var toastEl = document.getElementById('artToast');
+
+      var form = document.getElementById('artCommentForm');
+      var hpField = document.getElementById('artHpField');
+      var authorInput = document.getElementById('artAuthorInput');
+      var bodyInput = document.getElementById('artCommentBody');
+      var termsCheck = document.getElementById('artTermsCheck');
+      var charCounter = document.getElementById('artCharCounter');
+      var submitBtn = document.getElementById('artSubmitCommentBtn');
+      var feedbackEl = document.getElementById('artCommentFeedback');
+      var listEl = document.getElementById('artCommentList');
+      var pagerEl = document.getElementById('artCommentPager');
+      var prevBtn = document.getElementById('artPrevPageBtn');
+      var nextBtn = document.getElementById('artNextPageBtn');
+      var pageInfoEl = document.getElementById('artPageInfo');
+
+      var currentPage = 1;
+      var editMode = false;
+      var toastTimer = null;
+
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+      }
+
+      function setFeedback(msg, isErr) {
+        if (!feedbackEl) return;
+        feedbackEl.textContent = msg || '';
+        feedbackEl.style.color = isErr ? '#ef4444' : 'var(--accent)';
+      }
+
+      function apiPost(payload) {
+        payload.card_key = cardKey;
+        payload.csrf_token = csrf;
+        return fetch('/api_interactions.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+          body: JSON.stringify(payload)
+        }).then(function(r){ return r.json(); });
+      }
+
+      function loadSummary() {
+        fetch('/api_interactions.php?action=summary&keys=' + encodeURIComponent(cardKey), { credentials: 'same-origin' })
+          .then(function(r){ return r.json(); })
+          .then(function(d){
+            if (!d || !d.ok || !d.items || !d.items[cardKey]) return;
+            var it = d.items[cardKey];
+            if (likeCountEl) likeCountEl.textContent = String(it.likes || 0);
+            if (commentCountEl) commentCountEl.textContent = String(it.comments || 0);
+            var liked = !!it.liked;
+            if (likeBtn) {
+              likeBtn.classList.toggle('is-active', liked);
+              likeBtn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+            }
+            if (likeIcon) likeIcon.textContent = liked ? '♥' : '♡';
+          }).catch(function(){});
+      }
+
+      // Bookmark state (100% local, zero tracker)
+      var saveKey = 'vist_saved_art_' + cardKey;
+      function syncBookmarkUI() {
+        var saved = false;
+        try { saved = localStorage.getItem(saveKey) === '1'; } catch (e) {}
+        if (saveBtn) {
+          saveBtn.classList.toggle('is-active', saved);
+          saveBtn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+        }
+        if (saveIcon) saveIcon.textContent = saved ? '★' : '☆';
+        if (saveLabel) saveLabel.textContent = saved ? (isEn ? 'Saved' : 'Tersimpan') : (isEn ? 'Save' : 'Simpan');
+      }
+      syncBookmarkUI();
+
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function(){
+          var next = true;
+          try {
+            next = localStorage.getItem(saveKey) !== '1';
+            if (next) localStorage.setItem(saveKey, '1'); else localStorage.removeItem(saveKey);
+          } catch (e) {}
+          syncBookmarkUI();
+          showToast(next ? (isEn ? 'Article saved to this device' : 'Artikel disimpan di perangkat ini') : (isEn ? 'Removed from saved' : 'Dihapus dari daftar simpan'));
+        });
+      }
+
+      if (likeBtn) {
+        likeBtn.addEventListener('click', function(){
+          likeBtn.disabled = true;
+          apiPost({ action: 'toggle_like' }).then(function(d){
+            likeBtn.disabled = false;
+            if (!d || !d.ok) { showToast((d && d.error) || (isEn ? 'Please try again.' : 'Coba lagi sebentar ya.')); return; }
+            if (likeCountEl) likeCountEl.textContent = String(d.likes || 0);
+            var liked = !!d.liked;
+            likeBtn.classList.toggle('is-active', liked);
+            likeBtn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+            if (likeIcon) likeIcon.textContent = liked ? '♥' : '♡';
+          }).catch(function(){ likeBtn.disabled = false; });
+        });
+      }
+
+      if (shareBtn) {
+        shareBtn.addEventListener('click', function(){
+          apiPost({ action: 'track_share' }).catch(function(){});
+          if (navigator.share) {
+            navigator.share({ title: artTitle, url: artUrl }).catch(function(){});
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(artUrl).then(function(){
+              showToast(isEn ? 'Article link copied!' : 'Tautan artikel berhasil disalin!');
+            }).catch(function(){});
+          } else {
+            showToast(artUrl);
+          }
+        });
+      }
+
+      if (waBtn) {
+        waBtn.addEventListener('click', function(){
+          apiPost({ action: 'track_share' }).catch(function(){});
+        });
+      }
+
+      if (bodyInput && charCounter) {
+        bodyInput.addEventListener('input', function(){
+          charCounter.textContent = bodyInput.value.length + '/400';
+        });
+      }
+
+      document.querySelectorAll('.art-starter-chip').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          if (!bodyInput) return;
+          bodyInput.value = btn.getAttribute('data-starter') || '';
+          bodyInput.focus();
+          if (charCounter) charCounter.textContent = bodyInput.value.length + '/400';
+        });
+      });
+
+      function renderComments(data) {
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        var rows = (data && data.comments) || [];
+        var pg = (data && data.pagination) || { page: 1, total: 0, total_pages: 1, has_prev: false, has_next: false };
+        if (commentCountEl) commentCountEl.textContent = String(pg.total || 0);
+
+        if (data && data.mine) {
+          if (data.mine.can_edit) {
+            editMode = true;
+            if (submitBtn) submitBtn.textContent = isEn ? 'Update Comment (1x)' : 'Perbarui Tanggapan (1x)';
+            if (bodyInput && !bodyInput.value) {
+              bodyInput.value = data.mine.body || '';
+              if (charCounter) charCounter.textContent = bodyInput.value.length + '/400';
+            }
+          } else {
+            editMode = false;
+            if (submitBtn) {
+              submitBtn.disabled = true;
+              submitBtn.textContent = isEn ? 'Comment Posted' : 'Tanggapan Terkirim';
+            }
+          }
+        }
+
+        if (!rows.length) {
+          var emptyP = document.createElement('p');
+          emptyP.style.cssText = 'font-size:.88rem;color:var(--muted);margin:6px 0 0;';
+          emptyP.textContent = isEn ? 'No comments yet. Be the first to share your thoughts!' : 'Belum ada tanggapan. Jadilah pembaca pertama yang berbagi cerita!';
+          listEl.appendChild(emptyP);
+        } else {
+          rows.forEach(function(c){
+            var item = document.createElement('div');
+            item.className = 'art-comment-item';
+
+            var head = document.createElement('div');
+            head.className = 'art-comment-head';
+
+            var author = document.createElement('span');
+            author.className = 'art-comment-author';
+            author.textContent = c.author_name || (isEn ? 'Reader' : 'Pembaca VIST');
+            if (c.is_mine) {
+              var badge = document.createElement('span');
+              badge.className = 'fac-tag';
+              badge.textContent = isEn ? 'You' : 'Kamu';
+              author.appendChild(badge);
+            }
+
+            var meta = document.createElement('span');
+            meta.className = 'art-comment-meta';
+            meta.textContent = (c.created_at || '').slice(0, 16) + (c.edit_count > 0 ? (isEn ? ' · edited' : ' · diedit') : '');
+
+            head.appendChild(author);
+            head.appendChild(meta);
+
+            var body = document.createElement('p');
+            body.className = 'art-comment-body';
+            body.textContent = c.body || '';
+
+            item.appendChild(head);
+            item.appendChild(body);
+            listEl.appendChild(item);
+          });
+        }
+
+        if (pagerEl) {
+          if (pg.total_pages > 1) {
+            pagerEl.style.display = 'flex';
+            if (prevBtn) prevBtn.disabled = !pg.has_prev;
+            if (nextBtn) nextBtn.disabled = !pg.has_next;
+            if (pageInfoEl) pageInfoEl.textContent = pg.page + ' / ' + pg.total_pages;
+          } else {
+            pagerEl.style.display = 'none';
+          }
+        }
+      }
+
+      function loadComments(page) {
+        currentPage = page || 1;
+        fetch('/api_interactions.php?action=comments&card_key=' + encodeURIComponent(cardKey) + '&page=' + currentPage, { credentials: 'same-origin' })
+          .then(function(r){ return r.json(); })
+          .then(function(d){ if (d && d.ok) renderComments(d); })
+          .catch(function(){});
+      }
+
+      if (prevBtn) prevBtn.addEventListener('click', function(){ if (currentPage > 1) loadComments(currentPage - 1); });
+      if (nextBtn) nextBtn.addEventListener('click', function(){ loadComments(currentPage + 1); });
+
+      if (form) {
+        form.addEventListener('submit', function(ev){
+          ev.preventDefault();
+          var text = (bodyInput ? bodyInput.value : '').trim();
+          if (text.length < 3) {
+            setFeedback(isEn ? 'Please write at least 3 characters.' : 'Tulis minimal 3 karakter ya.', true);
+            return;
+          }
+          if (!editMode && termsCheck && !termsCheck.checked) {
+            setFeedback(isEn ? 'Please accept the community guidelines first.' : 'Centang persetujuan diskusi sopan terlebih dahulu.', true);
+            return;
+          }
+          if (submitBtn) submitBtn.disabled = true;
+          setFeedback(isEn ? 'Sending...' : 'Mengirim tanggapan...', false);
+          apiPost({
+            action: editMode ? 'edit_comment' : 'add_comment',
+            author_name: authorInput ? authorInput.value.trim() : '',
+            body: text,
+            terms_accepted: termsCheck && termsCheck.checked ? 1 : 0,
+            website_hp: hpField ? hpField.value : ''
+          }).then(function(d){
+            if (submitBtn) submitBtn.disabled = false;
+            if (!d || !d.ok) {
+              setFeedback((d && d.error) || (isEn ? 'Unable to post comment.' : 'Tanggapan belum dapat diterbitkan.'), true);
+              return;
+            }
+            setFeedback(d.notice || (isEn ? 'Comment published.' : 'Tanggapan berhasil diterbitkan.'), false);
+            if (!editMode && bodyInput) {
+              bodyInput.value = '';
+              if (charCounter) charCounter.textContent = '0/400';
+            }
+            loadSummary();
+            loadComments(1);
+          }).catch(function(){
+            if (submitBtn) submitBtn.disabled = false;
+            setFeedback(isEn ? 'Connection error. Please try again.' : 'Koneksi terganggu. Coba lagi sebentar ya.', true);
+          });
+        });
+      }
+
+      loadSummary();
+      loadComments(1);
+      apiPost({ action: 'track_view' }).catch(function(){});
+    })();
+    </script>
+
   <?php else: ?>
     <div class="section-head" style="margin-bottom:20px;">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Google Trends · VIST Editorial' : 'Referensi Google Trends · Jurnal VIST' ?></span>
-        <h1 class="section-title" style="font-size:clamp(1.45rem,3vw,2rem);"><?= $lang === 'en' ? 'VIST Travel & Living Journal' : 'Jurnal Wisata, Hunian & Gaya Hidup VIST' ?></h1>
-        <p class="section-sub"><?= $lang === 'en' ? 'Practical stories written in a natural editorial voice from live Indonesian search trends.' : 'Bacaan ringan dan praktis seputar liburan, kos, kuliner daerah, dan transportasi berdasarkan tren pencarian Indonesia.' ?></p>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'VIST Editorial · Indonesia Trends' : 'Jurnal VIST · Tren Nusantara' ?></span>
+        <h1 class="section-title" style="font-size:clamp(1.45rem,3vw,2rem);"><?= $lang === 'en' ? 'VIST Travel &amp; Living Journal' : 'Jurnal Wisata, Hunian &amp; Gaya Hidup VIST' ?></h1>
+        <p class="section-sub"><?= $lang === 'en' ? 'Practical stories written in a natural editorial voice covering travel, stays, local culinary, and mobility across Indonesia.' : 'Bacaan ringan dan praktis dari Redaksi VIST seputar liburan, kos, kuliner daerah, dan transportasi Nusantara.' ?></p>
       </div>
     </div>
     <div class="grid-3">

@@ -169,7 +169,7 @@ $inqDurations = inquiry_allowed_durations($lang);
         <?php if (!empty($photos[0]['file_path'])): ?>
           <img id="galleryMainImg" src="/<?= e($photos[0]['file_path']) ?>" alt="<?= e($prop['title']) ?>" width="800" height="500">
         <?php else: ?>
-          <img id="galleryMainImg" src="/assets/studio-vist.webp" alt="<?= e($prop['title']) ?>" width="800" height="500">
+          <img id="galleryMainImg" src="<?= e(seo_category_default_cover((string)($prop['category'] ?? ''), (int)($prop['id'] ?? 0))) ?>" alt="<?= e($prop['title']) ?>" width="800" height="500">
         <?php endif; ?>
       </div>
 
@@ -673,7 +673,7 @@ $inqDurations = inquiry_allowed_durations($lang);
     </div>
     <div class="grid-3">
       <?php foreach ($related as $r):
-        $rCover = !empty($r['cover_photo']) ? '/' . ltrim((string)$r['cover_photo'], '/') : '/assets/studio-vist.webp';
+        $rCover = !empty($r['cover_photo']) ? '/' . ltrim((string)$r['cover_photo'], '/') : seo_category_default_cover((string)($r['category'] ?? ''), (int)($r['id'] ?? 0));
       ?>
       <article class="card">
         <a class="card-media" href="/properti/<?= e($r['slug']) ?>">

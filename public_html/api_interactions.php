@@ -165,6 +165,9 @@ if ($action === 'track_view') {
 }
 
 if ($action === 'add_comment' || $action === 'edit_comment') {
+    if (trim((string)($input['website_hp'] ?? '')) !== '') {
+        json_out(['ok' => true, 'notice' => 'Terima kasih atas partisipasi kamu.']);
+    }
     if (!check_rate_limit('card_comment', $ip, 10, 300)) {
         json_out(['ok' => false, 'error' => 'Terlalu banyak percobaan komentar. Tunggu beberapa menit.'], 429);
     }

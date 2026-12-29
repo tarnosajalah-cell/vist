@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $legalAck = (string)($_POST['listing_legal_ack'] ?? '') === '1';
         if (!$legalAck) {
-            $flashErr = 'Centang pernyataan keabsahan data dan hak cipta foto terlebih dahulu.';
+            $flashErr = 'Centang pernyataan keabsahan data, legalitas usaha/unit, dan Syarat & Ketentuan VIST terlebih dahulu.';
         } elseif (!in_array($cat, $allowedCats, true) || !in_array($unit, $allowedUnits, true)) {
             $flashErr = 'Kategori atau satuan harga tidak valid.';
         } elseif (!$shortCheck['ok']) {
@@ -984,7 +984,7 @@ $recentLogs = $logStmt->fetchAll();
 
       <label class="consent-box">
         <input type="checkbox" name="listing_legal_ack" value="1" required>
-        <span>Saya menyatakan data properti ini akurat, saya berwenang menayangkannya, dan foto yang diunggah tidak melanggar hak cipta pihak lain sesuai <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat & Ketentuan</a>.</span>
+        <span>Saya menyatakan seluruh data iklan (Hunian / Toko Oleh-Oleh / Rental Kendaraan) akurat, legal &amp; sesuai peraturan perundang-undangan RI (UU Perlindungan Konsumen, UU Pangan/Halal &amp; BPOM/P-IRT untuk Oleh-Oleh, serta UU LLAJ/STNK-SIM-Laik Jalan untuk Rental), foto bebas pelanggaran hak cipta, dan saya tunduk penuh pada <a href="/syarat-ketentuan#ketentuan-mitra-usaha" target="_blank" rel="noopener noreferrer">Syarat & Ketentuan</a>.</span>
       </label>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;">

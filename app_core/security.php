@@ -1,6 +1,25 @@
 <?php
 declare(strict_types=1);
 
+if (!function_exists('mb_strlen')) {
+    function mb_strlen(string $s, ?string $enc = null): int {
+        return preg_match_all('/./us', $s, $m) !== false ? count($m[0]) : strlen($s);
+    }
+}
+if (!function_exists('mb_substr')) {
+    function mb_substr(string $s, int $start, ?int $len = null, ?string $enc = null): string {
+        $chars = preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY);
+        if (!is_array($chars)) { return $len === null ? substr($s, $start) : substr($s, $start, $len); }
+        return implode('', array_slice($chars, $start, $len));
+    }
+}
+if (!function_exists('mb_strtolower')) {
+    function mb_strtolower(string $s, ?string $enc = null): string {
+        return strtolower($s);
+    }
+}
+
+
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/waf.php';
 

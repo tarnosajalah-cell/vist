@@ -178,3 +178,25 @@ function seo_property_schemas(array $prop, array $photos): array {
 
     return [$lodging, $breadcrumb, $faq];
 }
+
+function seo_category_default_cover(string $cat, int $seed = 0): string {
+    $c = strtolower(trim($cat));
+    $pools = [
+        'oleh-oleh' => [
+            '/assets/cat-oleholeh-bakpia.webp',
+            '/assets/cat-oleholeh-kopi-batik.webp',
+            '/assets/cat-oleholeh-kue-tradisional.webp',
+        ],
+        'rental' => [
+            '/assets/cat-rental-mpv-bali.webp',
+            '/assets/cat-rental-motor-scooter.webp',
+            '/assets/cat-rental-hiace-wisata.webp',
+        ],
+        'kos' => ['/assets/card-kos.webp'],
+        'apartemen' => ['/assets/hero-apartemen-skyline.webp'],
+        'homestay' => ['/assets/card-homestay.webp'],
+        'villa' => ['/assets/hero-ubud-villa.webp'],
+    ];
+    $list = $pools[$c] ?? ['/assets/studio-vist.webp'];
+    return $list[abs($seed) % count($list)];
+}

@@ -21,7 +21,7 @@ function ensure_editorial_articles_table(PDO $pdo): void {
                 slug VARCHAR(180) NOT NULL UNIQUE,
                 trend_keyword VARCHAR(140) NOT NULL DEFAULT '',
                 trend_traffic VARCHAR(40) NOT NULL DEFAULT '',
-                trend_source_ref VARCHAR(255) NOT NULL DEFAULT 'Google Trends Indonesia',
+                trend_source_ref VARCHAR(255) NOT NULL DEFAULT 'Redaksi VIST',
                 title_id VARCHAR(200) NOT NULL,
                 title_en VARCHAR(200) NOT NULL DEFAULT '',
                 excerpt_id VARCHAR(320) NOT NULL DEFAULT '',
@@ -54,23 +54,23 @@ function editorial_seed_initial_articles(PDO $pdo): void {
             'slug' => 'panduan-liburan-hemat-desa-wisata-yogyakarta-dan-bali',
             'trend_keyword' => 'Liburan Desa Wisata Nusantara',
             'trend_traffic' => '50K+ pencarian',
-            'trend_source_ref' => 'Google Trends Indonesia (ID)',
+            'trend_source_ref' => 'Redaksi VIST · Tren Indonesia',
             'title_id' => 'Mengapa Desa Wisata Kini Lebih Dicari daripada Hotel Besar di Pusat Kota?',
             'title_en' => 'Why Indonesian Tourism Villages Are Outpacing Big-City Hotels This Season',
             'excerpt_id' => 'Tren pencarian liburan di Indonesia bergeser ke suasana tenang, homestay milik warga, dan pengalaman kuliner lokal tanpa antrean panjang.',
             'excerpt_en' => 'Indonesian travel searches are shifting toward quiet village stays, local-hosted homestays, and authentic culinary trails without crowded queues.',
-            'body_id' => "Beberapa bulan terakhir, pola pencarian wisata di Google Trends Indonesia menunjukkan perubahan yang cukup jelas. Alih-alih hanya mencari hotel berbintang di titik macet pusat kota, banyak keluarga dan pekerja jarak jauh mulai melirik desa wisata seperti Pancoh di Sleman, pinggiran Ubud, hingga kawasan sejuk Dieng dan Batu.\n\nAlasannya sederhana dan sangat masuk akal: ritme liburan terasa jauh lebih manusiawi. Bangun pagi dengan udara sawah, ngobrol langsung bersama pemilik homestay, lalu mencicipi sarapan rumahan memberi pengalaman yang sulit ditiru kamar hotel standar. Dari sisi anggaran, menginap di homestay atau penginapan lokal langsung ke pemilik juga menghemat selisih biaya perantara hingga puluhan persen.\n\nAgar perjalanan tetap nyaman, ada tiga hal praktis yang layak disiapkan sebelum berangkat. Pertama, pastikan akses kendaraan dari stasiun atau bandara sudah jelas—jika membawa keluarga, menyewa mobil lokal dengan supir yang hafal jalur desa jauh lebih hemat tenaga. Kedua, tanyakan ketersediaan parkir, sinyal internet, dan jam check-in langsung ke pengelola lewat WhatsApp sebelum transfer uang muka. Ketiga, sisihkan waktu setengah hari untuk mampir ke toko oleh-oleh dan sentra kerajinan warga setempat agar perjalanan membawa pulang cerita sekaligus mendukung ekonomi lokal.",
-            'body_en' => "Over the past few months, search patterns on Google Trends Indonesia reveal a clear shift in how travelers plan their getaways. Rather than crowding into big-city hotels surrounded by traffic, families and remote workers are increasingly searching for tranquil tourism villages such as Pancoh in Sleman, the outskirts of Ubud, and the cool highlands of Dieng and Batu.\n\nThe appeal is refreshingly practical: the pace feels genuinely human. Waking up to rice-field air, chatting directly with local hosts, and enjoying home-cooked breakfasts offer warmth that cookie-cutter rooms rarely match. Booking directly with homestay and lodge owners also avoids steep third-party platform commissions.\n\nTo make the most of a village stay, prepare three simple details ahead of time. Confirm your transport from the nearest station or airport—hiring a local rental car with a driver who knows rural roads saves hours. Verify parking, Wi-Fi stability, and check-in hours directly with the host before sending any deposit. Finally, leave half a day to visit neighborhood souvenir shops and craft studios so your trip supports the community directly.",
+            'body_id' => "Beberapa bulan terakhir, pola pencarian wisata di Indonesia menunjukkan perubahan yang cukup jelas. Alih-alih hanya mencari hotel berbintang di titik macet pusat kota, banyak keluarga dan pekerja jarak jauh mulai melirik desa wisata seperti Pancoh di Sleman, pinggiran Ubud, hingga kawasan sejuk Dieng dan Batu.\n\nAlasannya sederhana dan sangat masuk akal: ritme liburan terasa jauh lebih manusiawi. Bangun pagi dengan udara sawah, ngobrol langsung bersama pemilik homestay, lalu mencicipi sarapan rumahan memberi pengalaman yang sulit ditiru kamar hotel standar. Dari sisi anggaran, menginap di homestay atau penginapan lokal langsung ke pemilik juga menghemat selisih biaya perantara hingga puluhan persen.\n\nAgar perjalanan tetap nyaman, ada tiga hal praktis yang layak disiapkan sebelum berangkat. Pertama, pastikan akses kendaraan dari stasiun atau bandara sudah jelas—jika membawa keluarga, menyewa mobil lokal dengan supir yang hafal jalur desa jauh lebih hemat tenaga. Kedua, tanyakan ketersediaan parkir, sinyal internet, dan jam check-in langsung ke pengelola lewat WhatsApp sebelum transfer uang muka. Ketiga, sisihkan waktu setengah hari untuk mampir ke toko oleh-oleh dan sentra kerajinan warga setempat agar perjalanan membawa pulang cerita sekaligus mendukung ekonomi lokal.",
+            'body_en' => "Over the past few months, travel search patterns across Indonesia reveal a clear shift in how travelers plan their getaways. Rather than crowding into big-city hotels surrounded by traffic, families and remote workers are increasingly searching for tranquil tourism villages such as Pancoh in Sleman, the outskirts of Ubud, and the cool highlands of Dieng and Batu.\n\nThe appeal is refreshingly practical: the pace feels genuinely human. Waking up to rice-field air, chatting directly with local hosts, and enjoying home-cooked breakfasts offer warmth that cookie-cutter rooms rarely match. Booking directly with homestay and lodge owners also avoids steep third-party platform commissions.\n\nTo make the most of a village stay, prepare three simple details ahead of time. Confirm your transport from the nearest station or airport—hiring a local rental car with a driver who knows rural roads saves hours. Verify parking, Wi-Fi stability, and check-in hours directly with the host before sending any deposit. Finally, leave half a day to visit neighborhood souvenir shops and craft studios so your trip supports the community directly.",
             'category_tag' => 'wisata',
             'read_minutes' => 3,
-            'cover_image' => '/assets/dest/yogyakarta.webp',
+            'cover_image' => '/assets/cat-oleholeh-bakpia.webp',
             'model_used' => 'editorial-seed',
         ],
         [
             'slug' => 'cara-cerdas-pilih-kos-dan-apartemen-dekat-kampus-kantor',
             'trend_keyword' => 'Kos Eksklusif & Apartemen Dekat KRL',
             'trend_traffic' => '20K+ pencarian',
-            'trend_source_ref' => 'Google Trends Indonesia (ID)',
+            'trend_source_ref' => 'Redaksi VIST · Tren Indonesia',
             'title_id' => 'Checklist 5 Menit Sebelum Deal Kos atau Apartemen Dekat Kampus & Jalur KRL',
             'title_en' => 'A 5-Minute Checklist Before Signing a Boarding Room or City Apartment Near Transit',
             'excerpt_id' => 'Jangan hanya terpaku pada foto kamar yang terang—cek sirkulasi udara, skema token listrik, hingga jarak jalan kaki ke transportasi umum.',
@@ -86,7 +86,7 @@ function editorial_seed_initial_articles(PDO $pdo): void {
             'slug' => 'tips-buru-oleh-oleh-dan-sewa-kendaraan-saat-liburan',
             'trend_keyword' => 'Rental Mobil & Oleh-Oleh Khas Daerah',
             'trend_traffic' => '20K+ pencarian',
-            'trend_source_ref' => 'Google Trends Indonesia (ID)',
+            'trend_source_ref' => 'Redaksi VIST · Tren Indonesia',
             'title_id' => 'Strategi Mengatur Sewa Kendaraan & Belanja Oleh-Oleh Agar Liburan Bebas Drama',
             'title_en' => 'Smart Ways to Plan Local Vehicle Rentals and Regional Souvenir Shopping',
             'excerpt_id' => 'Dari memilih lepas kunci atau pakai supir sampai cara memastikan oleh-oleh makanan tetap segar saat dibawa pulang naik pesawat atau kereta.',
@@ -204,7 +204,7 @@ function editorial_pick_best_trend(array $trends): array {
         'keyword' => 'Rekomendasi Wisata & Hunian Nyaman Indonesia ' . date('Y'),
         'traffic' => 'Tren Musiman',
         'news_title' => 'Tren perjalanan domestik, homestay lokal, kuliner daerah, dan rental kendaraan di Indonesia',
-        'news_source' => 'Google Trends Indonesia',
+        'news_source' => 'Redaksi VIST',
     ];
 }
 
@@ -244,7 +244,7 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false): array {
     $newsSource = (string)($picked['news_source'] ?: 'Google Trends Indonesia');
     $todayLabel = date('d M Y');
 
-    $sysPrompt = "Kamu adalah jurnalis majalah gaya hidup & perjalanan Indonesia senior (seperti Kompas Travel / Manual Jakarta) untuk situs VIST (vist.my.id — direktori penginapan, homestay, kos, apartemen, toko oleh-oleh, dan rental kendaraan lokal Indonesia).\n"
+    $sysPrompt = "Kamu adalah jurnalis majalah gaya hidup & perjalanan Indonesia senior (dengan gaya penulisan majalah perjalanan modern) untuk situs VIST (vist.my.id — direktori penginapan, homestay, kos, apartemen, toko oleh-oleh, dan rental kendaraan lokal Indonesia).\n"
         . "ATURAN GAYA PENULISAN MANUSIAWI (WAJIB):\n"
         . "1. Tulis artikel yang hangat, tajam, konkret, dan terasa 100% ditulis manusia berpengalaman.\n"
         . "2. DILARANG KERAS memakai klise AI seperti 'Dalam era digital saat ini', 'Tidak dapat dipungkiri', 'Kesimpulannya', 'Sebagai AI', atau daftar bernomor yang kaku.\n"
@@ -313,7 +313,7 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false): array {
 
     $cover = editorial_cover_for_category($catTag);
     $modelUsed = (string)($res['model_used'] ?? 'gemini-2.5-flash-lite');
-    $srcRef = 'Google Trends Indonesia · ' . $todayLabel . ($newsSource !== '' && $newsSource !== 'Google Trends Indonesia' ? ' (' . $newsSource . ')' : '');
+    $srcRef = 'Redaksi VIST · ' . $todayLabel;
 
     $ins = $pdo->prepare(
         "INSERT INTO vist_editorial_articles
