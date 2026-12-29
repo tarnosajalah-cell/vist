@@ -619,6 +619,6 @@ if ($article) {
     </div>
   <?php endif; ?>
 </main>
-<script src="/assets/app.js?v=101" defer></script>
+<script src="/assets/app.js?v=102" defer></script>
 </body>
 </html>

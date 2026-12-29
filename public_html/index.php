@@ -80,7 +80,7 @@ $sort = trim((string)($_GET['sort'] ?? 'terbaru'));
 $maxPrice = max(0, (int)($_GET['max_price'] ?? 0));
 $minPrice = max(0, (int)($_GET['min_price'] ?? 0));
 $facFilter = strtolower(trim((string)($_GET['fac'] ?? '')));
-$allowedFacFilters = ['putra', 'putri', 'campur', 'ac', 'km-dalam', 'wifi', 'parkir', 'dapur', 'furnished', 'dekat-stasiun'];
+$allowedFacFilters = ['putra', 'putri', 'campur', 'ac', 'km-dalam', 'wifi', 'parkir', 'dapur', 'furnished', 'dekat-stasiun', 'chse', 'ramah-difabel'];
 if (!in_array($facFilter, $allowedFacFilters, true)) {
     $facFilter = '';
 }
@@ -146,6 +146,8 @@ if ($facFilter !== '') {
         'wifi' => ['(p.facilities LIKE ? OR p.facilities LIKE ?)', ['%wi-fi%', '%wifi%']],
         'parkir' => ['(p.facilities LIKE ? OR p.title LIKE ?)', ['%parkir%', '%parkir%']],
         'dapur' => ['(p.facilities LIKE ? OR p.title LIKE ?)', ['%dapur%', '%dapur%']],
+    'chse' => ['(p.facilities LIKE ? OR p.description LIKE ?)', ['%chse%', '%chse%']],
+    'ramah-difabel' => ['(p.facilities LIKE ? OR p.description LIKE ?)', ['%difabel%', '%aksesibel%']],
         'furnished' => ['(p.facilities LIKE ? OR p.title LIKE ?)', ['%furnished%', '%furnished%']],
         'dekat-stasiun' => ['(p.landmark LIKE ? OR p.landmark LIKE ? OR p.landmark LIKE ? OR p.title LIKE ?)', ['%stasiun%', '%krl%', '%mrt%', '%stasiun%']],
     ];
@@ -428,6 +430,7 @@ $schemas = [
       <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
     </a>
     <nav class="nav-actions">
+      <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
       <div class="lang-pill" aria-label="Language">
         <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
         <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
@@ -484,7 +487,7 @@ $schemas = [
               <?php elseif ($cat !== ''): ?>
                 <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
               <?php else: ?>
-                <h1><?= e((string)$ch['title']) ?></h1>
+                <h1><?= e(trim((string)($ch['title'] ?? '')) !== '' ? (string)$ch['title'] : t('hero_title')) ?></h1>
               <?php endif; ?>
             <?php else: ?>
               <h2><?= e((string)$ch['title']) ?></h2>
@@ -499,7 +502,7 @@ $schemas = [
         </div>
       <?php else: ?>
       <div class="hero-slide<?= $initialSlide === 0 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 0 ? '/assets/hero-beach.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
+        <img src="<?= $initialSlide === 0 ? ($cat === 'oleh-oleh' ? '/assets/cat-oleholeh-bakpia.webp' : ($cat === 'rental' ? '/assets/cat-rental-mpv-bali.webp' : '/assets/hero-beach.webp')) : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
           <span class="glass-pill"><?= $activeCityName !== '' ? ($lang === 'en' ? 'Explore ' . e($activeCityName) : 'Jelajah ' . e($activeCityName)) : ($lang === 'en' ? 'Beachfront & Villas' : 'Pantai & Vila Tropis') ?></span>
@@ -511,7 +514,7 @@ $schemas = [
         <?php else: ?>
           <h1><?= e(t('hero_title')) ?></h1>
         <?php endif; ?>
-        <p><?= e(t('hero_sub')) ?></p>
+        <p><?= e($cat === 'oleh-oleh' ? ($lang === 'en' ? 'Discover trusted regional souvenir shops, local coffee, batik, and culinary specialties directly from local artisans with 0% commission.' : 'Temukan toko oleh-oleh, jajanan khas, kopi daerah, dan batik langsung dari pengrajin lokal tanpa komisi perantara.') : ($cat === 'rental' ? ($lang === 'en' ? 'Rent well-maintained cars, motorbikes, and tour minibuses directly from verified local operators with transparent daily rates.' : 'Sewa mobil, motor, dan minibus wisata terawat langsung dari pengelola lokal dengan tarif harian transparan tanpa perantara.') : t('hero_sub'))) ?></p>
       </div>
 
       <div class="hero-slide<?= $initialSlide === 1 ? ' active' : '' ?>">
@@ -641,7 +644,7 @@ $schemas = [
       </div>
     </form>
     <nav id="quickJumpDock" class="quick-jump-dock" aria-label="<?= $lang === 'en' ? 'Quick section navigation' : 'Navigasi cepat bagian halaman' ?>">
-      <a class="qj-pill active" href="#katalogHunian" data-qj-target="katalogHunian"><?= $lang === 'en' ? 'Listings' : 'Katalog Hunian' ?></a>
+      <a class="qj-pill active" href="#katalogHunian" data-qj-target="katalogHunian"><?= $cat === 'oleh-oleh' ? ($lang === 'en' ? 'Souvenir Shops' : 'Katalog Oleh-Oleh') : ($cat === 'rental' ? ($lang === 'en' ? 'Vehicle Rentals' : 'Katalog Rental') : ($lang === 'en' ? 'Listings' : 'Katalog Hunian')) ?></a>
       <a class="qj-pill" href="#archipelagoMapSection" data-qj-target="archipelagoMapSection"><?= $lang === 'en' ? 'Indonesia Map' : 'Peta Wilayah' ?></a>
       <?php if ($liveGpsEnabled && ($isTravelTab || $isAllTab)): ?>
       <a class="qj-pill" href="#wisataSekitarGps" data-qj-target="wisataSekitarGps"><?= $lang === 'en' ? 'Near Me (GPS)' : 'Wisata Sekitar' ?></a>
@@ -716,7 +719,7 @@ $schemas = [
   </section>
 
   <?php if (!empty($cmsCurated)): ?>
-    <section class="section reveal" id="cmsCuratedSection" aria-labelledby="cmsCuratedHeading">
+    <?php if (count($cmsCurated) >= 2): ?><section class="section reveal" id="cmsCuratedSection" aria-labelledby="cmsCuratedHeading">
       <div class="section-head">
         <div>
           <h2 id="cmsCuratedHeading" class="section-title"><?= $lang === 'en' ? 'Editor Picks' : 'Pilihan Minggu Ini' ?></h2>
@@ -742,7 +745,7 @@ $schemas = [
           </article>
         <?php endforeach; ?>
       </div>
-    </section>
+    </section><?php endif; ?>
   <?php endif; ?>
 
   <?php $hasActiveFilter = ($q !== '' || $cat !== '' || $citySlug !== '' || $minPrice > 0 || $maxPrice > 0 || $facFilter !== ''); ?>
@@ -782,6 +785,7 @@ $schemas = [
       </figure>
       <?php endforeach; ?>
     </div>
+    <div style="margin:-8px 0 20px;padding:12px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:.86rem;"><span><?= $cat === 'oleh-oleh' ? ($lang === 'en' ? 'Own a regional souvenir or local culinary shop? List free with 0% commission.' : 'Punya toko oleh-oleh atau kuliner khas daerah? Tayangkan gratis (0% komisi).') : ($lang === 'en' ? 'Operate a legal car, motorbike, or tour rental? List your fleet free with 0% commission.' : 'Punya usaha rental mobil, motor, atau minibus wisata berizin? Tayangkan gratis (0% komisi).') ?></span><a class="btn btn-primary btn-sm" href="#pasangIklanSorotan" data-open-monetize-modal="1"><?= $lang === 'en' ? 'Register Free →' : 'Daftarkan Usaha Gratis →' ?></a></div>
     <?php endif; ?>
 
     <?php endif; ?>
@@ -863,6 +867,8 @@ $schemas = [
           'wifi' => 'Wi-Fi',
           'parkir' => $lang === 'en' ? 'Parking' : 'Parkir',
           'dapur' => $lang === 'en' ? 'Kitchen' : 'Dapur',
+          'chse' => 'SNI CHSE',
+          'ramah-difabel' => $lang === 'en' ? 'Accessible' : 'Ramah Difabel',
           'dekat-stasiun' => $lang === 'en' ? 'Near MRT/KRL' : 'Dekat KRL/MRT',
       ] : ($isLivingTab ? [
           'putra' => $lang === 'en' ? 'Male Only' : 'Kos Putra',
@@ -878,6 +884,8 @@ $schemas = [
           'wifi' => 'Wi-Fi',
           'parkir' => $lang === 'en' ? 'Parking' : 'Parkir',
           'dapur' => $lang === 'en' ? 'Kitchen' : 'Dapur',
+          'chse' => 'SNI CHSE',
+          'ramah-difabel' => $lang === 'en' ? 'Accessible' : 'Ramah Difabel',
       ]);
       $livingHubs = ['UI Depok', 'UGM Jogja', 'ITB Bandung', 'BSD', 'Sudirman', 'ITS Surabaya', 'UB Malang', 'Cikarang'];
     ?>
@@ -2090,7 +2098,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
     <div class="section-head" style="margin-bottom:10px;align-items:flex-start;">
       <div>
         <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'For Property Owners & Partners' : 'Untuk Pemilik Properti & Mitra Wisata' ?></span>
-        <h2 id="monetizeModalHeading" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'List Your Property or Promote on VIST' : 'Pasang Iklan Properti & Kerja Sama VIST' ?></h2>
+        <h2 id="monetizeModalHeading" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'List Your Stay, Souvenir Shop, or Vehicle Rental on VIST' : 'Pasang Iklan Hunian, Toko Oleh-Oleh, atau Rental di VIST' ?></h2>
         <p class="section-sub" style="margin:4px 0 0;"><?= $lang === 'en' ? 'Fair, transparent UMKM rates with 0% booking commission for Stays (Kos, Villa, Homestay, Apartment), Souvenir Shops, and Vehicle Rentals. Every listing must comply with ' : 'Tarif wajar ramah UMKM dengan 0% komisi transaksi—berlaku untuk Hunian (Kos, Villa, Homestay, Apartemen), Toko Oleh-Oleh, dan Rental Kendaraan. Seluruh mitra wajib mematuhi ' ?><a href="/syarat-ketentuan#ketentuan-mitra-usaha" style="color:var(--accent);text-decoration:underline;font-weight:600;"><?= $lang === 'en' ? 'VIST Strict Legal Terms' : 'Syarat &amp; Ketentuan Ketat VIST' ?></a>.</p>
       </div>
       <button type="button" id="closeMonetizeModal" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">×</button>
@@ -2102,10 +2110,10 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <h3><?= $lang === 'en' ? 'Free Listing' : 'Gratis' ?></h3>
         <div class="monetize-price"><strong>Rp0</strong><span>/ <?= $lang === 'en' ? 'forever' : 'selamanya' ?></span></div>
         <ul class="monetize-list">
-          <li><?= $lang === 'en' ? 'Up to 4 photos + custom short link (vist.my.id/kos_a)' : 'Hingga 4 foto + tautan singkat (vist.my.id/kos_a)' ?></li>
-          <li><?= $lang === 'en' ? 'Up to 2 room types + rent estimator & Google Maps route' : 'Hingga 2 tipe kamar + simulasi sewa & rute Google Maps' ?></li>
+          <li><?= $lang === 'en' ? 'Up to 4 photos + custom short link (vist.my.id/your_brand)' : 'Hingga 4 foto + tautan singkat usaha (vist.my.id/nama_usaha)' ?></li>
+          <li><?= $lang === 'en' ? 'Up to 2 room / product / fleet types + rate estimator & map route' : 'Hingga 2 tipe kamar / paket oleh-oleh / unit armada + rute peta' ?></li>
           <li><?= $lang === 'en' ? 'Direct WhatsApp, private inbox & basic view stats' : 'Chat WA langsung, kotak masuk pribadi & ringkasan kunjungan' ?></li>
-          <li><?= $lang === 'en' ? '0% booking commission forever' : '0% komisi booking selamanya' ?></li>
+          <li><?= $lang === 'en' ? '0% transaction commission forever' : '0% komisi transaksi selamanya' ?></li>
         </ul>
         <a class="btn" href="/daftar"><?= $lang === 'en' ? 'List for Free' : 'Daftar & Pasang Gratis' ?></a>
         <a class="monetize-login-link" href="/masuk"><?= $lang === 'en' ? 'Already have an account? Sign in' : 'Sudah punya akun? Masuk pemilik' ?></a>
@@ -2116,7 +2124,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <h3><?= $lang === 'en' ? 'Featured' : 'Sorotan' ?></h3>
         <div class="monetize-price"><strong>Rp35.000</strong><span>/ <?= $lang === 'en' ? '30 days' : '30 hari' ?></span></div>
         <ul class="monetize-list">
-          <li><?= $lang === 'en' ? 'All Free features + up to 8 photos & 4 room types' : 'Semua fitur Gratis + hingga 8 foto & 4 tipe kamar' ?></li>
+          <li><?= $lang === 'en' ? 'All Free features + up to 8 photos & 4 room / product / fleet types' : 'Semua fitur Gratis + hingga 8 foto & 4 tipe kamar / paket / unit armada' ?></li>
           <li><?= $lang === 'en' ? '14-day owner analytics chart & WA conversion rate' : 'Grafik analitik pemilik 14 hari & rasio konversi WA' ?></li>
           <li><?= $lang === 'en' ? 'Priority ranking in city & category search' : 'Prioritas tampil teratas di pencarian kota & kategori' ?></li>
           <li><?= $lang === 'en' ? 'Featured badge on catalog & city pages' : 'Lencana Sorotan di katalog utama & halaman kota' ?></li>
@@ -2129,10 +2137,10 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <h3><?= $lang === 'en' ? 'Pro Video + Setup' : 'Pro Video + Terima Beres' ?></h3>
         <div class="monetize-price"><strong>Rp75.000</strong><span>/ <?= $lang === 'en' ? '30 days' : '30 hari' ?></span></div>
         <ul class="monetize-list">
-          <li><?= $lang === 'en' ? 'All Featured perks + up to 12 photos & 6 room types' : 'Semua fitur Sorotan + hingga 12 foto & 6 tipe kamar' ?></li>
-          <li><?= $lang === 'en' ? 'Full 14-day analytics & per-unit performance funnel' : 'Analitik 14 hari lengkap & performa per unit properti' ?></li>
-          <li><?= $lang === 'en' ? 'Lightweight YouTube room tour embed (zero slowdown)' : 'Video tur YouTube ringan (dimuat saat diklik, tetap cepat)' ?></li>
-          <li><?= $lang === 'en' ? 'Done-for-you photo, room rates & Google search setup via WA' : 'Terima Beres: dibantu rapikan foto, daftar harga & deskripsi via WA' ?></li>
+          <li><?= $lang === 'en' ? 'All Featured perks + up to 12 photos & 6 room / product / fleet types' : 'Semua fitur Sorotan + hingga 12 foto & 6 tipe kamar / paket / unit armada' ?></li>
+          <li><?= $lang === 'en' ? 'Full 14-day analytics & per-listing performance funnel' : 'Analitik 14 hari lengkap & performa per listing usaha' ?></li>
+          <li><?= $lang === 'en' ? 'Lightweight video tour embed (loads on click, stays fast)' : 'Video tur usaha/armada ringan (dimuat saat diklik, tetap cepat)' ?></li>
+          <li><?= $lang === 'en' ? 'Done-for-you photo, rate list & search-friendly setup via WA' : 'Terima Beres: dibantu rapikan foto, daftar harga & deskripsi via WA' ?></li>
         </ul>
         <a class="btn btn-primary" href="<?= e($waTerimaBeresUrl) ?>"<?= $waExtAttr ?>><?= $sponsorWa !== '' ? ($lang === 'en' ? 'Order Pro Video via WA' : 'Pilih Paket Pro Video') : ($lang === 'en' ? 'Register Host' : 'Daftar Pemilik') ?> →</a>
       </article>
@@ -2141,14 +2149,14 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
     <article class="monetize-enterprise-card">
       <div class="monetize-enterprise-copy">
         <span class="monetize-tier is-pro"><?= $lang === 'en' ? 'Enterprise · Turnkey Brand Website' : 'Eksklusif · Website Brand Sendiri' ?></span>
-        <h3><?= $lang === 'en' ? 'Build Your Own Turnkey Website: Search-Friendly &amp; Modern Security' : 'Jasa Buat Website Brand Sendiri: Siap Tampil di Google, Aman &amp; Terima Beres' ?></h3>
+        <h3><?= $lang === 'en' ? 'Build Your Own Turnkey Website: Search-Friendly &amp; Modern Security' : 'Jasa Buat Website Brand Sendiri: Ramah Mesin Pencari, Aman &amp; Terima Beres' ?></h3>
         <p><?= $lang === 'en'
           ? 'Own a fast, modern website under your own brand domain on dedicated high-speed hosting with search-friendly structure, 24/7 smart guest concierge, layered security, and a complete management panel, ready to use.'
           : 'Miliki website profesional dengan domain brand Anda sendiri di server cepat, lengkap dengan struktur ramah mesin pencari, pemandu tamu 24 jam terintegrasi, keamanan berlapis, dan panel kelola yang langsung siap pakai.' ?></p>
         <ul class="monetize-enterprise-tags">
           <li><?= $lang === 'en' ? 'Custom Domain &amp; Fast VPS' : 'Domain Sendiri &amp; Server VPS Cepat' ?></li>
           <li><?= $lang === 'en' ? '24/7 Smart Guest Concierge' : 'Pemandu Tamu 24 Jam' ?></li>
-          <li><?= $lang === 'en' ? 'Google Search Ready' : 'Struktur Ramah Google' ?></li>
+          <li><?= $lang === 'en' ? 'Search-Engine Ready' : 'Ramah Mesin Pencari' ?></li>
           <li><?= $lang === 'en' ? 'Layered Security &amp; 2FA' : 'Keamanan Berlapis &amp; 2FA' ?></li>
           <li><?= $lang === 'en' ? 'Turnkey · Custom Scale' : 'Terima Beres · Bisa Disesuaikan' ?></li>
         </ul>
@@ -2403,7 +2411,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
 <div id="vistBotWrap" class="vist-bot-wrap" data-lang="<?= e($lang) ?>">
   <button type="button" id="vistBotFab" class="vist-bot-fab" aria-label="<?= $lang === 'en' ? 'Ask VIST Guide' : 'Tanya Pemandu VIST' ?>" aria-expanded="false" aria-controls="vistBotPanel" title="<?= $lang === 'en' ? 'Ask about tourism, kos, apartments & hotels' : 'Tanya wisata, kos, apartemen & hotel' ?>">
     <span class="vist-bot-orb" aria-hidden="true">
-      <img src="/assets/vist-bot-3d.webp" alt="" width="50" height="50" decoding="async">
+      <img src="/assets/vist-bot-3d.webp" alt="Pemandu VIST" width="50" height="50" decoding="async">
     </span>
     <span class="vist-bot-dot" aria-hidden="true"></span>
   </button>
@@ -2443,7 +2451,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=101" defer></script>
+<script src="/assets/app.js?v=102" defer></script>
 <script>
 (function(){
   function openMonetizeHash(){

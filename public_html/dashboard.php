@@ -787,7 +787,8 @@ $recentLogs = $logStmt->fetchAll();
         <div>
           <label class="stat-label" for="f_facilities">Fasilitas (pisahkan dengan koma)</label>
           <div class="field-wrap">
-            <input id="f_facilities" class="input" type="text" name="facilities" value="<?= e((string)($editProp['facilities'] ?? '')) ?>" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir">
+            <input id="f_facilities" class="input" type="text" name="facilities" value="<?= e((string)($editProp['facilities'] ?? '')) ?>
+          <div class="chip-row" style="margin-top:6px;"><button type="button" class="chip" onclick="var f=document.querySelector('[name=facilities]');if(f&&f.value.indexOf('SNI CHSE')<0)f.value=(f.value?f.value+', ':'')+'SNI CHSE';">+ SNI CHSE</button><button type="button" class="chip" onclick="var f=document.querySelector('[name=facilities]');if(f&&f.value.indexOf('Ramah Difabel')<0)f.value=(f.value?f.value+', ':'')+'Ramah Difabel';">+ Ramah Difabel</button></div>" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir">
             <button type="button" class="clear-btn hidden" data-clear-target="f_facilities">×</button>
           </div>
           <div class="fac-chip-picker" data-fac-picker="#f_facilities" aria-label="Pilih fasilitas cepat">
@@ -1246,6 +1247,6 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=101" defer></script>
+<script src="/assets/app.js?v=102" defer></script>
 </body>
 </html>

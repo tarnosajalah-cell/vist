@@ -465,6 +465,12 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         <li><strong>Transparent Rates &amp; Full Party Liability:</strong> Partners must disclose rental rates, security deposits, overtime fees, and damage/insurance terms clearly upfront. Under Government Regulation No. 80/2019 (PMSE) and Indonesia's Electronic Information and Transactions Law (UU ITE), VIST acts solely as an intermediary directory; rental contracts, unit handovers, traffic fines (including ETLE), accidents, damages, or theft remain the sole legal responsibility of the rental provider and renter.</li>
         <li><strong>Zero-Tolerance Enforcement:</strong> VIST reserves the right to immediately remove listings, suspend accounts permanently without refund, and cooperate with law enforcement authorities if any fraud, illegal product, or unlawful vehicle activity is reported or detected.</li>
       </ul>
+      <h3 id="standar-pariwisata">12. Tourism Standards (Permenpar No. 6/2025, SNI CHSE) &amp; Platform Operator Identity</h3>
+      <ul>
+        <li><strong>Ministry of Tourism Compliance:</strong> In alignment with Indonesian Minister of Tourism Regulation No. 6/2025 on Risk-Based Tourism Business Licensing Standards (PBBR) and Minister of Tourism and Creative Economy Regulation No. 12/2022 on SNI CHSE (<em>Cleanliness, Health, Safety, Environment Sustainability</em>), tourism partners are encouraged to hold a valid NIB via OSS, Tourism Business Standard Certificate (via LSUP/SISUPAR where applicable by risk tier), and maintain CHSE &amp; disability-accessible hospitality standards.</li>
+        <li><strong>Platform Operator &amp; Consumer Complaint Desk:</strong> Managed by <strong>VIST — Kunjungi Indonesiaku</strong> (<code>vist.my.id</code>), Yogyakarta / Tangerang, Indonesia. Official consumer complaints, legal notices, and data-protection requests (UU PDP): Email <strong>solajogja@gmail.com</strong> · WhatsApp <strong>+62 895-4228-77128</strong>.</li>
+      </ul>
+
 
       <?php else: ?>
       <h3><?= $lang === 'en' ? 'How to Report a Listing or Request Data Removal' : 'Cara Melaporkan Iklan atau Meminta Penghapusan Data' ?></h3>
@@ -487,6 +493,12 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         <li><strong>Transparansi Tarif &amp; Tanggung Jawab Mutlak Para Pihak:</strong> Mitra wajib menyampaikan rincian tarif sewa, syarat lepas kunci/supir, uang jaminan (<em>deposit</em>), denda keterlambatan, dan ketentuan risiko kerusakan secara transparan sebelum transaksi. Sesuai <strong>PP No. 80 Tahun 2019 (PMSE)</strong> dan <strong>UU ITE</strong>, VIST hanya bertindak sebagai direktori informasi perantara; segala perjanjian sewa, serah terima unit, pelanggaran lalu lintas (termasuk tilang elektronik/ETLE), kecelakaan, kerusakan, maupun kehilangan unit sepenuhnya menjadi tanggung jawab hukum antara penyedia rental dan penyewa.</li>
         <li><strong>Tindakan Tegas Tanpa Toleransi:</strong> VIST berhak menurunkan iklan seketika, memblokir akun secara permanen tanpa pengembalian biaya paket, serta bekerja sama dengan aparat penegak hukum apabila ditemukan indikasi penipuan, pelanggaran hukum, atau laporan konsumen yang terverifikasi.</li>
       </ul>
+      <h3 id="standar-pariwisata">12. Standar Usaha Pariwisata (Permenpar No. 6/2025, SNI CHSE) &amp; Identitas Pengelola</h3>
+      <ul>
+        <li><strong>Keselarasan Standar Kementerian Pariwisata RI:</strong> Mengacu pada <strong>Peraturan Menteri Pariwisata RI Nomor 6 Tahun 2025</strong> tentang Standar Kegiatan Usaha PBBR Sektor Pariwisata serta <strong>Permenparekraf Nomor 12 Tahun 2022</strong> tentang Sertifikasi <strong>SNI CHSE</strong> (Kebersihan, Kesehatan, Keselamatan, dan Kelestarian Lingkungan), setiap mitra usaha pariwisata didorong memiliki NIB melalui sistem OSS, Sertifikat Standar Usaha Pariwisata (melalui LSUP/SISUPAR sesuai tingkat risiko), serta menerapkan standar CHSE dan aksesibilitas ramah difabel.</li>
+        <li><strong>Identitas Pengelola &amp; Layanan Pengaduan Konsumen:</strong> Dikelola oleh <strong>VIST — Kunjungi Indonesiaku</strong> (<code>vist.my.id</code>), Indonesia. Kanal resmi pengaduan konsumen, verifikasi mitra, pemberitahuan hukum, dan permintaan penghapusan data pribadi (UU PDP): Email <strong>solajogja@gmail.com</strong> · WhatsApp <strong>0895-4228-77128</strong>.</li>
+      </ul>
+
 
     <?php endif; ?>
       <?php if ($reportError !== ''): ?>
@@ -597,6 +609,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
-<script src="/assets/app.js?v=101" defer></script>
+<script src="/assets/app.js?v=102" defer></script>
 </body>
 </html>
