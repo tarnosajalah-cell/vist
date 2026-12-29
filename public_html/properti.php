@@ -253,29 +253,31 @@ $inqDurations = inquiry_allowed_durations($lang);
                 : ($isCommerceMode ? ($lang === 'en' ? 'Temporarily closed' : 'Sementara tutup / penuh') : ($lang === 'en' ? 'Currently full' : 'Sementara penuh')) ?>
             </strong>
           </div>
-          <?php if (!$isNightlyMode): ?>
+          <?php if (!$isNightlyMode && !$isCommerceMode): ?>
           <div class="kos-spec-item">
             <span class="kos-spec-k"><?= $isAptMode ? ($lang === 'en' ? 'Utilities / IPL' : 'Listrik & IPL') : ($lang === 'en' ? 'Electricity' : 'Listrik') ?></span>
             <strong class="kos-spec-v"><?= e($elecLabel) ?></strong>
           </div>
           <?php endif; ?>
+          <?php if (!$isSouvenirMode): ?>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $lang === 'en' ? 'Deposit' : 'Uang Jaminan' ?></span>
+            <span class="kos-spec-k"><?= $isRentalMode ? ($lang === 'en' ? 'Rental Deposit' : 'Deposit Sewa') : ($lang === 'en' ? 'Deposit' : 'Uang Jaminan') ?></span>
             <strong class="kos-spec-v"><?= $depositAmt > 0 ? e(format_rupiah($depositAmt)) : ($lang === 'en' ? 'No Deposit' : 'Tanpa Deposit') ?></strong>
           </div>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $isNightlyMode ? ($lang === 'en' ? 'Min. Stay' : 'Min. Menginap') : ($lang === 'en' ? 'Min. Stay' : 'Minimal Sewa') ?></span>
-            <strong class="kos-spec-v"><?= $minStayMo ?> <?= $isNightlyMode ? ($lang === 'en' ? 'night(s)' : 'malam') : ($lang === 'en' ? 'month(s)' : 'bulan') ?></strong>
+            <span class="kos-spec-k"><?= $isRentalMode ? ($lang === 'en' ? 'Min. Rental' : 'Minimal Sewa') : ($isNightlyMode ? ($lang === 'en' ? 'Min. Stay' : 'Min. Menginap') : ($lang === 'en' ? 'Min. Stay' : 'Minimal Sewa')) ?></span>
+            <strong class="kos-spec-v"><?= $minStayMo ?> <?= $isRentalMode ? ($lang === 'en' ? 'day(s)' : 'hari') : ($isNightlyMode ? ($lang === 'en' ? 'night(s)' : 'malam') : ($lang === 'en' ? 'month(s)' : 'bulan')) ?></strong>
           </div>
+          <?php endif; ?>
           <?php if ($roomSizeStr !== ''): ?>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $isNightlyMode ? ($lang === 'en' ? 'Size / Capacity' : 'Luas / Kapasitas') : ($isAptMode ? ($lang === 'en' ? 'Unit Area' : 'Luas Unit') : ($lang === 'en' ? 'Room Size' : 'Ukuran Kamar')) ?></span>
+            <span class="kos-spec-k"><?= $isSouvenirMode ? ($lang === 'en' ? 'Shelf Life / Pack' : 'Daya Tahan / Kemasan') : ($isRentalMode ? ($lang === 'en' ? 'Year / Transmission' : 'Tahun / Transmisi') : ($isNightlyMode ? ($lang === 'en' ? 'Size / Capacity' : 'Luas / Kapasitas') : ($isAptMode ? ($lang === 'en' ? 'Unit Area' : 'Luas Unit') : ($lang === 'en' ? 'Room Size' : 'Ukuran Kamar')))) ?></span>
             <strong class="kos-spec-v"><?= e($roomSizeStr) ?></strong>
           </div>
           <?php endif; ?>
           <?php if ($curfewStr !== ''): ?>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $isNightlyMode ? 'Check-in / Check-out' : ($lang === 'en' ? 'Access Rule' : 'Aturan Akses') ?></span>
+            <span class="kos-spec-k"><?= $isSouvenirMode ? ($lang === 'en' ? 'Opening Hours' : 'Jam Operasional') : ($isRentalMode ? ($lang === 'en' ? 'Service Hours' : 'Jam Layanan & Overtime') : ($isNightlyMode ? 'Check-in / Check-out' : ($lang === 'en' ? 'Access Rule' : 'Aturan Akses'))) ?></span>
             <strong class="kos-spec-v"><?= e($curfewStr) ?></strong>
           </div>
           <?php endif; ?>
@@ -291,9 +293,9 @@ $inqDurations = inquiry_allowed_durations($lang);
             <button type="button" class="btn btn-sm" data-copy-link="<?= e($coordPairStr) ?>">GPS: <?= e($coordPairStr) ?></button>
           <?php endif; ?>
           <?php if (!empty($roomTiers)): ?>
-          <a class="btn btn-sm" href="#daftarHargaKamar"><?= $lang === 'en' ? 'Room Rates' : 'Daftar Harga Kamar' ?></a>
+          <a class="btn btn-sm" href="#daftarHargaKamar"><?= $isSouvenirMode ? ($lang === 'en' ? 'Product List' : 'Daftar Produk') : ($isRentalMode ? ($lang === 'en' ? 'Fleet & Rates' : 'Daftar Armada') : ($lang === 'en' ? 'Room Rates' : 'Daftar Harga Kamar')) ?></a>
           <?php endif; ?>
-          <a class="btn btn-sm" href="#kalkulatorSewa"><?= $lang === 'en' ? 'Rent Calculator' : 'Hitung Total Sewa' ?></a>
+          <a class="btn btn-sm" href="#kalkulatorSewa"><?= $isSouvenirMode ? ($lang === 'en' ? 'Order Estimate' : 'Estimasi Belanja') : ($isRentalMode ? ($lang === 'en' ? 'Rental Calculator' : 'Hitung Tarif Rental') : ($lang === 'en' ? 'Rent Calculator' : 'Hitung Total Sewa')) ?></a>
           <a class="btn btn-sm" href="#tanyaPemilik"><?= $lang === 'en' ? 'Direct Chat' : 'Tanya Langsung' ?></a>
         </div>
 
@@ -354,9 +356,9 @@ $inqDurations = inquiry_allowed_durations($lang);
       <section class="panel" id="daftarHargaKamar" style="margin-top:20px;" aria-labelledby="roomTiersHeading">
         <div class="section-head" style="margin-bottom:12px;">
           <div>
-            <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'Transparent Rate List' : 'Daftar Tipe Kamar & Harga' ?></span>
-            <h2 id="roomTiersHeading" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Choose Your Room Type' : 'Pilihan Tipe Kamar Tersedia' ?></h2>
-            <p class="section-sub" style="margin:4px 0 0;"><?= $lang === 'en' ? 'Tap a room type to calculate your exact move-in cost below.' : 'Ketuk tipe kamar untuk menghitung rincian biaya sewa secara otomatis.' ?></p>
+            <span class="pill pill-ok" style="margin-bottom:6px;"><?= $isSouvenirMode ? ($lang === 'en' ? 'Product & Package Catalog' : 'Daftar Produk & Paket Oleh-Oleh') : ($isRentalMode ? ($lang === 'en' ? 'Fleet & Transparent Rates' : 'Daftar Armada & Tarif Sewa') : ($lang === 'en' ? 'Transparent Rate List' : 'Daftar Tipe Kamar & Harga')) ?></span>
+            <h2 id="roomTiersHeading" class="section-title" style="font-size:1.22rem;"><?= $isSouvenirMode ? ($lang === 'en' ? 'Available Souvenir Packages' : 'Pilihan Produk & Paket Tersedia') : ($isRentalMode ? ($lang === 'en' ? 'Available Vehicles' : 'Pilihan Armada Tersedia') : ($lang === 'en' ? 'Choose Your Room Type' : 'Pilihan Tipe Kamar Tersedia')) ?></h2>
+            <p class="section-sub" style="margin:4px 0 0;"><?= $isSouvenirMode ? ($lang === 'en' ? 'Tap a package to estimate your souvenir order below.' : 'Ketuk paket oleh-oleh untuk menghitung estimasi belanja Anda.') : ($isRentalMode ? ($lang === 'en' ? 'Tap a vehicle to calculate your rental total below.' : 'Ketuk armada untuk menghitung estimasi total sewa secara otomatis.') : ($lang === 'en' ? 'Tap a room type to calculate your exact move-in cost below.' : 'Ketuk tipe kamar untuk menghitung rincian biaya sewa secara otomatis.')) ?></p>
           </div>
         </div>
         <div class="room-tier-grid">

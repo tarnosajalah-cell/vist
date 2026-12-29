@@ -722,10 +722,10 @@ $recentLogs = $logStmt->fetchAll();
   <div class="panel" id="formPropertiPemilik" style="margin-bottom:26px;">
     <div class="section-head" style="margin-bottom:14px;">
       <div>
-        <h2 class="section-title" style="font-size:1.25rem;">
-          <?= $editProp ? 'Edit Properti: ' . e($editProp['title']) : 'Pasang Iklan Hunian Baru' ?>
+        <h2 id="formMainTitle" class="section-title" style="font-size:1.25rem;" data-is-edit="<?= $editProp ? '1' : '0' ?>">
+          <?= $editProp ? 'Edit Iklan: ' . e($editProp['title']) : 'Pasang Iklan Hunian Baru' ?>
         </h2>
-        <p class="section-sub">Setiap iklan baru atau diperbarui langsung tampil di pencarian dan halaman destinasi.</p>
+        <p id="formMainSub" class="section-sub">Setiap iklan baru atau diperbarui langsung tampil di pencarian dan halaman destinasi.</p>
       </div>
       <div style="min-width:170px;">
         <div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;">
@@ -757,7 +757,7 @@ $recentLogs = $logStmt->fetchAll();
           </select>
         </div>
         <div>
-          <label class="stat-label" for="f_title">Judul Properti</label>
+          <label id="lbl_title" class="stat-label" for="f_title">Judul Properti</label>
           <div class="field-wrap">
             <input id="f_title" class="input" type="text" name="title" required value="<?= e((string)($editProp['title'] ?? '')) ?>" placeholder="Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong">
             <button type="button" class="clear-btn hidden" data-clear-target="f_title" aria-label="Bersihkan isian">×</button>
@@ -778,27 +778,36 @@ $recentLogs = $logStmt->fetchAll();
           </div>
         </div>
         <div>
-          <label class="stat-label" for="f_landmark">Patokan Terdekat (Stasiun, Wisata, atau Kampus)</label>
+          <label id="lbl_landmark" class="stat-label" for="f_landmark">Patokan Terdekat (Stasiun, Wisata, atau Kampus)</label>
           <div class="field-wrap">
             <input id="f_landmark" class="input" type="text" name="landmark" list="dl_landmarks" autocomplete="off" required value="<?= e((string)($editProp['landmark'] ?? '')) ?>" placeholder="Contoh: 5 menit ke Pantai Batu Bolong">
             <button type="button" class="clear-btn hidden" data-clear-target="f_landmark" aria-label="Bersihkan isian">×</button>
           </div>
         </div>
         <div>
-          <label class="stat-label" for="f_facilities">Fasilitas (pisahkan dengan koma)</label>
+          <label id="lbl_facilities" class="stat-label" for="f_facilities">Fasilitas Hunian (pisahkan dengan koma)</label>
           <div class="field-wrap">
             <input id="f_facilities" class="input" type="text" name="facilities" value="<?= e((string)($editProp['facilities'] ?? '')) ?>" placeholder="AC, WiFi 50Mbps, KM Dalam, Parkir, SNI CHSE">
             <button type="button" class="clear-btn hidden" data-clear-target="f_facilities" aria-label="Bersihkan isian">×</button>
           </div>
-          <div class="fac-chip-picker" data-fac-picker="#f_facilities" aria-label="Pilih fasilitas cepat">
-            <?php foreach (['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ', 'Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Halal MUI', 'Kirim Luar Kota', 'Parkir Bus Wisata', 'SNI CHSE', 'Ramah Difabel'] as $fChip): ?>
-              <button type="button" class="chip" data-fac-add="<?= e($fChip) ?>">+ <?= e($fChip) ?></button>
-            <?php endforeach; ?>
+          <div class="fac-chip-picker" data-fac-picker="#f_facilities" aria-label="Pilih fasilitas cepat sesuai kategori">
+            <?php
+              $chipsByGroup = [
+                'hunian' => ['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ', 'SNI CHSE', 'Ramah Difabel'],
+                'oleh-oleh' => ['Halal MUI', 'Izin P-IRT / BPOM', 'NIB Terverifikasi', 'Kirim Luar Kota', 'Kemasan Vakum', 'Tester Gratis', 'Parkir Bus Wisata', 'Pembayaran QRIS', 'Oleh-Oleh Khas Daerah', 'Batik & Wastra', 'Kopi & Camilan', 'Buka Setiap Hari', 'SNI CHSE', 'Ramah Difabel'],
+                'rental' => ['Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Antar-Jemput Hotel', 'All-In Supir + BBM', 'Mobil Matic', 'Mobil Manual', 'Motor Matic', 'Hiace / Elf Wisata', 'STNK & Pajak Aktif', 'Asuransi All-Risk', 'Helm SNI & Jas Hujan', 'Unit Bersih & Terawat', 'Layanan Darurat 24 Jam'],
+              ];
+              $initFacGroup = $curCat === 'oleh-oleh' ? 'oleh-oleh' : ($curCat === 'rental' ? 'rental' : 'hunian');
+              foreach ($chipsByGroup as $grpKey => $grpChips):
+                foreach ($grpChips as $fChip):
+            ?>
+              <button type="button" class="chip<?= $grpKey !== $initFacGroup ? ' hidden' : '' ?>" data-fac-group="<?= e($grpKey) ?>" data-fac-add="<?= e($fChip) ?>">+ <?= e($fChip) ?></button>
+            <?php endforeach; endforeach; ?>
           </div>
         </div>
         <div class="grid-2" style="gap:10px;">
           <div>
-            <label class="stat-label" for="f_price">Tarif (Rp)</label>
+            <label id="lbl_price" class="stat-label" for="f_price">Tarif Sewa (Rp)</label>
             <input id="f_price" class="input" type="number" name="price_amount" min="10000" required value="<?= e((string)($editProp['price_amount'] ?? '')) ?>" placeholder="450000">
           </div>
           <div>
@@ -831,7 +840,7 @@ $recentLogs = $logStmt->fetchAll();
 
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-          <label class="stat-label" for="f_description">Deskripsi Properti</label>
+          <label id="lbl_description" class="stat-label" for="f_description">Deskripsi Hunian</label>
           <button type="button" id="generateSeoBtn" class="btn btn-sm">Rapikan Deskripsi Otomatis</button>
         </div>
         <textarea id="f_description" class="textarea" name="description" required placeholder="Jelaskan keunggulan unit, akses transportasi, dan aturan hunian..."><?= e((string)($editProp['description'] ?? '')) ?></textarea>
@@ -851,7 +860,7 @@ $recentLogs = $logStmt->fetchAll();
           <small class="stat-label" id="suiteSpecSub">Otomatis menyesuaikan tab Kos, Apartemen, Homestay, atau Penginapan.</small>
         </div>
         <div class="grid-2" style="gap:12px;">
-          <div>
+          <div id="wrap_kos_gender">
             <label class="stat-label" for="f_kos_gender" id="lbl_kos_gender">Jenis Hunian / Kos</label>
             <select id="f_kos_gender" class="select" name="kos_gender">
               <option value="campur" <?= $curGender === 'campur' ? 'selected' : '' ?>>Kos Campur</option>
@@ -870,7 +879,7 @@ $recentLogs = $logStmt->fetchAll();
               <input id="f_room_size" class="input" type="text" name="room_size" list="dl_room_sizes" maxlength="40" value="<?= e((string)($editProp['room_size'] ?? '')) ?>" placeholder="3 × 3 m">
             </div>
           </div>
-          <div>
+          <div id="wrap_elec_mode">
             <label class="stat-label" for="f_elec_mode" id="lbl_elec_mode">Status Listrik</label>
             <select id="f_elec_mode" class="select" name="electricity_mode">
               <option value="token" <?= $curElec === 'token' ? 'selected' : '' ?>>Listrik Token Terpisah</option>
@@ -878,9 +887,9 @@ $recentLogs = $logStmt->fetchAll();
               <option value="bulanan" <?= $curElec === 'bulanan' ? 'selected' : '' ?>>Listrik Iuran Bulanan</option>
             </select>
           </div>
-          <div class="grid-2" style="gap:10px;">
+          <div id="wrap_deposit_stay" class="grid-2" style="gap:10px;">
             <div>
-              <label class="stat-label" for="f_deposit">Deposit / Jaminan (Rp)</label>
+              <label id="lbl_deposit" class="stat-label" for="f_deposit">Deposit / Jaminan (Rp)</label>
               <input id="f_deposit" class="input" type="number" name="deposit_amount" min="0" step="50000" value="<?= (int)($editProp['deposit_amount'] ?? 0) ?>" placeholder="0 jika tanpa deposit">
             </div>
             <div>
@@ -914,7 +923,7 @@ $recentLogs = $logStmt->fetchAll();
         <div class="suite-fieldset-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
             <strong id="tierEditorHeading">Daftar Tipe Kamar / Unit &amp; Harga (Maks. <?= $maxTiersAllowed ?> Tipe · Paket <?= e((string)$editLim['label']) ?>)</strong>
-            <small class="stat-label" style="display:block;">Contoh: Tipe A Non-AC Rp1.000.000/bln, Tipe B AC Rp1.300.000/bln. Otomatis terhubung ke Kalkulator Sewa.</small>
+            <small id="tierEditorSub" class="stat-label" style="display:block;">Contoh: Tipe A Non-AC Rp1.000.000/bln, Tipe B AC Rp1.300.000/bln. Otomatis terhubung ke Kalkulator Sewa.</small>
           </div>
           <button type="button" class="btn btn-sm" id="addRoomTierBtn">+ Tambah Tipe Kamar</button>
         </div>
@@ -1249,6 +1258,164 @@ $recentLogs = $logStmt->fetchAll();
 <script src="/assets/app.js?v=102" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
+</script>
+<script nonce="<?= e(csp_nonce()) ?>">
+(function(){
+  var catSel = document.getElementById('f_category');
+  if (!catSel) return;
+  var unitSel = document.getElementById('f_unit');
+  var isEdit = (document.getElementById('formMainTitle') && document.getElementById('formMainTitle').getAttribute('data-is-edit') === '1');
+  var cfg = {
+    hunian: {
+      mainTitle: 'Pasang Iklan Hunian Baru',
+      mainSub: 'Setiap iklan hunian baru atau diperbarui langsung tampil di pencarian dan halaman destinasi.',
+      titleLbl: 'Judul Properti',
+      titlePh: 'Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong',
+      landmarkLbl: 'Patokan Terdekat (Stasiun, Wisata, atau Kampus)',
+      landmarkPh: 'Contoh: 5 menit ke Pantai Batu Bolong',
+      facLbl: 'Fasilitas Hunian (pisahkan dengan koma)',
+      facPh: 'AC, WiFi 50Mbps, KM Dalam, Parkir, SNI CHSE',
+      priceLbl: 'Tarif Sewa (Rp)',
+      pricePh: '450000',
+      descLbl: 'Deskripsi Hunian',
+      descPh: 'Jelaskan keunggulan kamar/unit, akses transportasi, lingkungan sekitar, dan aturan hunian...',
+      specHead: 'Spesifikasi & Aturan Hunian (Tampil di Bagian Atas Halaman)',
+      specSub: 'Otomatis menyesuaikan tab Kos, Apartemen, Homestay, atau Penginapan.',
+      roomsLbl: 'Sisa Kamar',
+      sizeLbl: 'Ukuran Kamar',
+      sizePh: '3 × 3 m',
+      depositLbl: 'Deposit / Jaminan (Rp)',
+      minStayLbl: 'Min. Sewa (Bulan)',
+      curfewLbl: 'Aturan Jam Malam / Akses',
+      curfewPh: 'Akses 24 Jam',
+      geoHint: 'Jika berdiri di lokasi kos/apartemen, ketuk tombol GPS agar rute Google Maps akurat hingga depan gerbang.',
+      tierHeadPrefix: 'Daftar Tipe Kamar / Unit & Harga',
+      tierSub: 'Contoh: Tipe A Non-AC Rp1.000.000/bln, Tipe B AC Rp1.300.000/bln. Otomatis terhubung ke Kalkulator Sewa.',
+      tierBtn: '+ Tambah Tipe Kamar',
+      rowPh: ['Nama Tipe (mis. Tipe A · Non-AC)', 'Ukuran (mis. 3 × 3 m)', 'Harga/Bulan (Rp)', 'Harga/Tahun (opsional)', 'Harga/Malam (opsional)', 'Sisa kamar', 'Listrik (Token / Termasuk)', 'Keunggulan singkat kamar'],
+      showGender: true, showElec: true, showDepositStay: true
+    },
+    'oleh-oleh': {
+      mainTitle: 'Daftarkan Toko Oleh-Oleh & Kuliner',
+      mainSub: 'Tampilkan toko oleh-oleh, sentra batik/wastra, atau kuliner khas Anda langsung ke wisatawan Nusantara.',
+      titleLbl: 'Nama Toko / Sentra Oleh-Oleh',
+      titlePh: 'Contoh: Pusat Bakpia Pathok 25 & Batik Khas Malioboro',
+      landmarkLbl: 'Lokasi Strategis / Dekat Wisata',
+      landmarkPh: 'Contoh: 3 menit dari Jl. Malioboro · Parkir Bus Wisata',
+      facLbl: 'Keunggulan, Sertifikasi & Layanan Toko (pisahkan koma)',
+      facPh: 'Halal MUI, Izin P-IRT / BPOM, Kirim Luar Kota, Parkir Bus Wisata, Tester Gratis',
+      priceLbl: 'Harga Mulai (Rp)',
+      pricePh: '35000',
+      descLbl: 'Deskripsi Toko & Produk Unggulan',
+      descPh: 'Jelaskan produk khas paling laris, daya tahan kemasan, sertifikasi Halal/BPOM/P-IRT, jam buka, dan layanan kirim luar kota...',
+      specHead: 'Profil Toko, Jam Buka & Ketentuan Belanja',
+      specSub: 'Menampilkan informasi resmi toko oleh-oleh, daya tahan produk, dan jam operasional kepada wisatawan.',
+      roomsLbl: 'Jumlah Varian Produk Unggulan',
+      sizeLbl: 'Daya Tahan / Kemasan',
+      sizePh: 'Tahan 7–14 hari · Kemasan Vakum',
+      depositLbl: 'Deposit / Jaminan (Rp)',
+      minStayLbl: 'Min. Order (Paket)',
+      curfewLbl: 'Jam Operasional Toko',
+      curfewPh: 'Buka Setiap Hari 07.00–21.00 WIB',
+      geoHint: 'Ketuk tombol GPS saat berada di toko agar wisatawan & bus pariwisata diarahkan tepat ke depan toko.',
+      tierHeadPrefix: 'Daftar Paket / Produk Oleh-Oleh & Harga',
+      tierSub: 'Contoh: Bakpia Kering Isi 20 Rp45.000/paket, Paket Hampers Batik & Kopi Rp150.000/paket.',
+      tierBtn: '+ Tambah Produk / Paket',
+      rowPh: ['Nama Produk / Paket (mis. Bakpia Kering Isi 20)', 'Berat / Isi (mis. 500 gr · Isi 20)', 'Harga/Paket (Rp)', 'Harga Grosir / Lusin (opsional)', 'Harga Eceran (opsional)', 'Stok tersedia', 'Sertifikasi (Halal MUI / P-IRT / BPOM)', 'Keunggulan produk (mis. Tahan 14 hari, kirim luar kota)'],
+      showGender: false, showElec: false, showDepositStay: false
+    },
+    rental: {
+      mainTitle: 'Daftarkan Usaha Rental Mobil & Motor',
+      mainSub: 'Tampilkan daftar armada mobil, motor, atau Hiace wisata Anda dengan tarif transparan & 0% komisi.',
+      titleLbl: 'Nama Usaha Rental & Armada Utama',
+      titlePh: 'Contoh: Bali Trans Rental — Avanza, Innova, Hiace & NMAX',
+      landmarkLbl: 'Area Layanan / Titik Antar-Jemput',
+      landmarkPh: 'Contoh: Antar-Jemput Bandara Ngurah Rai, Kuta, Canggu & Ubud',
+      facLbl: 'Layanan, Armada & Syarat Rental (pisahkan koma)',
+      facPh: 'Lepas Kunci, Dengan Supir, Antar-Jemput Bandara, STNK Aktif, Helm SNI, Asuransi All-Risk',
+      priceLbl: 'Tarif Sewa Mulai (Rp)',
+      pricePh: '85000',
+      descLbl: 'Deskripsi Armada, Syarat & Ketentuan Sewa',
+      descPh: 'Jelaskan daftar armada & tahun kendaraan, syarat lepas kunci (KTP & SIM A/C aktif), area antar-jemput, kebijakan overtime, dan opsi supir/BBM...',
+      specHead: 'Spesifikasi Armada, Jam Layanan & Syarat Sewa',
+      specSub: 'Menampilkan ketersediaan unit, tahun armada, deposit jaminan, dan jam layanan rental secara transparan.',
+      roomsLbl: 'Jumlah Unit Armada Tersedia',
+      sizeLbl: 'Tahun & Transmisi Armada',
+      sizePh: '2022–2026 · Matic & Manual',
+      depositLbl: 'Deposit / Jaminan Sewa (Rp)',
+      minStayLbl: 'Min. Durasi Sewa (Hari)',
+      curfewLbl: 'Jam Layanan & Kebijakan Overtime',
+      curfewPh: 'Layanan 24 Jam · Overtime 10%/jam',
+      geoHint: 'Ketuk tombol GPS saat berada di garasi/pool rental agar titik penjemputan akurat di Google Maps.',
+      tierHeadPrefix: 'Daftar Armada / Kendaraan & Tarif Sewa',
+      tierSub: 'Contoh: Honda Scoopy Rp85.000/hari, Toyota Avanza Matic Rp350.000/hari, Hiace + Supir Rp1.200.000/hari.',
+      tierBtn: '+ Tambah Armada',
+      rowPh: ['Nama Kendaraan (mis. Toyota Avanza Matic / NMAX 155)', 'Kapasitas / Tahun (mis. 7 Kursi · 2024)', 'Tarif Bulanan (opsional)', 'Tarif Mingguan (opsional)', 'Tarif / Hari (Rp)', 'Unit tersedia', 'Layanan (Lepas Kunci / + Supir)', 'Fasilitas unit (AC dingin, helm SNI, antar bandara)'],
+      showGender: false, showElec: false, showDepositStay: true
+    }
+  };
+  function setTxt(id, val){ var el = document.getElementById(id); if (el) el.textContent = val; }
+  function setPh(id, val){ var el = document.getElementById(id); if (el) el.setAttribute('placeholder', val); }
+  function setVis(id, show){ var el = document.getElementById(id); if (el) el.classList.toggle('hidden', !show); }
+  function applyRowPlaceholders(phList){
+    var names = ['tier_name[]','tier_size[]','tier_monthly[]','tier_yearly[]','tier_daily[]','tier_rooms_left[]','tier_elec[]','tier_highlights[]'];
+    names.forEach(function(n, idx){
+      document.querySelectorAll('#roomTierRows [name="' + n + '"]').forEach(function(inp){
+        inp.setAttribute('placeholder', phList[idx] || '');
+      });
+    });
+  }
+  function applyCategoryMode(isUserChange){
+    var raw = catSel.value || 'kos';
+    var key = (raw === 'oleh-oleh' || raw === 'rental') ? raw : 'hunian';
+    var c = cfg[key];
+    if (!isEdit) setTxt('formMainTitle', c.mainTitle);
+    setTxt('formMainSub', c.mainSub);
+    setTxt('lbl_title', c.titleLbl); setPh('f_title', c.titlePh);
+    setTxt('lbl_landmark', c.landmarkLbl); setPh('f_landmark', c.landmarkPh);
+    setTxt('lbl_facilities', c.facLbl); setPh('f_facilities', c.facPh);
+    setTxt('lbl_price', c.priceLbl); setPh('f_price', c.pricePh);
+    setTxt('lbl_description', c.descLbl); setPh('f_description', c.descPh);
+    setTxt('suiteSpecHeading', c.specHead); setTxt('suiteSpecSub', c.specSub);
+    setTxt('lbl_rooms_avail', c.roomsLbl);
+    setTxt('lbl_room_size', c.sizeLbl); setPh('f_room_size', c.sizePh);
+    setTxt('lbl_deposit', c.depositLbl);
+    setTxt('lbl_min_stay', c.minStayLbl);
+    setTxt('lbl_curfew', c.curfewLbl); setPh('f_curfew', c.curfewPh);
+    setTxt('geoFillStatus', c.geoHint);
+    var th = document.getElementById('tierEditorHeading');
+    if (th) {
+      var suffix = th.textContent.indexOf('(') >= 0 ? ' ' + th.textContent.slice(th.textContent.indexOf('(')) : '';
+      th.textContent = c.tierHeadPrefix + suffix;
+    }
+    setTxt('tierEditorSub', c.tierSub);
+    setTxt('addRoomTierBtn', c.tierBtn);
+    setVis('wrap_kos_gender', c.showGender);
+    setVis('wrap_elec_mode', c.showElec);
+    setVis('wrap_deposit_stay', c.showDepositStay);
+    document.querySelectorAll('[data-fac-group]').forEach(function(btn){
+      btn.classList.toggle('hidden', btn.getAttribute('data-fac-group') !== key);
+    });
+    if (isUserChange && unitSel) {
+      if (raw === 'oleh-oleh') unitSel.value = 'paket';
+      else if (raw === 'rental') unitSel.value = 'hari';
+      else if (raw === 'kos' || raw === 'apartemen') unitSel.value = 'bulan';
+      else unitSel.value = 'malam';
+    }
+    var rc = document.getElementById('catRouteCalc');
+    if (rc) {
+      if (raw === 'oleh-oleh') rc.textContent = 'Tampilan: Katalog Produk & Paket Oleh-Oleh';
+      else if (raw === 'rental') rc.textContent = 'Tampilan: Daftar Armada & Tarif Rental';
+      else if (raw === 'kos' || raw === 'apartemen') rc.textContent = 'Kalkulator: Sewa Bulanan';
+      else rc.textContent = 'Kalkulator: Menginap Harian';
+    }
+    applyRowPlaceholders(c.rowPh);
+  }
+  catSel.addEventListener('change', function(){ applyCategoryMode(true); });
+  var addBtn = document.getElementById('addRoomTierBtn');
+  if (addBtn) addBtn.addEventListener('click', function(){ setTimeout(function(){ applyCategoryMode(false); }, 30); });
+  applyCategoryMode(false);
+})();
 </script>
 </body>
 </html>
