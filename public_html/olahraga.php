@@ -1,7 +1,12 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/app_core/urban_sports.php';
+$usCoreFile = dirname(__DIR__) . '/app_core/urban_sports.php';
+if (is_file($usCoreFile)) {
+    require_once $usCoreFile;
+} else {
+    require_once __DIR__ . '/inc_urban_sports.php';
+}
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/i18n.php';
 
@@ -24,6 +29,7 @@ $initialSchedule = [
     'courts' => (int)$activeVenue['courts'],
     'open_hour' => (int)$activeVenue['open_hour'],
     'close_hour' => (int)$activeVenue['close_hour'],
+    'summary' => ['available' => 0, 'booked' => 0, 'total_courts' => (int)$activeVenue['courts']],
     'slots' => [],
     'open_plays' => [],
     'waitlist' => [],

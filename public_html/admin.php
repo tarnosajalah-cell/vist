@@ -10,8 +10,18 @@ require_once dirname(__DIR__) . '/app_core/property_suite.php';
 require_once dirname(__DIR__) . '/app_core/totp.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
-require_once dirname(__DIR__) . '/app_core/urban_sports.php';
-require_once dirname(__DIR__) . '/app_core/laundry_hub.php';
+$usCoreFile = dirname(__DIR__) . '/app_core/urban_sports.php';
+if (is_file($usCoreFile)) {
+    require_once $usCoreFile;
+} else {
+    require_once __DIR__ . '/inc_urban_sports.php';
+}
+$ldCoreFile = dirname(__DIR__) . '/app_core/laundry_hub.php';
+if (is_file($ldCoreFile)) {
+    require_once $ldCoreFile;
+} else {
+    require_once __DIR__ . '/inc_laundry_hub.php';
+}
 boot_security();
 send_no_cache_headers();
 header('X-Robots-Tag: noindex, nofollow, noarchive');

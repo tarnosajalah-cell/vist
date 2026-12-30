@@ -1,7 +1,12 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/app_core/laundry_hub.php';
+$ldCoreFile = dirname(__DIR__) . '/app_core/laundry_hub.php';
+if (is_file($ldCoreFile)) {
+    require_once $ldCoreFile;
+} else {
+    require_once __DIR__ . '/inc_laundry_hub.php';
+}
 boot_security();
 
 $pdo = db();

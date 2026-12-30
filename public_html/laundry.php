@@ -1,7 +1,12 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/app_core/laundry_hub.php';
+$ldCoreFile = dirname(__DIR__) . '/app_core/laundry_hub.php';
+if (is_file($ldCoreFile)) {
+    require_once $ldCoreFile;
+} else {
+    require_once __DIR__ . '/inc_laundry_hub.php';
+}
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/i18n.php';
 
@@ -23,6 +28,7 @@ $initialSchedule = [
     'outlet_slug' => $activeOutlet['slug'],
     'date' => $todayIso,
     'couriers' => (int)$activeOutlet['couriers'],
+    'summary' => ['available' => 0, 'booked' => 0, 'total_couriers' => (int)$activeOutlet['couriers']],
     'slots' => [],
     'waitlist' => [],
     'reviews' => [],
