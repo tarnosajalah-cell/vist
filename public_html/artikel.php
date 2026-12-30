@@ -109,6 +109,8 @@ if ($article) {
         <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
         <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
       </div>
+      <a class="btn btn-sm" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+      <a class="btn btn-sm" href="/laundry">Laundry</a>
       <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'All Articles' : 'Semua Artikel' ?></a>
       <a class="btn btn-primary btn-sm" href="/"><?= $lang === 'en' ? 'Explore VIST' : 'Jelajahi VIST' ?></a>
     </nav>
@@ -200,6 +202,8 @@ if ($article) {
             <a class="btn btn-sm" href="/kategori/kos"><?= $lang === 'en' ? 'Boarding Rooms' : 'Cari Kos' ?></a>
             <a class="btn btn-sm" href="/kategori/oleh-oleh"><?= $lang === 'en' ? 'Souvenirs' : 'Oleh-Oleh' ?></a>
             <a class="btn btn-sm" href="/kategori/rental"><?= $lang === 'en' ? 'Rentals' : 'Rental Kendaraan' ?></a>
+            <a class="btn btn-sm" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+            <a class="btn btn-sm" href="/laundry">Laundry</a>
           </div>
         </div>
       </div>
@@ -625,6 +629,8 @@ if ($article) {
     <div class="footer-copy"><strong>VIST</strong> · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></div>
     <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
       <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
+      <a href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+      <a href="/laundry">Laundry</a>
       <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
       <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat' ?></a>
       <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>

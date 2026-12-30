@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">VIST Owner</string>
-    <string name="tab_overview">Ringkasan</string>
+    <string name="tab_overview">Panel</string>
+    <string name="tab_sports">Padel</string>
+    <string name="tab_laundry">Laundry</string>
+    <string name="tab_frontend">Menu A–Z</string>
     <string name="tab_properties">Properti</string>
     <string name="tab_partner">Partner</string>
     <string name="tab_users">Pemilik</string>
-    <string name="tab_security">Keamanan</string>
+    <string name="tab_security">ISO</string>
     <string name="menu_refresh">Segarkan</string>
     <string name="menu_lock">Kunci Layar</string>
+    <string name="menu_frontend_hub">Kontrol Menu Frontend A–Z</string>
+    <string name="menu_screen_shield">Layar Aman ISO (Anti-Screenshot)</string>
+    <string name="menu_iso_audit">Audit Keamanan &amp; Sitemap</string>
     <string name="menu_reports">Laporan &amp; Legal</string>
     <string name="menu_analytics">Statistik &amp; Destinasi</string>
     <string name="menu_system">Info Situs</string>

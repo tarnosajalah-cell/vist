@@ -10,6 +10,8 @@ require_once dirname(__DIR__) . '/app_core/property_suite.php';
 require_once dirname(__DIR__) . '/app_core/totp.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
+require_once dirname(__DIR__) . '/app_core/urban_sports.php';
+require_once dirname(__DIR__) . '/app_core/laundry_hub.php';
 boot_security();
 send_no_cache_headers();
 header('X-Robots-Tag: noindex, nofollow, noarchive');
@@ -97,7 +99,7 @@ $pdo = db();
 ensure_property_plan_columns($pdo);
 $flashOk = '';
 $flashErr = '';
-$allowedTabs = ['overview', 'properti', 'konten', 'interaksi', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
+$allowedTabs = ['overview', 'properti', 'olahraga', 'laundry', 'konten', 'interaksi', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
 $cmsFormErrors = [];
 $cmsFormData = [];
 $tab = sanitize_url_slug((string)($_GET['tab'] ?? 'overview'));
@@ -604,6 +606,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $savedMonet = cms_save_monetization_settings($pdo, $_POST, (int)$admin['id']);
         log_security_event((int)$admin['id'], 'admin_monetization_settings', 'enabled=' . $savedMonet['sponsor_enabled'] . ';wa=' . ($savedMonet['sponsor_whatsapp'] !== '' ? 'set' : 'empty'));
         $flashOk = 'Pengaturan Monetisasi, Iklan Sorotan, dan WhatsApp Bisnis berhasil disimpan.';
+    } elseif ($act === 'cancel_sport_booking' && verify_signed_action('cancel_sport_booking', $targetId, $sig)) {
+        $grp = trim($targetId);
+        if ($grp !== '') {
+            ensure_urban_sports_tables($pdo);
+            $pdo->beginTransaction();
+            try {
+                $del = $pdo->prepare('DELETE FROM urban_sports_bookings WHERE group_code = ?');
+                $del->execute([$grp]);
+                $affected = $del->rowCount();
+                $pdo->commit();
+                log_security_event((int)$admin['id'], 'admin_cancel_sport_booking', 'group=' . $grp . ';rows=' . $affected);
+                $flashOk = $affected > 0
+                    ? 'Booking olahraga (' . $grp . ') dibatalkan & ' . $affected . ' slot lapangan langsung dibebaskan.'
+                    : 'Booking olahraga tidak ditemukan atau sudah dibatalkan.';
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $flashErr = 'Gagal membatalkan booking olahraga.';
+            }
+        }
+    } elseif ($act === 'update_laundry_stage' && verify_signed_action('update_laundry_stage', $targetId, $sig)) {
+        $oid = (int)$targetId;
+        $newStage = (string)($_POST['stage'] ?? '');
+        $validStages = ['scheduled_pickup', 'courier_enroute', 'washing_iso', 'qc_steam', 'ready_delivery'];
+        if ($oid > 0 && in_array($newStage, $validStages, true)) {
+            ensure_laundry_tables($pdo);
+            $upd = $pdo->prepare("UPDATE laundry_orders SET stage = ? WHERE id = ? AND status = 'confirmed'");
+            $upd->execute([$newStage, $oid]);
+            log_security_event((int)$admin['id'], 'admin_laundry_stage', 'id=' . $oid . ';stage=' . $newStage);
+            $flashOk = 'Status tahap ISO 3758 order laundry #' . $oid . ' diperbarui ke ' . $newStage . '.';
+        } else {
+            $flashErr = 'Tahap laundry tidak valid.';
+        }
+    } elseif ($act === 'cancel_laundry_order' && verify_signed_action('cancel_laundry_order', $targetId, $sig)) {
+        $oid = (int)$targetId;
+        if ($oid > 0) {
+            ensure_laundry_tables($pdo);
+            $pdo->beginTransaction();
+            try {
+                $del = $pdo->prepare('DELETE FROM laundry_orders WHERE id = ?');
+                $del->execute([$oid]);
+                $affected = $del->rowCount();
+                $pdo->commit();
+                log_security_event((int)$admin['id'], 'admin_cancel_laundry_order', 'id=' . $oid . ';rows=' . $affected);
+                $flashOk = $affected > 0
+                    ? 'Order laundry #' . $oid . ' dibatalkan & slot kurir langsung dibebaskan.'
+                    : 'Order laundry tidak ditemukan.';
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $flashErr = 'Gagal membatalkan order laundry.';
+            }
+        }
     } elseif ($act === 'cms_sync_defaults' && verify_signed_action('cms_sync_defaults', 'all', $sig)) {
         $synced = cms_seed_defaults($pdo, true);
         cms_record_audit($pdo, null, (int)$admin['id'], 'create', 'all', 'Sinkronisasi konten bawaan (' . $synced . ' item)', 1);
@@ -665,6 +722,39 @@ $pendingVerifications = get_pending_verifications();
 $kpiAvgViews = $kpiProps > 0 ? round($kpiViews / $kpiProps, 1) : 0.0;
 $kpiLocations = (int)$pdo->query('SELECT COUNT(*) FROM locations')->fetchColumn();
 $kpiPhotos = (int)$pdo->query('SELECT COUNT(*) FROM property_photos')->fetchColumn();
+$kpiSportBookings = 0;
+$kpiSportWaitlist = 0;
+$kpiSportReviews = 0;
+$sportBookingsList = [];
+$sportWaitlistRows = [];
+try {
+    ensure_urban_sports_tables($pdo);
+    $kpiSportBookings = (int)$pdo->query("SELECT COUNT(DISTINCT group_code) FROM urban_sports_bookings WHERE status = 'confirmed'")->fetchColumn();
+    $kpiSportWaitlist = (int)$pdo->query('SELECT COUNT(*) FROM urban_sports_waitlist')->fetchColumn();
+    $kpiSportReviews = (int)$pdo->query('SELECT COUNT(*) FROM urban_sports_reviews')->fetchColumn();
+    if ($tab === 'olahraga') {
+        $sportBookingsList = $pdo->query("SELECT group_code, MIN(booking_code) AS booking_code, venue_slug, court_no, booking_date, MIN(start_hour) AS start_hour, MAX(end_hour) AS end_hour, customer_name, customer_phone, player_count, open_play, skill_level, SUM(total_idr) AS total_idr, MAX(created_at) AS created_at FROM urban_sports_bookings WHERE status = 'confirmed' GROUP BY group_code, venue_slug, court_no, booking_date, customer_name, customer_phone, player_count, open_play, skill_level ORDER BY booking_date DESC, start_hour DESC LIMIT 80")->fetchAll();
+        $sportWaitlistRows = $pdo->query('SELECT * FROM urban_sports_waitlist ORDER BY id DESC LIMIT 30')->fetchAll();
+    }
+} catch (Throwable $e) {
+}
+
+$kpiLaundryOrders = 0;
+$kpiLaundryWaitlist = 0;
+$kpiLaundryReviews = 0;
+$laundryOrdersList = [];
+$laundryWaitlistRows = [];
+try {
+    ensure_laundry_tables($pdo);
+    $kpiLaundryOrders = (int)$pdo->query("SELECT COUNT(*) FROM laundry_orders WHERE status = 'confirmed'")->fetchColumn();
+    $kpiLaundryWaitlist = (int)$pdo->query('SELECT COUNT(*) FROM laundry_waitlist')->fetchColumn();
+    $kpiLaundryReviews = (int)$pdo->query('SELECT COUNT(*) FROM laundry_reviews')->fetchColumn();
+    if ($tab === 'laundry') {
+        $laundryOrdersList = $pdo->query("SELECT * FROM laundry_orders WHERE status = 'confirmed' ORDER BY pickup_date DESC, id DESC LIMIT 80")->fetchAll();
+        $laundryWaitlistRows = $pdo->query('SELECT * FROM laundry_waitlist ORDER BY id DESC LIMIT 30')->fetchAll();
+    }
+} catch (Throwable $e) {
+}
 
 $blockedIps = [];
 try {
@@ -822,6 +912,8 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
   <aside class="adm-sidebar" aria-label="Navigasi Admin">
     <a class="adm-nav-item <?= $tab === 'overview' ? 'active' : '' ?>"<?= $tab === 'overview' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=overview"><span>Ringkasan</span></a>
     <a class="adm-nav-item <?= $tab === 'properti' ? 'active' : '' ?>"<?= $tab === 'properti' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=properti"><span>Properti</span><span class="adm-nav-badge"><?= $kpiProps ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'olahraga' ? 'active' : '' ?>"<?= $tab === 'olahraga' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=olahraga"><span>Padel &amp; Olahraga</span><span class="adm-nav-badge"><?= $kpiSportBookings ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'laundry' ? 'active' : '' ?>"<?= $tab === 'laundry' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=laundry"><span>Laundry ISO</span><span class="adm-nav-badge"><?= $kpiLaundryOrders ?></span></a>
     <a class="adm-nav-item <?= $tab === 'konten' ? 'active' : '' ?>"<?= $tab === 'konten' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=konten"><span>Konten (CMS)</span><span class="adm-nav-badge"><?= $kpiCms ?></span></a>
     <a class="adm-nav-item <?= $tab === 'interaksi' ? 'active' : '' ?>"<?= $tab === 'interaksi' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=interaksi"><span>Interaksi &amp; Komentar</span><span class="adm-nav-badge"><?= $kpiInteraksiComments ?></span></a>
     <a class="adm-nav-item <?= $tab === 'analitik' ? 'active' : '' ?>"<?= $tab === 'analitik' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=analitik"><span>Statistik & Destinasi</span><span class="adm-nav-badge"><?= $kpiLocations ?></span></a>
@@ -1183,6 +1275,180 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           </table>
         </div>
       </section>
+
+    <?php elseif ($tab === 'olahraga'): ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Kontrol Ketat Lapangan Padel &amp; Olahraga Urban (ISO)</h1>
+          <p class="section-sub">Pantau booking anti-bentrok secara real-time, daftar tunggu, dan bebaskan slot lapangan dengan proteksi CSRF &amp; audit trail ISO.</p>
+        </div>
+        <a class="btn btn-sm btn-primary" href="/olahraga-urban" target="_blank" rel="noopener noreferrer">Buka Frontend Olahraga ↗</a>
+      </div>
+
+      <section class="adm-kpi-grid" style="margin-bottom:18px;">
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Booking Aktif (ISO)</span><strong class="adm-kpi-val"><?= $kpiSportBookings ?></strong><span class="adm-kpi-sub">Terkunci ACID anti-bentrok</span></div>
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Daftar Tunggu</span><strong class="adm-kpi-val"><?= $kpiSportWaitlist ?></strong><span class="adm-kpi-sub">Antrean slot penuh</span></div>
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Ulasan Arena</span><strong class="adm-kpi-val"><?= $kpiSportReviews ?></strong><span class="adm-kpi-sub">Rating terverifikasi</span></div>
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Katalog Arena</span><strong class="adm-kpi-val">10</strong><span class="adm-kpi-sub">Termasuk 3 Klub Padel Utama</span></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:18px;">
+        <h2 style="margin:0 0 12px;font-size:1.05rem;">Jadwal Booking Aktif</h2>
+        <?php if (empty($sportBookingsList)): ?>
+          <p class="muted" style="margin:0;">Belum ada booking olahraga urban aktif saat ini.</p>
+        <?php else: ?>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Kode</th><th>Arena &amp; Court</th><th>Tanggal &amp; Jam (ISO)</th><th>Pemesan</th><th>Total</th><th>Kontrol</th></tr>
+            </thead>
+            <tbody>
+              <?php foreach ($sportBookingsList as $sb):
+                $sGrp = (string)$sb['group_code'];
+                $sWa = preg_replace('/\D+/', '', (string)$sb['customer_phone']);
+                if (str_starts_with($sWa, '0')) { $sWa = '62' . substr($sWa, 1); }
+              ?>
+              <tr>
+                <td><strong><?= e((string)$sb['booking_code']) ?></strong><br><span class="muted" style="font-size:.78rem;"><?= e($sGrp) ?></span></td>
+                <td><strong><?= e((string)$sb['venue_slug']) ?></strong><br><span class="pill">Court #<?= (int)$sb['court_no'] ?></span><?php if (!empty($sb['open_play'])): ?> <span class="pill pill-ok">Open-Play</span><?php endif; ?></td>
+                <td><?= e((string)$sb['booking_date']) ?><br><?= sprintf('%02d:00 – %02d:00', (int)$sb['start_hour'], (int)$sb['end_hour']) ?></td>
+                <td><?= e((string)$sb['customer_name']) ?><br><?php if ($sWa !== ''): ?><a href="https://wa.me/<?= e($sWa) ?>" target="_blank" rel="noopener noreferrer"><?= e((string)$sb['customer_phone']) ?></a><?php endif; ?></td>
+                <td>Rp <?= number_format((int)$sb['total_idr'], 0, ',', '.') ?></td>
+                <td>
+                  <form method="post" action="<?= e($adminPath) ?>?tab=olahraga" data-confirm="Batalkan booking ini dan bebaskan slot lapangan sekarang?" style="display:inline;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="act" value="cancel_sport_booking">
+                    <input type="hidden" name="target_id" value="<?= e($sGrp) ?>">
+                    <input type="hidden" name="sig" value="<?= e(sign_action('cancel_sport_booking', $sGrp)) ?>">
+                    <button type="submit" class="btn btn-sm" style="color:#b91c1c;border-color:#fecaca;">Batalkan &amp; Bebaskan</button>
+                  </form>
+                </td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php endif; ?>
+      </section>
+
+      <?php if (!empty($sportWaitlistRows)): ?>
+      <section class="panel">
+        <h2 style="margin:0 0 12px;font-size:1.05rem;">Daftar Tunggu Slot Penuh</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Arena</th><th>Court &amp; Jam</th><th>Pemesan</th><th>Waktu Daftar</th></tr></thead>
+            <tbody>
+              <?php foreach ($sportWaitlistRows as $sw): ?>
+              <tr>
+                <td><?= e((string)$sw['venue_slug']) ?></td>
+                <td>Court #<?= (int)$sw['court_no'] ?> · <?= e((string)$sw['booking_date']) ?> (<?= sprintf('%02d:00', (int)$sw['start_hour']) ?>)</td>
+                <td><?= e((string)$sw['customer_name']) ?> · <?= e((string)$sw['customer_phone']) ?></td>
+                <td><?= e((string)$sw['created_at']) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <?php endif; ?>
+
+    <?php elseif ($tab === 'laundry'): ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h1 class="section-title">Kontrol Ketat Tempat Laundry Profesional (ISO 3758)</h1>
+          <p class="section-sub">Kelola jadwal penjemputan kurir anti-bentrok, perbarui 5 tahap QC ISO 3758 secara langsung, dan bebaskan slot kurir.</p>
+        </div>
+        <a class="btn btn-sm btn-primary" href="/laundry" target="_blank" rel="noopener noreferrer">Buka Frontend Laundry ↗</a>
+      </div>
+
+      <section class="adm-kpi-grid" style="margin-bottom:18px;">
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Order Aktif (ISO)</span><strong class="adm-kpi-val"><?= $kpiLaundryOrders ?></strong><span class="adm-kpi-sub">Kurir terkunci anti-bentrok</span></div>
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Daftar Tunggu Kurir</span><strong class="adm-kpi-val"><?= $kpiLaundryWaitlist ?></strong><span class="adm-kpi-sub">Antrean penjemputan</span></div>
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Ulasan Laundry</span><strong class="adm-kpi-val"><?= $kpiLaundryReviews ?></strong><span class="adm-kpi-sub">Rating kualitas cuci</span></div>
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Hub Tersertifikasi</span><strong class="adm-kpi-val">8</strong><span class="adm-kpi-sub">Standar ISO 3758</span></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:18px;">
+        <h2 style="margin:0 0 12px;font-size:1.05rem;">Antrean Order &amp; Kontrol Tahap ISO 3758</h2>
+        <?php if (empty($laundryOrdersList)): ?>
+          <p class="muted" style="margin:0;">Belum ada order laundry aktif saat ini.</p>
+        <?php else: ?>
+        <?php
+          $stageLabels = [
+            'scheduled_pickup' => '1. Terjadwal Jemput',
+            'courier_enroute' => '2. Kurir Menuju Lokasi',
+            'washing_iso' => '3. Pencucian ISO 3758',
+            'qc_steam' => '4. QC & Setrika Uap',
+            'ready_delivery' => '5. Siap / Sedang Diantar',
+          ];
+        ?>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Kode</th><th>Hub &amp; Layanan</th><th>Jemput &rarr; Antar (ISO)</th><th>Pelanggan</th><th>Tahap ISO 3758</th><th>Kontrol</th></tr>
+            </thead>
+            <tbody>
+              <?php foreach ($laundryOrdersList as $lo):
+                $lId = (int)$lo['id'];
+                $lWa = preg_replace('/\D+/', '', (string)$lo['customer_phone']);
+                if (str_starts_with($lWa, '0')) { $lWa = '62' . substr($lWa, 1); }
+              ?>
+              <tr>
+                <td><strong><?= e((string)$lo['order_code']) ?></strong><br><span class="muted" style="font-size:.78rem;">Rp <?= number_format((int)$lo['total_idr'], 0, ',', '.') ?></span></td>
+                <td><strong><?= e((string)$lo['outlet_slug']) ?></strong><br><span class="pill"><?= e((string)$lo['service_tier']) ?> · <?= e((string)$lo['weight_kg']) ?> kg</span></td>
+                <td>Jemput: <?= e((string)$lo['pickup_date']) ?> (Slot #<?= (int)$lo['pickup_slot'] ?>)<br>Antar: <?= e((string)$lo['delivery_date']) ?> (Slot #<?= (int)$lo['delivery_slot'] ?>)</td>
+                <td><?= e((string)$lo['customer_name']) ?><br><?php if ($lWa !== ''): ?><a href="https://wa.me/<?= e($lWa) ?>" target="_blank" rel="noopener noreferrer"><?= e((string)$lo['customer_phone']) ?></a><?php endif; ?></td>
+                <td>
+                  <form method="post" action="<?= e($adminPath) ?>?tab=laundry" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="act" value="update_laundry_stage">
+                    <input type="hidden" name="target_id" value="<?= $lId ?>">
+                    <input type="hidden" name="sig" value="<?= e(sign_action('update_laundry_stage', (string)$lId)) ?>">
+                    <select name="stage" class="input" style="min-width:155px;padding:6px 8px;font-size:.82rem;">
+                      <?php foreach ($stageLabels as $sk => $sl): ?>
+                        <option value="<?= e($sk) ?>"<?= ((string)$lo['stage'] === $sk) ? ' selected' : '' ?>><?= e($sl) ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+                  </form>
+                </td>
+                <td>
+                  <form method="post" action="<?= e($adminPath) ?>?tab=laundry" data-confirm="Batalkan order laundry ini dan bebaskan slot kurir?" style="display:inline;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="act" value="cancel_laundry_order">
+                    <input type="hidden" name="target_id" value="<?= $lId ?>">
+                    <input type="hidden" name="sig" value="<?= e(sign_action('cancel_laundry_order', (string)$lId)) ?>">
+                    <button type="submit" class="btn btn-sm" style="color:#b91c1c;border-color:#fecaca;">Batalkan</button>
+                  </form>
+                </td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php endif; ?>
+      </section>
+
+      <?php if (!empty($laundryWaitlistRows)): ?>
+      <section class="panel">
+        <h2 style="margin:0 0 12px;font-size:1.05rem;">Daftar Tunggu Kurir Penuh</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Hub Laundry</th><th>Kurir &amp; Jadwal</th><th>Pelanggan</th><th>Waktu Daftar</th></tr></thead>
+            <tbody>
+              <?php foreach ($laundryWaitlistRows as $lw): ?>
+              <tr>
+                <td><?= e((string)$lw['outlet_slug']) ?></td>
+                <td>Kurir #<?= (int)$lw['courier_no'] ?> · <?= e((string)$lw['pickup_date']) ?> (Slot #<?= (int)$lw['pickup_slot'] ?>)</td>
+                <td><?= e((string)$lw['customer_name']) ?> · <?= e((string)$lw['customer_phone']) ?></td>
+                <td><?= e((string)$lw['created_at']) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <?php endif; ?>
 
     <?php elseif ($tab === 'konten'): ?>
       <?php

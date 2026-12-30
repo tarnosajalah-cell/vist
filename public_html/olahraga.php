@@ -1,0 +1,464 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/app_core/urban_sports.php';
+require_once dirname(__DIR__) . '/app_core/seo.php';
+require_once dirname(__DIR__) . '/app_core/i18n.php';
+
+boot_security();
+$pdo = db();
+ensure_urban_sports_tables($pdo);
+
+$lang = current_lang();
+$base = seo_base_url();
+$user = current_user();
+$csrfToken = csrf_token();
+$catalog = urban_sports_catalog();
+
+$reqVenueSlug = strtolower(trim((string)($_GET['venue'] ?? '')));
+$activeVenue = urban_sports_find_venue($reqVenueSlug) ?? $catalog[0];
+
+$todayDt = new DateTimeImmutable('today', urban_sports_tz());
+$todayIso = $todayDt->format('Y-m-d');
+$maxIso = $todayDt->modify('+30 days')->format('Y-m-d');
+$initialSchedule = urban_sports_get_schedule($pdo, $activeVenue, $todayIso);
+
+$pageTitle = $lang === 'en'
+    ? 'Urban Sports & Scheduled Court Booking | VIST Indonesia'
+    : 'Wahana Olahraga Urban & Booking Lapangan | VIST Indonesia';
+$pageDesc = $lang === 'en'
+    ? 'Book padel, mini soccer, bouldering, badminton, skatepark, indoor cycling, tennis, and archery arenas across Indonesia with ISO anti-conflict scheduling.'
+    : 'Booking lapangan padel, mini soccer, wall climbing, badminton, skatepark, indoor cycling, tenis, dan panahan urban di Indonesia dengan penjadwalan otomatis anti-bentrok standar ISO.';
+$canonicalUrl = $base . '/olahraga-urban' . ($reqVenueSlug !== '' && $reqVenueSlug === $activeVenue['slug'] ? '/' . $activeVenue['slug'] : '');
+$ogImg = $base . $activeVenue['cover'];
+
+$schemas = [
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'ItemList',
+        'name' => $lang === 'en' ? 'VIST Urban Sports Arenas' : 'Wahana Olahraga Urban VIST',
+        'numberOfItems' => count($catalog),
+        'itemListElement' => array_map(static function (array $v, int $idx) use ($base): array {
+            return [
+                '@type' => 'ListItem',
+                'position' => $idx + 1,
+                'item' => [
+                    '@type' => 'SportsActivityLocation',
+                    'name' => $v['name'],
+                    'url' => $base . '/olahraga-urban/' . $v['slug'],
+                    'image' => $base . $v['cover'],
+                    'address' => [
+                        '@type' => 'PostalAddress',
+                        'streetAddress' => $v['address'],
+                        'addressLocality' => $v['city'],
+                        'addressCountry' => 'ID',
+                    ],
+                    'priceRange' => 'IDR ' . number_format((int)$v['price_per_hour'], 0, ',', '.') . '/jam',
+                ],
+            ];
+        }, $catalog, array_keys($catalog)),
+    ],
+];
+
+$sportFilters = [
+    ['key' => 'all', 'label' => $lang === 'en' ? 'All Sports (10)' : 'Semua Wahana (10)'],
+    ['key' => 'padel', 'label' => 'Padel · Trending (3)'],
+    ['key' => 'minisoccer', 'label' => 'Mini Soccer'],
+    ['key' => 'climbing', 'label' => 'Climbing'],
+    ['key' => 'badminton', 'label' => 'Badminton'],
+    ['key' => 'skate', 'label' => 'Skate & BMX'],
+    ['key' => 'cycling', 'label' => 'Cycling & Track'],
+    ['key' => 'tennis', 'label' => 'Tennis'],
+    ['key' => 'archery', 'label' => 'Archery'],
+];
+
+$prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] : '';
+?>
+<!DOCTYPE html>
+<html lang="<?= e($lang) ?>">
+<head>
+<?= seo_render_head([
+    'title' => $pageTitle,
+    'description' => $pageDesc,
+    'canonical' => $canonicalUrl,
+    'image' => $ogImg,
+    'type' => 'website',
+    'schemas' => $schemas,
+]) ?>
+<meta name="csrf-token" content="<?= e($csrfToken) ?>">
+</head>
+<body class="has-bottom-nav us-page">
+<a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Langsung ke konten utama' ?></a>
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-dot"></span>
+      <span>VIST</span>
+      <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
+    </a>
+    <nav class="nav-actions" aria-label="<?= $lang === 'en' ? 'Primary navigation' : 'Navigasi utama' ?>">
+      <a class="btn btn-sm active-nav-pill" href="/olahraga-urban" aria-current="page"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+      <a class="btn btn-sm" href="/laundry">Laundry</a>
+      <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
+      <div class="lang-pill" aria-label="Language">
+        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
+        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
+      </div>
+      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Toggle dark mode' : 'Ubah mode gelap' ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="<?= $user ? '/dashboard' : '/masuk' ?>"><?= $user ? e(t('btn_dashboard')) : ($lang === 'en' ? 'Sign In' : 'Masuk') ?></a>
+    </nav>
+  </div>
+</header>
+
+<main id="mainContent" class="container us-main">
+  <section class="us-hero" aria-labelledby="usHeroTitle">
+    <div class="us-hero-copy">
+      <div class="us-kicker">
+        <span class="us-iso-tag">ISO 8601 · ACID LOCK</span>
+        <span class="us-iso-tag">ANTI-BENTROK REAL-TIME</span>
+        <span class="us-iso-tag">RFC 5545 .ICS</span>
+      </div>
+      <h1 id="usHeroTitle" class="us-title">
+        <?= $lang === 'en'
+            ? 'Padel Courts &amp; Urban Sports.<br>Zero-Conflict Auto Scheduling.'
+            : 'Lapangan Padel &amp; Olahraga Urban.<br>Booking Auto-Terjadwal Anti-Bentrok.' ?>
+      </h1>
+      <p class="us-lead">
+        <?= $lang === 'en'
+            ? 'Reserve padel, FIFA turf mini soccer, indoor bouldering, BWF badminton, skateparks, cycling studios, night tennis, and archery lanes across Indonesia with atomic slot locking, split-bill calculation, open-play matching, and instant calendar export.'
+            : 'Pesan lapangan padel, mini soccer FIFA, wall climbing, badminton BWF, skatepark, studio cycling, tenis malam, dan panahan urban di Indonesia dengan penguncian slot atomik, hitung patungan otomatis, cari teman sparring, dan ekspor kalender instan.' ?>
+      </p>
+      <div class="us-hero-actions">
+        <a class="btn btn-primary" href="#usSchedulerSection"><?= $lang === 'en' ? 'Open Live Schedule Matrix' : 'Buka Matriks Jadwal Live' ?></a>
+        <button type="button" class="btn" id="usOpenLookupBtn"><?= $lang === 'en' ? 'Verify / Cancel Booking' : 'Cek / Batalkan Booking' ?></button>
+      </div>
+    </div>
+    <div class="us-hero-visual">
+      <figure class="us-hero-frame">
+        <img src="/assets/sport-padel-jakarta.webp" alt="<?= $lang === 'en' ? 'Panoramic glass padel arena in Jakarta' : 'Lapangan padel kaca panoramik Jakarta' ?>" fetchpriority="high" decoding="async" width="1200" height="675">
+        <figcaption class="us-hero-caption">
+          <span>FIP · FIFA · BWF · IFSC</span>
+          <strong>0% <?= $lang === 'en' ? 'Double-Booking' : 'Bentrok Jadwal' ?></strong>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="us-gallery-strip" aria-label="<?= $lang === 'en' ? 'Real urban sports arena photography' : 'Galeri foto nyata arena olahraga urban' ?>">
+    <figure class="us-gal-item"><img src="/assets/sport-padel-jakarta.webp" alt="Padel Kaca Panoramik Jakarta" loading="lazy" decoding="async" width="480" height="270"><figcaption>Padel Panoramik</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-minisoccer-turf.webp" alt="Mini Soccer Turf FIFA Quality Pro" loading="lazy" decoding="async" width="480" height="270"><figcaption>Mini Soccer FIFA</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-padel-indoor-bsd.webp" alt="Klub Padel Indoor Panoramik BSD" loading="lazy" decoding="async" width="480" height="270"><figcaption>Padel Indoor BSD</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-badminton-hall.webp" alt="GOR Badminton Karpet Vinyl BWF" loading="lazy" decoding="async" width="480" height="270"><figcaption>Badminton BWF</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-padel-bali.webp" alt="Lapangan Padel Kanopi Tropis Canggu Bali" loading="lazy" decoding="async" width="480" height="270"><figcaption>Padel Tropis Bali</figcaption></figure>
+  </section>
+
+  <section class="us-catalog-section" aria-labelledby="usCatalogHeading">
+    <div class="us-section-head">
+      <div>
+        <h2 id="usCatalogHeading" class="section-title"><?= $lang === 'en' ? 'Select Urban Arena' : 'Pilih Wahana & Arena Urban' ?></h2>
+        <p class="section-sub"><?= $lang === 'en' ? 'Filter by sport or city, then select an arena to load its real-time court schedule.' : 'Filter berdasarkan cabang olahraga atau kota, lalu pilih arena untuk memuat jadwal lapangan secara real-time.' ?></p>
+      </div>
+      <div class="us-city-filter">
+        <label class="sr-only" for="usCitySelect"><?= $lang === 'en' ? 'Filter city' : 'Filter kota' ?></label>
+        <select id="usCitySelect" class="input us-select-compact">
+          <option value="all"><?= $lang === 'en' ? 'All Cities' : 'Semua Kota' ?></option>
+          <option value="jakarta">Jakarta</option>
+          <option value="tangerang">Tangerang Selatan</option>
+          <option value="bandung">Bandung</option>
+          <option value="yogyakarta">Yogyakarta</option>
+          <option value="surabaya">Surabaya</option>
+          <option value="bali">Bali</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="us-filter-bar" role="tablist" aria-label="<?= $lang === 'en' ? 'Filter by urban sport' : 'Filter cabang olahraga urban' ?>">
+      <?php foreach ($sportFilters as $i => $sf): ?>
+        <button type="button" class="chip us-sport-tab<?= $i === 0 ? ' active' : '' ?>" role="tab" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" data-us-sport="<?= e($sf['key']) ?>">
+          <?= e($sf['label']) ?>
+        </button>
+      <?php endforeach; ?>
+    </div>
+
+    <div id="usVenueGrid" class="us-venue-grid">
+      <?php foreach ($catalog as $v):
+        $isActive = $v['slug'] === $activeVenue['slug'];
+        $sportLabel = $lang === 'en' ? $v['sport_label_en'] : $v['sport_label_id'];
+        $desc = $lang === 'en' ? $v['desc_en'] : $v['desc_id'];
+      ?>
+      <article class="us-venue-card<?= $isActive ? ' is-selected' : '' ?>" data-venue-slug="<?= e($v['slug']) ?>" data-sport="<?= e($v['sport']) ?>" data-city="<?= e($v['city_slug']) ?>">
+        <div class="us-venue-media">
+          <img src="<?= e($v['cover']) ?>" alt="<?= e($v['name']) ?>" loading="lazy" decoding="async" width="480" height="300">
+          <span class="us-venue-sport-badge"><?= urban_sports_svg_icon($v['sport']) ?><span><?= e($sportLabel) ?></span></span>
+          <span class="us-venue-city-pill"><?= e($v['city']) ?></span>
+        </div>
+        <div class="us-venue-body">
+          <div class="us-venue-spec"><?= e($v['spec_badge']) ?></div>
+          <h3 class="us-venue-name"><?= e($v['name']) ?></h3>
+          <p class="us-venue-desc"><?= e($desc) ?></p>
+          <div class="us-venue-meta-row">
+            <span><?= (int)$v['courts'] ?> <?= $lang === 'en' ? 'Courts / Lanes' : 'Lapangan / Zona' ?></span>
+            <span><?= sprintf('%02d:00–%02d:00', (int)$v['open_hour'], (int)$v['close_hour']) ?> WIB</span>
+          </div>
+          <div class="us-venue-foot">
+            <div class="us-venue-price">
+              <strong>Rp <?= number_format((int)$v['price_per_hour'], 0, ',', '.') ?></strong>
+              <small>/ <?= $lang === 'en' ? 'hour' : 'jam' ?></small>
+            </div>
+            <button type="button" class="btn btn-sm<?= $isActive ? ' btn-primary' : '' ?> us-select-venue-btn" data-select-venue="<?= e($v['slug']) ?>">
+              <?= $isActive ? ($lang === 'en' ? 'Active Schedule' : 'Jadwal Aktif') : ($lang === 'en' ? 'Check Slots' : 'Cek Jadwal') ?>
+            </button>
+          </div>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+  </section>
+
+  <section id="usSchedulerSection" class="us-scheduler-shell" aria-labelledby="usSchedulerTitle">
+    <div class="us-scheduler-header">
+      <div>
+        <span class="us-kicker-mini" id="usActiveSportBadge"><?= e($lang === 'en' ? $activeVenue['sport_label_en'] : $activeVenue['sport_label_id']) ?> · <?= e($activeVenue['city']) ?></span>
+        <h2 id="usSchedulerTitle" class="section-title"><?= e($activeVenue['name']) ?></h2>
+        <p id="usActiveAddress" class="section-sub"><?= e($activeVenue['address']) ?> · <?= e($activeVenue['spec_badge']) ?></p>
+      </div>
+      <div class="us-date-controls">
+        <label for="usDateInput" class="us-label-mini"><?= $lang === 'en' ? 'Booking Date (ISO 8601)' : 'Tanggal Main (ISO 8601)' ?></label>
+        <div class="us-date-row">
+          <input type="date" id="usDateInput" class="input" value="<?= e($todayIso) ?>" min="<?= e($todayIso) ?>" max="<?= e($maxIso) ?>">
+          <button type="button" id="usRefreshBtn" class="btn btn-sm" aria-label="<?= $lang === 'en' ? 'Refresh live schedule' : 'Muat ulang jadwal live' ?>"><?= $lang === 'en' ? 'Sync' : 'Sinkron' ?></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="us-legend-bar" aria-label="<?= $lang === 'en' ? 'Slot status legend' : 'Keterangan status jadwal' ?>">
+      <span class="us-legend-item"><i class="us-dot is-avail"></i><?= $lang === 'en' ? 'Available' : 'Tersedia' ?></span>
+      <span class="us-legend-item"><i class="us-dot is-sel"></i><?= $lang === 'en' ? 'Selected' : 'Dipilih' ?></span>
+      <span class="us-legend-item"><i class="us-dot is-booked"></i><?= $lang === 'en' ? 'Booked (Locked)' : 'Terjadwal (Terkunci)' ?></span>
+      <span class="us-legend-item"><i class="us-dot is-openplay"></i><?= $lang === 'en' ? 'Open Play Sparring' : 'Open Play / Sparring' ?></span>
+      <span class="us-legend-item"><i class="us-dot is-passed"></i><?= $lang === 'en' ? 'Passed' : 'Lewat' ?></span>
+      <span class="us-live-stat" id="usLiveStat" aria-live="polite">
+        <?= (int)$initialSchedule['summary']['available'] ?> <?= $lang === 'en' ? 'slots open' : 'slot tersedia' ?>
+      </span>
+    </div>
+
+    <div class="us-workspace-grid">
+      <div class="us-matrix-wrap">
+        <div id="usMatrixContainer" class="us-matrix-scroll" role="region" aria-label="<?= $lang === 'en' ? 'Interactive court schedule matrix' : 'Matriks jadwal lapangan interaktif' ?>"></div>
+        <div class="us-facilities-strip" id="usFacilitiesStrip">
+          <?php foreach (($lang === 'en' ? $activeVenue['facilities_en'] : $activeVenue['facilities_id']) as $fac): ?>
+            <span class="us-fac-chip"><?= e($fac) ?></span>
+          <?php endforeach; ?>
+        </div>
+      </div>
+
+      <aside class="us-booking-card" aria-labelledby="usBookingFormHeading">
+        <h3 id="usBookingFormHeading" class="us-card-title"><?= $lang === 'en' ? 'Auto-Scheduled Reservation' : 'Reservasi Auto-Terjadwal' ?></h3>
+        <div id="usSelectedSummary" class="us-selected-box" aria-live="polite">
+          <?= $lang === 'en' ? 'Click any available green slot on the matrix to lock your time.' : 'Klik slot tersedia pada matriks jadwal untuk memilih lapangan & jam main.' ?>
+        </div>
+
+        <form id="usBookingForm" class="us-form" novalidate>
+          <div class="us-form-row-2">
+            <div class="us-field">
+              <label for="usDurationSelect"><?= $lang === 'en' ? 'Duration' : 'Durasi Sesi' ?></label>
+              <select id="usDurationSelect" class="input">
+                <option value="1">1 <?= $lang === 'en' ? 'Hour' : 'Jam' ?></option>
+                <option value="2">2 <?= $lang === 'en' ? 'Hours' : 'Jam' ?></option>
+                <option value="3">3 <?= $lang === 'en' ? 'Hours' : 'Jam' ?></option>
+              </select>
+            </div>
+            <div class="us-field">
+              <label for="usPlayersInput"><?= $lang === 'en' ? 'Players (Split-Bill)' : 'Jumlah Pemain (Patungan)' ?></label>
+              <input type="number" id="usPlayersInput" class="input" min="1" max="<?= (int)$activeVenue['max_players'] ?>" value="2">
+            </div>
+          </div>
+
+          <div class="us-field">
+            <label for="usNameInput"><?= $lang === 'en' ? 'Full Name' : 'Nama Pemesan' ?></label>
+            <input type="text" id="usNameInput" class="input" maxlength="85" autocomplete="name" value="<?= e($prefillName) ?>" placeholder="<?= $lang === 'en' ? 'e.g. Raka Pratama' : 'Contoh: Raka Pratama' ?>" required>
+          </div>
+
+          <div class="us-field">
+            <label for="usPhoneInput"><?= $lang === 'en' ? 'WhatsApp Number' : 'Nomor WhatsApp Aktif' ?></label>
+            <input type="tel" id="usPhoneInput" class="input" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx" required>
+          </div>
+
+          <label class="us-check-row">
+            <input type="checkbox" id="usEquipCheck">
+            <span id="usEquipLabel"><?= e($lang === 'en' ? $activeVenue['equipment_label_en'] : $activeVenue['equipment_label_id']) ?> (+Rp <?= number_format((int)$activeVenue['equipment_fee'], 0, ',', '.') ?>)</span>
+          </label>
+
+          <label class="us-check-row">
+            <input type="checkbox" id="usOpenPlayCheck">
+            <span><?= $lang === 'en' ? 'Open Play · Invite sparring partners on live schedule' : 'Open Play · Buka ajakan sparring di jadwal live' ?></span>
+          </label>
+
+          <div id="usOpenPlayExtra" class="us-openplay-extra hidden">
+            <div class="us-form-row-2">
+              <div class="us-field">
+                <label for="usSkillSelect"><?= $lang === 'en' ? 'Skill Level' : 'Level Main' ?></label>
+                <select id="usSkillSelect" class="input">
+                  <option value="all"><?= $lang === 'en' ? 'All Levels' : 'Semua Level' ?></option>
+                  <option value="beginner"><?= $lang === 'en' ? 'Beginner' : 'Pemula' ?></option>
+                  <option value="intermediate"><?= $lang === 'en' ? 'Intermediate' : 'Menengah' ?></option>
+                  <option value="advanced"><?= $lang === 'en' ? 'Competitive' : 'Kompetitif' ?></option>
+                </select>
+              </div>
+              <div class="us-field">
+                <label for="usOpenPlayNote"><?= $lang === 'en' ? 'Short Note' : 'Catatan Singkat' ?></label>
+                <input type="text" id="usOpenPlayNote" class="input" maxlength="120" placeholder="<?= $lang === 'en' ? 'Need 2 more players' : 'Butuh 2 orang lagi' ?>">
+              </div>
+            </div>
+          </div>
+
+          <div class="us-price-summary">
+            <div class="us-price-line">
+              <span><?= $lang === 'en' ? 'Estimated Total (IDR)' : 'Estimasi Total (IDR)' ?></span>
+              <strong id="usTotalDisplay">Rp <?= number_format((int)$activeVenue['price_per_hour'], 0, ',', '.') ?></strong>
+            </div>
+            <div class="us-price-split">
+              <span><?= $lang === 'en' ? 'Auto Split-Bill / Player' : 'Patungan Otomatis / Orang' ?></span>
+              <strong id="usSplitDisplay">Rp <?= number_format((int)ceil((int)$activeVenue['price_per_hour'] / 2), 0, ',', '.') ?></strong>
+            </div>
+          </div>
+
+          <div id="usFormFeedback" class="us-feedback hidden" role="alert"></div>
+          <div id="usConflictAlts" class="us-conflict-alts hidden"></div>
+
+          <p class="muted" style="font-size:.82rem;line-height:1.5;margin:10px 0 12px;"><?= $lang === 'en' ? 'By submitting this booking, you agree to the <a href="/syarat-ketentuan#ketentuan-olahraga-urban">Urban Sports &amp; Padel Terms</a> and <a href="/kebijakan-privasi">Privacy Policy (Indonesia PDP Law No. 27/2022)</a>. VIST acts as a scheduling directory; on-court safety and payment are handled directly with the venue.' : 'Dengan mengirim pesanan ini, Anda menyetujui <a href="/syarat-ketentuan#ketentuan-olahraga-urban">Ketentuan Olahraga Urban &amp; Padel</a> serta <a href="/kebijakan-privasi">Kebijakan Privasi (UU PDP No. 27/2022)</a>. VIST berperan sebagai direktori penjadwalan, sedangkan pembayaran dan keselamatan bermain ditangani langsung bersama pengelola arena.' ?></p>
+              <button type="submit" id="usSubmitBtn" class="btn btn-primary us-submit-btn">
+            <?= $lang === 'en' ? 'Lock Slot & Confirm Booking' : 'Kunci Slot & Konfirmasi Booking' ?>
+          </button>
+        </form>
+
+        <div id="usReceiptBox" class="us-receipt hidden" aria-live="polite"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="us-community-grid" aria-label="<?= $lang === 'en' ? 'Community sparring and arena reviews' : 'Komunitas sparring dan ulasan arena' ?>">
+    <div class="us-panel-box">
+      <div class="us-panel-head">
+        <h3><?= $lang === 'en' ? 'Live Open-Play & Sparring Feed' : 'Sesi Open-Play & Sparring Hari Ini' ?></h3>
+        <span class="us-iso-tag" id="usOpenPlayCount">0</span>
+      </div>
+      <div id="usOpenPlayList" class="us-openplay-list"></div>
+    </div>
+
+    <div class="us-panel-box">
+      <div class="us-panel-head">
+        <h3><?= $lang === 'en' ? 'Athlete Reviews & Ratings' : 'Ulasan & Rating Atlet Urban' ?></h3>
+        <span class="us-rating-pill" id="usRatingSummary">★ <?= number_format((float)$initialSchedule['rating_avg'], 1) ?> (<?= (int)$initialSchedule['rating_count'] ?>)</span>
+      </div>
+      <form id="usReviewForm" class="us-review-form" novalidate>
+        <div class="us-form-row-2">
+          <input type="text" id="usRevName" class="input" maxlength="75" value="<?= e($prefillName) ?>" placeholder="<?= $lang === 'en' ? 'Your name' : 'Nama Anda' ?>" required>
+          <select id="usRevRating" class="input" aria-label="<?= $lang === 'en' ? 'Rating' : 'Bintang rating' ?>">
+            <option value="5">★★★★★ (5/5)</option>
+            <option value="4">★★★★☆ (4/5)</option>
+            <option value="3">★★★☆☆ (3/5)</option>
+            <option value="2">★★☆☆☆ (2/5)</option>
+            <option value="1">★☆☆☆☆ (1/5)</option>
+          </select>
+        </div>
+        <textarea id="usRevBody" class="input" rows="2" maxlength="380" placeholder="<?= $lang === 'en' ? 'Share court condition, lighting, or booking experience...' : 'Bagikan kondisi lapangan, lampu, atau pengalaman booking...' ?>" required></textarea>
+        <div class="us-rev-foot">
+          <span id="usRevFeedback" class="us-rev-msg" aria-live="polite"></span>
+          <button type="submit" class="btn btn-sm btn-primary"><?= $lang === 'en' ? 'Post Review' : 'Kirim Ulasan' ?></button>
+        </div>
+      </form>
+      <div id="usReviewsList" class="us-reviews-list"></div>
+    </div>
+  </section>
+</main>
+
+<div id="usLookupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="usLookupTitle">
+  <div class="modal-backdrop" data-us-close-modal="1"></div>
+  <div class="modal-card us-modal-card">
+    <div class="modal-head">
+      <h3 id="usLookupTitle"><?= $lang === 'en' ? 'Verify or Cancel Booking' : 'Verifikasi / Batalkan Booking' ?></h3>
+      <button type="button" class="btn btn-icon" data-us-close-modal="1" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">✕</button>
+    </div>
+    <form id="usLookupForm" class="us-form" novalidate>
+      <div class="us-field">
+        <label for="usLookupCode"><?= $lang === 'en' ? 'ISO Booking Code' : 'Kode Booking ISO' ?></label>
+        <input type="text" id="usLookupCode" class="input" placeholder="VST-URB-20261231-XXXXXX" required>
+      </div>
+      <div class="us-field">
+        <label for="usLookupPhone4"><?= $lang === 'en' ? 'Last 4 Digits of WhatsApp' : '4 Digit Terakhir Nomor WhatsApp' ?></label>
+        <input type="text" id="usLookupPhone4" class="input" maxlength="4" inputmode="numeric" placeholder="7128" required>
+      </div>
+      <button type="submit" class="btn btn-primary us-submit-btn"><?= $lang === 'en' ? 'Check Status' : 'Cek Status Jadwal' ?></button>
+    </form>
+    <div id="usLookupResult" class="us-lookup-result hidden" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="usWaitlistModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="usWaitlistTitle">
+  <div class="modal-backdrop" data-us-close-waitlist="1"></div>
+  <div class="modal-card us-modal-card">
+    <div class="modal-head">
+      <h3 id="usWaitlistTitle"><?= $lang === 'en' ? 'Join Priority Waitlist' : 'Masuk Daftar Tunggu Prioritas' ?></h3>
+      <button type="button" class="btn btn-icon" data-us-close-waitlist="1" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">✕</button>
+    </div>
+    <p id="usWaitlistSlotInfo" class="section-sub"></p>
+    <form id="usWaitlistForm" class="us-form" novalidate>
+      <div class="us-field">
+        <label for="usWaitName"><?= $lang === 'en' ? 'Full Name' : 'Nama Lengkap' ?></label>
+        <input type="text" id="usWaitName" class="input" maxlength="85" value="<?= e($prefillName) ?>" required>
+      </div>
+      <div class="us-field">
+        <label for="usWaitPhone"><?= $lang === 'en' ? 'WhatsApp Number' : 'Nomor WhatsApp' ?></label>
+        <input type="tel" id="usWaitPhone" class="input" maxlength="20" placeholder="08xxxxxxxxxx" required>
+      </div>
+      <div id="usWaitFeedback" class="us-feedback hidden" role="alert"></div>
+      <button type="submit" class="btn btn-primary us-submit-btn"><?= $lang === 'en' ? 'Join Waitlist' : 'Daftar Antrean Slot' ?></button>
+    </form>
+  </div>
+</div>
+
+<footer class="footer">
+  <?= render_verified_security_emblems($lang) ?>
+  <div class="container footer-bottom">
+    <div class="footer-copy"><strong>VIST</strong> · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></div>
+    <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
+      <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
+      <a href="/laundry">Laundry</a>
+      <a href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
+      <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
+      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat &amp; Ketentuan' ?></a>
+      <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>
+    </nav>
+  </div>
+</footer>
+
+<nav id="mobileAppNav" class="mobile-app-nav" aria-label="<?= $lang === 'en' ? 'Bottom navigation' : 'Navigasi bawah' ?>">
+  <a class="mnav-item" href="/">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+    <span><?= $lang === 'en' ? 'Home' : 'Beranda' ?></span>
+  </a>
+  <a class="mnav-item active" href="/olahraga-urban" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8"/></svg>
+    <span><?= $lang === 'en' ? 'Sports' : 'Olahraga' ?></span>
+  </a>
+  <a class="mnav-item" href="/artikel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+    <span><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></span>
+  </a>
+  <a class="mnav-item" href="<?= $user ? '/dashboard' : '/masuk' ?>">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+    <span><?= $user ? e(t('btn_dashboard')) : ($lang === 'en' ? 'Account' : 'Masuk') ?></span>
+  </a>
+</nav>
+
+<script id="usBootstrapData" type="application/json"><?= json_encode([
+    'lang' => $lang,
+    'activeSlug' => $activeVenue['slug'],
+    'catalog' => $catalog,
+    'initialSchedule' => $initialSchedule,
+], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+<script src="/assets/urban-sports.js?v=1" defer></script>
+</body>
+</html>

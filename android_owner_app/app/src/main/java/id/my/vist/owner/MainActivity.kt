@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
+import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -31,6 +32,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import org.json.JSONObject
 import java.util.concurrent.Executors
@@ -39,13 +41,16 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val DEFAULT_PANEL_URL = "https://vist.my.id/v-ctrl-9x7k2m"
+        private const val PUBLIC_BASE_URL = "https://vist.my.id"
         private const val AUTO_LOCK_MS = 120_000L
+        private const val PREF_SCREEN_SHIELD = "iso_screen_shield"
     }
 
     private lateinit var mainContainer: LinearLayout
     private lateinit var lockOverlay: LinearLayout
     private lateinit var errorOverlay: LinearLayout
     private lateinit var topToolbar: MaterialToolbar
+    private lateinit var ownerBottomNav: BottomNavigationView
     private lateinit var webProgress: ProgressBar
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var webView: WebView
@@ -58,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var unlocked = false
     private var webInitialized = false
+    private var syncingBottomNav = false
     private var lastBackgroundAt = 0L
     private var pendingShareUrl: String? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -86,12 +92,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyScreenShield()
         setContentView(R.layout.activity_main)
 
         mainContainer = findViewById(R.id.mainContainer)
         lockOverlay = findViewById(R.id.lockOverlay)
         errorOverlay = findViewById(R.id.errorOverlay)
         topToolbar = findViewById(R.id.topToolbar)
+        ownerBottomNav = findViewById(R.id.ownerBottomNav)
         webProgress = findViewById(R.id.webProgress)
         swipeRefresh = findViewById(R.id.swipeRefresh)
         webView = findViewById(R.id.webView)
@@ -102,6 +110,7 @@ class MainActivity : AppCompatActivity() {
         tvErrorDetail = findViewById(R.id.tvErrorDetail)
 
         setupToolbar()
+        setupBottomNav()
         setupWebView()
         setupBackNavigation()
 
@@ -144,6 +153,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyScreenShield()
         if (unlocked && isBiometricAvailable() && lastBackgroundAt > 0L) {
             val elapsed = System.currentTimeMillis() - lastBackgroundAt
             if (elapsed >= AUTO_LOCK_MS) {
@@ -155,7 +165,32 @@ class MainActivity : AppCompatActivity() {
     private fun prefs() = getSharedPreferences("vist_owner_prefs", Context.MODE_PRIVATE)
     private fun savedWidgetToken(): String = prefs().getString("widget_token", "").orEmpty()
     private fun panelUrl(): String = prefs().getString("panel_url", DEFAULT_PANEL_URL).orEmpty().ifBlank { DEFAULT_PANEL_URL }
-    private fun partnerUrl(): String = "${panelUrl().trimEnd('/')}?tab=partner"
+    private fun adminTabUrl(tab: String): String = "${panelUrl().trimEnd('/')}?tab=$tab"
+    private fun partnerUrl(): String = adminTabUrl("partner")
+    private fun isScreenShieldEnabled(): Boolean = prefs().getBoolean(PREF_SCREEN_SHIELD, true)
+
+    private fun applyScreenShield() {
+        if (isScreenShieldEnabled()) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE
+            )
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    private fun toggleScreenShield() {
+        val next = !isScreenShieldEnabled()
+        prefs().edit().putBoolean(PREF_SCREEN_SHIELD, next).apply()
+        applyScreenShield()
+        val msg = if (next) {
+            "Layar Aman ISO aktif (anti-screenshot & rekam layar)."
+        } else {
+            "Layar Aman ISO dinonaktifkan sementara."
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
 
     private fun isBiometricAvailable(): Boolean {
         val bm = BiometricManager.from(this)
@@ -255,6 +290,18 @@ class MainActivity : AppCompatActivity() {
                     }
                     true
                 }
+                R.id.action_frontend_hub -> {
+                    showFrontendControlDialog()
+                    true
+                }
+                R.id.action_screen_shield -> {
+                    toggleScreenShield()
+                    true
+                }
+                R.id.action_iso_audit -> {
+                    showIsoAuditDialog()
+                    true
+                }
                 R.id.action_widget_sync -> {
                     showWidgetSyncDialog()
                     true
@@ -292,6 +339,123 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupBottomNav() {
+        ownerBottomNav.setOnItemSelectedListener { item ->
+            if (syncingBottomNav) return@setOnItemSelectedListener true
+            when (item.itemId) {
+                R.id.nav_overview -> {
+                    loadInternalUrl(adminTabUrl("overview"))
+                    true
+                }
+                R.id.nav_sports -> {
+                    loadInternalUrl(adminTabUrl("olahraga"))
+                    true
+                }
+                R.id.nav_laundry -> {
+                    loadInternalUrl(adminTabUrl("laundry"))
+                    true
+                }
+                R.id.nav_frontend -> {
+                    showFrontendControlDialog()
+                    true
+                }
+                R.id.nav_security -> {
+                    loadInternalUrl(adminTabUrl("keamanan"))
+                    true
+                }
+                else -> false
+            }
+        }
+        ownerBottomNav.setOnItemReselectedListener { item ->
+            if (item.itemId == R.id.nav_frontend) {
+                showFrontendControlDialog()
+            } else {
+                errorOverlay.visibility = View.GONE
+                webView.reload()
+            }
+        }
+    }
+
+    private fun loadInternalUrl(url: String) {
+        errorOverlay.visibility = View.GONE
+        webView.loadUrl(url)
+    }
+
+    private fun syncBottomNavSelection(url: String) {
+        val targetId = when {
+            url.contains("tab=olahraga") -> R.id.nav_sports
+            url.contains("tab=laundry") -> R.id.nav_laundry
+            url.contains("tab=keamanan") || url.contains("tab=sistem") -> R.id.nav_security
+            url.contains("/v-ctrl-") || url.contains("admin.php") -> R.id.nav_overview
+            else -> R.id.nav_frontend
+        }
+        if (ownerBottomNav.selectedItemId != targetId) {
+            syncingBottomNav = true
+            ownerBottomNav.selectedItemId = targetId
+            syncingBottomNav = false
+        }
+    }
+
+    private fun showFrontendControlDialog() {
+        val routes = listOf(
+            "Beranda Utama (Hero 10 Slide)" to "$PUBLIC_BASE_URL/",
+            "Lapangan Padel & Olahraga Urban (ISO)" to "$PUBLIC_BASE_URL/olahraga-urban",
+            "Tempat Laundry Profesional (ISO 3758)" to "$PUBLIC_BASE_URL/laundry",
+            "Hunian: Kos & Indekos" to "$PUBLIC_BASE_URL/kategori/kos",
+            "Hunian: Homestay & Villa" to "$PUBLIC_BASE_URL/kategori/homestay",
+            "Hunian: Apartemen" to "$PUBLIC_BASE_URL/kategori/apartemen",
+            "Hunian: Penginapan & Hotel" to "$PUBLIC_BASE_URL/kategori/penginapan",
+            "Sentra Oleh-Oleh Nusantara" to "$PUBLIC_BASE_URL/kategori/oleh-oleh",
+            "Rental Mobil & Motor" to "$PUBLIC_BASE_URL/kategori/rental",
+            "Jurnal & Panduan Wisata" to "$PUBLIC_BASE_URL/artikel",
+            "Admin: Moderasi Properti" to adminTabUrl("properti"),
+            "Admin: Konten CMS & Tema Awwwards" to adminTabUrl("konten"),
+            "Admin: Partner & Afiliasi" to adminTabUrl("partner"),
+            "Admin: Interaksi & Komentar" to adminTabUrl("interaksi"),
+            "Admin: Statistik & Destinasi" to adminTabUrl("analitik"),
+            "Admin: Pemilik & Laporan Legal" to adminTabUrl("pengguna")
+        )
+        val labels = routes.map { it.first }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Kontrol Menu Frontend A–Z")
+            .setItems(labels) { _, which ->
+                loadInternalUrl(routes[which].second)
+            }
+            .setNegativeButton("Tutup", null)
+            .show()
+    }
+
+    private fun showIsoAuditDialog() {
+        val shieldLabel = if (isScreenShieldEnabled()) "Aktif ✓" else "Nonaktif"
+        val items = arrayOf(
+            "Panel Keamanan & WAF Live",
+            "Status Kesehatan Sistem & Server",
+            "Sitemap XML Dinamis (A–Z)",
+            "RFC 9116 security.txt",
+            "Layar Aman ISO Anti-Screenshot ($shieldLabel)",
+            "Buka Audit Internet.nl di Browser"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Audit Keamanan & Standar ISO")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> loadInternalUrl(adminTabUrl("keamanan"))
+                    1 -> loadInternalUrl(adminTabUrl("sistem"))
+                    2 -> loadInternalUrl("$PUBLIC_BASE_URL/sitemap.xml")
+                    3 -> loadInternalUrl("$PUBLIC_BASE_URL/.well-known/security.txt")
+                    4 -> toggleScreenShield()
+                    5 -> {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://internet.nl/site/vist.my.id/")))
+                        } catch (_: Throwable) {
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Tutup", null)
+            .show()
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         swipeRefresh.setColorSchemeColors(ContextCompat.getColor(this, R.color.vist_teal))
@@ -319,7 +483,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             setSupportZoom(false)
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = "$userAgentString VistOwnerApp/2.2.2"
+            userAgentString = "$userAgentString VistOwnerApp/2.3.0"
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -388,14 +552,25 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Throwable) {
                 }
                 val u = url.orEmpty()
+                syncBottomNavSelection(u)
                 topToolbar.subtitle = when {
+                    u.contains("tab=olahraga") -> "Padel & Olahraga ISO · vist.my.id"
+                    u.contains("tab=laundry") -> "Laundry ISO 3758 · vist.my.id"
                     u.contains("tab=properti") -> "Moderasi Properti · vist.my.id"
                     u.contains("tab=konten") -> "Konten & Tema · vist.my.id"
                     u.contains("tab=partner") -> "Partner & Afiliasi · vist.my.id"
+                    u.contains("tab=interaksi") -> "Interaksi & Komentar · vist.my.id"
                     u.contains("tab=analitik") -> "Analitik · vist.my.id"
-                    u.contains("tab=keamanan") -> "Keamanan · vist.my.id"
-                    u.contains("tab=sistem") -> "Sistem · vist.my.id"
-                    else -> "Panel Owner · vist.my.id"
+                    u.contains("tab=pengguna") -> "Pemilik & Legal · vist.my.id"
+                    u.contains("tab=keamanan") -> "Keamanan ISO · vist.my.id"
+                    u.contains("tab=sistem") -> "Kesehatan Sistem · vist.my.id"
+                    u.contains("/olahraga-urban") -> "Live Frontend · Padel & Sport"
+                    u.contains("/laundry") -> "Live Frontend · Laundry ISO"
+                    u.contains("/kategori/") -> "Live Frontend · Direktori A–Z"
+                    u.contains("/artikel") -> "Live Frontend · Jurnal Wisata"
+                    u.contains("sitemap.xml") -> "Audit · Sitemap XML"
+                    u.contains("security.txt") -> "Audit · RFC 9116 Security"
+                    else -> "Panel ISO · vist.my.id"
                 }
                 if (pendingShareUrl != null && u.contains("tab=partner")) {
                     injectPendingShareUrl()
@@ -471,7 +646,7 @@ class MainActivity : AppCompatActivity() {
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
-        Toast.makeText(this, "Tautan partner ditempel otomatis. Ketuk Isi Otomatis AI!", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "Tautan partner ditempel otomatis.", Toast.LENGTH_LONG).show()
     }
 
     private fun showWidgetSyncDialog() {

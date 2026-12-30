@@ -488,7 +488,7 @@ try {
         $hint = trim((string)($input['hint'] ?? ''));
         $gen = gemini_generate_affiliate_copy($validUrl, $cat, $pName, $hint);
         if (!is_array($gen) || empty($gen['ok'])) {
-            native_out(['ok' => false, 'error' => (string)($gen['error'] ?? 'Gemini AI gagal mengisi otomatis.')], 422);
+            native_out(['ok' => false, 'error' => (string)($gen['error'] ?? 'Pengisian otomatis gagal.')], 422);
         }
         $titleVal = (string)($gen['title'] ?? ($gen['title_id'] ?? ''));
         $subVal = (string)($gen['subtitle'] ?? ($gen['subtitle_id'] ?? ''));

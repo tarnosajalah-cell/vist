@@ -4,20 +4,32 @@
     <item
         android:id="@+id/action_refresh"
         android:icon="@drawable/ic_refresh"
-        android:title="Muat Ulang"
+        android:title="@string/menu_refresh"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_lock"
         android:icon="@drawable/ic_lock"
-        android:title="Kunci Sidik Jari"
+        android:title="@string/menu_lock"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_frontend_hub"
+        android:title="@string/menu_frontend_hub"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_screen_shield"
+        android:title="@string/menu_screen_shield"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_iso_audit"
+        android:title="@string/menu_iso_audit"
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_widget_sync"
         android:title="Sinkronkan Widget 4x2"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_panel_path"
-        android:title="Ubah Alamat Panel"
+        android:title="@string/menu_panel_path"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_open_browser"

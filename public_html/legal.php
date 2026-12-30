@@ -97,7 +97,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
-    'title' => $meta['title'] . ' — ' . $cfg['app_name'],
+    'title' => $meta['title'] . ' | ' . $cfg['app_name'],
     'description' => $meta['desc'],
     'canonical' => seo_base_url() . '/' . $page,
 ]) ?>
@@ -145,7 +145,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php elseif ($page === 'syarat-ketentuan' && $lang === 'en'): ?>
       <h3>1. About VIST &amp; Our Role</h3>
       <p>VIST (<strong>vist.my.id</strong>) is an open Indonesian directory for boarding rooms, homestays, apartments, villas, regional souvenir shops, and local vehicle rentals. We provide a clear space for property owners to share their listings directly with travelers and tenants. VIST is <strong>not</strong> a property broker, landlord, or party to any rental contract.</p>
-      <p>Following Indonesia Law No. 27 of 2022 on Personal Data Protection (UU PDP), you always remain in control of your personal data—you may view, update, or request permanent deletion at any time. We do not use third-party advertising trackers.</p>
+      <p>Following Indonesia Law No. 27 of 2022 on Personal Data Protection (UU PDP), you always remain in control of your personal data, including viewing, update, or request permanent deletion at any time. We do not use third-party advertising trackers.</p>
 
       <h3>2. Direct Communication &amp; Payment</h3>
       <p>All inquiries, price discussions, room viewings, rental agreements, and payments happen directly between you and the property owner or manager. VIST never collects, holds, or processes rental payments, and is not responsible for losses resulting from direct transactions between users.</p>
@@ -185,7 +185,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php elseif ($page === 'syarat-ketentuan'): ?>
       <h3>1. Peran &amp; Ruang Lingkup VIST</h3>
       <p>VIST (<strong>vist.my.id</strong>) adalah direktori terbuka untuk menemukan kos, homestay, apartemen, dan penginapan di seluruh Indonesia. Kami menyediakan ruang bagi pemilik hunian untuk menayangkan informasi propertinya secara langsung kepada calon penyewa. VIST <strong>bukan</strong> agen properti, perantara transaksi, pemilik unit, maupun pihak dalam perjanjian sewa-menyewa.</p>
-      <p>Sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP), Anda memegang kendali penuh atas data pribadi Anda—mulai dari melihat, memperbarui, hingga meminta penghapusan permanen. Situs ini juga bekerja tanpa pelacak iklan pihak ketiga.</p>
+      <p>Sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP), Anda memegang kendali penuh atas data pribadi Anda, mulai dari melihat, memperbarui, hingga meminta penghapusan permanen. Situs ini juga bekerja tanpa pelacak iklan pihak ketiga.</p>
 
       <h3>2. Transaksi Langsung &amp; Batas Tanggung Jawab</h3>
       <p>Seluruh komunikasi, diskusi harga, survei lokasi, kesepakatan sewa, hingga pembayaran (uang muka maupun pelunasan) dilakukan langsung antara calon penyewa dan pemilik atau pengelola properti. VIST tidak menerima, menampung, atau memproses dana sewa, sehingga tidak bertanggung jawab atas kerugian yang timbul dari transaksi langsung antar pengguna.</p>
@@ -277,7 +277,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php elseif ($page === 'disclaimer' && $lang === 'en'): ?>
       <h3>1. Platform Responsibility Notice</h3>
-      <p>All listing details on <strong>vist.my.id</strong>—including rates, room availability, facilities, photos, and descriptions—are provided and updated directly by each property owner or manager. While our team monitors listing quality and safety, we cannot guarantee real-time room availability or on-site physical conditions.</p>
+      <p>All listing details on <strong>vist.my.id</strong>, including rates, room availability, facilities, photos, and descriptions, are provided and updated directly by each property owner or manager. While our team monitors listing quality and safety, we cannot guarantee real-time room availability or on-site physical conditions.</p>
 
       <h3>2. Practical Tips for Safe Booking</h3>
       <ul>
@@ -291,7 +291,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <p>WhatsApp buttons on property pages open an external messaging app outside VIST's control. All conversations and agreements made outside vist.my.id remain between you and the host.</p>
 
       <h3>4. Official Partner Links &amp; Consumer Transparency</h3>
-      <p>Selected links to flights, trains, attractions, regional specialties, or home essentials labeled as <strong>Partner · Affiliate Links</strong> (such as Blibli and Blibli Tiket) are official partner referrals. VIST may receive a small commission if you complete a purchase—at no extra cost to you. Booking, payment, cancellation, refund, and customer support for partner products follow the respective partner's own policies in line with Indonesia's Consumer Protection Law (Law No. 8/1999).</p>
+      <p>Selected links to flights, trains, attractions, regional specialties, or home essentials labeled as <strong>Partner · Affiliate Links</strong> (such as Blibli and Blibli Tiket) are official partner referrals. VIST may receive a small commission if you complete a purchase, at no extra cost to you. Booking, payment, cancellation, refund, and customer support for partner products follow the respective partner's own policies in line with Indonesia's Consumer Protection Law (Law No. 8/1999).</p>
 
       <h3 id="spesifikasi-terbuka">5. Open-Source Specifications &amp; Attribution Table</h3>
       <p>VIST is built with transparent open-source components and public data sources licensed for commercial use. Complete technical specifications are listed in the table below:</p>
@@ -366,7 +366,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php elseif ($page === 'disclaimer'): ?>
       <h3>1. Penjelasan Batas Tanggung Jawab</h3>
-      <p>Seluruh informasi hunian di <strong>vist.my.id</strong>—mulai dari tarif, ketersediaan kamar, fasilitas, foto, hingga deskripsi—diunggah dan diperbarui langsung oleh masing-masing pemilik atau pengelola properti. Meskipun kami melakukan moderasi dan pengecekan rutin, VIST tidak dapat menjamin ketersediaan kamar setiap detik maupun kondisi fisik lokasi secara langsung.</p>
+      <p>Seluruh informasi hunian di <strong>vist.my.id</strong>, mulai dari tarif, ketersediaan kamar, fasilitas, foto, hingga deskripsi, diunggah dan diperbarui langsung oleh masing-masing pemilik atau pengelola properti. Meskipun kami melakukan moderasi dan pengecekan rutin, VIST tidak dapat menjamin ketersediaan kamar setiap detik maupun kondisi fisik lokasi secara langsung.</p>
 
       <h3>2. Panduan Praktis Transaksi Aman</h3>
       <ul>
@@ -468,8 +468,20 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3 id="standar-pariwisata">12. Tourism Standards (Permenpar No. 6/2025, SNI CHSE) &amp; Platform Operator Identity</h3>
       <ul>
         <li><strong>Ministry of Tourism Compliance:</strong> In alignment with Indonesian Minister of Tourism Regulation No. 6/2025 on Risk-Based Tourism Business Licensing Standards (PBBR) and Minister of Tourism and Creative Economy Regulation No. 12/2022 on SNI CHSE (<em>Cleanliness, Health, Safety, Environment Sustainability</em>), tourism partners are encouraged to hold a valid NIB via OSS, Tourism Business Standard Certificate (via LSUP/SISUPAR where applicable by risk tier), and maintain CHSE &amp; disability-accessible hospitality standards.</li>
-        <li><strong>Platform Operator &amp; Consumer Complaint Desk:</strong> Managed by <strong>VIST — Kunjungi Indonesiaku</strong> (<code>vist.my.id</code>), Yogyakarta / Tangerang, Indonesia. Official consumer complaints, legal notices, and data-protection requests (UU PDP): Email <strong>solajogja@gmail.com</strong> · WhatsApp <strong>+62 895-4228-77128</strong>.</li>
+        <li><strong>Platform Operator &amp; Consumer Complaint Desk:</strong> Managed by <strong>VIST (Kunjungi Indonesiaku)</strong> (<code>vist.my.id</code>), Yogyakarta / Tangerang, Indonesia. Official consumer complaints, legal notices, and data-protection requests (UU PDP): Email <strong>solajogja@gmail.com</strong> · WhatsApp <strong>+62 895-4228-77128</strong>.</li>
       </ul>
+          <h3 id="ketentuan-olahraga-urban">13. Strict Legal Terms for Padel Courts &amp; Urban Sports Reservations</h3>
+          <ul>
+            <li><strong>Intermediary Scheduling Role (Safe Harbor):</strong> VIST operates solely as a real-time court scheduling directory under Indonesia Electronic Information Law (UU ITE) and Government Regulation No. 80 of 2019 (PMSE). VIST does not own or operate the physical sports venues.</li>
+            <li><strong>Physical Safety &amp; Assumption of Risk:</strong> Participants acknowledge that padel, mini soccer, climbing, cycling, and other urban sports carry inherent physical risks. Venue safety standards, equipment suitability, insurance, and on-site payments remain the direct responsibility of each participating sports venue and participant.</li>
+            <li><strong>Self-Cancellation &amp; Data Deletion (UU PDP):</strong> Confirmed court slots may be canceled directly online only before the scheduled start hour. Upon cancellation, booking contact records are removed from the active schedule immediately in line with data minimization principles under Law No. 27 of 2022.</li>
+          </ul>
+          <h3 id="ketentuan-laundry-iso">14. Strict Legal Terms for Professional Laundry Pickup &amp; Delivery (ISO 3758 &amp; UUPK)</h3>
+          <ul>
+            <li><strong>Service Responsibility &amp; Garment Care:</strong> VIST provides courier slot scheduling and order tracking. Actual washing, dry cleaning, stain treatment, delicate fabric handling (ISO 3758 care symbols), loss or damage claims, and re-wash guarantees are the full responsibility of the respective laundry partner under Indonesia Consumer Protection Law No. 8 of 1999 (UUPK).</li>
+            <li><strong>Cancellation Cutoff:</strong> Self-cancellation is available only while the order remains in the initial scheduled pickup stage. Once a courier is dispatched or garments enter processing, modifications must be coordinated directly via the outlet's official WhatsApp.</li>
+            <li><strong>Address &amp; Contact Protection:</strong> Pickup addresses and WhatsApp numbers are collected strictly to fulfill courier dispatch and return delivery under Indonesia Personal Data Protection Law No. 27 of 2022.</li>
+          </ul>
 
 
       <?php else: ?>
@@ -496,8 +508,20 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3 id="standar-pariwisata">12. Standar Usaha Pariwisata (Permenpar No. 6/2025, SNI CHSE) &amp; Identitas Pengelola</h3>
       <ul>
         <li><strong>Keselarasan Standar Kementerian Pariwisata RI:</strong> Mengacu pada <strong>Peraturan Menteri Pariwisata RI Nomor 6 Tahun 2025</strong> tentang Standar Kegiatan Usaha PBBR Sektor Pariwisata serta <strong>Permenparekraf Nomor 12 Tahun 2022</strong> tentang Sertifikasi <strong>SNI CHSE</strong> (Kebersihan, Kesehatan, Keselamatan, dan Kelestarian Lingkungan), setiap mitra usaha pariwisata didorong memiliki NIB melalui sistem OSS, Sertifikat Standar Usaha Pariwisata (melalui LSUP/SISUPAR sesuai tingkat risiko), serta menerapkan standar CHSE dan aksesibilitas ramah difabel.</li>
-        <li><strong>Identitas Pengelola &amp; Layanan Pengaduan Konsumen:</strong> Dikelola oleh <strong>VIST — Kunjungi Indonesiaku</strong> (<code>vist.my.id</code>), Indonesia. Kanal resmi pengaduan konsumen, verifikasi mitra, pemberitahuan hukum, dan permintaan penghapusan data pribadi (UU PDP): Email <strong>solajogja@gmail.com</strong> · WhatsApp <strong>0895-4228-77128</strong>.</li>
+        <li><strong>Identitas Pengelola &amp; Layanan Pengaduan Konsumen:</strong> Dikelola oleh <strong>VIST (Kunjungi Indonesiaku)</strong> (<code>vist.my.id</code>), Indonesia. Kanal resmi pengaduan konsumen, verifikasi mitra, pemberitahuan hukum, dan permintaan penghapusan data pribadi (UU PDP): Email <strong>solajogja@gmail.com</strong> · WhatsApp <strong>0895-4228-77128</strong>.</li>
       </ul>
+          <h3 id="ketentuan-olahraga-urban">13. Ketentuan Hukum Ketat Reservasi Lapangan Padel &amp; Wahana Olahraga Urban</h3>
+          <ul>
+            <li><strong>Peran Perantara Penjadwalan (Safe Harbor):</strong> VIST berperan sebagai direktori penjadwalan lapangan sesuai UU ITE (UU No. 11/2008 jo. UU No. 1/2024) dan PP No. 80 Tahun 2019 tentang PMSE. VIST bukan pemilik fisik maupun operator harian arena olahraga.</li>
+            <li><strong>Keselamatan Fisik &amp; Tanggung Jawab Peserta:</strong> Aktivitas olahraga urban seperti padel, mini soccer, panjat dinding, dan bersepeda memiliki risiko cedera fisik. Standar keselamatan fasilitas, kelayakan perlengkapan, pembayaran sewa, serta penanganan insiden di lokasi menjadi tanggung jawab langsung antara peserta dan pengelola arena terkait.</li>
+            <li><strong>Batas Pembatalan &amp; Penghapusan Data (UU PDP):</strong> Pembatalan mandiri hanya dapat dilakukan sebelum jam sesi dimulai. Saat dibatalkan, data kontak pemesanan langsung dihapus dari jadwal aktif sesuai prinsip minimisasi data UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</li>
+          </ul>
+          <h3 id="ketentuan-laundry-iso">14. Ketentuan Hukum Ketat Layanan Jemput-Antar Tempat Laundry (ISO 3758 &amp; UUPK)</h3>
+          <ul>
+            <li><strong>Tanggung Jawab Pencucian &amp; Klaim Konsumen:</strong> VIST menyediakan penjadwalan slot kurir dan pelacakan status pengerjaan. Proses pencucian, perawatan kain sensitif sesuai simbol ISO 3758, klaim kehilangan atau kerusakan pakaian, serta garansi cuci ulang sepenuhnya menjadi tanggung jawab mitra gerai laundry terkait sesuai UU No. 8 Tahun 1999 tentang Perlindungan Konsumen (UUPK).</li>
+            <li><strong>Batas Waktu Pembatalan Mandiri:</strong> Pembatalan mandiri hanya berlaku selama pesanan masih berstatus terjadwal jemput. Setelah kurir berangkat atau pakaian masuk tahap pencucian, perubahan jadwal wajib dikoordinasikan langsung melalui WhatsApp resmi gerai.</li>
+            <li><strong>Pelindungan Alamat &amp; Kontak (UU PDP):</strong> Alamat penjemputan dan nomor WhatsApp hanya digunakan untuk keperluan penjemputan serta pengantaran cucian sesuai UU No. 27 Tahun 2022.</li>
+          </ul>
 
 
     <?php endif; ?>
@@ -565,6 +589,8 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
         <a class="footer-tag" href="/kategori/oleh-oleh"><?= $lang === 'en' ? 'Souvenir Shops' : 'Toko Oleh-Oleh' ?></a>
         <a class="footer-tag" href="/kategori/rental"><?= $lang === 'en' ? 'Vehicle Rental' : 'Rental Kendaraan' ?></a>
+        <a class="footer-tag" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+        <a class="footer-tag" href="/laundry"><?= $lang === 'en' ? 'Laundry Delivery' : 'Tempat Laundry' ?></a>
       <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
       <a class="footer-tag" href="/masuk"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
     </div>
@@ -574,7 +600,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
   <div class="container footer-bottom">
     <div class="footer-copy">
-      &copy; <?= date('Y') ?> <strong>VIST</strong> — <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?> (vist.my.id). <?= $lang === 'en' ? 'All rights reserved.' : 'Seluruh hak cipta dilindungi.' ?>
+      &copy; <?= date('Y') ?> <strong>VIST</strong>, <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?> (vist.my.id). <?= $lang === 'en' ? 'All rights reserved.' : 'Seluruh hak cipta dilindungi.' ?>
     </div>
     <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
       <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat &amp; Ketentuan' ?></a>

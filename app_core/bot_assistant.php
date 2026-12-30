@@ -63,7 +63,34 @@ function bot_collect_site_context(PDO $pdo, string $q, string $lang): array {
     $propRows = [];
     try {
         $catFilter = '';
-        if (preg_match('/\b(kos|kost)\b/iu', $low)) {
+        if (preg_match('/\b(olahraga|padel|pickleball|mini\s*soccer|futsal|climbing|bouldering|badminton|squash|skate|bmx|cycling|tennis|tenis|archery|panahan|sparring|lapangan)\b/iu', $low)) {
+        $parts[] = $lang === 'en'
+            ? 'VIST Urban Sports offers 8 curated arenas across Indonesia (Padel, FIFA Mini Soccer, Bouldering, BWF Badminton, Skatepark, Indoor Cycling, Night Tennis, and Archery) with ISO 8601 atomic anti-conflict auto-scheduling, split-bill calculation, open-play matching, and .ICS calendar export.'
+            : 'Wahana Olahraga Urban VIST menyediakan 8 cabang terkurasi (Padel, Mini Soccer FIFA, Wall Climbing, Badminton BWF, Skatepark & BMX, Indoor Cycling, Tenis Malam, dan Panahan) dengan booking auto-terjadwal anti-bentrok standar ISO, hitung patungan otomatis, open-play sparring, dan ekspor kalender .ICS.';
+        $links[] = ['label' => $lang === 'en' ? 'Open Urban Sports Booking' : 'Buka Booking Olahraga Urban', 'url' => '/olahraga-urban'];
+    } elseif (preg_match('/\b(laundry|londri|cuci|dry\s*clean|setrika|jemput\s*cucian|sepatu|bedcover|karpet|linen|stroller)\b/iu', $low)) {
+        $parts[] = $lang === 'en'
+            ? 'VIST Laundry Hub features 8 certified outlets across Indonesia (ISO 3758 Dry Clean, Daily Steam Wash, Sneaker & Leather Spa, Kos Express, Bedding/Rugs, Villa Linen, and Hypoallergenic Baby Wash) with atomic courier pickup scheduling, auto-calculated return delivery, 5-stage tracking, and dual .ICS reminders.'
+            : 'Tempat Laundry Profesional VIST menghadirkan 8 outlet terkurasi (Dry Clean ISO 3758, Cuci Lipat Setrika Uap, Spa Sepatu & Tas, Kos Express Barcode, Bedcover & Karpet, Linen Villa, hingga Cuci Bayi Hipoalergenik) dengan jadwal kurir jemput-antar otomatis anti-bentrok, pelacakan 5 tahap, dan kalender .ICS.';
+        $links[] = ['label' => $lang === 'en' ? 'Book Laundry Pickup' : 'Jadwalkan Laundry Jemput-Antar', 'url' => '/laundry'];
+    } elseif (preg_match('/\b(oleh[-\s]?oleh|bakpia|batik|kopi|souvenir|jajanan)\b/iu', $low)) {
+        $parts[] = $lang === 'en'
+            ? 'Discover authentic Indonesian regional souvenirs, artisanal pastries, hand-drawn batik, and Nusantara coffee directly from verified local shops on VIST.'
+            : 'Temukan toko oleh-oleh khas Nusantara, bakpia, batik tulis, kopi daerah, dan jajanan lokal langsung dari pemilik toko terverifikasi di VIST.';
+        $links[] = ['label' => $lang === 'en' ? 'Explore Souvenirs' : 'Lihat Toko Oleh-Oleh', 'url' => '/kategori/oleh-oleh'];
+    } elseif (preg_match('/\b(rental|sewa\s*mobil|sewa\s*motor|hiace|scooter|kendaraan)\b/iu', $low)) {
+        $parts[] = $lang === 'en'
+            ? 'Browse verified car, scooter, and executive Hiace tour rentals across Indonesia with direct owner contact and 0% commission.'
+            : 'Temukan rental mobil MPV, motor harian, dan Hiace wisata terverifikasi di seluruh Indonesia langsung ke pemilik tanpa komisi.';
+        $links[] = ['label' => $lang === 'en' ? 'Browse Vehicle Rentals' : 'Lihat Rental Kendaraan', 'url' => '/kategori/rental'];
+    } elseif (preg_match('/\b(jurnal|artikel|panduan|berita|tren)\b/iu', $low)) {
+        $parts[] = $lang === 'en'
+            ? 'Read human-curated guides on Indonesian destinations, living tips, souvenirs, and mobility in the VIST Editorial Journal.'
+            : 'Baca artikel panduan wisata Nusantara, hunian, oleh-oleh, dan gaya hidup urban di Jurnal Redaksi VIST.';
+        $links[] = ['label' => $lang === 'en' ? 'Read VIST Journal' : 'Baca Jurnal VIST', 'url' => '/artikel'];
+    }
+
+    if (preg_match('/\b(kos|kost)\b/iu', $low)) {
             $catFilter = 'kos';
         } elseif (preg_match('/\b(apartemen|apartment|apt)\b/iu', $low)) {
             $catFilter = 'apartemen';
@@ -152,8 +179,8 @@ function bot_build_fallback_reply(string $q, array $ctx, string $lang): array {
             $destNames[] = $d['name'] . ' (' . $d['city'] . ')';
         }
         $parts[] = $lang === 'en'
-            ? 'On VIST you can explore Indonesian tourism spots such as ' . implode(', ', $destNames) . ', plus direct kos, apartments, homestays, and hotels/lodging with 0% commission.'
-            : 'Di VIST kamu bisa menjelajahi destinasi wisata seperti ' . implode(', ', $destNames) . ', serta mencari kos, apartemen, homestay, dan hotel/penginapan langsung ke pemilik tanpa komisi.';
+            ? 'On VIST you can explore Indonesian tourism spots such as ' . implode(', ', $destNames) . ', plus direct kos, apartments, homestays, lodging, regional souvenirs, vehicle rentals, ISO-scheduled urban sports, and pickup-delivery laundry with 0% commission.'
+            : 'Di VIST kamu bisa menjelajahi destinasi wisata seperti ' . implode(', ', $destNames) . ', serta mengakses kos, apartemen, homestay, penginapan, oleh-oleh, rental kendaraan, booking olahraga urban, dan laundry jemput-antar standar ISO tanpa komisi.';
         if (empty($links)) {
             $links[] = ['label' => 'Wisata Sekitar GPS', 'url' => '#wisataSekitarGps'];
             $links[] = ['label' => 'Kos', 'url' => '/kategori/kos'];

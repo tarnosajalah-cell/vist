@@ -1,6 +1,8 @@
-const CACHE_NAME = 'vist-shell-v171';
+const CACHE_NAME = 'vist-shell-v177';
 const SHELL_ASSETS = [
-  '/assets/style.css?v=115',
+  '/assets/style.css?v=118',
+  '/assets/urban-sports.js?v=1',
+  '/assets/laundry-hub.js?v=1',
   '/assets/app.js?v=102',
   '/assets/icon.svg?v=3',
   '/assets/icon-192.png?v=3',
@@ -12,7 +14,9 @@ const SHELL_ASSETS = [
   '/assets/hero-ubud-villa.webp',
   '/assets/hero-homestay-terrace.webp',
   '/assets/hero-apartemen-skyline.webp',
-  '/assets/hero-raja-ampat-resort.webp'
+  '/assets/hero-raja-ampat-resort.webp',
+  '/assets/sport-padel-jakarta.webp',
+  '/assets/laundry-dryclean-studio.webp'
 ];
 
 self.addEventListener('install', (event) => {

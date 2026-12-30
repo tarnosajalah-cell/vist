@@ -430,6 +430,8 @@ $schemas = [
       <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
     </a>
     <nav class="nav-actions">
+      <a class="btn btn-sm" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+      <a class="btn btn-sm" href="/laundry">Laundry</a>
       <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
       <div class="lang-pill" aria-label="Language">
         <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
@@ -495,7 +497,27 @@ $schemas = [
             <?php if (!empty($ch['subtitle'])): ?><p><?= e((string)$ch['subtitle']) ?></p><?php endif; ?>
           </div>
         <?php endforeach; ?>
-        <div class="carousel-dots" id="heroDots">
+        <div class="hero-slide<?= $initialSlide === 8 ? ' active' : '' ?>">
+        <img src="<?= $initialSlide === 8 ? '/assets/sport-padel-jakarta.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/sport-padel-jakarta.webp" alt="Arena Olahraga Urban Padel, Mini Soccer, dan Badminton Terjadwal ISO" <?= $initialSlide === 8 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'Urban Sports Booking' : 'Wahana Olahraga Urban' ?></span>
+          <span class="glass-pill">Padel · Mini Soccer · Badminton · ISO</span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Book panoramic padel &amp; urban sports courts.' : 'Booking lapangan padel &amp; olahraga urban anti-bentrok.' ?></h2>
+        <p><?= $lang === 'en' ? 'Reserve padel, FIFA turf mini soccer, bouldering, and tennis arenas with atomic slot locking and split-bill.' : 'Pesan lapangan padel, mini soccer FIFA, wall climbing, dan badminton dengan kunci slot atomik dan hitung patungan.' ?></p>
+      </div>
+
+      <div class="hero-slide<?= $initialSlide === 9 ? ' active' : '' ?>">
+        <img src="<?= $initialSlide === 9 ? '/assets/laundry-dryclean-studio.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/laundry-dryclean-studio.webp" alt="Studio Laundry Profesional dan Dry Clean Jemput Antar Terjadwal" <?= $initialSlide === 9 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
+        <div class="hero-badges">
+          <span class="glass-pill"><?= $lang === 'en' ? 'ISO 3758 Laundry Hub' : 'Tempat Laundry Profesional' ?></span>
+          <span class="glass-pill"><?= $lang === 'en' ? 'Auto Pickup & Delivery' : 'Jemput & Antar Terjadwal' ?></span>
+        </div>
+        <h2><?= $lang === 'en' ? 'Hygienic laundry picked up right on schedule.' : 'Laundry higienis jemput-antar tepat jadwal.' ?></h2>
+        <p><?= $lang === 'en' ? '1-machine-1-customer wash, dry clean, and sneaker spa with auto-calculated return delivery.' : 'Cuci 1 mesin 1 pelanggan, dry clean ISO 3758, dan spa sepatu dengan jadwal pengantaran otomatis.' ?></p>
+      </div>
+
+      <div class="carousel-dots" id="heroDots">
           <?php foreach ($cmsHeroes as $chi => $ch): ?>
             <button type="button" class="carousel-dot<?= $chi === $cmsSlideIdx ? ' active' : '' ?>" data-slide-to="<?= $chi ?>" aria-label="Slide <?= $chi + 1 ?>"></button>
           <?php endforeach; ?>
@@ -596,6 +618,8 @@ $schemas = [
         <button type="button" class="carousel-dot<?= $initialSlide === 5 ? ' active' : '' ?>" data-slide-to="5" aria-label="Slide 6"></button>
         <button type="button" class="carousel-dot<?= $initialSlide === 6 ? ' active' : '' ?>" data-slide-to="6" aria-label="Slide 7"></button>
         <button type="button" class="carousel-dot<?= $initialSlide === 7 ? ' active' : '' ?>" data-slide-to="7" aria-label="Slide 8"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 8 ? ' active' : '' ?>" data-slide-to="8" aria-label="Slide 9"></button>
+        <button type="button" class="carousel-dot<?= $initialSlide === 9 ? ' active' : '' ?>" data-slide-to="9" aria-label="Slide 10"></button>
       </div>
             <?php endif; ?>
       <div class="carousel-controls"><span class="hero-counter" id="heroCounter" aria-live="off">01</span>
@@ -651,6 +675,8 @@ $schemas = [
       <?php endif; ?>
       <a class="qj-pill" href="#destinasiNusantara" data-qj-target="destinasiNusantara"><?= $isLivingTab ? ($lang === 'en' ? 'Top Areas' : 'Kawasan Pilihan') : ($lang === 'en' ? 'Explore' : 'Jelajah') ?></a>
       <a class="qj-pill" href="#partnerHub" data-qj-target="partnerHub"><?= $lang === 'en' ? 'Partners &amp; Gear' : 'Partner &amp; Oleh-Oleh' ?></a>
+      <a class="qj-pill" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports Booking' : 'Olahraga Urban' ?></a>
+      <a class="qj-pill" href="/laundry"><?= $lang === 'en' ? 'Laundry Pickup' : 'Laundry Jemput-Antar' ?></a>
       <a class="qj-pill" href="#jurnalVist" data-qj-target="jurnalVist"><?= $lang === 'en' ? 'VIST Journal' : 'Jurnal VIST' ?></a>
       <a class="qj-pill" href="#faqVist" data-qj-target="faqVist">FAQ</a>
     </nav>
@@ -2204,6 +2230,8 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
       <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
         <a class="footer-tag" href="/kategori/oleh-oleh"><?= $lang === 'en' ? 'Souvenir Shops' : 'Toko Oleh-Oleh' ?></a>
         <a class="footer-tag" href="/kategori/rental"><?= $lang === 'en' ? 'Vehicle Rental' : 'Rental Kendaraan' ?></a>
+        <a class="footer-tag" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+        <a class="footer-tag" href="/laundry"><?= $lang === 'en' ? 'Laundry Delivery' : 'Tempat Laundry' ?></a>
       <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
       <a class="footer-tag" href="/masuk" data-open-monetize-modal="1"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
       <a class="footer-tag" href="/#pasangIklanSorotan" data-open-monetize-modal="1"><?= $lang === 'en' ? 'Featured Ads' : 'Iklan Sorotan' ?></a>
@@ -2237,7 +2265,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </div>
 </footer>
 
-<script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+<script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 
 <div id="partnerConsentModal" class="consent-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="partnerConsentTitle">
   <div class="consent-card">
@@ -2322,6 +2350,10 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 10 16 8 14 14 8 16 10 10"/></svg>
     <span><?= $lang === 'en' ? 'Explore' : 'Jelajah' ?></span>
   </button>
+  <a class="mnav-item" href="/olahraga-urban" data-mnav="sports">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8"/></svg>
+    <span><?= $lang === 'en' ? 'Sports' : 'Olahraga' ?></span>
+  </a>
   <button type="button" class="mnav-item" id="mnavSavedBtn" data-mnav="saved">
     <span class="mnav-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20.5 4.8 13.7a4.8 4.8 0 0 1 6.8-6.8L12 7.3l.4-.4a4.8 4.8 0 0 1 6.8 6.8L12 20.5Z"/></svg>
