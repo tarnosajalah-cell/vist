@@ -343,6 +343,43 @@ function turnstile_widget(): string {
         . '<div class="cf-turnstile" data-sitekey="' . e($siteKey) . '" data-theme="auto" data-language="' . e(function_exists('current_lang') ? current_lang() : 'id') . '" style="margin:10px 0;"></div>';
 }
 
+function verify_turnstile(): bool {
+    if (!turnstile_enabled()) {
+        return true;
+    }
+    $token = trim((string)($_POST['cf-turnstile-response'] ?? ''));
+    if ($token === '') {
+        return false;
+    }
+    $secret = trim((string)(app_config()['turnstile_secret_key'] ?? ''));
+    $payload = http_build_query([
+        'secret' => $secret,
+        'response' => $token,
+        'remoteip' => client_ip(),
+    ]);
+    if (function_exists('curl_init')) {
+        $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 5,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        pq_curl_harden($ch);
+        $resp = curl_exec($ch);
+        curl_close($ch);
+        if (is_string($resp)) {
+            $json = json_decode($resp, true);
+            if (is_array($json) && !empty($json['success'])) {
+                return true;
+            }
+        }
+    }
+    log_security_event(null, 'bot_turnstile_failed', client_ip());
+    return false;
+}
+
 function verify_turnstile_challenge(): void {
     if (!turnstile_enabled()) {
         return;

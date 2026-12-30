@@ -82,7 +82,7 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="preload" as="style" href="' . $fontUrl . '">' . "\n";
     $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
     $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=110">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=111">' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
@@ -202,7 +202,7 @@ function seo_category_default_cover(string $cat, int $seed = 0): string {
 }
 function render_verified_security_emblems(string $lang = 'id'): string {
     $isEn = ($lang === 'en');
-    $host = strtolower((string)(parse_url(site_base_url(), PHP_URL_HOST) ?? 'vist.my.id'));
+    $host = strtolower((string)(parse_url(seo_base_url(), PHP_URL_HOST) ?? 'vist.my.id'));
     if ($host === '' || $host === 'localhost' || $host === '127.0.0.1') {
         $host = 'vist.my.id';
     }

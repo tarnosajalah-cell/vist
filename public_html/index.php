@@ -686,7 +686,7 @@ $schemas = [
         data-story-cta="<?= e((string)$recPack['cta']) ?>"
         data-story-map="<?= e($stMap) ?>">
         <span class="story-ring">
-          <img src="<?= e($stPhoto) ?>" alt="<?= e((string)$st['name']) ?>" width="64" height="64" loading="<?= $sIdx < 8 ? 'eager' : 'lazy' ?>"<?= $sIdx < 4 ? ' fetchpriority="high"' : '' ?> decoding="async">
+          <img src="<?= e($stPhoto) ?>" alt="<?= e((string)$st['name']) ?>" width="64" height="64" loading="<?= $sIdx < 14 ? 'eager' : 'lazy' ?>"<?= $sIdx < 4 ? ' fetchpriority="high"' : '' ?> decoding="async">
           <?php if ($sIdx === ($dailyPickIdx % max(1, count($storyItems)))): ?>
             <span class="story-live-dot" aria-hidden="true">✦</span>
           <?php endif; ?>
