@@ -2388,7 +2388,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
 <div id="vistBotWrap" class="vist-bot-wrap" data-lang="<?= e($lang) ?>">
   <button type="button" id="vistBotFab" class="vist-bot-fab" aria-label="<?= $lang === 'en' ? 'Ask VIST Guide' : 'Tanya Pemandu VIST' ?>" aria-expanded="false" aria-controls="vistBotPanel" title="<?= $lang === 'en' ? 'Ask about tourism, kos, apartments & hotels' : 'Tanya wisata, kos, apartemen & hotel' ?>">
     <span class="vist-bot-orb" aria-hidden="true">
-      <img src="/assets/vist-bot-3d.webp" alt="Pemandu VIST" width="50" height="50" decoding="async">
+      <svg class="vist-bot-svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M12 8.2l.95 2.35L15.3 11.5l-2.35.95L12 14.8l-.95-2.35-2.35-.95 2.35-.95L12 8.2z"/></svg>
     </span>
     <span class="vist-bot-dot" aria-hidden="true"></span>
   </button>
@@ -2396,7 +2396,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   <section id="vistBotPanel" class="vist-bot-panel hidden" role="dialog" aria-modal="false" aria-labelledby="vistBotTitle">
     <div class="vist-bot-head">
       <div class="vist-bot-head-id">
-        <img src="/assets/vist-bot-3d.webp" alt="" width="34" height="34" class="vist-bot-mini-avatar" decoding="async">
+        <span class="vist-bot-mini-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M12 8.2l.95 2.35L15.3 11.5l-2.35.95L12 14.8l-.95-2.35-2.35-.95 2.35-.95L12 8.2z"/></svg></span>
         <div>
           <h3 id="vistBotTitle"><?= $lang === 'en' ? 'VIST Guide' : 'Pemandu VIST' ?></h3>
           <small><?= $lang === 'en' ? 'Tourism · Kos · Apartments · Hotels' : 'Wisata · Kos · Apartemen · Hotel' ?></small>

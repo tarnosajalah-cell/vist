@@ -1256,16 +1256,17 @@ function contextual_recommendation_pack(string $cat, string $citySlug, string $l
     }
 
     $items = sort_by_city_relevance(nusantara_destinations(), $citySlug);
+    $destCount = count($items);
     return [
         'pill' => $lang === 'en' ? 'Open Data · Ministry of Tourism & UNESCO' : 'Data Terbuka · Pariwisata Nusantara & UNESCO',
         'title' => $lang === 'en' ? 'Real Destinations Across Indonesia' : 'Rekomendasi Destinasi Wisata Nusantara',
         'sub' => $lang === 'en'
-            ? '32 curated real destinations across Indonesia—including Bogor, Sleman Kaliurang (Merapi Jeep), Jogja, Bali, Lombok, and 6 large-scale corporate outing hubs.'
-            : '32 destinasi nyata dari Sumatera hingga Papua—termasuk Bogor, Sleman Kaliurang (Jeep Merapi), Jogja, Bali, Lombok, dan 6 kawasan outing karyawan hingga ribuan orang.',
+            ? $destCount . ' curated real destinations across Indonesia—including Bogor, Sleman Kaliurang (Merapi Jeep), Jogja, Bali, Lombok, and 6 large-scale corporate outing hubs.'
+            : $destCount . ' destinasi nyata dari Sumatera hingga Papua—termasuk Bogor, Sleman Kaliurang (Jeep Merapi), Jogja, Bali, Lombok, dan 6 kawasan outing karyawan hingga ribuan orang.',
         'cta' => $lang === 'en' ? 'Find Stays' : 'Cari Penginapan',
         'target_cat' => $cat !== '' ? $cat : 'penginapan',
         'tabs' => [
-            ['key' => 'all', 'label' => $lang === 'en' ? 'All Indonesia (32)' : 'Seluruh Indonesia (32)'],
+            ['key' => 'all', 'label' => $lang === 'en' ? 'All Indonesia (' . $destCount . ')' : 'Seluruh Indonesia (' . $destCount . ')'],
             ['key' => 'outing', 'label' => $lang === 'en' ? 'Corporate Outing (1,000+ Pax)' : 'Outing Karyawan (1.000+ Pax)'],
             ['key' => 'jawa', 'label' => $lang === 'en' ? 'Java (Bogor & Jogja)' : 'Jawa (Bogor, Jogja & Sleman)'],
             ['key' => 'bali-nusa', 'label' => 'Bali & Lombok'],
