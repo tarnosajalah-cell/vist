@@ -17,7 +17,7 @@ object VistApiClient {
                 connectTimeout = 10000
                 readTimeout = 12000
                 setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "VistOwnerNative/2.3.0")
+                setRequestProperty("User-Agent", "VistOwnerNative/2.3.1")
                 if (token.isNotEmpty()) {
                     setRequestProperty("Authorization", "Bearer $token")
                     setRequestProperty("X-Vist-Owner-Token", token)
@@ -39,7 +39,7 @@ object VistApiClient {
                 readTimeout = 15000
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                 setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "VistOwnerNative/2.3.0")
+                setRequestProperty("User-Agent", "VistOwnerNative/2.3.1")
                 if (token.isNotEmpty()) {
                     setRequestProperty("Authorization", "Bearer $token")
                     setRequestProperty("X-Vist-Owner-Token", token)

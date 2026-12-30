@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.net.http.SslError
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
@@ -14,7 +15,9 @@ import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
+import android.webkit.SslErrorHandler
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -413,6 +416,8 @@ class MainActivity : AppCompatActivity() {
             "Admin: Partner & Afiliasi" to adminTabUrl("partner"),
             "Admin: Interaksi & Komentar" to adminTabUrl("interaksi"),
             "Admin: Statistik & Destinasi" to adminTabUrl("analitik"),
+            "Syarat & Ketentuan (Pasal 1-6)" to "$PUBLIC_BASE_URL/syarat-ketentuan",
+            "Kebijakan Privasi (UU PDP)" to "$PUBLIC_BASE_URL/kebijakan-privasi",
             "Admin: Pemilik & Laporan Legal" to adminTabUrl("pengguna")
         )
         val labels = routes.map { it.first }.toTypedArray()
@@ -483,7 +488,12 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             setSupportZoom(false)
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = "$userAgentString VistOwnerApp/2.3.0"
+            safeBrowsingEnabled = true
+            @Suppress("DEPRECATION")
+            allowFileAccessFromFileURLs = false
+            @Suppress("DEPRECATION")
+            allowUniversalAccessFromFileURLs = false
+            userAgentString = "$userAgentString VistOwnerApp/2.3.1"
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -524,7 +534,7 @@ class MainActivity : AppCompatActivity() {
                 val uri = request?.url ?: return false
                 val scheme = uri.scheme?.lowercase().orEmpty()
                 val host = uri.host?.lowercase().orEmpty()
-                if (scheme == "http" || scheme == "https") {
+                if (scheme == "https") {
                     val internal = host == "vist.my.id" ||
                         host.endsWith(".vist.my.id") ||
                         host == "challenges.cloudflare.com"
@@ -568,6 +578,8 @@ class MainActivity : AppCompatActivity() {
                     u.contains("/laundry") -> "Live Frontend · Laundry ISO"
                     u.contains("/kategori/") -> "Live Frontend · Direktori A–Z"
                     u.contains("/artikel") -> "Live Frontend · Jurnal Wisata"
+                    u.contains("/syarat-ketentuan") -> "Legal · Syarat & Ketentuan"
+                    u.contains("/kebijakan-privasi") -> "Legal · Privasi UU PDP"
                     u.contains("sitemap.xml") -> "Audit · Sitemap XML"
                     u.contains("security.txt") -> "Audit · RFC 9116 Security"
                     else -> "Panel ISO · vist.my.id"
@@ -589,6 +601,33 @@ class MainActivity : AppCompatActivity() {
                     tvErrorDetail.text = "Gagal memuat vist.my.id (${error?.description ?: "koneksi terputus"})."
                     errorOverlay.visibility = View.VISIBLE
                 }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: WebResourceResponse?
+            ) {
+                super.onReceivedHttpError(view, request, errorResponse)
+                val code = errorResponse?.statusCode ?: 0
+                if (request?.isForMainFrame == true && (code >= 500 || code == 403)) {
+                    swipeRefresh.isRefreshing = false
+                    webProgress.visibility = View.GONE
+                    tvErrorDetail.text = "Server merespons status HTTP $code. Ketuk Coba Lagi untuk memuat ulang."
+                    errorOverlay.visibility = View.VISIBLE
+                }
+            }
+
+            override fun onReceivedSslError(
+                view: WebView?,
+                handler: SslErrorHandler?,
+                error: SslError?
+            ) {
+                handler?.cancel()
+                swipeRefresh.isRefreshing = false
+                webProgress.visibility = View.GONE
+                tvErrorDetail.text = "Koneksi diblokir demi keamanan TLS/SSL (ISO/IEC 27001). Periksa jaringan Anda."
+                errorOverlay.visibility = View.VISIBLE
             }
         }
     }

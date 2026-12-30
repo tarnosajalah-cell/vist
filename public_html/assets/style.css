@@ -4217,3 +4217,32 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
     width: 100%;
   }
 }
+
+/* v10.60.7 Single-Row Desktop Filter Toolbar on /olahraga-urban & /laundry */
+@media (min-width: 768px) {
+  .us-filter-toolbar {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .us-filter-toolbar .us-filter-bar {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .us-filter-toolbar .us-filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .us-filter-toolbar .us-filter-bar .chip {
+    padding: 6px 11px;
+    font-size: 0.77rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .us-filter-toolbar .us-select-compact {
+    min-width: 154px;
+  }
+}

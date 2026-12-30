@@ -59,10 +59,10 @@ class VistOwnerWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences("vist_owner_prefs", Context.MODE_PRIVATE)
             val token = prefs.getString("widget_token", "").orEmpty().trim()
 
-            var viewsText = "—"
-            var interactText = "—"
-            var pendingText = "—"
-            var wafText = "—"
+            var viewsText = "-"
+            var interactText = "-"
+            var pendingText = "-"
+            var wafText = "-"
             var statusText = if (token.isEmpty()) "Buka VIST Owner dulu" else "Memuat..."
 
             if (token.isNotEmpty()) {
@@ -99,18 +99,18 @@ class VistOwnerWidgetProvider : AppWidgetProvider() {
                     } else if (code == 401) {
                         statusText = "Buka VIST Owner dulu"
                     } else {
-                        viewsText = prefs.getString("w_views", "—") ?: "—"
-                        interactText = prefs.getString("w_interact", "—") ?: "—"
-                        pendingText = prefs.getString("w_pending", "—") ?: "—"
-                        wafText = prefs.getString("w_waf", "—") ?: "—"
+                        viewsText = prefs.getString("w_views", "-") ?: "-"
+                        interactText = prefs.getString("w_interact", "-") ?: "-"
+                        pendingText = prefs.getString("w_pending", "-") ?: "-"
+                        wafText = prefs.getString("w_waf", "-") ?: "-"
                         statusText = "Offline · " + (prefs.getString("w_status", "Tunggu") ?: "Tunggu")
                     }
                     conn.disconnect()
                 } catch (_: Exception) {
-                    viewsText = prefs.getString("w_views", "—") ?: "—"
-                    interactText = prefs.getString("w_interact", "—") ?: "—"
-                    pendingText = prefs.getString("w_pending", "—") ?: "—"
-                    wafText = prefs.getString("w_waf", "—") ?: "—"
+                    viewsText = prefs.getString("w_views", "-") ?: "-"
+                    interactText = prefs.getString("w_interact", "-") ?: "-"
+                    pendingText = prefs.getString("w_pending", "-") ?: "-"
+                    wafText = prefs.getString("w_waf", "-") ?: "-"
                     statusText = "Offline · Ketuk ↻"
                 }
             }
