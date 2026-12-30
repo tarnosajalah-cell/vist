@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/seo.php';
+require_once dirname(__DIR__) . '/app_core/property_suite.php';
 boot_security();
 send_no_cache_headers();
 
@@ -79,7 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!check_rate_limit('login', client_ip() . '|' . $email, 6, 900)) {
             $error = 'Terlalu banyak percobaan masuk. Coba 15 menit lagi.';
         } else {
-            if (is_permanently_banned_tenant(db(), $email, '')) { $error = 'Akun ini diblokir permanen karena melewati batas konfirmasi pembayaran H+7.'; }
+            if (function_exists('is_permanently_banned_tenant') && is_permanently_banned_tenant(db(), $email, '')) {
+                $error = 'Akun ini diblokir permanen karena melewati batas konfirmasi pembayaran H+7.';
+            } else {
             $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE email = ? LIMIT 1');
             $stmt->execute([$email]);
             $row = $stmt->fetch();
@@ -101,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 log_security_event((int)$row['id'], 'login_success', $email);
                 header('Location: /2fa');
                 exit;
+            }
             }
         }
     }
@@ -142,6 +146,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($error !== ''): ?>
       <div class="alert alert-err"><?= e($error) ?></div>
     <?php endif; ?>
+    <?php if ($okMsg !== ''): ?>
+      <div class="alert alert-ok"><?= e($okMsg) ?></div>
+    <?php endif; ?>
 
     <form method="post" action="<?= $mode === 'register' ? '/daftar' : '/masuk' ?>" style="display:flex;flex-direction:column;gap:14px;">
       <?= csrf_field() ?>
@@ -152,7 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div>
         <label class="stat-label" for="authName"><?= $lang === 'en' ? 'Host / Property Name' : 'Nama Pemilik / Pengelola' ?></label>
         <div class="field-wrap">
-          <input id="authName" class="input" type="text" name="name" required placeholder="<?= $lang === 'en' ? 'Example: Villa Sari Ubud' : 'Contoh: Ibu Sari Kos' ?>">
+          <input id="authName" class="input" type="text" name="name" required placeholder="<?= $lang === 'en' ? 'Example: Villa Sari Ubud' : 'Contoh: Vila Sari / Bakpia 25 / Bali Trans Rental' ?>">
           <button type="button" class="clear-btn hidden" data-clear-target="authName" aria-label="Bersihkan isian">×</button>
         </div>
       </div>
@@ -181,7 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php if ($mode === 'register'): ?>
       <label class="consent-box">
         <input type="checkbox" name="accept_terms" value="1" required>
-        <span><?= $lang === 'en' ? 'I agree to VIST&#39;s <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a> and <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">Privacy Policy</a>, and confirm that my listing details and photos are lawful and accurate.' : 'Saya menyetujui <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan</a> serta <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> VIST, dan menjamin data serta foto properti yang saya unggah adalah sah.' ?></span>
+        <span><?= $lang === 'en' ? 'I agree to VIST&#39;s <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a> and <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">Privacy Policy</a>, and confirm that my listing details and photos are lawful and accurate.' : 'Saya menyetujui <a href="/syarat-ketentuan" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan</a> serta <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> VIST, dan menjamin data serta foto iklan hunian, toko oleh-oleh, atau rental kendaraan yang saya unggah adalah sah sesuai hukum.' ?></span>
       </label>
       <?php endif; ?>
 
