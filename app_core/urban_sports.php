@@ -425,9 +425,9 @@ function urban_sports_generate_code(string $dateStr): string {
 function urban_sports_get_schedule(PDO $pdo, array $venue, string $dateStr): array {
     ensure_urban_sports_tables($pdo);
     $stmt = $pdo->prepare(
-        'SELECT court_no, start_hour, group_code, customer_name, player_count, open_play, open_play_note, skill_level
+        "SELECT court_no, start_hour, group_code, customer_name, player_count, open_play, open_play_note, skill_level
          FROM urban_sports_bookings
-         WHERE venue_slug = ? AND booking_date = ? AND status = 'confirmed''
+         WHERE venue_slug = ? AND booking_date = ? AND status = 'confirmed'"
     );
     $stmt->execute([$venue['slug'], $dateStr]);
     $rows = $stmt->fetchAll();
@@ -667,11 +667,11 @@ function urban_sports_create_booking(PDO $pdo, array $venue, array $payload, str
         }
 
         $insStmt = $pdo->prepare(
-            'INSERT INTO urban_sports_bookings
+            "INSERT INTO urban_sports_bookings
              (booking_code, group_code, venue_slug, court_no, booking_date, start_hour, end_hour,
               customer_name, customer_phone, customer_phone_last4, player_count, with_equipment,
               open_play, open_play_note, skill_level, total_idr, status, visitor_hash)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?)"
         );
 
         foreach ($hoursToBook as $idx => $h) {

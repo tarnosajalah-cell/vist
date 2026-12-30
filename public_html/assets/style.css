@@ -3086,7 +3086,7 @@ body.has-mobile-bar .toast {
 .goog-te-gadget,#google_translate_element,.goog-te-banner-frame,.skiptranslate,iframe.goog-te-banner-frame{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important;pointer-events:none!important}
 .ptz-controls,.ptz-toolbar,.ptz-hud,.ptz-actions{opacity:0;transition:opacity .2s ease}
 .card:hover .ptz-controls,.card:focus-within .ptz-controls,.card:hover .ptz-toolbar,.card:focus-within .ptz-toolbar,.card:hover .ptz-hud,.card:focus-within .ptz-hud,.card:hover .ptz-actions,.card:focus-within .ptz-actions{opacity:1}
-.compare-bar{left:16px!important;right:auto!important;bottom:14px!important;transform:none!important;max-width:calc(100vw - 32px);z-index:940!important}
+.compare-bar{left:50%!important;right:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;max-width:calc(100vw - 32px);padding:8px 14px;gap:10px;font-size:.82rem;z-index:940!important}@media (max-width:640px){body.has-bottom-nav .compare-bar{bottom:76px!important;}}
 
 
 /* === AWWWARDS STRICT VISUAL POLISH v10.55.0 === */

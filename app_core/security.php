@@ -120,7 +120,7 @@ function send_no_cache_headers(): void {
 function verify_entrypoint_integrity(): void {
     $script = basename((string)($_SERVER['SCRIPT_FILENAME'] ?? ''));
     $allowedScripts = [
-        'index.php', 'properti.php', 'artikel.php', 'auth.php', '2fa.php', 'dashboard.php', 'admin.php',
+        'index.php', 'properti.php', 'artikel.php', 'olahraga.php', 'api_urban_sports.php', 'laundry.php', 'api_laundry.php', 'auth.php', '2fa.php', 'dashboard.php', 'admin.php',
         'logout.php', 'legal.php', 'upload_photo.php', 'delete_photo.php', 'track.php', 'api_interactions.php', 'api_bot.php', 'api_owner_widget.php', 'api_owner_native.php',
         'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php', 'go.php',
     ];

@@ -352,9 +352,9 @@ function laundry_generate_code(string $dateStr): string {
 function laundry_get_schedule(PDO $pdo, array $outlet, string $dateStr): array {
     ensure_laundry_tables($pdo);
     $stmt = $pdo->prepare(
-        'SELECT courier_no, pickup_slot, service_tier
+        "SELECT courier_no, pickup_slot, service_tier
          FROM laundry_orders
-         WHERE outlet_slug = ? AND pickup_date = ? AND status = 'confirmed''
+         WHERE outlet_slug = ? AND pickup_date = ? AND status = 'confirmed'"
     );
     $stmt->execute([$outlet['slug'], $dateStr]);
     $bookedMap = [];
@@ -527,9 +527,9 @@ function laundry_create_order(PDO $pdo, array $outlet, array $payload, string $v
         $pdo->beginTransaction();
 
         $chk = $pdo->prepare(
-            'SELECT id FROM laundry_orders
+            "SELECT id FROM laundry_orders
              WHERE outlet_slug = ? AND courier_no = ? AND pickup_date = ? AND pickup_slot = ? AND status = 'confirmed'
-             FOR UPDATE'
+             FOR UPDATE"
         );
         $chk->execute([$outlet['slug'], $courierNo, $dateStr, $pickupSlot]);
         if ($chk->fetch()) {
@@ -544,11 +544,11 @@ function laundry_create_order(PDO $pdo, array $outlet, array $payload, string $v
         }
 
         $ins = $pdo->prepare(
-            'INSERT INTO laundry_orders
+            "INSERT INTO laundry_orders
              (order_code, outlet_slug, courier_no, pickup_date, pickup_slot, delivery_date, delivery_slot,
               service_tier, weight_kg, fragrance, care_note, customer_name, customer_phone, customer_phone_last4,
               pickup_address, total_idr, stage, status, visitor_hash)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled_pickup', 'confirmed', ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled_pickup', 'confirmed', ?)"
         );
         $ins->execute([
             $orderCode,
