@@ -80,7 +80,8 @@ function csp_nonce(): string {
 
 function is_https_request(): bool {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https')
+        || str_contains(strtolower((string)($_SERVER['HTTP_CF_VISITOR'] ?? '')), '"https"');
 }
 
 function verify_host_header(array $cfg): void {
@@ -172,7 +173,7 @@ function boot_security(): void {
     waf_inspect_request();
 
     if (session_status() === PHP_SESSION_NONE) {
-        session_name($isHttps ? '__Host-vist_sid' : 'vist_sid');
+        session_name('vist_sid');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
@@ -181,10 +182,8 @@ function boot_security(): void {
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
-        ini_set('session.use_strict_mode', '1');
-        ini_set('session.use_only_cookies', '1');
-        ini_set('session.sid_length', '64');
-        ini_set('session.sid_bits_per_character', '6');
+        @ini_set('session.use_strict_mode', '1');
+        @ini_set('session.use_only_cookies', '1');
         session_start();
     }
 
@@ -237,8 +236,19 @@ function csrf_token(): string {
     return $_SESSION['_csrf'];
 }
 
+function csrf_fallback_sig(string $token, string $ts): string {
+    $host = strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0]);
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? 'unknown');
+    return hash_hmac('sha512', $token . '|' . $ts . '|' . $host . '|' . $ua, pq_derive_subkey('csrf_fallback'));
+}
+
 function csrf_field(): string {
-    return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
+    $tok = csrf_token();
+    $ts = (string)time();
+    $sig = csrf_fallback_sig($tok, $ts);
+    return '<input type="hidden" name="_csrf" value="' . e($tok) . '">'
+        . '<input type="hidden" name="_csrf_ts" value="' . e($ts) . '">'
+        . '<input type="hidden" name="_csrf_sig" value="' . e($sig) . '">';
 }
 
 function verify_fetch_metadata(): void {
@@ -279,9 +289,25 @@ function verify_csrf(): void {
     verify_same_origin();
     $token = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     $sessionToken = $_SESSION['_csrf'] ?? '';
-    if (!is_string($token) || !is_string($sessionToken) || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
+    $valid = is_string($token) && is_string($sessionToken) && $token !== '' && $sessionToken !== '' && hash_equals($sessionToken, $token);
+    if (!$valid && empty($_SESSION['user_id']) && is_string($token) && $token !== '') {
+        // Cryptographic server-signed HMAC fallback when mobile browsers (e.g. Mi Browser) reset pre-auth cookies
+        $ts = (string)($_POST['_csrf_ts'] ?? '');
+        $sig = (string)($_POST['_csrf_sig'] ?? '');
+        $age = time() - (int)$ts;
+        if ($ts !== '' && $sig !== '' && $age >= 0 && $age <= 7200) {
+            $expectedSig = csrf_fallback_sig($token, $ts);
+            if (hash_equals($expectedSig, $sig)) {
+                $_SESSION['_csrf'] = $token;
+                $valid = true;
+            }
+        }
+    }
+    if (!$valid) {
         http_response_code(419);
-        exit('Sesi keamanan tidak valid. Silakan muat ulang halaman.');
+        header('Content-Type: text/html; charset=utf-8');
+        $backUrl = e((string)($_SERVER['REQUEST_URI'] ?? '/'));
+        exit('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sesi Kedaluwarsa — VIST</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#faf8f5;color:#1b1b18;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px}.box{max-width:440px;background:#fff;border:1px solid #e5e0d8;border-radius:16px;padding:28px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}h1{font-size:1.15rem;margin:0 0 10px}p{font-size:.92rem;line-height:1.55;color:#57534e;margin:0 0 16px}a{display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;font-size:.88rem}</style></head><body><div class="box"><h1>Sesi Formulir Kedaluwarsa</h1><p>Halaman formulir terlalu lama dibuka atau cookie sesi diperbarui. Silakan muat ulang halaman untuk melanjutkan.</p><a href="' . $backUrl . '">Muat Ulang Halaman</a></div></body></html>');
     }
 }
 
