@@ -4246,3 +4246,235 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
     min-width: 154px;
   }
 }
+
+/* v10.60.8 Strict Mobile & Desktop Awwwards Redesign (Zero Overflow) */
+.us-subnav-tabs {
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+}
+.us-main,
+.us-hero,
+.us-hero-copy,
+.us-hero-visual,
+.us-catalog-section,
+.us-scheduler-shell,
+.us-workspace-grid,
+.us-matrix-wrap,
+.us-matrix-scroll,
+.us-booking-card,
+.us-community-grid,
+.us-panel-box,
+.us-venue-card {
+  min-width: 0;
+  max-width: 100%;
+}
+.us-matrix-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 960px) {
+  .us-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 18px;
+    padding: 20px 18px;
+    border-radius: 20px;
+  }
+  .us-workspace-grid,
+  .us-community-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 640px) {
+  .mobile-app-nav {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 7px 4px max(8px, env(safe-area-inset-bottom));
+  }
+  .mobile-app-nav .mnav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.64rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .carousel-dots {
+    left: 16px !important;
+    bottom: 22px !important;
+    gap: 5px !important;
+    max-width: calc(100% - 140px);
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .carousel-dot {
+    width: 6px !important;
+    height: 6px !important;
+    flex-shrink: 0;
+  }
+  .carousel-dot.active {
+    width: 16px !important;
+  }
+  .us-main {
+    padding-top: 12px;
+    padding-bottom: 84px;
+  }
+  .us-hero {
+    padding: 18px 15px;
+    margin-bottom: 18px;
+  }
+  .us-title {
+    font-size: clamp(1.38rem, 6.2vw, 1.85rem);
+    line-height: 1.15;
+  }
+  .us-lead {
+    font-size: 0.88rem;
+    margin-bottom: 16px;
+  }
+  .us-hero-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .us-hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .us-hero-caption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 12px;
+    font-size: 0.72rem;
+  }
+  .us-gallery-strip {
+    display: flex !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 10px;
+    margin: 0 0 22px !important;
+    padding-bottom: 4px;
+  }
+  .us-gallery-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .us-gallery-strip .us-gal-item,
+  .us-gallery-strip .us-gal-item:last-child {
+    flex: 0 0 74%;
+    grid-column: auto !important;
+    aspect-ratio: 16 / 10 !important;
+    scroll-snap-align: start;
+  }
+  .us-filter-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .us-filter-toolbar .us-filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .us-filter-toolbar .us-filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .us-venue-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px;
+  }
+  .us-scheduler-shell {
+    padding: 16px 14px;
+    border-radius: 18px;
+  }
+  .us-scheduler-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .us-date-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+  .us-date-row .input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .us-legend-bar {
+    gap: 8px 12px;
+    font-size: 0.74rem;
+  }
+  .us-booking-card,
+  .us-panel-box {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+  .us-form-row-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* v10.60.9 Critical Modal Centering + Pixel-Perfect Awwwards Balance */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.modal > .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+.modal > .modal-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 460px;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.modal-head h3 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+@media (min-width: 768px) {
+  .us-filter-toolbar .us-filter-bar .chip {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .us-filter-toolbar .us-select-compact {
+    height: 36px;
+    padding: 0 12px;
+  }
+}
+@media (min-width: 1121px) {
+  .us-workspace-grid {
+    align-items: start;
+  }
+  .us-matrix-wrap {
+    position: sticky;
+    top: 82px;
+  }
+}

@@ -430,9 +430,6 @@ $schemas = [
       <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
     </a>
     <nav class="nav-actions">
-      <a class="btn btn-sm" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-      <a class="btn btn-sm" href="/laundry">Laundry</a>
-      <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
       <div class="lang-pill" aria-label="Language">
         <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
         <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
@@ -639,6 +636,9 @@ $schemas = [
         ?>
           <a class="search-tab <?= $cat === $c ? 'active' : '' ?>" href="<?= e($tabHref) ?>"><?= e(seo_category_label($c)) ?></a>
         <?php endforeach; ?>
+        <a class="search-tab" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+        <a class="search-tab" href="/laundry">Laundry</a>
+        <a class="search-tab" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
       </nav>
       <div class="search-grid">
         <div class="field-wrap suggest-wrap">

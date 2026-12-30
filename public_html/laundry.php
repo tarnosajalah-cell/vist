@@ -116,9 +116,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
     </a>
     <nav class="nav-actions" aria-label="<?= $lang === 'en' ? 'Primary navigation' : 'Navigasi utama' ?>">
-      <a class="btn btn-sm" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-      <a class="btn btn-sm active-nav-pill" href="/laundry" aria-current="page">Laundry</a>
-      <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
+      <a class="btn btn-sm" href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
       <div class="lang-pill" aria-label="Language">
         <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
         <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
@@ -130,6 +128,12 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
 </header>
 
 <main id="mainContent" class="container us-main">
+  <nav class="search-tabs us-subnav-tabs" aria-label="<?= $lang === 'en' ? 'VIST Services' : 'Layanan VIST' ?>">
+    <a class="search-tab" href="/"><?= $lang === 'en' ? 'All Stays' : 'Beranda' ?></a>
+    <a class="search-tab" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+    <a class="search-tab active" href="/laundry" aria-current="page">Laundry</a>
+    <a class="search-tab" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
+  </nav>
   <section class="us-hero" aria-labelledby="ldHeroTitle">
     <div class="us-hero-copy">
       <div class="us-kicker">
