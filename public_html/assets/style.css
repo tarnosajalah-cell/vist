@@ -3258,3 +3258,14 @@ html[data-theme="dark"] .topbar {
     font-size: 0.95rem;
   }
 }
+
+/* v10.57.0 Verified Live-Audit Security Emblems */
+.footer-trust-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.footer-trust-label{font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)}
+.sec-badge-link{text-decoration:none;color:var(--ink);cursor:pointer;position:relative;transition:transform 0.22s var(--ease-spring),border-color 0.22s var(--ease-spring),box-shadow 0.22s var(--ease-spring),background 0.22s var(--ease-spring)}
+.sec-badge-link:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--surface);box-shadow:0 8px 22px -10px rgba(15,118,110,0.32)}
+.sec-badge-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sec-badge-link:active{transform:scale(0.98)}
+.sec-badge-ext{margin-left:auto;padding-left:4px;font-size:0.74rem;font-weight:700;color:var(--muted);transition:transform 0.22s var(--ease-spring),color 0.22s var(--ease-spring)}
+.sec-badge-link:hover .sec-badge-ext{color:var(--accent);transform:translate(2px,-2px)}
+[data-theme="dark"] .sec-badge-link:hover{box-shadow:0 10px 26px -10px rgba(20,184,166,0.35)}
