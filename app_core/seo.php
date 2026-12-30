@@ -82,7 +82,7 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="preload" as="style" href="' . $fontUrl . '">' . "\n";
     $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
     $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=111">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=113">' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
@@ -207,74 +207,101 @@ function render_verified_security_emblems(string $lang = 'id'): string {
         $host = 'vist.my.id';
     }
     $hostEnc = rawurlencode($host);
-    $aria = $isEn ? 'Verified open-source &amp; public web security standards' : 'Standar &amp; verifikasi keamanan web terbuka';
-    $extArrow = '<span class="sec-badge-ext" aria-hidden="true">↗</span>';
+    $aria = $isEn ? 'Security standards' : 'Standar keamanan';
 
     $items = [
         [
             'href' => 'https://www.ssllabs.com/ssltest/analyze.html?d=' . $hostEnc,
             'external' => true,
-            'title' => $isEn ? 'Verify live TLS 1.3 &amp; SSL certificate grade on Qualys SSL Labs' : 'Verifikasi langsung nilai TLS 1.3 &amp; sertifikat SSL di Qualys SSL Labs',
-            'svg' => '<svg class="sec-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#0F766E"/><path d="M8.5 10.5V8.8a3.5 3.5 0 0 1 7 0v1.7" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/><rect x="7" y="10.5" width="10" height="6.8" rx="1.8" fill="#FFFFFF"/><circle cx="12" cy="13.9" r="1.15" fill="#0F766E"/></svg>',
-            'strong' => 'SSL Labs · TLS 1.3',
-            'small' => $isEn ? 'Verify Live Audit' : 'Cek Audit Langsung',
+            'title' => 'Qualys SSL Labs · TLS 1.3',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 7 0V11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor"/></svg>',
+            'strong' => 'SSL Labs',
+            'small' => 'TLS 1.3',
         ],
         [
             'href' => 'https://developer.mozilla.org/en-US/observatory/analyze?host=' . $hostEnc,
             'external' => true,
-            'title' => $isEn ? 'Verify live CSP &amp; HTTP security headers on MDN HTTP Observatory (Open Source)' : 'Verifikasi langsung CSP &amp; header keamanan di MDN HTTP Observatory (Open Source)',
-            'svg' => '<svg class="sec-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#0369A1"/><path d="M12 5.2 17.4 7.5v4.1c0 3.4-2.3 6.1-5.4 7.1-3.1-1-5.4-3.7-5.4-7.1V7.5L12 5.2Z" fill="#FFFFFF"/><path d="m9.6 12.1 1.7 1.7 3.3-3.4" fill="none" stroke="#0369A1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            'title' => 'MDN HTTP Observatory',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 18.5 6.2v5c0 4.2-2.7 7.6-6.5 9.1-3.8-1.5-6.5-4.9-6.5-9.1v-5L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9.2 12.1 2 2 3.8-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
             'strong' => 'HTTP Observatory',
-            'small' => $isEn ? 'Open-Source CSP &amp; Headers' : 'Audit Header Open Source',
+            'small' => 'CSP Strict',
         ],
         [
             'href' => 'https://hstspreload.org/?domain=' . $hostEnc,
             'external' => true,
-            'title' => $isEn ? 'Verify HTTPS-only HSTS Preload policy for major browsers' : 'Verifikasi kebijakan HSTS Preload wajib HTTPS di browser utama',
-            'svg' => '<svg class="sec-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#047857"/><path d="M7.2 12.4 10.4 15.6 16.8 8.8" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            'title' => 'HSTS Preload',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
             'strong' => 'HSTS Preload',
-            'small' => $isEn ? 'Strict HTTPS Enforced' : 'Wajib HTTPS Browser',
+            'small' => 'Strict HTTPS',
         ],
         [
             'href' => 'https://internet.nl/site/' . $hostEnc . '/',
             'external' => true,
-            'title' => $isEn ? 'Verify IPv6, DNSSEC, HTTPS, RPKI &amp; modern open internet standards on Internet.nl' : 'Verifikasi IPv6, DNSSEC, HTTPS, RPKI &amp; standar internet modern di Internet.nl',
-            'svg' => '<svg class="sec-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#0E7490"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="2.6" ry="5.5" fill="none" stroke="#FFFFFF" stroke-width="1.4"/><path d="M6.8 12h10.4" stroke="#FFFFFF" stroke-width="1.4"/></svg>',
+            'title' => 'Internet.nl',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="3.8" ry="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.8 12h16.4" stroke="currentColor" stroke-width="1.5"/></svg>',
             'strong' => 'Internet.nl',
-            'small' => $isEn ? 'Open Web Standards' : 'Standar Web Terbuka',
+            'small' => 'DNSSEC · IPv6',
+        ],
+        [
+            'href' => 'https://transparencyreport.google.com/safe-browsing/search?url=' . $hostEnc,
+            'external' => true,
+            'title' => 'Google Safe Browsing',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8 18.2 6.4v4.8c0 4-2.6 7.3-6.2 8.7-3.6-1.4-6.2-4.7-6.2-8.7V6.4L12 3.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+            'strong' => 'Safe Browsing',
+            'small' => 'Google Verified',
+        ],
+        [
+            'href' => 'https://www.virustotal.com/gui/domain/' . $hostEnc,
+            'external' => true,
+            'title' => 'VirusTotal',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 6.5h13v11h-13l5-5.5-5-5.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+            'strong' => 'VirusTotal',
+            'small' => 'Domain Clean',
+        ],
+        [
+            'href' => 'https://crt.sh/?q=' . $hostEnc,
+            'external' => true,
+            'title' => 'Sectigo Certificate Transparency (crt.sh)',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10h8M8 13.8h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="16.2" cy="14.2" r="1.4" fill="currentColor"/></svg>',
+            'strong' => 'Sectigo CT',
+            'small' => 'crt.sh Log',
         ],
         [
             'href' => '/.well-known/security.txt',
             'external' => true,
-            'title' => $isEn ? 'Open official IETF RFC 9116 vulnerability disclosure file (security.txt)' : 'Buka file resmi pelaporan celah keamanan IETF RFC 9116 (security.txt)',
-            'svg' => '<svg class="sec-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#1E293B"/><path d="M8 6.8h5.6l3 3v7.4a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.6 12.2h4.8M9.6 15h3.2" stroke="#5EEAD4" stroke-width="1.6" stroke-linecap="round"/></svg>',
-            'strong' => 'RFC 9116 security.txt',
-            'small' => $isEn ? 'Vulnerability Disclosure' : 'Kontak Keamanan Resmi',
+            'title' => 'IETF RFC 9116 security.txt',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h7l4 4v11a1.2 1.2 0 0 1-1.2 1.2H7A1.2 1.2 0 0 1 5.8 19.5V5.7A1.2 1.2 0 0 1 7 4.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12.5h6M9 16h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+            'strong' => 'RFC 9116',
+            'small' => 'security.txt',
         ],
         [
             'href' => '/syarat-ketentuan#hak-cipta',
             'external' => false,
-            'title' => $isEn ? 'Protected against site cloning under Copyright Law and DMCA' : 'Dilindungi dari kloning situs berdasarkan UU Hak Cipta dan DMCA',
-            'svg' => '<svg class="sec-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#0F172A"/><circle cx="12" cy="12" r="5.3" fill="none" stroke="#FFFFFF" stroke-width="1.7"/><path d="M13.9 10.1a2.8 2.8 0 1 0 0 3.8" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/></svg>',
-            'strong' => $isEn ? 'Copyright &amp; DMCA' : 'Hak Cipta &amp; DMCA',
-            'small' => $isEn ? 'Anti-Cloning Policy' : 'Anti-Kloning Resmi',
+            'title' => $isEn ? 'Copyright &amp; DMCA' : 'Hak Cipta &amp; DMCA',
+            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14.7 9.5a3.7 3.7 0 1 0 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+            'strong' => 'DMCA',
+            'small' => $isEn ? 'Copyright' : 'Hak Cipta',
         ],
     ];
 
-    $out = '<div class="container footer-trust-wrap">' . "\n";
-    $out .= '  <div class="footer-trust-head">' . "\n";
-    $out .= '    <span class="footer-trust-label">' . ($isEn ? 'Live Verifiable Security Standards (Click to Audit)' : 'Standar Keamanan Terverifikasi (Klik untuk Audit Langsung)') . '</span>' . "\n";
-    $out .= '  </div>' . "\n";
-    $out .= '  <div class="footer-trust-row" role="list" aria-label="' . $aria . '">' . "\n";
+    $out = '<div class="container footer-trust-wrap">' . "
+";
+    $out .= '  <div class="footer-trust-row footer-trust-flat" role="list" aria-label="' . $aria . '">' . "
+";
     foreach ($items as $it) {
         $attrs = $it['external'] ? ' target="_blank" rel="noopener noreferrer"' : '';
-        $out .= '    <a class="sec-badge sec-badge-link" role="listitem" href="' . e($it['href']) . '"' . $attrs . ' title="' . $it['title'] . '">' . "\n";
-        $out .= '      ' . $it['svg'] . "\n";
-        $out .= '      <span class="sec-badge-text"><strong>' . $it['strong'] . '</strong><small>' . $it['small'] . '</small></span>' . "\n";
-        $out .= '      ' . $extArrow . "\n";
-        $out .= '    </a>' . "\n";
+        $out .= '    <a class="sec-badge sec-badge-flat" role="listitem" href="' . e($it['href']) . '"' . $attrs . ' title="' . $it['title'] . '">' . "
+";
+        $out .= '      ' . $it['svg'] . "
+";
+        $out .= '      <span class="sec-badge-text"><strong>' . $it['strong'] . '</strong><small>' . $it['small'] . '</small></span>' . "
+";
+        $out .= '    </a>' . "
+";
     }
-    $out .= '  </div>' . "\n";
-    $out .= '</div>' . "\n";
+    $out .= '  </div>' . "
+";
+    $out .= '</div>' . "
+";
     return $out;
 }

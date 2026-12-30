@@ -3275,3 +3275,13 @@ html[data-theme="dark"] .topbar {
 .aff-hero-stage{background:radial-gradient(circle at 50% 35%,rgba(20,184,166,0.18),transparent 65%),linear-gradient(145deg,#0B1F24 0%,#13282D 100%)}
 .aff-mini-thumb{background:linear-gradient(145deg,var(--surface-alt) 0%,var(--line) 100%);border:1px solid var(--line)}
 .aff-hero-scrim{justify-content:flex-end}
+
+/* v10.57.4 Minimal Prestigious Flat SVG Security Emblems */
+.sec-badge-flat{display:inline-flex;align-items:center;gap:9px;padding:8px 12px;border-radius:12px;background:transparent;border:1px solid var(--line);color:var(--muted);text-decoration:none;transition:color 0.2s var(--ease-spring),border-color 0.2s var(--ease-spring),background 0.2s var(--ease-spring),transform 0.2s var(--ease-spring)}
+.sec-flat-svg{width:19px;height:19px;flex-shrink:0;display:block;color:var(--muted);transition:color 0.2s var(--ease-spring)}
+.sec-badge-flat .sec-badge-text strong{font-size:0.74rem;font-weight:700;color:var(--ink);letter-spacing:-0.01em}
+.sec-badge-flat .sec-badge-text small{font-size:0.65rem;font-weight:500;color:var(--muted);letter-spacing:0.01em}
+.sec-badge-flat:hover{border-color:var(--line-strong);background:var(--surface);color:var(--accent);transform:translateY(-1px)}
+.sec-badge-flat:hover .sec-flat-svg{color:var(--accent)}
+.sec-badge-flat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:640px){.footer-trust-flat > .sec-badge-flat:last-child:nth-child(odd){grid-column:1 / -1;justify-content:center}}
