@@ -142,6 +142,35 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php if ($cmsLegalDoc): ?>
       <?= cms_render_safe_body((string)$cmsLegalDoc['body']) ?>
+      <?php if ($page === 'syarat-ketentuan' && stripos((string)$cmsLegalDoc['body'], 'ketentuan-olahraga-urban') === false): ?>
+        <?php if ($lang === 'en'): ?>
+          <h3 id="ketentuan-olahraga-urban">13. Strict Legal Terms for Padel Courts &amp; Urban Sports Reservations</h3>
+          <ul>
+            <li><strong>Intermediary Scheduling Role (Safe Harbor):</strong> VIST operates solely as a real-time court scheduling directory under Indonesia Electronic Information Law (UU ITE) and Government Regulation No. 80 of 2019 (PMSE). VIST does not own or operate the physical sports venues.</li>
+            <li><strong>Physical Safety &amp; Assumption of Risk:</strong> Participants acknowledge that padel, mini soccer, climbing, cycling, and other urban sports carry inherent physical risks. Venue safety standards, equipment suitability, insurance, and on-site payments remain the direct responsibility of each participating sports venue and participant.</li>
+            <li><strong>Self-Cancellation &amp; Data Deletion (UU PDP):</strong> Confirmed court slots may be canceled directly online only before the scheduled start hour. Upon cancellation, booking contact records are removed from the active schedule immediately in line with data minimization principles under Law No. 27 of 2022.</li>
+          </ul>
+          <h3 id="ketentuan-laundry-iso">14. Strict Legal Terms for Professional Laundry Pickup &amp; Delivery (ISO 3758 &amp; UUPK)</h3>
+          <ul>
+            <li><strong>Service Responsibility &amp; Garment Care:</strong> VIST provides courier slot scheduling and order tracking. Actual washing, dry cleaning, stain treatment, delicate fabric handling (ISO 3758 care symbols), loss or damage claims, and re-wash guarantees are the full responsibility of the respective laundry partner under Indonesia Consumer Protection Law No. 8 of 1999 (UUPK).</li>
+            <li><strong>Cancellation Cutoff:</strong> Self-cancellation is available only while the order remains in the initial scheduled pickup stage. Once a courier is dispatched or garments enter processing, modifications must be coordinated directly via the outlet's official WhatsApp.</li>
+            <li><strong>Address &amp; Contact Protection:</strong> Pickup addresses and WhatsApp numbers are collected strictly to fulfill courier dispatch and return delivery under Indonesia Personal Data Protection Law No. 27 of 2022.</li>
+          </ul>
+        <?php else: ?>
+          <h3 id="ketentuan-olahraga-urban">13. Ketentuan Hukum Ketat Reservasi Lapangan Padel &amp; Wahana Olahraga Urban</h3>
+          <ul>
+            <li><strong>Peran Perantara Penjadwalan (Safe Harbor):</strong> VIST berperan sebagai direktori penjadwalan lapangan sesuai UU ITE (UU No. 11/2008 jo. UU No. 1/2024) dan PP No. 80 Tahun 2019 tentang PMSE. VIST bukan pemilik fisik maupun operator harian arena olahraga.</li>
+            <li><strong>Keselamatan Fisik &amp; Tanggung Jawab Peserta:</strong> Aktivitas olahraga urban seperti padel, mini soccer, panjat dinding, dan bersepeda memiliki risiko cedera fisik. Standar keselamatan fasilitas, kelayakan perlengkapan, pembayaran sewa, serta penanganan insiden di lokasi menjadi tanggung jawab langsung antara peserta dan pengelola arena terkait.</li>
+            <li><strong>Batas Pembatalan &amp; Penghapusan Data (UU PDP):</strong> Pembatalan mandiri hanya dapat dilakukan sebelum jam sesi dimulai. Saat dibatalkan, data kontak pemesanan langsung dihapus dari jadwal aktif sesuai prinsip minimisasi data UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</li>
+          </ul>
+          <h3 id="ketentuan-laundry-iso">14. Ketentuan Hukum Ketat Layanan Jemput-Antar Tempat Laundry (ISO 3758 &amp; UUPK)</h3>
+          <ul>
+            <li><strong>Tanggung Jawab Pencucian &amp; Klaim Konsumen:</strong> VIST menyediakan penjadwalan slot kurir dan pelacakan status pengerjaan. Proses pencucian, perawatan kain sensitif sesuai simbol ISO 3758, klaim kehilangan atau kerusakan pakaian, serta garansi cuci ulang sepenuhnya menjadi tanggung jawab mitra gerai laundry terkait sesuai UU No. 8 Tahun 1999 tentang Perlindungan Konsumen (UUPK).</li>
+            <li><strong>Batas Waktu Pembatalan Mandiri:</strong> Pembatalan mandiri hanya berlaku selama pesanan masih berstatus terjadwal jemput. Setelah kurir berangkat atau pakaian masuk tahap pencucian, perubahan jadwal wajib dikoordinasikan langsung melalui WhatsApp resmi gerai.</li>
+            <li><strong>Pelindungan Alamat &amp; Kontak (UU PDP):</strong> Alamat penjemputan dan nomor WhatsApp hanya digunakan untuk keperluan penjemputan serta pengantaran cucian sesuai UU No. 27 Tahun 2022.</li>
+          </ul>
+        <?php endif; ?>
+      <?php endif; ?>
     <?php elseif ($page === 'syarat-ketentuan' && $lang === 'en'): ?>
       <h3>1. About VIST &amp; Our Role</h3>
       <p>VIST (<strong>vist.my.id</strong>) is an open Indonesian directory for boarding rooms, homestays, apartments, villas, regional souvenir shops, and local vehicle rentals. We provide a clear space for property owners to share their listings directly with travelers and tenants. VIST is <strong>not</strong> a property broker, landlord, or party to any rental contract.</p>

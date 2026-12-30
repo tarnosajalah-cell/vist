@@ -427,7 +427,7 @@ function urban_sports_get_schedule(PDO $pdo, array $venue, string $dateStr): arr
     $stmt = $pdo->prepare(
         'SELECT court_no, start_hour, group_code, customer_name, player_count, open_play, open_play_note, skill_level
          FROM urban_sports_bookings
-         WHERE venue_slug = ? AND booking_date = ? AND status = "confirmed"'
+         WHERE venue_slug = ? AND booking_date = ? AND status = 'confirmed''
     );
     $stmt->execute([$venue['slug'], $dateStr]);
     $rows = $stmt->fetchAll();

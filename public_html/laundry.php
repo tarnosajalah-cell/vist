@@ -6,9 +6,6 @@ require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/i18n.php';
 
 boot_security();
-$pdo = db();
-ensure_laundry_tables($pdo);
-
 $lang = current_lang();
 $base = seo_base_url();
 $user = current_user();
@@ -22,7 +19,23 @@ $activeOutlet = laundry_hub_find_outlet($reqSlug) ?? $catalog[0];
 $todayDt = new DateTimeImmutable('today', laundry_tz());
 $todayIso = $todayDt->format('Y-m-d');
 $maxIso = $todayDt->modify('+30 days')->format('Y-m-d');
-$initialSchedule = laundry_get_schedule($pdo, $activeOutlet, $todayIso);
+$initialSchedule = [
+    'outlet_slug' => $activeOutlet['slug'],
+    'date' => $todayIso,
+    'couriers' => (int)$activeOutlet['couriers'],
+    'slots' => [],
+    'waitlist' => [],
+    'reviews' => [],
+    'rating_avg' => 4.9,
+    'rating_count' => 0,
+];
+try {
+    $pdo = db();
+    ensure_laundry_tables($pdo);
+    $initialSchedule = laundry_get_schedule($pdo, $activeOutlet, $todayIso);
+} catch (Throwable $e) {
+    error_log('VIST laundry.php fallback: ' . $e->getMessage());
+}
 
 $pageTitle = $lang === 'en'
     ? 'Professional Laundry & Scheduled Pickup Delivery | VIST Indonesia'

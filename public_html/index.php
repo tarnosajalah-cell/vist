@@ -521,6 +521,9 @@ $schemas = [
           <?php foreach ($cmsHeroes as $chi => $ch): ?>
             <button type="button" class="carousel-dot<?= $chi === $cmsSlideIdx ? ' active' : '' ?>" data-slide-to="<?= $chi ?>" aria-label="Slide <?= $chi + 1 ?>"></button>
           <?php endforeach; ?>
+          <?php $cmsHeroCount = count($cmsHeroes); ?>
+          <button type="button" class="carousel-dot" data-slide-to="<?= $cmsHeroCount ?>" aria-label="Slide <?= $cmsHeroCount + 1 ?>"></button>
+          <button type="button" class="carousel-dot" data-slide-to="<?= $cmsHeroCount + 1 ?>" aria-label="Slide <?= $cmsHeroCount + 2 ?>"></button>
         </div>
       <?php else: ?>
       <div class="hero-slide<?= $initialSlide === 0 ? ' active' : '' ?>">

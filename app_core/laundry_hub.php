@@ -354,7 +354,7 @@ function laundry_get_schedule(PDO $pdo, array $outlet, string $dateStr): array {
     $stmt = $pdo->prepare(
         'SELECT courier_no, pickup_slot, service_tier
          FROM laundry_orders
-         WHERE outlet_slug = ? AND pickup_date = ? AND status = "confirmed"'
+         WHERE outlet_slug = ? AND pickup_date = ? AND status = 'confirmed''
     );
     $stmt->execute([$outlet['slug'], $dateStr]);
     $bookedMap = [];

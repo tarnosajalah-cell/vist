@@ -6,9 +6,6 @@ require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/i18n.php';
 
 boot_security();
-$pdo = db();
-ensure_urban_sports_tables($pdo);
-
 $lang = current_lang();
 $base = seo_base_url();
 $user = current_user();
@@ -21,7 +18,26 @@ $activeVenue = urban_sports_find_venue($reqVenueSlug) ?? $catalog[0];
 $todayDt = new DateTimeImmutable('today', urban_sports_tz());
 $todayIso = $todayDt->format('Y-m-d');
 $maxIso = $todayDt->modify('+30 days')->format('Y-m-d');
-$initialSchedule = urban_sports_get_schedule($pdo, $activeVenue, $todayIso);
+$initialSchedule = [
+    'venue_slug' => $activeVenue['slug'],
+    'date' => $todayIso,
+    'courts' => (int)$activeVenue['courts'],
+    'open_hour' => (int)$activeVenue['open_hour'],
+    'close_hour' => (int)$activeVenue['close_hour'],
+    'slots' => [],
+    'open_plays' => [],
+    'waitlist' => [],
+    'reviews' => [],
+    'rating_avg' => 4.9,
+    'rating_count' => 0,
+];
+try {
+    $pdo = db();
+    ensure_urban_sports_tables($pdo);
+    $initialSchedule = urban_sports_get_schedule($pdo, $activeVenue, $todayIso);
+} catch (Throwable $e) {
+    error_log('VIST olahraga.php fallback: ' . $e->getMessage());
+}
 
 $pageTitle = $lang === 'en'
     ? 'Urban Sports & Scheduled Court Booking | VIST Indonesia'
