@@ -259,14 +259,6 @@ function render_verified_security_emblems(string $lang = 'id'): string {
             'small' => 'Domain Clean',
         ],
         [
-            'href' => 'https://crt.sh/?q=' . $hostEnc,
-            'external' => true,
-            'title' => 'Sectigo Certificate Transparency (crt.sh)',
-            'svg' => '<svg class="sec-flat-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10h8M8 13.8h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="16.2" cy="14.2" r="1.4" fill="currentColor"/></svg>',
-            'strong' => 'Sectigo CT',
-            'small' => 'crt.sh Log',
-        ],
-        [
             'href' => '/.well-known/security.txt',
             'external' => true,
             'title' => 'IETF RFC 9116 security.txt',
