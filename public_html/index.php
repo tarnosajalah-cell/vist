@@ -1035,6 +1035,11 @@ $schemas = [
         </div>
       </div>
     <?php else: ?>
+      <div id="compareBar" class="compare-bar hidden" role="region" aria-live="polite">
+        <span><strong id="compareBarCount">0</strong> <?= e(t('compare_selected')) ?></span>
+        <button type="button" id="openCompareModal" class="btn btn-primary btn-sm"><?= e(t('compare_btn')) ?></button>
+        <button type="button" id="clearCompareBtn" class="btn btn-sm">Reset</button>
+      </div>
       <div class="grid-3">
         <?php foreach ($properties as $p):
           $propUrl = '/properti/' . $p['slug'];
@@ -2077,12 +2082,6 @@ $destShowAllLabel = match ($cat) {
     </div>
   </section>
 </main>
-
-<div id="compareBar" class="compare-bar hidden">
-  <span><strong id="compareBarCount">0</strong> <?= e(t('compare_selected')) ?></span>
-  <button type="button" id="openCompareModal" class="btn btn-primary btn-sm"><?= e(t('compare_btn')) ?></button>
-  <button type="button" id="clearCompareBtn" class="btn btn-sm">Reset</button>
-</div>
 
 <div id="compareModal" class="modal-backdrop hidden">
   <div class="modal-card">

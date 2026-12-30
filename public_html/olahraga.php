@@ -168,11 +168,11 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   </section>
 
   <section class="us-gallery-strip" aria-label="<?= $lang === 'en' ? 'Real urban sports arena photography' : 'Galeri foto nyata arena olahraga urban' ?>">
-    <figure class="us-gal-item"><img src="/assets/sport-padel-jakarta.webp" alt="Padel Kaca Panoramik Jakarta" loading="lazy" decoding="async" width="480" height="270"><figcaption>Padel Panoramik</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/sport-minisoccer-turf.webp" alt="Mini Soccer Turf FIFA Quality Pro" loading="lazy" decoding="async" width="480" height="270"><figcaption>Mini Soccer FIFA</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/sport-padel-indoor-bsd.webp" alt="Klub Padel Indoor Panoramik BSD" loading="lazy" decoding="async" width="480" height="270"><figcaption>Padel Indoor BSD</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/sport-badminton-hall.webp" alt="GOR Badminton Karpet Vinyl BWF" loading="lazy" decoding="async" width="480" height="270"><figcaption>Badminton BWF</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/sport-padel-bali.webp" alt="Lapangan Padel Kanopi Tropis Canggu Bali" loading="lazy" decoding="async" width="480" height="270"><figcaption>Padel Tropis Bali</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-padel-jakarta.webp" alt="Padel Kaca Panoramik Jakarta" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Panoramik</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-minisoccer-turf.webp" alt="Mini Soccer Turf FIFA Quality Pro" loading="eager" decoding="async" width="480" height="270"><figcaption>Mini Soccer FIFA</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-padel-indoor-bsd.webp" alt="Klub Padel Indoor Panoramik BSD" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Indoor BSD</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-badminton-hall.webp" alt="GOR Badminton Karpet Vinyl BWF" loading="eager" decoding="async" width="480" height="270"><figcaption>Badminton BWF</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-padel-bali.webp" alt="Lapangan Padel Kanopi Tropis Canggu Bali" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Tropis Bali</figcaption></figure>
   </section>
 
   <section class="us-catalog-section" aria-labelledby="usCatalogHeading">
@@ -180,6 +180,16 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       <div>
         <h2 id="usCatalogHeading" class="section-title"><?= $lang === 'en' ? 'Select Urban Arena' : 'Pilih Wahana & Arena Urban' ?></h2>
         <p class="section-sub"><?= $lang === 'en' ? 'Filter by sport or city, then select an arena to load its real-time court schedule.' : 'Filter berdasarkan cabang olahraga atau kota, lalu pilih arena untuk memuat jadwal lapangan secara real-time.' ?></p>
+      </div>
+    </div>
+
+    <div class="us-filter-toolbar">
+      <div class="us-filter-bar" role="tablist" aria-label="<?= $lang === 'en' ? 'Filter by urban sport' : 'Filter cabang olahraga urban' ?>">
+        <?php foreach ($sportFilters as $i => $sf): ?>
+          <button type="button" class="chip us-sport-tab<?= $i === 0 ? ' active' : '' ?>" role="tab" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" data-us-sport="<?= e($sf['key']) ?>">
+            <?= e($sf['label']) ?>
+          </button>
+        <?php endforeach; ?>
       </div>
       <div class="us-city-filter">
         <label class="sr-only" for="usCitySelect"><?= $lang === 'en' ? 'Filter city' : 'Filter kota' ?></label>
@@ -193,14 +203,6 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
           <option value="bali">Bali</option>
         </select>
       </div>
-    </div>
-
-    <div class="us-filter-bar" role="tablist" aria-label="<?= $lang === 'en' ? 'Filter by urban sport' : 'Filter cabang olahraga urban' ?>">
-      <?php foreach ($sportFilters as $i => $sf): ?>
-        <button type="button" class="chip us-sport-tab<?= $i === 0 ? ' active' : '' ?>" role="tab" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" data-us-sport="<?= e($sf['key']) ?>">
-          <?= e($sf['label']) ?>
-        </button>
-      <?php endforeach; ?>
     </div>
 
     <div id="usVenueGrid" class="us-venue-grid">

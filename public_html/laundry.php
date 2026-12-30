@@ -164,11 +164,11 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   </section>
 
   <section class="us-gallery-strip" aria-label="<?= $lang === 'en' ? 'Real laundry facility photography' : 'Galeri foto nyata fasilitas laundry profesional' ?>">
-    <figure class="us-gal-item"><img src="/assets/laundry-dryclean-studio.webp" alt="Studio Dry Clean & Perawatan Jas" loading="lazy" decoding="async" width="480" height="270"><figcaption>Dry Clean ISO 3758</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/laundry-wash-machines.webp" alt="Mesin Cuci Komersial 1 Mesin 1 Pelanggan" loading="lazy" decoding="async" width="480" height="270"><figcaption>1 Mesin 1 Pelanggan</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/laundry-folded-linen.webp" alt="Lipatan Handuk Linen & Pakaian Rapi" loading="lazy" decoding="async" width="480" height="270"><figcaption>Linen &amp; Setrika Uap</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/laundry-sneaker-spa.webp" alt="Atelier Perawatan Sepatu Sneakers & Tas Kulit" loading="lazy" decoding="async" width="480" height="270"><figcaption>Spa Sepatu &amp; Tas</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/laundry-courier-delivery.webp" alt="Paket Laundry Tersegel Siap Jemput Antar Kurir" loading="lazy" decoding="async" width="480" height="270"><figcaption>Kurir Jemput-Antar</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/laundry-dryclean-studio.webp" alt="Studio Dry Clean & Perawatan Jas" loading="eager" decoding="async" width="480" height="270"><figcaption>Dry Clean ISO 3758</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/laundry-wash-machines.webp" alt="Mesin Cuci Komersial 1 Mesin 1 Pelanggan" loading="eager" decoding="async" width="480" height="270"><figcaption>1 Mesin 1 Pelanggan</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/laundry-folded-linen.webp" alt="Lipatan Handuk Linen & Pakaian Rapi" loading="eager" decoding="async" width="480" height="270"><figcaption>Linen &amp; Setrika Uap</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/laundry-sneaker-spa.webp" alt="Atelier Perawatan Sepatu Sneakers & Tas Kulit" loading="eager" decoding="async" width="480" height="270"><figcaption>Spa Sepatu &amp; Tas</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/laundry-courier-delivery.webp" alt="Paket Laundry Tersegel Siap Jemput Antar Kurir" loading="eager" decoding="async" width="480" height="270"><figcaption>Kurir Jemput-Antar</figcaption></figure>
   </section>
 
   <section class="us-catalog-section" aria-labelledby="ldCatalogHeading">
@@ -176,6 +176,16 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       <div>
         <h2 id="ldCatalogHeading" class="section-title"><?= $lang === 'en' ? 'Select Certified Laundry Outlet' : 'Pilih Outlet Laundry Profesional' ?></h2>
         <p class="section-sub"><?= $lang === 'en' ? 'Filter by care specialty or city, then pick an outlet to inspect real-time courier pickup windows.' : 'Filter menurut spesialisasi perawatan atau kota, lalu pilih outlet untuk melihat slot kurir jemput secara langsung.' ?></p>
+      </div>
+    </div>
+
+    <div class="us-filter-toolbar">
+      <div class="us-filter-bar" role="tablist" aria-label="<?= $lang === 'en' ? 'Filter laundry service' : 'Filter layanan laundry' ?>">
+        <?php foreach ($catFilters as $i => $cf): ?>
+          <button type="button" class="chip ld-cat-tab<?= $i === 0 ? ' active' : '' ?>" role="tab" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" data-ld-cat="<?= e($cf['key']) ?>">
+            <?= e($cf['label']) ?>
+          </button>
+        <?php endforeach; ?>
       </div>
       <div class="us-city-filter">
         <label class="sr-only" for="ldCitySelect"><?= $lang === 'en' ? 'Filter city' : 'Filter kota' ?></label>
@@ -190,14 +200,6 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
           <option value="bali">Bali</option>
         </select>
       </div>
-    </div>
-
-    <div class="us-filter-bar" role="tablist" aria-label="<?= $lang === 'en' ? 'Filter laundry service' : 'Filter layanan laundry' ?>">
-      <?php foreach ($catFilters as $i => $cf): ?>
-        <button type="button" class="chip ld-cat-tab<?= $i === 0 ? ' active' : '' ?>" role="tab" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" data-ld-cat="<?= e($cf['key']) ?>">
-          <?= e($cf['label']) ?>
-        </button>
-      <?php endforeach; ?>
     </div>
 
     <div id="ldOutletGrid" class="us-venue-grid">

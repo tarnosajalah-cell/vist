@@ -3413,7 +3413,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: var(--surface-2);
+  background: var(--surface-alt);
   color: var(--ink);
   border: 1px solid var(--line-strong);
 }
@@ -3445,7 +3445,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
 .us-metric-card {
   padding: 18px 16px;
   border-radius: 18px;
-  background: var(--surface-2);
+  background: var(--surface-alt);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -3505,7 +3505,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: var(--surface-2);
+  background: var(--surface-alt);
 }
 .us-venue-media img {
   width: 100%;
@@ -3641,7 +3641,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
   gap: 14px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: var(--surface-2);
+  background: var(--surface-alt);
   border: 1px solid var(--line);
   margin-bottom: 18px;
   font-size: 0.78rem;
@@ -3695,7 +3695,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
 .us-matrix-table thead th {
   font-weight: 700;
   color: var(--muted);
-  background: var(--surface-2);
+  background: var(--surface-alt);
   padding: 9px 4px;
   white-space: nowrap;
 }
@@ -3762,7 +3762,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
   color: #38bdf8;
 }
 .us-slot-btn.is-passed {
-  background: var(--surface-2);
+  background: var(--surface-alt);
   color: var(--muted);
   opacity: 0.55;
   cursor: not-allowed;
@@ -3777,14 +3777,14 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
   padding: 5px 11px;
   border-radius: 999px;
   font-size: 0.74rem;
-  background: var(--surface-2);
+  background: var(--surface-alt);
   border: 1px solid var(--line);
   color: var(--ink);
 }
 .us-booking-card {
   padding: 18px;
   border-radius: 18px;
-  background: var(--surface-2);
+  background: var(--surface-alt);
   border: 1px solid var(--line);
 }
 .us-card-title {
@@ -3964,7 +3964,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
 .us-rev-item {
   padding: 12px;
   border-radius: 12px;
-  background: var(--surface-2);
+  background: var(--surface-alt);
   border: 1px solid var(--line);
 }
 .us-openplay-top,
@@ -4017,7 +4017,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
 .us-lookup-card {
   padding: 12px;
   border-radius: 12px;
-  background: var(--surface-2);
+  background: var(--surface-alt);
   border: 1px solid var(--line);
 }
 .us-lookup-card p {
@@ -4064,7 +4064,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
 .ld-protocol-list li {
   padding: 11px 13px;
   border-radius: 12px;
-  background: var(--surface-2);
+  background: var(--surface-alt);
   border: 1px solid var(--line);
   font-size: 0.82rem;
   line-height: 1.5;
@@ -4089,7 +4089,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
   overflow: hidden;
   aspect-ratio: 16 / 10;
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--surface-alt);
 }
 .us-hero-frame img {
   width: 100%;
@@ -4126,7 +4126,7 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
   overflow: hidden;
   aspect-ratio: 16 / 10;
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--surface-alt);
 }
 .us-gal-item img {
   width: 100%;
@@ -4156,5 +4156,64 @@ html[data-theme="dark"] .vist-bot-mini-avatar {
   .us-gallery-strip .us-gal-item:last-child {
     grid-column: span 2;
     aspect-ratio: 21 / 9;
+  }
+}
+
+/* v10.60.6 Awwwards All-Team A-Z Live Audit Polish */
+.compare-bar {
+  position: sticky !important;
+  top: 72px !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 16px !important;
+  padding: 8px 14px;
+  gap: 10px;
+  font-size: 0.82rem;
+  z-index: 35 !important;
+}
+.us-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.us-filter-toolbar .us-filter-bar {
+  margin-bottom: 0;
+  flex: 1 1 auto;
+}
+.us-filter-toolbar .us-city-filter {
+  flex: 0 0 auto;
+}
+.us-filter-toolbar .us-select-compact {
+  min-width: 170px;
+  height: 38px;
+  padding: 6px 12px;
+  font-size: 0.84rem;
+}
+.vist-bot-fab {
+  width: 44px;
+  height: 44px;
+  right: 12px;
+  bottom: 16px;
+  opacity: 0.92;
+}
+.vist-bot-fab:hover {
+  opacity: 1;
+}
+@media (max-width: 640px) {
+  .compare-bar {
+    top: 64px !important;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .us-filter-toolbar .us-city-filter,
+  .us-filter-toolbar .us-select-compact {
+    width: 100%;
   }
 }
