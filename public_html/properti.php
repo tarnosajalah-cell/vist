@@ -613,6 +613,28 @@ $inqDurations = inquiry_allowed_durations($lang);
       <div class="price" style="font-size:1.75rem;margin:4px 0 14px;">
         <?= e(format_rupiah((int)$prop['price_amount'])) ?> <small>/ <?= e($unitLabel) ?></small>
       </div>
+      <?php if (in_array(strtolower((string)$unitLabel), ['bulan', 'month'], true) && (int)$prop['price_amount'] >= 30000): ?>
+        <div class="vist-daily-equiv">
+          <?= $lang === 'en' ? 'Approx. ' : 'Setara ' ?><?= e(format_rupiah((int)round(((int)$prop['price_amount']) / 30))) ?> / <?= $lang === 'en' ? 'day' : 'hari' ?>
+        </div>
+      <?php endif; ?>
+
+      <ul class="vist-reassurance-list" aria-label="<?= $lang === 'en' ? 'Transparency highlights' : 'Jaminan transparansi VIST' ?>">
+        <li><span class="vist-reassurance-dot" aria-hidden="true">✓</span><span><?= $lang === 'en' ? 'Rp 0 VIST commission - direct owner pricing' : 'Rp 0 komisi VIST, harga langsung dari pemilik' ?></span></li>
+        <li><span class="vist-reassurance-dot" aria-hidden="true">✓</span><span><?= $lang === 'en' ? 'Free to ask and inspect before any payment' : 'Bebas tanya dan survei dulu tanpa komitmen bayar' ?></span></li>
+        <li><span class="vist-reassurance-dot" aria-hidden="true">✓</span><span><?= $lang === 'en' ? 'Transparent cost comparison with no hidden fees' : 'Rincian biaya transparan tanpa biaya tersembunyi' ?></span></li>
+      </ul>
+
+      <div class="vist-quick-ask-row" role="group" aria-label="<?= $lang === 'en' ? 'Quick question topics' : 'Pilihan pertanyaan cepat' ?>">
+        <?php
+          $qChips = $lang === 'en'
+            ? ['Check availability', 'Ask full cost details', 'Schedule a visit']
+            : ['Tanya ketersediaan', 'Cek rincian biaya', 'Jadwalkan survei'];
+        ?>
+        <?php foreach ($qChips as $qc): ?>
+          <button type="button" class="vist-quick-chip" data-quick-ask="<?= e($qc) ?>"><?= e($qc) ?></button>
+        <?php endforeach; ?>
+      </div>
 
       <div style="margin-bottom:14px;">
         <label for="surveyDateInput" class="stat-label" style="display:block;margin-bottom:6px;"><?= e(t('survey_label')) ?></label>
@@ -849,6 +871,6 @@ $inqDurations = inquiry_allowed_durations($lang);
   <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
 </div>
 
-<script src="/assets/app.js?v=106" defer></script>
+<script src="/assets/app.js?v=107" defer></script>
 </body>
 </html>

@@ -3961,3 +3961,30 @@ selectRegion(el.getAttribute('data-arch-id'));
     });
   });
 })();
+
+(function initPropertyQuickAsk() {
+  var chips = document.querySelectorAll('.vist-quick-chip[data-quick-ask]');
+  if (!chips.length) return;
+  var waBtn = document.querySelector('aside.sticky-box a.btn-wa');
+  if (!waBtn) return;
+  var baseHref = waBtn.getAttribute('href') || '';
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var wasActive = chip.classList.contains('is-active');
+      chips.forEach(function (c) { c.classList.remove('is-active'); });
+      if (wasActive) {
+        waBtn.setAttribute('href', baseHref);
+        return;
+      }
+      chip.classList.add('is-active');
+      var topic = chip.getAttribute('data-quick-ask') || '';
+      if (!topic || baseHref.indexOf('text=') === -1) return;
+      try {
+        var url = new URL(baseHref);
+        var curText = url.searchParams.get('text') || '';
+        url.searchParams.set('text', curText + ' (' + topic + ')');
+        waBtn.setAttribute('href', url.toString());
+      } catch (e) {}
+    });
+  });
+})();
