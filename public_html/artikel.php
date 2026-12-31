@@ -129,6 +129,7 @@ body.art-fireworks-mode .section-head .section-sub{color:rgba(226,232,240,.84)}
 </head>
 <body class="has-bottom-nav<?= $isFireworksEdition ? ' art-fireworks-mode' : '' ?>">
 <?php if ($isFireworksEdition): ?><canvas id="vistFireworksCanvas" class="art-fw-canvas" aria-hidden="true"></canvas><?php endif; ?>
+<a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <?= vist_render_topbar($lang, current_user()) ?>
 
 <main id="mainContent" class="container" style="padding-top:24px;padding-bottom:48px;">
@@ -695,7 +696,7 @@ body.art-fireworks-mode .section-head .section-sub{color:rgba(226,232,240,.84)}
 </main>
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), 'artikel') ?>
-<script src="/assets/app.js?v=104" defer></script>
+<script src="/assets/app.js?v=106" defer></script>
 <?php if ($isFireworksEdition): ?><script src="/assets/fireworks-editorial.js?v=105" defer></script><?php endif; ?>
 </body>
 </html>

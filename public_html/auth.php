@@ -144,10 +144,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <?php if ($error !== ''): ?>
-      <div class="alert alert-err"><?= e($error) ?></div>
+      <div class="alert alert-err" role="status" aria-live="polite"><?= e($error) ?></div>
     <?php endif; ?>
     <?php if ($okMsg !== ''): ?>
-      <div class="alert alert-ok"><?= e($okMsg) ?></div>
+      <div class="alert alert-ok" role="status" aria-live="polite"><?= e($okMsg) ?></div>
     <?php endif; ?>
 
     <form method="post" action="<?= $mode === 'register' ? '/daftar' : '/masuk' ?>" style="display:flex;flex-direction:column;gap:14px;">
@@ -211,6 +211,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=102" defer></script>
+<script src="/assets/app.js?v=106" defer></script>
 </body>
 </html>

@@ -770,7 +770,9 @@ $recentLogs = $logStmt->fetchAll();
       </div>
     </div>
 
-    <form method="post" action="/dashboard" style="display:flex;flex-direction:column;gap:12px;">
+    <div id="vistDraftRecoveryBar" class="vist-draft-bar hidden" role="status" aria-live="polite"><span>Draf iklan sebelumnya ditemukan di perangkat ini.</span><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-sm btn-primary" id="vistRestoreDraftBtn">Pulihkan Draf</button><button type="button" class="btn btn-sm" id="vistDiscardDraftBtn">Hapus Draf</button></div></div>
+    <form id="vistOwnerListingForm" method="post" action="/dashboard" style="display:flex;flex-direction:column;gap:12px;">
+      <div id="vistDraftStatus" class="vist-draft-status" aria-live="polite"></div>
       <?= csrf_field() ?>
       <input type="hidden" name="act" value="<?= $editProp ? 'update_property' : 'create_property' ?>">
       <?php if ($editProp): ?>
@@ -1340,7 +1342,7 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=102" defer></script>
+<script src="/assets/app.js?v=106" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
 </script>
@@ -1773,6 +1775,88 @@ $recentLogs = $logStmt->fetchAll();
   var addBtn = document.getElementById('addRoomTierBtn');
   if (addBtn) addBtn.addEventListener('click', function(){ setTimeout(function(){ applyCategoryMode(false); }, 30); });
   applyCategoryMode(false);
+})();
+</script>
+
+<script>
+(function initOwnerDraftAutosave() {
+  var titleEl = document.getElementById('formMainTitle');
+  var form = document.getElementById('vistOwnerListingForm');
+  var bar = document.getElementById('vistDraftRecoveryBar');
+  var statusEl = document.getElementById('vistDraftStatus');
+  if (!titleEl || !form || titleEl.getAttribute('data-is-edit') === '1') return;
+  var KEY = 'vist_listing_draft_v1';
+  var FIELDS = ['f_category', 'f_title', 'f_city', 'f_district', 'f_address', 'f_price', 'f_unit', 'f_desc', 'f_wa', 'f_kos_gender', 'f_elec', 'f_curfew'];
+  var timer = null;
+
+  function readDraft() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function saveDraft() {
+    var data = {};
+    var hasContent = false;
+    FIELDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      data[id] = el.value;
+      if (id === 'f_title' || id === 'f_desc' || id === 'f_address') {
+        if (String(el.value || '').trim().length > 2) hasContent = true;
+      }
+    });
+    if (!hasContent) return;
+    data._savedAt = Date.now();
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      if (statusEl) statusEl.textContent = 'Draf tersimpan otomatis di perangkat ini.';
+    } catch (e) {}
+  }
+
+  var existing = readDraft();
+  if (existing && bar && (existing.f_title || existing.f_desc || existing.f_address)) {
+    bar.classList.remove('hidden');
+  }
+
+  var restoreBtn = document.getElementById('vistRestoreDraftBtn');
+  var discardBtn = document.getElementById('vistDiscardDraftBtn');
+  if (restoreBtn) {
+    restoreBtn.addEventListener('click', function () {
+      var d = readDraft();
+      if (!d) return;
+      if (d.f_category) {
+        var pill = document.querySelector('[data-cat-pick="' + d.f_category + '"]');
+        if (pill) pill.click();
+      }
+      FIELDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && typeof d[id] === 'string' && d[id] !== '') {
+          el.value = d[id];
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+      if (bar) bar.classList.add('hidden');
+      if (statusEl) statusEl.textContent = 'Draf berhasil dipulihkan.';
+    });
+  }
+  if (discardBtn) {
+    discardBtn.addEventListener('click', function () {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      if (bar) bar.classList.add('hidden');
+      if (statusEl) statusEl.textContent = '';
+    });
+  }
+
+  form.addEventListener('input', function () {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(saveDraft, 600);
+  });
+  form.addEventListener('submit', function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  });
 })();
 </script>
 </body>

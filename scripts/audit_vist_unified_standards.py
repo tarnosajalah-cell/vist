@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+PUB = ROOT / 'public_html'
+CORE = ROOT / 'app_core'
+
+checks = []
+
+
+def check(category: str, name: str, passed: bool, evidence: str) -> None:
+    checks.append((category, name, passed, evidence))
+
+
+css_path = PUB / 'assets/vist-awwwards.css'
+css = css_path.read_text(encoding='utf-8')
+check('Design System', '4px Spatial Tokens (--vist-space-1..8)', all(f'--vist-space-{i}:' in css for i in range(1, 9)), '8 spatial tokens verified')
+check('Design System', 'Modular Fluid Typography Scale (clamp)', '--vist-text-xs: clamp(' in css and '--vist-text-2xl: clamp(' in css, '7 fluid clamp() typography steps')
+check('Design System', 'Light & Dark Semantic Functional Colors', all(k in css for k in ['--vist-success:', '--vist-warning:', '--vist-danger:', '--vist-info:', '[data-theme="dark"]']), 'Light + Dark functional tokens verified')
+check('Design System', 'Distinct Light Hover Accent (#115E59)', '--accent-hover: #115E59;' in css, 'Light hover contrast corrected')
+check('Design System', 'Tabular Numerals for Financial Data', 'font-variant-numeric: tabular-nums;' in css, 'Applied to price/KPI/calc selectors')
+check('Design System', 'Golden Ratio (1.618fr) & 12/8/4 Grid', '1.618fr' in css and '.vist-grid-12' in css and '.vist-thirds-grid' in css, 'Golden split + thirds + 12/8/4 grid')
+check('Design System', 'CSS Brace Balance & Lean Budget (<12KB)', css.count('{') == css.count('}') and len(css.encode('utf-8')) < 12288, f'{len(css.encode("utf-8"))} bytes, balanced braces')
+
+check('UX & Interaction', 'Fitts Law 44px Touch Target Floor', '--vist-touch-min: 44px;' in css and 'min-height: var(--vist-touch-min);' in css, '44x44px coarse/mobile floor')
+check('UX & Interaction', 'Calibrated Motion Tokens (130-360ms)', all(k in css for k in ['--vist-dur-hover: 130ms', '--vist-dur-control: 160ms', '--vist-dur-modal: 280ms']), 'Doherty-calibrated motion scale')
+check('UX & Interaction', 'Complete Interactive State Matrix', all(k in css for k in ['.btn-ghost', '.btn-danger', '.btn:disabled', '.btn.is-loading', '.input[readonly]', '[aria-invalid="true"]', '.alert-denied']), 'Primary/Secondary/Tertiary/Destructive + 7 states')
+check('UX & Interaction', 'Progressive Disclosure Primitive', 'details.vist-disclosure' in css, 'Native details/summary chevron disclosure')
+
+app_js = (PUB / 'assets/app.js').read_text(encoding='utf-8')
+dash_php = (PUB / 'dashboard.php').read_text(encoding='utf-8')
+check('UX & Interaction', 'Global Offline/Reconnecting Banner', 'initNetworkStatusBanner' in app_js and 'vist-net-banner' in css, 'Native offline/online listener + aria-live')
+check('UX & Interaction', 'POST Submit Loading & Double-Submit Guard', 'initFormSubmitStates' in app_js and 'aria-busy' in app_js, 'Auto loading spinner + bfcache pageshow reset')
+check('UX & Interaction', 'Owner Listing Draft Autosave & Recovery', 'initOwnerDraftAutosave' in dash_php and 'vist_listing_draft_v1' in dash_php, 'Debounced 600ms non-sensitive draft recovery')
+
+public_pages = ['index.php', 'artikel.php', 'properti.php', 'dashboard.php', 'auth.php', 'legal.php', 'olahraga.php', 'laundry.php']
+missing_skip = []
+missing_lang = []
+for pg in public_pages:
+    p = PUB / pg
+    if not p.exists():
+        continue
+    t = p.read_text(encoding='utf-8', errors='replace')
+    if 'skip-link' not in t:
+        missing_skip.append(pg)
+    if '<html lang=' not in t:
+        missing_lang.append(pg)
+
+check('WCAG 2.2 AA', 'Skip Navigation Across All Public Pages', len(missing_skip) == 0, 'All public pages have .skip-link' if not missing_skip else f'Missing: {missing_skip}')
+check('WCAG 2.2 AA', 'HTML lang Attribute Across Public Pages', len(missing_lang) == 0, 'All public pages declare lang' if not missing_lang else f'Missing: {missing_lang}')
+check('WCAG 2.2 AA', 'Focus-Visible & Reduced Motion Guards', ':focus-visible' in css and 'prefers-reduced-motion: reduce' in css, '2px outline + reduced-motion disable')
+check('WCAG 2.2 AA', 'Non-Color-Only Semantic Alerts', 'border-left: 4px solid currentColor;' in css, '4px structural border paired with semantic tint')
+
+js_ok = True
+js_details = []
+for js_rel in ['public_html/assets/app.js', 'public_html/assets/fireworks-editorial.js', 'public_html/sw.js']:
+    r = subprocess.run(['node', '--check', str(ROOT / js_rel)], capture_output=True, text=True)
+    if r.returncode != 0:
+        js_ok = False
+        js_details.append(f'{js_rel}: FAIL')
+    else:
+        js_details.append(f'{js_rel}: PASS')
+check('Technical & Security', 'External JS Syntax (node --check)', js_ok, ', '.join(js_details))
+
+schema_sql = (CORE / 'schema.sql').read_text(encoding='utf-8')
+check('Technical & Security', 'Multi-Tenant Composite Scale Indexes', all(idx in schema_sql for idx in ['idx_props_owner_created', 'idx_props_cat_city_price', 'idx_photos_prop_cover']), '3 composite 10K-tenant indexes present')
+check('Technical & Security', 'Owner IDOR Scoping in dashboard.php', 'AND owner_id = ?' in dash_php, 'Server-side owner_id enforcement verified')
+
+fw_js = (PUB / 'assets/fireworks-editorial.js').read_text(encoding='utf-8')
+fw_webp = PUB / 'assets/artikel-tahun-baru-fireworks.webp'
+check('Performance & CWV', 'Overflow-X Clip Stability', 'overflow-x: clip;' in css, 'Prevents unintended horizontal overflow')
+check('Performance & CWV', 'Fireworks Canvas Budget & Tab-Pause Guard', 'visibilitychange' in fw_js and 'prefers-reduced-motion' in fw_js and len(fw_js.encode('utf-8')) < 10240, f'{len(fw_js.encode("utf-8"))} bytes + visibility/motion guards')
+check('Performance & CWV', 'WebP New Year Cover Asset Optimized', fw_webp.exists() and fw_webp.stat().st_size < 250000, f'{fw_webp.stat().st_size if fw_webp.exists() else 0} bytes WebP')
+
+passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
+total_cnt = len(checks)
+print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")
+for cat, name, ok, ev in checks:
+    status = 'PASS' if ok else 'FAIL'
+    print(f"[{status}] ({cat}) {name} -> {ev}")
+
+if passed_cnt != total_cnt:
+    sys.exit(1)

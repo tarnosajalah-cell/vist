@@ -3904,3 +3904,60 @@ selectRegion(el.getAttribute('data-arch-id'));
     setTimeout(run, 2500);
   }
 })();
+
+(function initNetworkStatusBanner() {
+  if (typeof window === 'undefined' || !document.body) return;
+  var banner = null;
+  var hideTimer = null;
+  var isEn = (document.documentElement.getAttribute('lang') || '').toLowerCase() === 'en';
+  function ensureBanner() {
+    if (banner) return banner;
+    banner = document.createElement('div');
+    banner.className = 'vist-net-banner';
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+    document.body.appendChild(banner);
+    return banner;
+  }
+  function showBanner(msg, online) {
+    var el = ensureBanner();
+    if (hideTimer) clearTimeout(hideTimer);
+    el.textContent = msg;
+    el.classList.toggle('is-online', !!online);
+    el.classList.add('is-visible');
+    if (online) {
+      hideTimer = setTimeout(function () {
+        el.classList.remove('is-visible');
+      }, 3200);
+    }
+  }
+  window.addEventListener('offline', function () {
+    showBanner(isEn ? 'You are offline. Changes are kept locally until reconnected.' : 'Koneksi internet terputus. Perubahan tetap tersimpan di perangkat sampai tersambung kembali.', false);
+  });
+  window.addEventListener('online', function () {
+    if (banner && banner.classList.contains('is-visible')) {
+      showBanner(isEn ? 'Connection restored.' : 'Koneksi internet tersambung kembali.', true);
+    }
+  });
+})();
+
+(function initFormSubmitStates() {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target;
+    if (!form || form.tagName !== 'FORM') return;
+    if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+    if (form.dataset.noAutoLoading === '1') return;
+    if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+    var btn = ev.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+    if (!btn || btn.classList.contains('is-loading')) return;
+    btn.classList.add('is-loading');
+    btn.setAttribute('aria-busy', 'true');
+  });
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('.is-loading[aria-busy="true"]').forEach(function (el) {
+      el.classList.remove('is-loading');
+      el.removeAttribute('aria-busy');
+    });
+  });
+})();

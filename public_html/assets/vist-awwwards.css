@@ -1,6 +1,7 @@
-/* VIST Design System Tokens & Modular Layout Layer */
+/* VIST Enterprise Visual Design System (Atomic Design + 24 UI & Gestalt Principles) */
 
 :root {
+  /* 1. Spatial Rhythm (4px Base Foundation) */
   --vist-space-1: 4px;
   --vist-space-2: 8px;
   --vist-space-3: 12px;
@@ -8,16 +9,70 @@
   --vist-space-5: 24px;
   --vist-space-6: 32px;
   --vist-space-7: 44px;
+  --vist-space-8: 64px;
+
+  /* 2. Mathematical Fluid Typography Scale (1.25 Major Third) */
+  --vist-text-xs: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+  --vist-text-sm: clamp(0.84rem, 0.81rem + 0.15vw, 0.9rem);
+  --vist-text-base: clamp(0.96rem, 0.94rem + 0.16vw, 1.02rem);
+  --vist-text-md: clamp(1.08rem, 1.02rem + 0.28vw, 1.22rem);
+  --vist-text-lg: clamp(1.25rem, 1.14rem + 0.52vw, 1.56rem);
+  --vist-text-xl: clamp(1.5rem, 1.32rem + 0.88vw, 1.98rem);
+  --vist-text-2xl: clamp(1.82rem, 1.54rem + 1.32vw, 2.48rem);
+  --vist-leading-tight: 1.22;
+  --vist-leading-body: 1.62;
+  --vist-measure: 68ch;
+
+  /* 3. Semantic Functional Colors (Light Theme, WCAG 2.2 AA Contrast) */
+  --accent-hover: #115E59;
+  --vist-success: #047857;
+  --vist-success-soft: rgba(4, 120, 87, 0.11);
+  --vist-warning: #B45309;
+  --vist-warning-soft: rgba(180, 83, 9, 0.11);
+  --vist-danger: #B91C1C;
+  --vist-danger-hover: #991B1B;
+  --vist-danger-soft: rgba(185, 28, 28, 0.1);
+  --vist-info: #0369A1;
+  --vist-info-soft: rgba(3, 105, 161, 0.1);
+
+  /* 4. Surfaces, Borders, Radii & Elevation */
   --vist-radius-sm: 10px;
   --vist-radius-md: 16px;
   --vist-radius-lg: 22px;
   --vist-radius-pill: 999px;
-  --vist-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --vist-shadow-card: 0 10px 30px rgba(15, 23, 42, 0.05);
   --vist-shadow-hover: 0 16px 38px rgba(15, 23, 42, 0.1);
+  --vist-shadow-float: 0 18px 42px rgba(15, 23, 42, 0.22);
+
+  /* 5. Calibrated Interaction Motion (Doherty Threshold) */
+  --vist-dur-hover: 130ms;
+  --vist-dur-control: 160ms;
+  --vist-dur-dropdown: 210ms;
+  --vist-dur-modal: 280ms;
+  --vist-dur-transition: 360ms;
+  --vist-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 6. Accessible Touch Target Floor (Fitts's Law) */
+  --vist-touch-min: 44px;
 }
 
-/* Structural overflow safety across all viewports */
+[data-theme="dark"] {
+  --accent-hover: #2DD4BF;
+  --vist-success: #34D399;
+  --vist-success-soft: rgba(52, 211, 153, 0.15);
+  --vist-warning: #FBBF24;
+  --vist-warning-soft: rgba(251, 191, 36, 0.15);
+  --vist-danger: #F87171;
+  --vist-danger-hover: #EF4444;
+  --vist-danger-soft: rgba(248, 113, 113, 0.15);
+  --vist-info: #38BDF8;
+  --vist-info-soft: rgba(56, 189, 248, 0.15);
+  --vist-shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --vist-shadow-hover: 0 18px 42px rgba(0, 0, 0, 0.56);
+  --vist-shadow-float: 0 22px 52px rgba(0, 0, 0, 0.72);
+}
+
+/* Structural overflow safety & Figure-Ground stability */
 html,
 body {
   max-width: 100%;
@@ -32,14 +87,262 @@ body {
   min-width: 0;
 }
 
-/* Accessible editorial focus rings (WCAG 2.2 AA) */
+/* Tabular numerals for financial, pricing, and KPI precision */
+.price,
+.card-price,
+.prop-price,
+.tier-price,
+.calc-total,
+.kpi-val,
+.stat-val,
+.stat-num,
+[data-num],
+td.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* === ATOMS: Action Hierarchy, Affordance, Signifiers & Complete State Matrix === */
+.btn,
+button.art-pill-btn {
+  line-height: 1.2;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.btn-ghost:hover {
+  background: var(--surface-alt);
+  border-color: var(--line);
+}
+
+.btn-danger {
+  background: var(--vist-danger);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+.btn-danger:hover {
+  background: var(--vist-danger-hover);
+  border-color: transparent;
+}
+
+[data-theme="dark"] .btn-danger {
+  color: #2A0606;
+}
+
+/* Disabled State */
+.btn:disabled,
+.btn[aria-disabled="true"],
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Loading State (Immediate Doherty Feedback) */
+.btn.is-loading,
+.btn[aria-busy="true"] {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.82;
+}
+
+.btn.is-loading::after,
+.btn[aria-busy="true"]::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  margin-left: 6px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  display: inline-block;
+  animation: vistSpin 0.65s linear infinite;
+}
+
+@keyframes vistSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Read-only & Invalid Form States (Constraints & Error Recovery) */
+.input[readonly],
+.textarea[readonly] {
+  background: var(--surface-alt);
+  border-style: dashed;
+  color: var(--muted);
+  cursor: default;
+}
+
+.input[aria-invalid="true"],
+.select[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: var(--vist-danger);
+  box-shadow: 0 0 0 3px var(--vist-danger-soft);
+}
+
+/* Non-Color-Only Semantic Alerts (Success, Error, Warning, Permission-Denied) */
+.alert {
+  border-left: 4px solid currentColor;
+}
+
+.alert-ok {
+  background: var(--vist-success-soft);
+  color: var(--vist-success);
+}
+
+.alert-err {
+  background: var(--vist-danger-soft);
+  color: var(--vist-danger);
+}
+
+.alert-warn {
+  background: var(--vist-warning-soft);
+  color: var(--vist-warning);
+}
+
+.alert-denied {
+  background: var(--vist-danger-soft);
+  color: var(--vist-danger);
+  border: 1px solid rgba(185, 28, 28, 0.24);
+  border-left: 4px solid var(--vist-danger);
+}
+
+/* Accessible skip link & editorial focus rings (WCAG 2.2 AA) */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 2000;
+  padding: 10px 18px;
+  border-radius: var(--vist-radius-pill);
+  background: var(--accent, #0F766E);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--vist-text-sm);
+  text-decoration: none;
+  box-shadow: var(--vist-shadow-float);
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--accent, #0D9488);
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent, #0F766E);
   outline-offset: 2px;
+}
+
+/* Touch-friendly target sizing on interactive controls (Fitts's Law) */
+@media (pointer: coarse), (max-width: 768px) {
+  .btn:not(.btn-xs),
+  .search-tab,
+  .art-pill-btn,
+  .cat-mode-pill,
+  .mnav-item,
+  input.input,
+  select.select {
+    min-height: var(--vist-touch-min);
+  }
+}
+
+/* === MOLECULES & ORGANISMS: Golden Ratio, Rule of Thirds & 12/8/4 Fluid Grid === */
+.vist-grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--vist-space-4);
+}
+
+.vist-golden-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
+  gap: var(--vist-space-5);
+  align-items: start;
+}
+
+.vist-thirds-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--vist-space-5);
+}
+
+@media (min-width: 961px) {
+  .detail-grid {
+    grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1024px) {
+  .vist-grid-12 {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .vist-thirds-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .vist-golden-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .vist-grid-12 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--vist-space-3);
+  }
+
+  .vist-thirds-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--vist-space-4);
+  }
+}
+
+/* Progressive Disclosure (Native Details/Summary) */
+details.vist-disclosure {
+  border: 1px solid var(--line);
+  border-radius: var(--vist-radius-md);
+  background: var(--surface);
+  padding: var(--vist-space-3) var(--vist-space-4);
+}
+
+details.vist-disclosure summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: var(--vist-text-sm);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vist-space-2);
+}
+
+details.vist-disclosure summary::after {
+  content: '▾';
+  font-size: 0.9rem;
+  color: var(--muted);
+  transition: transform var(--vist-dur-dropdown) var(--vist-ease);
+}
+
+details.vist-disclosure[open] summary::after {
+  transform: rotate(180deg);
 }
 
 /* Clean horizontal swipeable category & service navigation */
@@ -72,7 +375,7 @@ nav.us-subnav-tabs .search-tab {
   white-space: nowrap;
   scroll-snap-align: start;
   border-radius: var(--vist-radius-pill);
-  transition: background-color 0.2s var(--vist-ease), color 0.2s var(--vist-ease), transform 0.16s var(--vist-ease);
+  transition: background-color var(--vist-dur-control) var(--vist-ease), color var(--vist-dur-control) var(--vist-ease), transform var(--vist-dur-hover) var(--vist-ease);
 }
 
 /* Single-row mobile bottom navigation */
@@ -99,7 +402,7 @@ nav.mobile-app-nav {
   }
 }
 
-/* Editorial tenant-ready empty state */
+/* Editorial tenant-ready empty state (Gestalt Common Region & Closure) */
 section.us-empty-state {
   margin: var(--vist-space-6) auto var(--vist-space-7);
   padding: clamp(24px, 4vw, 44px) clamp(18px, 4vw, 32px);
@@ -113,8 +416,8 @@ section.us-empty-state {
 
 section.us-empty-state h2 {
   margin: var(--vist-space-4) 0 var(--vist-space-2);
-  font-size: clamp(1.25rem, 2.5vw, 1.68rem);
-  line-height: 1.24;
+  font-size: var(--vist-text-lg);
+  line-height: var(--vist-leading-tight);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -123,12 +426,74 @@ section.us-empty-state p {
   margin: 0 auto var(--vist-space-5);
   max-width: 560px;
   color: var(--muted);
-  font-size: 0.94rem;
-  line-height: 1.62;
+  font-size: var(--vist-text-sm);
+  line-height: var(--vist-leading-body);
   text-wrap: pretty;
 }
 
-/* Respect user motion preferences */
+/* Global Offline / Reconnecting Status Banner */
+.vist-net-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%) translateY(18px);
+  z-index: 1600;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vist-space-2);
+  padding: 10px 18px;
+  border-radius: var(--vist-radius-pill);
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: var(--vist-text-xs);
+  font-weight: 600;
+  box-shadow: var(--vist-shadow-float);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--vist-dur-modal) var(--vist-ease), transform var(--vist-dur-modal) var(--vist-ease);
+  max-width: calc(100vw - 24px);
+}
+
+.vist-net-banner.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.vist-net-banner.is-online {
+  background: var(--vist-success);
+  color: #FFFFFF;
+}
+
+/* Form Draft Autosave & Recovery Bar */
+.vist-draft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vist-space-2);
+  padding: 10px 14px;
+  margin-bottom: var(--vist-space-3);
+  border-radius: var(--vist-radius-sm);
+  background: rgba(15, 118, 110, 0.08);
+  border: 1px solid rgba(15, 118, 110, 0.24);
+  font-size: var(--vist-text-xs);
+  color: var(--ink);
+}
+
+.vist-draft-bar.hidden {
+  display: none;
+}
+
+.vist-draft-status {
+  font-size: var(--vist-text-xs);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Respect user motion preferences (WCAG 2.2 AA) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
