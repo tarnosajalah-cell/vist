@@ -110,9 +110,10 @@ if (!function_exists('vist_render_topbar')) {
         $html .= '</a>';
         $html .= '<nav class="nav-actions" aria-label="' . e($navAria) . '">';
         $html .= '<a class="btn btn-sm topbar-home-btn" href="/">' . e($homeLabel) . '</a>';
-        $html .= '<div class="lang-pill" role="group" aria-label="Language">';
-        $html .= '<a href="' . e($idUrl) . '" class="' . ($lang === 'id' ? 'active' : '') . '" hreflang="id">ID</a>';
-        $html .= '<a href="' . e($enUrl) . '" class="' . ($lang === 'en' ? 'active' : '') . '" hreflang="en">EN</a>';
+        $langGroupAria = $isEn ? 'Language selector' : 'Pilihan bahasa';
+        $html .= '<div class="lang-pill" role="group" aria-label="' . e($langGroupAria) . '">';
+        $html .= '<a href="' . e($idUrl) . '" class="' . ($lang === 'id' ? 'active' : '') . '" hreflang="id" lang="id" title="Bahasa Indonesia" aria-label="Bahasa Indonesia"' . ($lang === 'id' ? ' aria-current="true"' : '') . '>ID</a>';
+        $html .= '<a href="' . e($enUrl) . '" class="' . ($lang === 'en' ? 'active' : '') . '" hreflang="en" lang="en" title="English" aria-label="English"' . ($lang === 'en' ? ' aria-current="true"' : '') . '>EN</a>';
         $html .= '</div>';
         $html .= '<button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="' . e($themeAria) . '">';
         $html .= '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';

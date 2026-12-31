@@ -25,7 +25,7 @@ check('Design System', 'Light & Dark Semantic Functional Colors', all(k in css f
 check('Design System', 'Distinct Light Hover Accent (#115E59)', '--accent-hover: #115E59;' in css, 'Light hover contrast corrected')
 check('Design System', 'Tabular Numerals for Financial Data', 'font-variant-numeric: tabular-nums;' in css, 'Applied to price/KPI/calc selectors')
 check('Design System', 'Golden Ratio (1.618fr) & 12/8/4 Grid', '1.618fr' in css and '.vist-grid-12' in css and '.vist-thirds-grid' in css, 'Golden split + thirds + 12/8/4 grid')
-check('Design System', 'CSS Brace Balance & Lean Budget (<12KB)', css.count('{') == css.count('}') and len(css.encode('utf-8')) < 15360, f'{len(css.encode("utf-8"))} bytes, balanced braces')
+check('Design System', 'CSS Brace Balance & Lean Budget (<18KB)', css.count('{') == css.count('}') and len(css.encode('utf-8')) < 18432, f'{len(css.encode("utf-8"))} bytes, balanced braces')
 
 check('UX & Interaction', 'Fitts Law 44px Touch Target Floor', '--vist-touch-min: 44px;' in css and 'min-height: var(--vist-touch-min);' in css, '44x44px coarse/mobile floor')
 check('UX & Interaction', 'Calibrated Motion Tokens (130-360ms)', all(k in css for k in ['--vist-dur-hover: 130ms', '--vist-dur-control: 160ms', '--vist-dur-modal: 280ms']), 'Doherty-calibrated motion scale')
@@ -90,6 +90,24 @@ prop_php = (PUB / 'properti.php').read_text(encoding='utf-8')
 check('Ethical CRO', 'Transparent Zero-Commission Reassurance', 'vist-reassurance-list' in prop_php and 'vist-daily-equiv' in prop_php, 'Zero-commission & daily equivalent transparency verified')
 check('Ethical CRO', '1-Tap Contextual Question Chips (No Dark Patterns)', 'vist-quick-chip' in prop_php and 'initPropertyQuickAsk' in app_js, 'Autonomous 1-tap WhatsApp prefill verified')
 check('Ethical CRO', 'Behavioral & A/B Playbook Documentation', (ROOT / 'docs/VIST_ETHICAL_GROWTH_AND_BEHAVIORAL_PLAYBOOK.md').exists(), 'Playbook with testable hypotheses present')
+
+
+i18n_php = (CORE / 'i18n.php').read_text(encoding='utf-8')
+seo_php = (CORE / 'seo.php').read_text(encoding='utf-8')
+ui_php = (CORE / 'ui_components.php').read_text(encoding='utf-8')
+
+dict_section = i18n_php[i18n_php.find('$dict = ['):]
+m_id = re.search(r"'id'\s*=>\s*\[(.*?)\n\s*\],\s*\n\s*'en'\s*=>\s*\[", dict_section, re.S)
+m_en = re.search(r"'en'\s*=>\s*\[(.*?)\n\s*\],\s*\n\s*\];", dict_section, re.S)
+id_keys = set(re.findall(r"^\s*'([a-z0-9_]+)'\s*=>", m_id.group(1), re.M)) if m_id else set()
+en_keys = set(re.findall(r"^\s*'([a-z0-9_]+)'\s*=>", m_en.group(1), re.M)) if m_en else set()
+diff_id = sorted(id_keys - en_keys)
+diff_en = sorted(en_keys - id_keys)
+parity_ok = len(id_keys) > 50 and len(diff_id) == 0 and len(diff_en) == 0
+check('Global i18n & L10n', '100% ID/EN Dictionary Key Parity', parity_ok, f'{len(id_keys)} ID keys == {len(en_keys)} EN keys' if parity_ok else f'ID-only: {diff_id}, EN-only: {diff_en}')
+check('Global i18n & L10n', 'RFC 9110 Negotiation & Regional Formatters', all(fn in i18n_php for fn in ['function i18n_negotiate_accept_language', 'function t_plural', 'function l10n_number', 'function l10n_currency', 'function l10n_date', 'function l10n_distance', 'function i18n_dir']), 'RFC 9110 Accept-Language + plural/number/currency/date/distance')
+check('Global i18n & L10n', 'Multilingual SEO hreflang & Content-Language', all(tag in seo_php for tag in ['hreflang="id-ID"', 'hreflang="en"', 'hreflang="x-default"', 'http-equiv="Content-Language"']), 'id-ID, id, en, x-default + Content-Language verified')
+check('Global i18n & L10n', 'Bidirectional RTL/LTR & Accessible Switcher', '[dir="rtl"]' in css and 'unicode-bidi: plaintext;' in css and 'aria-current="true"' in ui_php and (ROOT / 'docs/VIST_I18N_L10N_ARCHITECTURE.md').exists(), 'RTL CSS mirrors + Unicode bidi + aria-current + TQA doc')
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

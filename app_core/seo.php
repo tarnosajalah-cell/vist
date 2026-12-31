@@ -30,7 +30,13 @@ function seo_render_head(array $meta): string {
     $ogImage = (string)($meta['image'] ?? ($base . '/assets/og-default.webp'));
     $ogType = (string)($meta['type'] ?? 'website');
     $robots = (string)($meta['robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
-    $sep = str_contains($canonical, '?') ? '&' : '?';
+    $cleanCanonical = (string)preg_replace('/([?&])lang=[a-zA-Z_-]+(&?)/', '$1', $canonical);
+    $cleanCanonical = rtrim($cleanCanonical, '?&');
+    $sep = str_contains($cleanCanonical, '?') ? '&' : '?';
+    $activeLang = current_lang();
+    $localeMeta = function_exists('i18n_locale_meta') ? i18n_locale_meta($activeLang) : ['og_locale' => ($activeLang === 'en' ? 'en_US' : 'id_ID')];
+    $ogLocale = (string)($localeMeta['og_locale'] ?? ($activeLang === 'en' ? 'en_US' : 'id_ID'));
+    $ogLocaleAlt = $ogLocale === 'en_US' ? 'id_ID' : 'en_US';
 
     $html = '<meta charset="UTF-8">' . "\n";
     $html .= '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">' . "\n";
@@ -45,10 +51,12 @@ function seo_render_head(array $meta): string {
     }
     $html .= '<title>' . e($title) . '</title>' . "\n";
     $html .= '<meta name="description" content="' . e($desc) . '">' . "\n";
-    $html .= '<link rel="canonical" href="' . e($canonical) . '">' . "\n";
-    $html .= '<link rel="alternate" hreflang="id" href="' . e($canonical . $sep . 'lang=id') . '">' . "\n";
-    $html .= '<link rel="alternate" hreflang="en" href="' . e($canonical . $sep . 'lang=en') . '">' . "\n";
-    $html .= '<link rel="alternate" hreflang="x-default" href="' . e($canonical) . '">' . "\n";
+    $html .= '<meta http-equiv="Content-Language" content="' . e($activeLang) . '">' . "\n";
+    $html .= '<link rel="canonical" href="' . e($cleanCanonical) . '">' . "\n";
+    $html .= '<link rel="alternate" hreflang="id-ID" href="' . e($cleanCanonical . $sep . 'lang=id') . '">' . "\n";
+    $html .= '<link rel="alternate" hreflang="id" href="' . e($cleanCanonical . $sep . 'lang=id') . '">' . "\n";
+    $html .= '<link rel="alternate" hreflang="en" href="' . e($cleanCanonical . $sep . 'lang=en') . '">' . "\n";
+    $html .= '<link rel="alternate" hreflang="x-default" href="' . e($cleanCanonical) . '">' . "\n";
     $html .= '<link rel="alternate" type="application/rss+xml" title="' . e($cfg['app_name']) . ' RSS" href="' . e($base . '/feed.xml') . '">' . "\n";
     $html .= '<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">' . "\n";
     $html .= '<link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=3">' . "\n";
@@ -61,8 +69,8 @@ function seo_render_head(array $meta): string {
     $html .= '<meta property="og:title" content="' . e($title) . '">' . "\n";
     $html .= '<meta property="og:description" content="' . e($desc) . '">' . "\n";
     $html .= '<meta property="og:url" content="' . e($canonical) . '">' . "\n";
-    $html .= '<meta property="og:locale" content="' . (current_lang() === 'en' ? 'en_US' : 'id_ID') . '">' . "\n";
-    $html .= '<meta property="og:locale:alternate" content="' . (current_lang() === 'en' ? 'id_ID' : 'en_US') . '">' . "\n";
+    $html .= '<meta property="og:locale" content="' . e($ogLocale) . '">' . "\n";
+    $html .= '<meta property="og:locale:alternate" content="' . e($ogLocaleAlt) . '">' . "\n";
     $html .= '<meta property="og:image" content="' . e($ogImage) . '">' . "\n";
     $html .= '<meta property="og:image:secure_url" content="' . e($ogImage) . '">' . "\n";
     $html .= '<meta property="og:image:type" content="image/webp">' . "\n";
@@ -84,7 +92,7 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
     $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
     $html .= '<link rel="stylesheet" href="/assets/style.css?v=125">
-<link rel="stylesheet" href="/assets/vist-awwwards.css?v=4">' . "\n";
+<link rel="stylesheet" href="/assets/vist-awwwards.css?v=5">' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 

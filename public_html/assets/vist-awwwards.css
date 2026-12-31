@@ -564,3 +564,33 @@ section.us-empty-state p {
   background: var(--accent-soft);
   color: var(--accent);
 }
+
+/* === GLOBAL I18N: Bidirectional LTR/RTL & Unicode Plaintext Isolation === */
+.prop-title,
+.card-title,
+.detail-title,
+.med-title,
+.med-body,
+.comment-text {
+  unicode-bidi: plaintext;
+}
+
+[dir="rtl"] .alert {
+  border-left: none;
+  border-right: 4px solid currentColor;
+}
+
+[dir="rtl"] .med-quote,
+[dir="rtl"] blockquote {
+  border-left: none;
+  border-right: 3px solid var(--accent);
+  padding-left: 0;
+  padding-right: var(--vist-space-4);
+}
+
+[dir="rtl"] nav.search-tabs,
+[dir="rtl"] nav.us-subnav-tabs {
+  padding: 2px 2px var(--vist-space-3) 24px;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 92%, transparent 100%);
+}
