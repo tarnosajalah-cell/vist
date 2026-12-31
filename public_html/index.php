@@ -638,7 +638,7 @@ $schemas = [
         <?php endforeach; ?>
         <a class="search-tab <?= $cat === 'olahraga-urban' ? 'active' : '' ?>" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
         <a class="search-tab <?= $cat === 'laundry' ? 'active' : '' ?>" href="/laundry">Laundry</a>
-        <a class="search-tab" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
+        <a class="search-tab" href="/artikel"><?= $lang === 'en' ? 'Articles' : 'Artikel' ?></a>
       </nav>
       <div class="search-grid">
         <div class="field-wrap suggest-wrap">
@@ -680,7 +680,7 @@ $schemas = [
       <a class="qj-pill" href="#partnerHub" data-qj-target="partnerHub"><?= $lang === 'en' ? 'Partners &amp; Gear' : 'Partner &amp; Oleh-Oleh' ?></a>
       <a class="qj-pill" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports Booking' : 'Olahraga Urban' ?></a>
       <a class="qj-pill" href="/laundry"><?= $lang === 'en' ? 'Laundry Pickup' : 'Laundry Jemput-Antar' ?></a>
-      <a class="qj-pill" href="#jurnalVist" data-qj-target="jurnalVist"><?= $lang === 'en' ? 'VIST Journal' : 'Jurnal VIST' ?></a>
+      <a class="qj-pill" href="#jurnalVist" data-qj-target="jurnalVist"><?= $lang === 'en' ? 'VIST Articles' : 'Artikel VIST' ?></a>
       <a class="qj-pill" href="#faqVist" data-qj-target="faqVist">FAQ</a>
     </nav>
     <div id="storyRail" class="story-rail" aria-label="<?= $lang === 'en' ? 'Daily highlights' : 'Sorotan hari ini' ?>">
@@ -807,14 +807,14 @@ $schemas = [
     <div class="grid-3 m-rail" style="margin-bottom:20px;" aria-label="<?= $lang === 'en' ? 'Category visual showcase' : 'Galeri kategori pilihan' ?>">
       <?php foreach ($catVisuals as $cv): ?>
       <figure class="card" style="margin:0;overflow:hidden;">
-        <div style="aspect-ratio:16/9;overflow:hidden;background:var(--surface-2);">
+        <div style="aspect-ratio:16/9;overflow:hidden;background:var(--surface-alt);">
           <img src="<?= e($cv['img']) ?>" alt="<?= e($cv['title']) ?>" width="960" height="540" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;">
         </div>
         <figcaption style="padding:10px 14px;font-size:.86rem;font-weight:600;color:var(--ink);"><?= e($cv['title']) ?></figcaption>
       </figure>
       <?php endforeach; ?>
     </div>
-    <div style="margin:-8px 0 20px;padding:12px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:.86rem;"><span><?= $cat === 'oleh-oleh' ? ($lang === 'en' ? 'Own a regional souvenir or local culinary shop? List free with 0% commission.' : 'Punya toko oleh-oleh atau kuliner khas daerah? Tayangkan gratis (0% komisi).') : ($lang === 'en' ? 'Operate a legal car, motorbike, or tour rental? List your fleet free with 0% commission.' : 'Punya usaha rental mobil, motor, atau minibus wisata berizin? Tayangkan gratis (0% komisi).') ?></span><a class="btn btn-primary btn-sm" href="#pasangIklanSorotan" data-open-monetize-modal="1"><?= $lang === 'en' ? 'Register Free →' : 'Daftarkan Usaha Gratis →' ?></a></div>
+    <div style="margin:-8px 0 20px;padding:12px 16px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:.86rem;"><span><?= $cat === 'oleh-oleh' ? ($lang === 'en' ? 'Own a regional souvenir or local culinary shop? List free with 0% commission.' : 'Punya toko oleh-oleh atau kuliner khas daerah? Tayangkan gratis (0% komisi).') : ($lang === 'en' ? 'Operate a legal car, motorbike, or tour rental? List your fleet free with 0% commission.' : 'Punya usaha rental mobil, motor, atau minibus wisata berizin? Tayangkan gratis (0% komisi).') ?></span><a class="btn btn-primary btn-sm" href="#pasangIklanSorotan" data-open-monetize-modal="1"><?= $lang === 'en' ? 'Register Free →' : 'Daftarkan Usaha Gratis →' ?></a></div>
     <?php endif; ?>
 
     <?php endif; ?>
@@ -1989,7 +1989,7 @@ $destShowAllLabel = match ($cat) {
   <?php
   $editorialArticles = [];
   try {
-      $editorialArticles = editorial_get_latest($pdo, 3);
+      $editorialArticles = editorial_get_latest($pdo, 6);
   } catch (Throwable $eEd) {
   }
   ?>
@@ -1998,8 +1998,8 @@ $destShowAllLabel = match ($cat) {
     <div class="section-head">
       <div>
         <span class="ed-num" aria-hidden="true">04</span>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'VIST Editorial · Indonesia Trends' : 'Jurnal VIST · Tren Nusantara' ?></span>
-        <h2 class="section-title" id="jurnalVistHeading"><?= $lang === 'en' ? 'Indonesia Travel &amp; Living Journal' : 'Jurnal Tren Wisata &amp; Hunian Indonesia' ?></h2>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'VIST Editorial · Indonesia Trends' : 'Artikel VIST · Tren Nusantara' ?></span>
+        <h2 class="section-title" id="jurnalVistHeading"><?= $lang === 'en' ? 'Indonesia Travel &amp; Living Articles' : 'Artikel Tren Wisata &amp; Hunian Indonesia' ?></h2>
         <p class="section-sub"><?= $lang === 'en' ? 'Editorial stories curated by VIST Editorial-practical insights for stays, boarding rooms, souvenirs, and local travel.' : 'Bacaan santai dan praktis dari Redaksi VIST seputar wisata, hunian, oleh-oleh, dan perjalanan Nusantara.' ?></p>
       </div>
       <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'All Articles →' : 'Semua Artikel →' ?></a>
@@ -2300,9 +2300,9 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 10 16 8 14 14 8 16 10 10"/></svg>
     <span><?= $lang === 'en' ? 'Explore' : 'Jelajah' ?></span>
   </button>
-  <a class="mnav-item" href="/olahraga-urban" data-mnav="sports">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8"/></svg>
-    <span><?= $lang === 'en' ? 'Sports' : 'Olahraga' ?></span>
+  <a class="mnav-item" href="/artikel" data-mnav="artikel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+    <span><?= $lang === 'en' ? 'Articles' : 'Artikel' ?></span>
   </a>
   <button type="button" class="mnav-item" id="mnavSavedBtn" data-mnav="saved">
     <span class="mnav-icon-wrap">

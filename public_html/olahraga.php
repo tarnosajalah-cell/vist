@@ -56,8 +56,8 @@ $pageTitle = $lang === 'en'
     ? 'Urban Sports & Scheduled Court Booking | VIST Indonesia'
     : 'Wahana Olahraga Urban & Booking Lapangan | VIST Indonesia';
 $pageDesc = $lang === 'en'
-    ? 'Book padel, mini soccer, bouldering, badminton, skatepark, indoor cycling, tennis, and archery arenas across Indonesia with ISO anti-conflict scheduling.'
-    : 'Booking lapangan padel, mini soccer, wall climbing, badminton, skatepark, indoor cycling, tenis, dan panahan urban di Indonesia dengan penjadwalan otomatis anti-bentrok standar ISO.';
+    ? 'Book padel, mini soccer, bouldering, badminton, skatepark, indoor cycling, tennis, and archery arenas across Indonesia with real-time conflict-free scheduling.'
+    : 'Booking lapangan padel, mini soccer, wall climbing, badminton, skatepark, indoor cycling, tenis, dan panahan urban di Indonesia dengan jadwal langsung bebas bentrok.';
 $canonicalUrl = $base . '/olahraga-urban' . ($activeVenue !== null && $reqVenueSlug !== '' && $reqVenueSlug === $activeVenue['slug'] ? '/' . $activeVenue['slug'] : '');
 $ogImg = $base . ($activeVenue !== null ? $activeVenue['cover'] : '/assets/sport-padel-jakarta.webp');
 
@@ -126,19 +126,19 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   <section class="us-hero" aria-labelledby="usHeroTitle">
     <div class="us-hero-copy">
       <div class="us-kicker">
-        <span class="us-iso-tag">ISO 8601 · ACID LOCK</span>
-        <span class="us-iso-tag">ANTI-BENTROK REAL-TIME</span>
-        <span class="us-iso-tag">RFC 5545 .ICS</span>
+        <span class="us-iso-tag">JADWAL REAL-TIME</span>
+        <span class="us-iso-tag">BEBAS BENTROK</span>
+        <span class="us-iso-tag">SIMPAN KE KALENDER</span>
       </div>
       <h1 id="usHeroTitle" class="us-title">
         <?= $lang === 'en'
-            ? 'Padel Courts &amp; Urban Sports.<br>Zero-Conflict Auto Scheduling.'
-            : 'Lapangan Padel &amp; Olahraga Urban.<br>Booking Auto-Terjadwal Anti-Bentrok.' ?>
+            ? 'Padel Courts &amp; Urban Sports.<br>Real-Time Court Booking.'
+            : 'Lapangan Padel &amp; Olahraga Urban.<br>Booking Lapangan Bebas Bentrok.' ?>
       </h1>
       <p class="us-lead">
         <?= $lang === 'en'
-            ? 'Reserve padel, FIFA turf mini soccer, indoor bouldering, BWF badminton, skateparks, cycling studios, night tennis, and archery lanes across Indonesia with atomic slot locking, split-bill calculation, open-play matching, and instant calendar export.'
-            : 'Pesan lapangan padel, mini soccer FIFA, wall climbing, badminton BWF, skatepark, studio cycling, tenis malam, dan panahan urban di Indonesia dengan penguncian slot atomik, hitung patungan otomatis, cari teman sparring, dan ekspor kalender instan.' ?>
+            ? 'Reserve padel, FIFA turf mini soccer, indoor bouldering, BWF badminton, skateparks, cycling studios, night tennis, and archery lanes across Indonesia with live slot booking, automatic cost splitting, open-play partner matching, and calendar reminders.'
+            : 'Pesan lapangan padel, mini soccer FIFA, wall climbing, badminton BWF, skatepark, studio cycling, tenis malam, dan panahan urban di Indonesia dengan jadwal langsung bebas bentrok, hitung patungan otomatis, cari teman main bareng, dan pengingat kalender.' ?>
       </p>
       <div class="us-hero-actions">
         <?php if ($activeVenue !== null): ?>
@@ -153,7 +153,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       <figure class="us-hero-frame">
         <img src="/assets/sport-padel-jakarta.webp" alt="<?= $lang === 'en' ? 'Panoramic glass padel arena in Jakarta' : 'Lapangan padel kaca panoramik Jakarta' ?>" fetchpriority="high" decoding="async" width="1200" height="675">
         <figcaption class="us-hero-caption">
-          <span>FIP · FIFA · BWF · IFSC</span>
+          <span>Lapangan Pilihan</span>
           <strong>0% <?= $lang === 'en' ? 'Double-Booking' : 'Bentrok Jadwal' ?></strong>
         </figcaption>
       </figure>
@@ -242,7 +242,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
         <p id="usActiveAddress" class="section-sub"><?= e($activeVenue['address']) ?> · <?= e($activeVenue['spec_badge']) ?></p>
       </div>
       <div class="us-date-controls">
-        <label for="usDateInput" class="us-label-mini"><?= $lang === 'en' ? 'Booking Date (ISO 8601)' : 'Tanggal Main (ISO 8601)' ?></label>
+        <label for="usDateInput" class="us-label-mini"><?= $lang === 'en' ? 'Booking Date (Jadwal Langsung)' : 'Tanggal Main (Jadwal Langsung)' ?></label>
         <div class="us-date-row">
           <input type="date" id="usDateInput" class="input" value="<?= e($todayIso) ?>" min="<?= e($todayIso) ?>" max="<?= e($maxIso) ?>">
           <button type="button" id="usRefreshBtn" class="btn btn-sm" aria-label="<?= $lang === 'en' ? 'Refresh live schedule' : 'Muat ulang jadwal live' ?>"><?= $lang === 'en' ? 'Sync' : 'Sinkron' ?></button>
@@ -410,7 +410,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   <section class="us-partner-section" aria-labelledby="partnerDirHeading">
     <?php
       $partnerAds = [];
-      try {
+      if ($pdo instanceof PDO) {
+        try {
           $stPart = $pdo->prepare("SELECT p.id, p.slug, p.title, p.city, p.province, p.landmark, p.price_amount, p.price_unit, p.is_verified, p.is_featured,
               (SELECT ph.file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
               FROM properties p
@@ -419,8 +420,9 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
               LIMIT 12");
           $stPart->execute([':cat' => 'olahraga-urban']);
           $partnerAds = $stPart->fetchAll();
-      } catch (Throwable $ePart) {
+        } catch (Throwable $ePart) {
           $partnerAds = [];
+        }
       }
       $pasangHref = $user ? '/dashboard?cat=olahraga-urban' : '/masuk';
     ?>

@@ -350,12 +350,12 @@ class MainActivity : AppCompatActivity() {
                     loadInternalUrl(adminTabUrl("overview"))
                     true
                 }
-                R.id.nav_sports -> {
-                    loadInternalUrl(adminTabUrl("olahraga"))
+                R.id.nav_properties -> {
+                    loadInternalUrl(adminTabUrl("properti"))
                     true
                 }
-                R.id.nav_laundry -> {
-                    loadInternalUrl(adminTabUrl("laundry"))
+                R.id.nav_partner -> {
+                    loadInternalUrl(adminTabUrl("partner"))
                     true
                 }
                 R.id.nav_frontend -> {
@@ -386,8 +386,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun syncBottomNavSelection(url: String) {
         val targetId = when {
-            url.contains("tab=olahraga") -> R.id.nav_sports
-            url.contains("tab=laundry") -> R.id.nav_laundry
+            url.contains("tab=properti") -> R.id.nav_properties
+            url.contains("tab=partner") -> R.id.nav_partner
             url.contains("tab=keamanan") || url.contains("tab=sistem") -> R.id.nav_security
             url.contains("/v-ctrl-") || url.contains("admin.php") -> R.id.nav_overview
             else -> R.id.nav_frontend
@@ -402,17 +402,17 @@ class MainActivity : AppCompatActivity() {
     private fun showFrontendControlDialog() {
         val routes = listOf(
             "Beranda Utama (Hero 10 Slide)" to "$PUBLIC_BASE_URL/",
-            "Lapangan Padel & Olahraga Urban (ISO)" to "$PUBLIC_BASE_URL/olahraga-urban",
-            "Tempat Laundry Profesional (ISO 3758)" to "$PUBLIC_BASE_URL/laundry",
+            "Olahraga Urban" to "$PUBLIC_BASE_URL/olahraga-urban",
+            "Tempat Laundry" to "$PUBLIC_BASE_URL/laundry",
             "Hunian: Kos & Indekos" to "$PUBLIC_BASE_URL/kategori/kos",
             "Hunian: Homestay & Villa" to "$PUBLIC_BASE_URL/kategori/homestay",
             "Hunian: Apartemen" to "$PUBLIC_BASE_URL/kategori/apartemen",
             "Hunian: Penginapan & Hotel" to "$PUBLIC_BASE_URL/kategori/penginapan",
             "Sentra Oleh-Oleh Nusantara" to "$PUBLIC_BASE_URL/kategori/oleh-oleh",
             "Rental Mobil & Motor" to "$PUBLIC_BASE_URL/kategori/rental",
-            "Jurnal & Panduan Wisata" to "$PUBLIC_BASE_URL/artikel",
+            "Artikel & Panduan Wisata" to "$PUBLIC_BASE_URL/artikel",
             "Admin: Moderasi Properti" to adminTabUrl("properti"),
-            "Admin: Konten CMS & Tema Awwwards" to adminTabUrl("konten"),
+            "Admin: Konten & Tampilan" to adminTabUrl("konten"),
             "Admin: Partner & Afiliasi" to adminTabUrl("partner"),
             "Admin: Interaksi & Komentar" to adminTabUrl("interaksi"),
             "Admin: Statistik & Destinasi" to adminTabUrl("analitik"),
@@ -422,7 +422,7 @@ class MainActivity : AppCompatActivity() {
         )
         val labels = routes.map { it.first }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Kontrol Menu Frontend A–Z")
+            .setTitle("Menu Utama VIST A-Z")
             .setItems(labels) { _, which ->
                 loadInternalUrl(routes[which].second)
             }
@@ -493,7 +493,7 @@ class MainActivity : AppCompatActivity() {
             allowFileAccessFromFileURLs = false
             @Suppress("DEPRECATION")
             allowUniversalAccessFromFileURLs = false
-            userAgentString = "$userAgentString VistOwnerApp/2.3.1"
+            userAgentString = "$userAgentString VistOwnerApp/2.3.2"
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -577,7 +577,7 @@ class MainActivity : AppCompatActivity() {
                     u.contains("/olahraga-urban") -> "Live Frontend · Padel & Sport"
                     u.contains("/laundry") -> "Live Frontend · Laundry ISO"
                     u.contains("/kategori/") -> "Live Frontend · Direktori A–Z"
-                    u.contains("/artikel") -> "Live Frontend · Jurnal Wisata"
+                    u.contains("/artikel") -> "Live Frontend · Artikel Wisata"
                     u.contains("/syarat-ketentuan") -> "Legal · Syarat & Ketentuan"
                     u.contains("/kebijakan-privasi") -> "Legal · Privasi UU PDP"
                     u.contains("sitemap.xml") -> "Audit · Sitemap XML"

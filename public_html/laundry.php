@@ -54,8 +54,8 @@ $pageTitle = $lang === 'en'
     ? 'Professional Laundry & Scheduled Pickup Delivery | VIST Indonesia'
     : 'Tempat Laundry Profesional & Jemput-Antar Terjadwal | VIST Indonesia';
 $pageDesc = $lang === 'en'
-    ? 'Book express laundry, ISO 3758 dry cleaning, sneaker spa, bedding, villa linen, and hypoallergenic baby wash across Indonesia with zero-conflict scheduled pickup and delivery.'
-    : 'Pesan laundry express, dry clean ISO 3758, cuci sepatu, bedcover, linen villa, dan cuci bayi hipoalergenik di Indonesia dengan jadwal jemput-antar otomatis anti-bentrok.';
+    ? 'Book express laundry, professional dry cleaning, sneaker spa, bedding, villa linen, and hypoallergenic baby wash across Indonesia with zero-conflict scheduled pickup and delivery.'
+    : 'Pesan laundry express, dry clean profesional, cuci sepatu, bedcover, linen villa, dan cuci bayi hipoalergenik di Indonesia dengan jadwal jemput-antar otomatis anti-bentrok.';
 $canonicalUrl = $base . '/laundry' . ($activeOutlet !== null && $reqSlug !== '' && $reqSlug === $activeOutlet['slug'] ? '/' . $activeOutlet['slug'] : '');
 $ogImg = $base . ($activeOutlet !== null ? $activeOutlet['cover'] : '/assets/laundry-dryclean-studio.webp');
 
@@ -122,8 +122,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   <section class="us-hero" aria-labelledby="ldHeroTitle">
     <div class="us-hero-copy">
       <div class="us-kicker">
-        <span class="us-iso-tag">ISO 3758 · TEXTILE CARE</span>
-        <span class="us-iso-tag">ISO 8601 · AUTO PICKUP &amp; DELIVERY</span>
+        <span class="us-iso-tag">PERAWATAN KAIN PROFESIONAL</span>
+        <span class="us-iso-tag">JEMPUT-ANTAR TERJADWAL</span>
         <span class="us-iso-tag">1 MESIN 1 PELANGGAN</span>
       </div>
       <h1 id="ldHeroTitle" class="us-title">
@@ -133,8 +133,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       </h1>
       <p class="us-lead">
         <?= $lang === 'en'
-            ? 'Schedule express wash, ISO 3758 dry cleaning, sneaker spa, bedding, villa linens, and hypoallergenic baby care with atomic courier slot locking, automatic return-delivery calculation, 5-stage tracking, and dual-event .ICS calendar pass.'
-            : 'Jadwalkan cuci express, dry clean standar ISO 3758, spa sepatu, bedcover, linen villa, hingga cuci bayi hipoalergenik dengan penjadwalan kurir terjadwal anti-bentrok, estimasi waktu antar otomatis, pelacakan 5 tahap, dan kalender .ICS dua arah.' ?>
+            ? 'Schedule express wash, professional dry cleaning, sneaker spa, bedding, villa linens, and hypoallergenic baby care with scheduled courier pickup, automatic return estimates, 5-stage order tracking, and calendar reminders.'
+            : 'Jadwalkan cuci express, dry clean profesional, spa sepatu, bedcover, linen villa, hingga cuci bayi hipoalergenik dengan jadwal kurir jemput-antar otomatis, estimasi waktu selesai jelas, pantauan cucian 5 tahap, dan pengingat kalender.' ?>
       </p>
       <div class="us-hero-actions">
         <?php if ($activeOutlet !== null): ?>
@@ -147,9 +147,9 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     </div>
     <div class="us-hero-visual">
       <figure class="us-hero-frame">
-        <img src="/assets/laundry-dryclean-studio.webp" alt="<?= $lang === 'en' ? 'ISO 3758 modern dry clean and garment care studio' : 'Studio dry clean dan perawatan pakaian standar ISO 3758' ?>" fetchpriority="high" decoding="async" width="1200" height="675">
+        <img src="/assets/laundry-dryclean-studio.webp" alt="<?= $lang === 'en' ? 'Modern dry clean and garment care studio' : 'Studio dry clean dan perawatan pakaian profesional' ?>" fetchpriority="high" decoding="async" width="1200" height="675">
         <figcaption class="us-hero-caption">
-          <span>ISO 3758 · 1 Mesin 1 Pelanggan</span>
+          <span>1 Mesin 1 Pelanggan</span>
           <strong>6H–72H <?= $lang === 'en' ? 'Auto Return' : 'Antar Otomatis' ?></strong>
         </figcaption>
       </figure>
@@ -157,7 +157,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   </section>
 
   <section class="us-gallery-strip" aria-label="<?= $lang === 'en' ? 'Real laundry facility photography' : 'Galeri foto nyata fasilitas laundry profesional' ?>">
-    <figure class="us-gal-item"><img src="/assets/laundry-dryclean-studio.webp" alt="Studio Dry Clean & Perawatan Jas" loading="eager" decoding="async" width="480" height="270"><figcaption>Dry Clean ISO 3758</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/laundry-dryclean-studio.webp" alt="Studio Dry Clean & Perawatan Jas" loading="eager" decoding="async" width="480" height="270"><figcaption>Dry Clean Profesional</figcaption></figure>
     <figure class="us-gal-item"><img src="/assets/laundry-wash-machines.webp" alt="Mesin Cuci Komersial 1 Mesin 1 Pelanggan" loading="eager" decoding="async" width="480" height="270"><figcaption>1 Mesin 1 Pelanggan</figcaption></figure>
     <figure class="us-gal-item"><img src="/assets/laundry-folded-linen.webp" alt="Lipatan Handuk Linen & Pakaian Rapi" loading="eager" decoding="async" width="480" height="270"><figcaption>Linen &amp; Setrika Uap</figcaption></figure>
     <figure class="us-gal-item"><img src="/assets/laundry-sneaker-spa.webp" alt="Atelier Perawatan Sepatu Sneakers & Tas Kulit" loading="eager" decoding="async" width="480" height="270"><figcaption>Spa Sepatu &amp; Tas</figcaption></figure>
@@ -239,7 +239,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
         <p id="ldActiveAddress" class="section-sub"><?= e($activeOutlet['address']) ?> · <?= e($activeOutlet['spec_badge']) ?></p>
       </div>
       <div class="us-date-controls">
-        <label for="ldDateInput" class="us-label-mini"><?= $lang === 'en' ? 'Pickup Date (ISO 8601)' : 'Tanggal Jemput (ISO 8601)' ?></label>
+        <label for="ldDateInput" class="us-label-mini"><?= $lang === 'en' ? 'Pickup Date (Jadwal Otomatis)' : 'Tanggal Jemput (Jadwal Otomatis)' ?></label>
         <div class="us-date-row">
           <input type="date" id="ldDateInput" class="input" value="<?= e($todayIso) ?>" min="<?= e($todayIso) ?>" max="<?= e($maxIso) ?>">
           <button type="button" id="ldRefreshBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Sync' : 'Sinkron' ?></button>
@@ -290,7 +290,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
           </div>
 
           <div class="us-field">
-            <label for="ldFragranceSelect"><?= $lang === 'en' ? 'Detergent & Fragrance (ISO 3758)' : 'Deterjen & Pewangi (ISO 3758)' ?></label>
+            <label for="ldFragranceSelect"><?= $lang === 'en' ? 'Detergent & Fragrance (Standar Perawatan Kain)' : 'Deterjen & Pewangi (Standar Perawatan Kain)' ?></label>
             <select id="ldFragranceSelect" class="input">
               <option value="hypoallergenic"><?= $lang === 'en' ? 'Hypoallergenic (Fragrance-Free)' : 'Hipoalergenik (Tanpa Parfum)' ?></option>
               <option value="fresh_linen">Fresh Linen Hotel</option>
@@ -334,7 +334,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
           <div id="ldFormFeedback" class="us-feedback hidden" role="alert"></div>
           <div id="ldConflictAlts" class="us-conflict-alts hidden"></div>
 
-          <p class="muted" style="font-size:.82rem;line-height:1.5;margin:10px 0 12px;"><?= $lang === 'en' ? 'By scheduling pickup, you agree to the <a href="/syarat-ketentuan#ketentuan-laundry-iso">Laundry Pickup &amp; ISO 3758 Terms</a> and <a href="/kebijakan-privasi">Privacy Policy (Indonesia PDP Law No. 27/2022)</a>. Self-cancellation applies only before courier dispatch.' : 'Dengan menjadwalkan penjemputan, Anda menyetujui <a href="/syarat-ketentuan#ketentuan-laundry-iso">Ketentuan Layanan Laundry &amp; ISO 3758</a> serta <a href="/kebijakan-privasi">Kebijakan Privasi (UU PDP No. 27/2022)</a>. Pembatalan mandiri hanya berlaku sebelum kurir berangkat.' ?></p>
+          <p class="muted" style="font-size:.82rem;line-height:1.5;margin:10px 0 12px;"><?= $lang === 'en' ? 'By scheduling pickup, you agree to the <a href="/syarat-ketentuan#ketentuan-laundry-iso">Laundry Pickup &amp; Standar Perawatan Kain Terms</a> and <a href="/kebijakan-privasi">Privacy Policy (Indonesia PDP Law No. 27/2022)</a>. Self-cancellation applies only before courier dispatch.' : 'Dengan menjadwalkan penjemputan, Anda menyetujui <a href="/syarat-ketentuan#ketentuan-laundry-iso">Ketentuan Layanan Laundry &amp; Standar Perawatan Kain</a> serta <a href="/kebijakan-privasi">Kebijakan Privasi (UU PDP No. 27/2022)</a>. Pembatalan mandiri hanya berlaku sebelum kurir berangkat.' ?></p>
               <button type="submit" id="ldSubmitBtn" class="btn btn-primary us-submit-btn">
             <?= $lang === 'en' ? 'Lock Courier & Schedule Pickup' : 'Kunci Slot Kurir & Jadwalkan Jemput' ?>
           </button>
@@ -349,14 +349,14 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     <div class="us-panel-box">
       <div class="us-panel-head">
         <h3><?= $lang === 'en' ? '5-Stage ISO Garment Protocol' : 'Protokol 5 Tahap Standar ISO' ?></h3>
-        <span class="us-iso-tag">ISO 3758</span>
+        <span class="us-iso-tag">Standar Perawatan Kain</span>
       </div>
       <ol class="ld-protocol-list">
         <li><strong>01 · <?= $lang === 'en' ? 'Atomic Pickup Lock' : 'Jemput Terjadwal Anti-Bentrok' ?>:</strong> <?= $lang === 'en' ? 'Courier arrives within your locked 2-hour WIB window with digital weight check.' : 'Kurir datang tepat dalam jendela 2 jam WIB yang terkunci dengan timbangan digital.' ?></li>
-        <li><strong>02 · <?= $lang === 'en' ? 'Barcode Tagging & Sorting' : 'Tag Barcode & Sortir Kain' ?>:</strong> <?= $lang === 'en' ? 'Separated by color, fiber type, and ISO 3758 care symbol.' : 'Dipisah menurut warna, jenis serat, dan simbol perawatan ISO 3758.' ?></li>
+        <li><strong>02 · <?= $lang === 'en' ? 'Barcode Tagging & Sorting' : 'Tag Barcode & Sortir Kain' ?>:</strong> <?= $lang === 'en' ? 'Separated by color, fiber type, and Standar Perawatan Kain care symbol.' : 'Dipisah menurut warna, jenis serat, dan simbol perawatan Standar Perawatan Kain.' ?></li>
         <li><strong>03 · <?= $lang === 'en' ? '1-Machine-1-Customer Wash' : 'Cuci 1 Mesin 1 Pelanggan' ?>:</strong> <?= $lang === 'en' ? 'Zero cross-mixing with RO water & selected hypoallergenic detergent.' : 'Bebas campur pelanggan lain memakai air filtrasi dan deterjen pilihan.' ?></li>
         <li><strong>04 · <?= $lang === 'en' ? 'Boiler Steam & QC Check' : 'Setrika Uap Boiler & QC' ?>:</strong> <?= $lang === 'en' ? 'Anti-creasing steam finish and stain inspection before sealed packing.' : 'Finishing uap anti-kusut dan inspeksi noda sebelum dikemas segel.' ?></li>
-        <li><strong>05 · <?= $lang === 'en' ? 'Auto-Scheduled Door Delivery' : 'Pengantaran Otomatis ke Pintu' ?>:</strong> <?= $lang === 'en' ? 'Delivered on your auto-calculated ISO return slot with .ICS reminder.' : 'Diantar sesuai slot pengantaran otomatis lengkap dengan pengingat .ICS.' ?></li>
+        <li><strong>05 · <?= $lang === 'en' ? 'Auto-Scheduled Door Delivery' : 'Pengantaran Otomatis ke Pintu' ?>:</strong> <?= $lang === 'en' ? 'Delivered on your auto-calculated ISO return slot with Kalender reminder.' : 'Diantar sesuai slot pengantaran otomatis lengkap dengan pengingat Kalender.' ?></li>
       </ol>
     </div>
 
@@ -405,7 +405,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   <section class="us-partner-section" aria-labelledby="partnerDirHeading">
     <?php
       $partnerAds = [];
-      try {
+      if ($pdo instanceof PDO) {
+        try {
           $stPart = $pdo->prepare("SELECT p.id, p.slug, p.title, p.city, p.province, p.landmark, p.price_amount, p.price_unit, p.is_verified, p.is_featured,
               (SELECT ph.file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
               FROM properties p
@@ -414,8 +415,9 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
               LIMIT 12");
           $stPart->execute([':cat' => 'laundry']);
           $partnerAds = $stPart->fetchAll();
-      } catch (Throwable $ePart) {
+        } catch (Throwable $ePart) {
           $partnerAds = [];
+        }
       }
       $pasangHref = $user ? '/dashboard?cat=laundry' : '/masuk';
     ?>

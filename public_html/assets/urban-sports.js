@@ -518,7 +518,7 @@
             esc(b.booking_date) + ' · ' + pad2(b.start_hour) + ':00–' + pad2(b.end_hour) + ':00 WIB<br>' +
             (lang === 'en' ? 'Total: ' : 'Total: ') + formatIdr(b.total_idr) + ' (' + formatIdr(b.split_per_player_idr) + '/' + (lang === 'en' ? 'player' : 'orang') + ')</p>' +
             '<div class="us-receipt-actions">' +
-              '<a class="btn btn-sm btn-primary" href="' + esc(b.ics_url) + '">' + (lang === 'en' ? 'Download .ICS Calendar' : 'Unduh Kalender .ICS') + '</a>' +
+              '<a class="btn btn-sm btn-primary" href="' + esc(b.ics_url) + '">' + (lang === 'en' ? 'Download Kalender Calendar' : 'Unduh Kalender Kalender') + '</a>' +
               '<a class="btn btn-sm" href="' + esc(b.wa_url) + '" target="_blank" rel="noopener noreferrer">Konfirmasi WhatsApp</a>' +
             '</div>';
           el.receiptBox.classList.remove('hidden');
@@ -620,7 +620,7 @@
             esc(b.booking_date) + ' · ' + pad2(b.start_hour) + ':00–' + pad2(b.end_hour) + ':00 WIB<br>' +
             esc(b.customer_name) + ' · ' + formatIdr(b.total_idr) + '</p>' +
             '<div class="us-receipt-actions">' +
-              '<a class="btn btn-sm btn-primary" href="' + esc(b.ics_url) + '">.ICS</a>' +
+              '<a class="btn btn-sm btn-primary" href="' + esc(b.ics_url) + '">Kalender</a>' +
               '<button type="button" class="btn btn-sm us-cancel-btn" data-cancel-code="' + esc(b.booking_code) + '" data-cancel-p4="' + esc(phone4) + '">' +
                 (lang === 'en' ? 'Cancel & Release Slot' : 'Batalkan & Bebaskan Slot') +
               '</button>' +

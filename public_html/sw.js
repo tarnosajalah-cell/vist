@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vist-shell-v185';
+const CACHE_NAME = 'vist-shell-v186';
 const SHELL_ASSETS = [
   '/assets/style.css?v=123',
   '/assets/urban-sports.js?v=1',

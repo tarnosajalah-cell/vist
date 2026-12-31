@@ -77,7 +77,7 @@ if (!function_exists('vist_category_registry')) {
             [
                 'key' => 'artikel',
                 'href' => '/artikel',
-                'label' => $isEn ? 'Journal' : 'Jurnal',
+                'label' => $isEn ? 'Articles' : 'Artikel',
                 'schema' => 'Article',
                 'unit' => '',
                 'color' => '#0F172A',
@@ -162,27 +162,27 @@ if (!function_exists('vist_render_mobile_nav')) {
                 'svg' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',
             ],
             [
-                'key' => 'olahraga-urban',
-                'href' => '/olahraga-urban',
-                'label' => $isEn ? 'Sports' : 'Olahraga',
-                'svg' => '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8"/>',
-            ],
-            [
-                'key' => 'laundry',
-                'href' => '/laundry',
-                'label' => 'Laundry',
-                'svg' => '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13.5" r="4"/><path d="M8 6.5h2M14 6.5h2"/>',
+                'key' => 'explore',
+                'href' => '/#katalogHunian',
+                'label' => $isEn ? 'Explore' : 'Jelajah',
+                'svg' => '<circle cx="12" cy="12" r="9"/><polygon points="10 10 16 8 14 14 8 16 10 10"/>',
             ],
             [
                 'key' => 'artikel',
                 'href' => '/artikel',
-                'label' => $isEn ? 'Journal' : 'Jurnal',
+                'label' => $isEn ? 'Articles' : 'Artikel',
                 'svg' => '<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+            ],
+            [
+                'key' => 'saved',
+                'href' => '/#katalogHunian',
+                'label' => $isEn ? 'Saved' : 'Tersimpan',
+                'svg' => '<path d="M12 20.5 4.8 13.7a4.8 4.8 0 0 1 6.8-6.8L12 7.3l.4-.4a4.8 4.8 0 0 1 6.8 6.8L12 20.5Z"/>',
             ],
             [
                 'key' => 'pasang',
                 'href' => $pasangHref,
-                'label' => $isEn ? 'List Ad' : 'Pasang',
+                'label' => $isEn ? 'Post' : 'Pasang',
                 'svg' => '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
             ],
         ];

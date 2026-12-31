@@ -363,7 +363,7 @@ function render_site_footer(string $lang = 'id', array $cfg = []): string {
     $html .= '<a class="footer-tag" href="/kategori/rental">' . ($isEn ? 'Vehicle Rental' : 'Rental Kendaraan') . '</a>';
     $html .= '<a class="footer-tag" href="/olahraga-urban">' . ($isEn ? 'Urban Sports' : 'Olahraga Urban') . '</a>';
     $html .= '<a class="footer-tag" href="/laundry">' . ($isEn ? 'Laundry Delivery' : 'Tempat Laundry') . '</a>';
-    $html .= '<a class="footer-tag" href="/artikel">' . ($isEn ? 'Journal' : 'Jurnal') . '</a>';
+    $html .= '<a class="footer-tag" href="/artikel">' . ($isEn ? 'Articles' : 'Artikel') . '</a>';
     $html .= '<a class="footer-tag" href="/#destinasiNusantara">' . ($isEn ? 'Destinations' : 'Destinasi Nusantara') . '</a>';
     $html .= '<a class="footer-tag" href="/masuk" data-open-monetize-modal="1">' . ($isEn ? 'List Free' : 'Pasang Iklan Gratis') . '</a>';
     $html .= '<a class="footer-tag" href="/#pasangIklanSorotan" data-open-monetize-modal="1">' . ($isEn ? 'Featured Ads' : 'Iklan Sorotan') . '</a>';

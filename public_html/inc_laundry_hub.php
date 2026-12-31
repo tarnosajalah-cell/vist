@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/security.php';
+$secPath = is_file(__DIR__ . '/security.php') ? __DIR__ . '/security.php' : dirname(__DIR__) . '/app_core/security.php';
+require_once $secPath;
 
 /**
  * VIST Urban Laundry Hub & ISO Auto-Scheduled Pickup/Delivery Engine

@@ -5,13 +5,13 @@
         android:icon="@drawable/ic_overview"
         android:title="@string/tab_overview" />
     <item
-        android:id="@+id/nav_sports"
+        android:id="@+id/nav_properties"
         android:icon="@drawable/ic_property"
-        android:title="@string/tab_sports" />
+        android:title="@string/tab_properties" />
     <item
-        android:id="@+id/nav_laundry"
+        android:id="@+id/nav_partner"
         android:icon="@drawable/ic_partner"
-        android:title="@string/tab_laundry" />
+        android:title="@string/tab_partner" />
     <item
         android:id="@+id/nav_frontend"
         android:icon="@drawable/ic_users"

@@ -15,26 +15,26 @@ if (isset($_GET['auto_refresh']) && (string)$_GET['auto_refresh'] === '1') {
     header('Content-Type: application/json; charset=UTF-8');
     header('Cache-Control: no-store, max-age=0');
     $ip = client_ip();
-    if (!check_rate_limit('editorial_bg_refresh', $ip, 2, 3600)) {
+    if (!check_rate_limit('editorial_bg_refresh', $ip, 6, 3600)) {
         echo json_encode(['ok' => true, 'skipped' => true]);
         exit;
     }
-    $res = editorial_generate_from_trends($pdo, false);
+    $res = editorial_generate_from_trends($pdo, false, 2);
     echo json_encode(['ok' => !empty($res['ok']), 'skipped' => !empty($res['skipped'])], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 $slug = sanitize_url_slug((string)($_GET['slug'] ?? ''));
 $article = $slug !== '' ? editorial_get_by_slug($pdo, $slug) : null;
-$latestList = editorial_get_latest($pdo, 9);
+$latestList = editorial_get_latest($pdo, 12);
 
 if ($slug !== '' && !$article) {
     http_response_code(404);
 }
 
 $pageTitle = $article
-    ? (($lang === 'en' && !empty($article['title_en']) ? (string)$article['title_en'] : (string)$article['title_id']) . ' - Jurnal VIST')
-    : ($lang === 'en' ? 'VIST Editorial Journal - Indonesia Travel & Living Insights' : 'Jurnal VIST - Artikel Wisata, Hunian & Tren Indonesia');
+    ? (($lang === 'en' && !empty($article['title_en']) ? (string)$article['title_en'] : (string)$article['title_id']) . ' - Artikel VIST')
+    : ($lang === 'en' ? 'VIST Articles - Indonesia Travel & Living Insights' : 'Artikel VIST - Artikel Wisata, Hunian & Tren Indonesia');
 
 $pageDesc = $article
     ? ($lang === 'en' && !empty($article['excerpt_en']) ? (string)$article['excerpt_en'] : (string)$article['excerpt_id'])
@@ -77,16 +77,16 @@ if ($article) {
 ]) ?>
 <meta name="csrf-token" content="<?= e($csrfToken) ?>">
 <style>
-.art-social-dock{margin-top:24px;padding:14px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.art-social-dock{margin-top:24px;padding:14px 16px;border-radius:16px;background:var(--surface-alt);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .art-social-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .art-pill-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:.86rem;font-weight:600;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease,color .16s ease}
 .art-pill-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
 .art-pill-btn.is-active{background:rgba(13,148,136,.14);border-color:var(--accent);color:var(--accent)}
 .art-discuss-card{max-width:860px;margin:24px auto 0;padding:clamp(18px,3.5vw,30px);border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .art-starter-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
-.art-starter-chip{font-size:.78rem;padding:5px 11px;border-radius:999px;border:1px dashed var(--line);background:var(--surface-2);color:var(--muted);cursor:pointer;transition:border-color .15s,color .15s}
+.art-starter-chip{font-size:.78rem;padding:5px 11px;border-radius:999px;border:1px dashed var(--line);background:var(--surface-alt);color:var(--muted);cursor:pointer;transition:border-color .15s,color .15s}
 .art-starter-chip:hover{border-color:var(--accent);color:var(--ink)}
-.art-comment-item{padding:14px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:10px}
+.art-comment-item{padding:14px 16px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--line);margin-bottom:10px}
 .art-comment-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:.84rem}
 .art-comment-author{font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
 .art-comment-meta{color:var(--muted);font-size:.78rem}
@@ -113,12 +113,12 @@ if ($article) {
   ?>
     <nav aria-label="Breadcrumb" style="font-size:.86rem;color:var(--muted);margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;">
       <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a><span>/</span>
-      <a href="/artikel"><?= $lang === 'en' ? 'VIST Journal' : 'Jurnal VIST' ?></a><span>/</span>
+      <a href="/artikel"><?= $lang === 'en' ? 'VIST Articles' : 'Artikel VIST' ?></a><span>/</span>
       <span><?= e($catBadge) ?></span>
     </nav>
 
     <article class="card" style="max-width:860px;margin:0 auto;overflow:hidden;">
-      <div style="aspect-ratio:16/9;max-height:420px;overflow:hidden;background:var(--surface-2);">
+      <div style="aspect-ratio:16/9;max-height:420px;overflow:hidden;background:var(--surface-alt);">
         <img src="<?= e((string)$article['cover_image']) ?>" alt="<?= e($artTitle) ?>" width="960" height="540" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
       <div class="card-body" style="padding:clamp(20px,4vw,38px);">
@@ -175,7 +175,7 @@ if ($article) {
           </div>
         </div>
 
-        <div style="margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <div style="margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
           <div style="font-size:.86rem;color:var(--muted);">
             <strong style="color:var(--ink);"><?= $lang === 'en' ? 'VIST Editorial' : 'Redaksi VIST' ?></strong>
             · <?= $lang === 'en' ? 'Indonesia Travel &amp; Living Insights' : 'Kurasi Wisata, Hunian &amp; Gaya Hidup Nusantara' ?>
@@ -212,10 +212,10 @@ if ($article) {
         <div style="display:grid;gap:10px;">
           <input type="text" id="artAuthorInput" maxlength="48" value="<?= e($prefillName) ?>"
                  placeholder="<?= $lang === 'en' ? 'Your name (optional)' : 'Nama panggilan kamu (opsional)' ?>"
-                 style="width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:.92rem;">
+                 style="width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink);font-size:.92rem;">
           <textarea id="artCommentBody" rows="3" maxlength="400" required
                     placeholder="<?= $lang === 'en' ? 'Write a helpful comment or question (no external links)...' : 'Tulis tanggapan, tips perjalanan, atau pertanyaan (tanpa tautan/link)...' ?>"
-                    style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:.94rem;resize:vertical;"></textarea>
+                    style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink);font-size:.94rem;resize:vertical;"></textarea>
         </div>
 
         <div class="art-starter-row" aria-label="<?= $lang === 'en' ? 'Quick comment ideas' : 'Ide komentar cepat' ?>">
@@ -253,7 +253,7 @@ if ($article) {
 
     <section class="section" style="max-width:860px;margin:32px auto 0;">
       <div class="section-head">
-        <h2 class="section-title" style="font-size:1.2rem;"><?= $lang === 'en' ? 'More from VIST Journal' : 'Artikel Lainnya di Jurnal VIST' ?></h2>
+        <h2 class="section-title" style="font-size:1.2rem;"><?= $lang === 'en' ? 'More from VIST Articles' : 'Artikel Lainnya di Artikel VIST' ?></h2>
         <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'View All' : 'Lihat Semua' ?></a>
       </div>
       <div class="grid-3">
@@ -573,8 +573,8 @@ if ($article) {
   <?php else: ?>
     <div class="section-head" style="margin-bottom:20px;">
       <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'VIST Editorial · Indonesia Trends' : 'Jurnal VIST · Tren Nusantara' ?></span>
-        <h1 class="section-title" style="font-size:clamp(1.45rem,3vw,2rem);"><?= $lang === 'en' ? 'VIST Travel &amp; Living Journal' : 'Jurnal Wisata, Hunian &amp; Gaya Hidup VIST' ?></h1>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'VIST Editorial · Indonesia Trends' : 'Artikel VIST · Tren Nusantara' ?></span>
+        <h1 class="section-title" style="font-size:clamp(1.45rem,3vw,2rem);"><?= $lang === 'en' ? 'VIST Travel &amp; Living Articles' : 'Artikel Wisata, Hunian &amp; Gaya Hidup VIST' ?></h1>
         <p class="section-sub"><?= $lang === 'en' ? 'Practical stories written in a natural editorial voice covering travel, stays, local culinary, and mobility across Indonesia.' : 'Bacaan ringan dan praktis dari Redaksi VIST seputar liburan, kos, kuliner daerah, dan transportasi Nusantara.' ?></p>
       </div>
     </div>

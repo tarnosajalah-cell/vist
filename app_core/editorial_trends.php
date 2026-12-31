@@ -52,64 +52,184 @@ function editorial_seed_initial_articles(PDO $pdo): void {
     $seeds = [
         [
             'slug' => 'panduan-liburan-hemat-desa-wisata-yogyakarta-dan-bali',
-            'trend_keyword' => 'Liburan Desa Wisata Nusantara',
-            'trend_traffic' => '50K+ pencarian',
-            'trend_source_ref' => 'Redaksi VIST · Tren Indonesia',
-            'title_id' => 'Mengapa Desa Wisata Kini Lebih Dicari daripada Hotel Besar di Pusat Kota?',
-            'title_en' => 'Why Indonesian Tourism Villages Are Outpacing Big-City Hotels This Season',
-            'excerpt_id' => 'Tren pencarian liburan di Indonesia bergeser ke suasana tenang, homestay milik warga, dan pengalaman kuliner lokal tanpa antrean panjang.',
-            'excerpt_en' => 'Indonesian travel searches are shifting toward quiet village stays, local-hosted homestays, and authentic culinary trails without crowded queues.',
-            'body_id' => "Beberapa bulan terakhir, cara pelancong di Indonesia merencanakan liburan akhir pekan tampak berubah cukup terasa. Jika beberapa tahun lalu banyak orang rela berdesakan di pusat kota besar demi berfoto di spot populer, kini semakin banyak keluarga dan pekerja muda yang justru mencari ketenangan di desa wisata, lereng perbukitan, serta pesisir yang masih asri. Perjalanan singkat dua hingga tiga hari-yang sering disebut sebagai jeda pulih-menjadi pilihan paling masuk akal karena tidak menuntut cuti panjang, namun tetap memberi ruang bernapas dari rutinitas layar dan kemacetan harian.\n\nKawasan penyangga seperti Sleman di lereng Merapi, perbukitan sejuk di sekitar Bandung Utara, hingga sudut-sudut tenang di Ubud dan Lombok mulai kebanjiran pencarian penginapan bernuansa lokal. Daya tariknya bukan lagi sekadar kolam renang megah atau lobi berbintang, melainkan pengalaman yang terasa lebih manusiawi: bangun pagi ditemani udara berkabut, menyeduh kopi sangrai petani setempat, lalu berjalan kaki menyusuri pematang sawah atau jalur sungai yang terawat. Di desa ekowisata, anak-anak pun bisa belajar membatik, mengenal tanaman rempah, hingga melihat langsung proses pengolahan pangan warga tanpa harus terburu-buru mengejar jadwal tur yang kaku.\n\nAgar akhir pekan Anda benar-benar terasa santai dan bebas drama, ada tiga kebiasaan kecil yang layak diterapkan sejak seminggu sebelum berangkat. Pertama, pilih homestay, vila, atau penginapan yang menampilkan informasi jarak nyata ke titik wisata utama, akses parkir kendaraan, serta rincian fasilitas kebersihan dan keselamatan secara terbuka. Jangan ragu menghubungi pengelola secara langsung melalui WhatsApp untuk menanyakan kondisi jalan menuju lokasi-terutama bila Anda membawa orang tua atau balita.\n\nKedua, atur ritme perjalanan secara wajar. Kesalahan paling umum saat liburan singkat adalah memadatkan lima hingga enam destinasi dalam satu hari, sehingga waktu justru habis di perjalanan dan tubuh pulang dalam keadaan lebih lelah. Cukup pilih dua titik utama per hari, sisakan sore hari untuk duduk santai di teras penginapan, dan biarkan waktu mengalir tanpa tekanan.\n\nKetiga, sempatkan mampir ke toko oleh-oleh dan sentra kerajinan warga di sekitar destinasi sebelum pulang. Selain mendapatkan jajanan khas yang masih hangat dan kopi daerah yang segar, setiap rupiah yang Anda belanjakan langsung menggerakkan ekonomi keluarga setempat. Pada akhirnya, liburan terbaik bukanlah tentang seberapa jauh Anda pergi, melainkan seberapa tenang hati Anda saat kembali ke rumah.",
-            'body_en' => "Over the past few months, the way travelers across Indonesia plan their weekend escapes has shifted noticeably. Where crowded city landmarks once dominated short itineraries, more families and young professionals are now deliberately seeking quieter tourism villages, cool highland slopes, and unhurried coastal corners. A two-to-three-day restorative break has become the most realistic way to recharge-it requires little or no annual leave, yet offers genuine distance from traffic, notifications, and weekday fatigue.\n\nSurrounding countryside pockets such as Sleman along the slopes of Mount Merapi, the breezy hills north of Bandung, and the calmer edges of Ubud and Lombok are drawing steady interest for locally run homestays and villas. Their appeal no longer rests on grand lobbies or oversized pools, but on an atmosphere that feels personal and grounded: waking up to misty morning air, sipping locally roasted coffee on a wooden terrace, and strolling along rice terraces or clear village streams. For families traveling with children, eco-tourism villages also turn leisure into meaningful discovery-from watching batik artisans work to tasting seasonal farm produce at an unhurried pace.\n\nTo make sure your short getaway stays genuinely relaxing from departure to return, three simple habits go a long way. First, prioritize homestays or lodges that clearly disclose real travel times to nearby landmarks, parking access, and practical cleanliness and safety standards. Take two minutes to message the host directly on WhatsApp to confirm road access, check-in flexibility, and room suitability-especially if you are traveling with elderly parents or young children.\n\nSecond, protect your itinerary from overcrowding. The quickest way to ruin a weekend trip is squeezing five attractions into a single day, leaving everyone exhausted in transit. Limit yourself to two meaningful stops a day, keep the late afternoon open for rest, and let conversations unfold naturally.\n\nThird, set aside an hour before heading home to visit a neighborhood souvenir shop or local craft corner. You will bring back fresher regional pastries, authentic batik, and single-origin coffee while directly supporting local households. In the end, a memorable trip is rarely measured by how many checkpoints you tick off-it is measured by how refreshed you feel when Monday morning arrives.",
+            'trend_keyword' => 'Desa Wisata Yogyakarta dan Bali',
+            'trend_traffic' => '12.500+',
+            'trend_source_ref' => 'Redaksi VIST',
             'category_tag' => 'wisata',
-            'read_minutes' => 5,
-            'cover_image' => '/assets/cat-oleholeh-bakpia.webp',
-            'model_used' => 'editorial-seed',
+            'title_id' => 'Panduan Liburan Hemat ke Desa Wisata Yogyakarta dan Bali Tanpa Mengorbankan Kenyamanan',
+            'title_en' => 'Budget-Friendly Guide to Tourism Villages in Yogyakarta and Bali Without Sacrificing Comfort',
+            'excerpt_id' => 'Cara memilih homestay warga yang tenang, mengatur rute kunjungan desa wisata, dan menyusun anggaran liburan akhir pekan agar tetap efisien.',
+            'excerpt_en' => 'How to pick peaceful local homestays, plan village routes, and keep weekend travel budgets realistic.',
+            'cover_image' => '/assets/dest/desa-wisata-pancoh-sleman.webp',
+            'body_id' => "Tren perjalanan singkat di Indonesia bergeser ke arah pengalaman yang lebih lambat dan autentik. Alih-alih berpindah-pindah pusat keramaian dalam satu hari, banyak pelancong kini memilih menginap di desa wisata sekitar Sleman, Kulon Progo, atau dataran tinggi Bali untuk menikmati udara pagi, sawah, dan interaksi langsung dengan warga setempat.\n\nLangkah paling menentukan dalam menekan biaya tanpa menurunkan kualitas istirahat adalah memilih homestay yang dikelola langsung oleh pemilik lokal. Selain tarifnya lebih bersahabat dibandingkan hotel jaringan, pemilik rumah biasanya bersedia berbagi rekomendasi warung sarapan, jam sepi kunjungan wisata, hingga akses parkir yang aman.\n\nAgar perjalanan tidak habis di jalan, kelompokkan tujuan berdasarkan satu koridor wilayah per hari. Misalnya, satu hari penuh untuk kawasan lereng Merapi dan sekitarnya, lalu hari berikutnya untuk area pantai atau sentra kerajinan. Pola ini menghemat bahan bakar sekaligus memberi ruang istirahat yang cukup bagi keluarga.\n\nSebelum berangkat, pastikan Anda mengonfirmasi fasilitas dasar seperti air hangat, koneksi Wi-Fi stabil bila masih perlu bekerja, serta jam masuk penginapan melalui kontak langsung pemilik. Transparansi sejak awal menghindarkan biaya tambahan tak terduga saat tiba di lokasi.",
+            'body_en' => "Short getaways across Indonesia are shifting toward slower, more authentic stays. Rather than rushing through crowded city spots in a single day, travelers increasingly stay in tourism villages around Sleman, Kulon Progo, or Bali highlands for crisp mornings and direct interaction with local communities.\n\nChoosing an owner-managed homestay is the smartest way to balance comfort and budget. Beyond fair nightly rates without intermediary fees, local hosts often share practical tips on neighborhood dining, quieter visiting hours, and safe parking.\n\nGroup your itinerary by one geographic corridor per day so you spend more time enjoying destinations instead of sitting in traffic. Confirm essentials like hot water, Wi-Fi stability, and check-in hours directly with the host before departure.",
         ],
         [
             'slug' => 'cara-cerdas-pilih-kos-dan-apartemen-dekat-kampus-kantor',
-            'trend_keyword' => 'Kos Eksklusif & Apartemen Dekat KRL',
-            'trend_traffic' => '20K+ pencarian',
-            'trend_source_ref' => 'Redaksi VIST · Tren Indonesia',
-            'title_id' => 'Checklist 5 Menit Sebelum Deal Kos atau Apartemen Dekat Kampus & Jalur KRL',
-            'title_en' => 'A 5-Minute Checklist Before Signing a Boarding Room or City Apartment Near Transit',
-            'excerpt_id' => 'Jangan hanya terpaku pada foto kamar yang terang-cek sirkulasi udara, skema token listrik, hingga jarak jalan kaki ke transportasi umum.',
-            'excerpt_en' => 'Look beyond bright listing photos: verify airflow, electricity billing, water pressure, and real walking distance to commuter stations.',
-            'body_id' => "Menjelang pergantian semester kuliah dan masa penempatan kerja baru, pencarian kos eksklusif serta apartemen studio di kawasan penyangga seperti BSD, Tangerang Selatan, Sleman, Depok, hingga koridor perkantoran Jakarta kembali meningkat tajam. Namun, di balik foto kamar yang tampak estetik di layar ponsel, tidak sedikit pencari hunian yang baru menyadari kendala nyata setelah kunci diserahkan-mulai dari sirkulasi udara yang pengap, sinyal internet yang tersendat saat rapat daring, hingga biaya tambahan listrik dan parkir yang tidak dijelaskan sejak awal.\n\nKarena tempat tinggal akan memengaruhi kualitas istirahat sekaligus produktivitas Anda setiap hari, memilih kos atau apartemen sebaiknya tidak dilakukan secara tergesa-gesa. Langkah paling krusial adalah mengukur jarak tempuh pada jam sibuk pagi dan sore hari, bukan sekadar melihat angka kilometer di peta. Hunian yang berjarak sepuluh menit dengan berjalan kaki ke stasiun KRL, halte bus trans, atau gerbang kampus sering kali jauh lebih hemat energi dan ongkos bulanan dibandingkan kamar yang sedikit lebih murah namun mengharuskan Anda berganti kendaraan dua kali setiap hari.\n\nSaat melakukan survei langsung maupun panggilan video dengan pengelola, perhatikan detail-detail kecil yang sering luput dari perhatian. Cek tekanan air kamar mandi, pastikan jendela kamar mendapat cahaya matahari yang cukup agar ruangan tidak lembap, dan tanyakan posisi tempat parkir serta keamanan akses keluar-masuk pada malam hari. Pastikan pula apakah hunian menerapkan tata kelola kebersihan area bersama secara rutin, memiliki jalur evakuasi yang jelas, serta menyediakan tempat sampah terpilah yang rapi.\n\nDari sisi keuangan, biasakan meminta rincian biaya secara tertulis sebelum mentransfer uang muka. Tanyakan dengan terang komponen apa saja yang sudah termasuk dalam tarif bulanan-apakah mencakup iuran kebersihan, Wi-Fi, air bersih, parkir kendaraan, atau ada sistem token listrik terpisah serta uang jaminan yang dikembalikan di akhir masa sewa. Kejelasan di awal bukan tanda ketidakpercayaan, melainkan cara paling dewasa untuk menjaga hubungan baik antara penghuni dan pemilik hunian.\n\nTerakhir, hindari terburu-buru mengirim tanda jadi sebelum melihat kamar secara nyata atau memverifikasi identitas pengelola secara langsung. Dengan sedikit ketelitian di minggu pertama, Anda akan mendapatkan ruang pulang yang tenang, aman, dan benar-benar mendukung langkah studi maupun karier Anda sepanjang tahun.",
-            'body_en' => "Ahead of new university semesters and annual job relocations, searches for boarding rooms and studio apartments across key commuter hubs-from BSD and South Tangerang to Sleman, Depok, and Jakarta's business districts-rise sharply. Yet behind polished room photos on a phone screen, many newcomers only discover everyday frustrations after moving in: stuffy airflow, unstable Wi-Fi during video calls, or unexpected monthly surcharges for electricity, water, and parking that were never mentioned upfront.\n\nBecause your living space directly shapes both your rest and daily focus, choosing a boarding room or studio deserves calm, methodical attention. Start by checking actual commute times during weekday rush hours rather than relying solely on map distance. A room within a ten-minute walk of a commuter rail station, bus stop, or campus gate frequently saves far more time and monthly transport cost than a slightly cheaper listing that forces two transfers every morning.\n\nDuring an in-person visit or live video walkthrough with the host, inspect the practical details that photos rarely show. Test water pressure in the bathroom, check whether natural daylight reaches the room to prevent dampness, and ask about overnight gate security, CCTV coverage, and parking space. It is equally worth checking whether shared corridors and kitchens are cleaned regularly and whether basic safety essentials-such as clear exit routes and fire extinguishers-are properly maintained.\n\nBefore sending any deposit, request a clear written breakdown of every monthly component. Confirm whether Wi-Fi, trash collection, water, and parking are included in the base rate, how prepaid electricity tokens are metered, and under what exact conditions the security deposit is refunded at move-out. Transparent terms from day one protect both tenant and landlord from avoidable misunderstandings later.\n\nAbove all, resist pressure to transfer booking fees before seeing the actual unit and speaking directly with the verified owner or manager. Spending an extra afternoon verifying these essentials pays off all year long in peace of mind, predictable budgeting, and a genuinely comfortable place to come home to.",
+            'trend_keyword' => 'Tips Memilih Kos dan Apartemen',
+            'trend_traffic' => '18.000+',
+            'trend_source_ref' => 'Redaksi VIST',
             'category_tag' => 'hunian',
-            'read_minutes' => 5,
+            'title_id' => 'Cara Cerdas Memilih Kos dan Apartemen Dekat Kampus atau Kawasan Kantor',
+            'title_en' => 'Smart Ways to Choose Boarding Rooms and Apartments Near Campuses or Offices',
+            'excerpt_id' => 'Hal-hal penting yang sering terlewat saat survei hunian bulanan, mulai dari sirkulasi udara, pola tagihan listrik, hingga jarak tempuh di jam sibuk.',
+            'excerpt_en' => 'Essential details often missed during monthly housing inspections, from airflow and utility billing to rush-hour commute times.',
             'cover_image' => '/assets/card-kos.webp',
-            'model_used' => 'editorial-seed',
+            'body_id' => "Mencari kos atau apartemen di kota besar seperti Jakarta, Bandung, Yogyakarta, dan Surabaya sering kali terasa melelahkan karena foto iklan tidak selalu menggambarkan kondisi lingkungan sehari-hari. Survei lapangan di jam yang tepat menjadi kunci utama sebelum membayar uang muka.\n\nUsahakan datang melihat kamar pada siang hari untuk memeriksa sirkulasi udara dan pencahayaan alami, lalu sempatkan melintas di sekitar lokasi pada malam hari untuk menilai penerangan jalan serta tingkat kebisingan. Kamar yang sedikit lebih kecil namun memiliki jendela menghadap ruang terbuka jauh lebih sehat untuk ditempati jangka panjang.\n\nSelain harga sewa pokok, tanyakan rincian komponen biaya bulanan secara tertulis: apakah listrik menggunakan token prabayar atau iuran tetap, bagaimana biaya air, parkir kendaraan, serta ketentuan deposit saat masa sewa berakhir. Kejelasan ini membantu Anda menyusun anggaran bulanan dengan tenang.\n\nPerhatikan pula ekosistem pendukung dalam radius jalan kaki, seperti tempat makan bersih, minimarket, akses transportasi umum, dan layanan laundry. Hunian yang dekat dengan kebutuhan harian secara nyata menghemat waktu dan ongkos transportasi setiap bulan.",
+            'body_en' => "Finding a reliable boarding room or apartment in major Indonesian cities takes more than browsing listing photos. Visiting the property at the right time of day helps reveal ventilation, natural light, neighborhood safety, and evening noise levels.\n\nClarify all recurring costs in writing before paying a deposit, including electricity billing, water fees, parking, and refund terms. Prioritize walking access to everyday essentials such as food stalls, transit stops, and laundry services to save both time and monthly expenses.",
         ],
         [
             'slug' => 'tips-buru-oleh-oleh-dan-sewa-kendaraan-saat-liburan',
-            'trend_keyword' => 'Rental Mobil & Oleh-Oleh Khas Daerah',
-            'trend_traffic' => '20K+ pencarian',
-            'trend_source_ref' => 'Redaksi VIST · Tren Indonesia',
-            'title_id' => 'Strategi Mengatur Sewa Kendaraan & Belanja Oleh-Oleh Agar Liburan Bebas Drama',
-            'title_en' => 'Smart Ways to Plan Local Vehicle Rentals and Regional Souvenir Shopping',
-            'excerpt_id' => 'Dari memilih lepas kunci atau pakai supir sampai cara memastikan oleh-oleh makanan tetap segar saat dibawa pulang naik pesawat atau kereta.',
-            'excerpt_en' => 'From choosing self-drive versus local drivers to keeping regional snacks fresh for flights and train rides home.',
-            'body_id' => "Ada dua kebutuhan perjalanan yang hampir selalu baru dicari pada menit-menit terakhir saat liburan, padahal keduanya sangat menentukan kenyamanan rombongan: jasa rental kendaraan lokal dan toko oleh-oleh khas daerah. Ketika dicari secara tergesa-gesa di bandara atau stasiun, pelancong kerap menerima armada yang kurang terawat, rincian tarif yang membingungkan, atau buah tangan yang harganya jauh di atas harga wajar dengan kualitas rasa yang biasa saja.\n\nUntuk urusan rental mobil, motor, maupun minibus wisata, kunci ketenangan ada pada transparansi sejak percakapan pertama. Sebelum menyepakati pesanan, pastikan Anda menanyakan tahun keluaran kendaraan, kondisi kelayakan jalan, status STNK aktif, serta rincian tarif harian secara utuh-apakah lepas kunci atau sudah termasuk jasa pengemudi lokal, bahan bakar, tol, dan uang makan supir. Bagi keluarga besar atau rombongan kerja, memilih minibus wisata dengan pengemudi lokal berpengalaman sering kali jauh lebih efisien karena Anda tidak perlu kelelahan membaca rute pegunungan yang sempit dan bisa langsung mendapat saran jam kunjungan terbaik.\n\nKebiasaan penting lainnya saat serah terima unit adalah mendokumentasikan kondisi bodi kendaraan, indikator bahan bakar, dan kelengkapan helm atau sabuk pengaman bersama pihak pengelola. Langkah sederhana berdurasi dua menit ini melindungi penyewa sekaligus penyedia rental dari kesalahpahaman saat pengembalian unit. Pastikan juga Anda memahami aturan batas waktu pemakaian harian, tarif lembur per jam, serta ketentuan uang jaminan secara tertulis.\n\nSementara itu, saat memilih toko oleh-oleh dan kuliner khas daerah, jangan ragu mencari gerai lokal yang memproduksi atau mengambil langsung dari pengrajin setempat. Periksa selalu tanggal produksi, masa simpan, keutuhan kemasan, serta kejelasan label komposisi dan kehalalan-terutama bila Anda membawa pulang kue basah, bakpia hangat, lapis legit, atau sambal kemasan untuk perjalanan darat dan udara yang panjang.\n\nMenyiapkan daftar toko oleh-oleh dan menghubungi penyedia rental kendaraan terpercaya sejak dua hari sebelum keberangkatan akan menghemat banyak waktu di lapangan. Perjalanan pun terasa lebih tertata: kendaraan nyaman melaju tanpa kendala, dan setiap kotak buah tangan yang Anda bagikan kepada keluarga maupun rekan kerja benar-benar membawa cita rasa asli daerah yang Anda kunjungi.",
-            'body_en' => "Two travel essentials are almost always left until the last minute, even though they shape the entire trip experience: a dependable local vehicle rental and an authentic regional souvenir shop. When arranged hastily at an airport curb or train station exit, travelers often end up with poorly maintained vehicles, unclear overtime charges, or overpriced snacks that lack genuine local flavor.\n\nWhen booking a car, scooter, or group tour minibus, peace of mind begins with full transparency in your very first message. Ask for the vehicle year, roadworthiness condition, active registration status, and a complete breakdown of the daily rate-clarifying whether the quote is self-drive or includes a licensed local driver, fuel, tolls, and driver meals. For families or small groups exploring highland routes, hiring a clean tour minibus with an experienced local driver often saves stress and unlocks realistic timing tips that navigation apps rarely know.\n\nAt handover, spend two calm minutes walking around the vehicle with the operator to document existing scratches, tire condition, fuel level, and safety gear such as helmets or seatbelts. This simple habit protects both renter and operator from awkward disputes at drop-off. Make sure daily hour limits, overtime rates, and deposit return terms are also stated clearly in writing.\n\nFor regional souvenirs and local delicacies, seek out established neighborhood shops that bake fresh daily or source directly from regional artisans. Always check production dates, shelf life, sturdy travel packaging, and honest ingredient and halal labeling-especially when carrying warm pastries, layered cakes, roasted Nusantara coffee, or jarred specialties on long drives or flights.\n\nReserving your rental vehicle and bookmarking trusted local souvenir stops two days before departure turns hectic travel hours into smooth enjoyment. You travel safely on well-kept wheels, and every gift box you share back home carries the genuine craftsmanship and warmth of the region you visited.",
+            'trend_keyword' => 'Oleh-Oleh Khas Daerah',
+            'trend_traffic' => '9.800+',
+            'trend_source_ref' => 'Redaksi VIST',
             'category_tag' => 'kuliner',
-            'read_minutes' => 5,
+            'title_id' => 'Strategi Membeli Oleh-Oleh Khas Daerah agar Tetap Segar Sampai di Rumah',
+            'title_en' => 'How to Buy Regional Indonesian Souvenirs So They Stay Fresh Until You Get Home',
+            'excerpt_id' => 'Mengatur waktu belanja buah tangan, memilih kemasan vakum yang tepat, dan membedakan produk tahan lama dengan jajanan basah.',
+            'excerpt_en' => 'Timing your souvenir shopping, choosing vacuum-sealed packs, and separating dry treats from perishable delicacies.',
+            'cover_image' => '/assets/cat-oleholeh-bakpia.webp',
+            'body_id' => "Belanja oleh-oleh sering kali dilakukan terburu-buru beberapa jam sebelum jadwal pesawat atau kereta, padahal perencanaan sederhana bisa membuat kualitas buah tangan jauh lebih terjaga. Langkah pertama adalah membedakan makanan basah berdaya tahan singkat dengan produk kering atau kemasan vakum.\n\nUntuk jajanan basah seperti bakpia basah, kue lapis, atau pempek segar, belilah di hari kepulangan dan pastikan toko menyediakan kemasan rapi yang aman masuk kabin. Sementara untuk kopi biji sangrai, keripik, abon, sambal botol, dan kain batik, Anda bisa membelinya lebih awal di hari pertama atau kedua agar tidak berdesakan.\n\nPeriksa selalu tanggal produksi, izin edar P-IRT atau BPOM, serta label halal pada kemasan. Toko oleh-oleh yang baik juga biasanya menyediakan layanan kirim paket langsung ke alamat rumah apabila bagasi Anda sudah penuh.\n\nDengan memisahkan belanja barang tahan lama dan makanan segar, perjalanan pulang terasa lebih ringan dan penerima buah tangan pun bisa menikmati cita rasa asli daerah dalam kondisi terbaik.",
+            'body_en' => "Souvenir shopping works best when you separate shelf-stable goods from fresh delicacies. Pick up roasted coffee, vacuum-packed snacks, bottled sambal, and batik earlier in your trip, and save perishable pastries for departure day.\n\nAlways check production dates, food safety labels, and cabin-friendly packaging. Reputable regional shops also offer direct shipping when luggage space runs tight.",
+        ],
+        [
+            'slug' => 'sewa-mobil-lepas-kunci-atau-dengan-supir-untuk-keluarga',
+            'trend_keyword' => 'Rental Mobil Keluarga',
+            'trend_traffic' => '14.200+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'rental',
+            'title_id' => 'Sewa Mobil Lepas Kunci atau dengan Pengemudi: Mana Lebih Tepat untuk Liburan Keluarga?',
+            'title_en' => 'Self-Drive vs. Chauffeur Car Rental: Which Fits a Family Trip Better?',
+            'excerpt_id' => 'Perbandingan praktis biaya, kenyamanan, rute pegunungan, dan syarat dokumen saat menyewa kendaraan di kota wisata.',
+            'excerpt_en' => 'A practical comparison of cost, comfort, mountain routes, and paperwork when renting a vehicle on vacation.',
+            'cover_image' => '/assets/cat-rental-mpv-bali.webp',
+            'body_id' => "Menentukan antara sewa mobil lepas kunci dan paket dengan pengemudi bergantung pada karakter rute serta komposisi rombongan. Untuk perjalanan di dalam kota dengan jalan datar dan jadwal fleksibel, opsi lepas kunci memberi privasi penuh dan biaya harian yang lebih ekonomis.\n\nSebaliknya, jika tujuan Anda mencakup jalur menanjak seperti Dieng, Bromo, Kintamani, atau Lembang bersama orang tua dan anak kecil, menyewa kendaraan bersama pengemudi lokal jauh lebih menghemat tenaga. Pengemudi yang menguasai medan juga mengetahui jalur alternatif saat akhir pekan padat.\n\nSebelum serah terima kendaraan lepas kunci, dokumentasikan kondisi bodi mobil, indikator bahan bakar, serta kelengkapan STNK dan ban cadangan. Pastikan pula aturan jam lembur dan batas wilayah pemakaian disepakati jelas sejak pemesanan.\n\nDengan memilih skema sewa yang sesuai kebutuhan rombongan, liburan keluarga berjalan lebih santai dan aman sejak keluar dari bandara atau stasiun.",
+            'body_en' => "Choosing between self-drive and chauffeur-driven rentals depends on your route and travel group. Self-drive works great for flat urban routes and flexible schedules, while a local driver is far more relaxing for steep highland roads and family trips with seniors or young children.\n\nInspect vehicle condition, fuel levels, registration papers, and overtime policies clearly before handover so the entire journey stays stress-free.",
+        ],
+        [
+            'slug' => 'panduan-memilih-lapangan-padel-dan-mini-soccer-akhir-pekan',
+            'trend_keyword' => 'Olahraga Urban Padel dan Mini Soccer',
+            'trend_traffic' => '16.400+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'olahraga',
+            'title_id' => 'Panduan Memilih Lapangan Padel dan Mini Soccer yang Nyaman untuk Komunitas Akhir Pekan',
+            'title_en' => 'How to Choose Comfortable Padel and Mini Soccer Venues for Weekend Communities',
+            'excerpt_id' => 'Hal penting sebelum memesan lapangan bersama teman kantor atau komunitas, dari pencahayaan malam, permukaan lapangan, hingga fasilitas bilas.',
+            'excerpt_en' => 'Key factors to check before booking courts with friends or colleagues, from evening lighting and turf quality to shower rooms.',
+            'cover_image' => '/assets/sport-padel-jakarta.webp',
+            'body_id' => "Olahraga komunitas seperti padel, mini soccer, badminton, dan panjat dinding kini menjadi agenda rutin pekerja urban sepulang kantor maupun akhir pekan. Namun kualitas pengalaman bermain sangat ditentukan oleh kondisi arena yang dipilih.\n\nUntuk permainan malam hari, perhatikan distribusi lampu lapangan agar tidak menyilaukan pandangan saat bola melambung. Pada lapangan padel atau mini soccer luar ruangan, cek apakah tersedia kanopi atau sistem drainase yang cepat kering saat musim hujan tiba.\n\nFasilitas pendukung seperti ruang bilas bersih, loker barang, area parkir memadai, serta opsi penyewaan raket atau rompi tim juga sangat membantu anggota baru yang belum membawa perlengkapan sendiri.\n\nAgar pembagian biaya tim transparan, sepakati jumlah pemain dan durasi sewa sejak awal minggu sebelum mengunci jadwal lapangan bersama pengelola arena.",
+            'body_en' => "Weekend and after-work community sports like padel, mini soccer, and badminton have become staples of urban life. Court surface grip, glare-free night lighting, and good drainage or roof cover make a noticeable difference in play quality.\n\nClean shower rooms, secure lockers, parking space, and on-site equipment rentals also make it much easier for newcomers to join regular sessions.",
+        ],
+        [
+            'slug' => 'cara-memilih-layanan-laundry-profesional-untuk-pakaian-kerja',
+            'trend_keyword' => 'Laundry Profesional dan Dry Clean',
+            'trend_traffic' => '11.300+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'laundry',
+            'title_id' => 'Cara Memilih Layanan Laundry Profesional untuk Pakaian Kerja, Batik, dan Linen Harian',
+            'title_en' => 'How to Pick a Reliable Laundry Service for Workwear, Batik, and Daily Linens',
+            'excerpt_id' => 'Mengenali standar kebersihan mesin terpisah, perawatan kain sensitif, serta cara memastikan pakaian kembali rapi tepat waktu.',
+            'excerpt_en' => 'Spotting separate-machine hygiene standards, delicate fabric care, and dependable turnaround schedules.',
+            'cover_image' => '/assets/laundry-dryclean-studio.webp',
+            'body_id' => "Bagi penghuni kos, apartemen, maupun pelancong yang tinggal lebih dari tiga hari, layanan laundry yang tepercaya adalah penyelamat waktu. Tidak semua cucian bisa diperlakukan sama, terutama kemeja kerja, jas, kain batik tulis, dan pakaian olahraga berbahan khusus.\n\nPilihlah tempat laundry yang menerapkan prinsip satu mesin untuk satu pelanggan agar pakaian tidak tercampur dan kebersihannya tetap terjaga. Untuk bahan sensitif seperti wol, sutra, atau batik, pastikan tersedia layanan cuci satuan atau dry clean dengan pengeringan suhu terkendali.\n\nTransparansi timbangan di awal, catatan jumlah potong pakaian pada nota, serta pilihan pewangi lembut atau tanpa parfum menjadi tanda pengelola laundry yang teliti. Jika jadwal harian Anda padat, layanan jemput dan antar terjadwal sangat membantu menjaga rutinitas tetap rapi.",
+            'body_en' => "For apartment residents, boarding tenants, and multi-day travelers, a dependable laundry partner saves hours every week. Look for outlets that wash each customer's order in a dedicated machine and offer gentle care for work shirts, suits, and hand-drawn batik.\n\nTransparent weighing, itemized order notes, fragrance-free options, and punctual pickup-delivery windows are clear signs of a well-run laundry service.",
+        ],
+        [
+            'slug' => 'rute-akhir-pekan-bandung-utara-alam-kuliner-dan-penginapan',
+            'trend_keyword' => 'Wisata Akhir Pekan Bandung Utara',
+            'trend_traffic' => '15.100+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'wisata',
+            'title_id' => 'Rute Akhir Pekan di Bandung Utara: Keseimbangan Alam, Kuliner, dan Penginapan Tenang',
+            'title_en' => 'A Balanced Weekend Route in North Bandung: Nature, Dining, and Quiet Stays',
+            'excerpt_id' => 'Menyusun jadwal dua hari satu malam di kawasan Dago, Ciumbuleuit, dan Lembang tanpa terjebak kemacetan panjang.',
+            'excerpt_en' => 'Planning a smooth two-day itinerary across Dago, Ciumbuleuit, and Lembang while avoiding peak weekend gridlock.',
+            'cover_image' => '/assets/hero-ubud-villa.webp',
+            'body_id' => "Bandung Utara selalu menjadi magnet utama setiap akhir pekan, namun pemilihan waktu berangkat dan lokasi menginap menentukan apakah liburan terasa menyegarkan atau justru habis di kemacetan. Memilih penginapan di area Dago Atas atau Ciumbuleuit memberi akses cepat ke ruang hijau sekaligus dekat ke pusat kuliner kota.\n\nMulailah pagi hari lebih awal sekitar pukul tujuh untuk menikmati jalan santai di hutan kota atau kedai kopi berpanorama lembah sebelum arus kendaraan siang meningkat. Siang hari bisa dimanfaatkan untuk bersantai di penginapan atau mengunjungi galeri seni dan toko buku independen.\n\nPada sore hingga malam hari, jelajahi kuliner lokal di kawasan kota bawah yang jaraknya relatif singkat. Pola kunjungan terbalik seperti ini membuat akhir pekan di Bandung terasa jauh lebih lega dan berkesan.",
+            'body_en' => "North Bandung remains a favorite weekend escape, and timing is everything. Staying around upper Dago or Ciumbuleuit places you close to pine-shaded trails while keeping downtown dining within easy reach.\n\nHead outdoors early in the morning before peak traffic builds, spend midday relaxing at your stay or visiting independent galleries, and save neighborhood culinary spots for the evening.",
+        ],
+        [
+            'slug' => 'daftar-periksa-sebelum-sewa-apartemen-bulanan-kota-besar',
+            'trend_keyword' => 'Sewa Apartemen Bulanan',
+            'trend_traffic' => '13.700+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'hunian',
+            'title_id' => 'Daftar Periksa Wajib Sebelum Menandatangani Sewa Apartemen Bulanan di Kota Besar',
+            'title_en' => 'Essential Checklist Before Signing a Monthly Apartment Lease in Major Cities',
+            'excerpt_id' => 'Panduan ringkas memeriksa biaya IPL, kondisi perabot, tekanan air, dan klausul pengembalian jaminan sewa.',
+            'excerpt_en' => 'A concise guide to checking maintenance fees, appliance condition, water pressure, and security deposit terms.',
+            'cover_image' => '/assets/hero-apartemen-skyline.webp',
+            'body_id' => "Menyewa apartemen secara bulanan menawarkan kepraktisan tinggi bagi pekerja proyek, mahasiswa pascasarjana, maupun keluarga muda. Sebelum menandatangani perjanjian, pastikan Anda mengetahui apakah iuran pengelolaan lingkungan (IPL) sudah termasuk dalam harga sewa atau ditagihkan terpisah.\n\nUji langsung fungsi pendingin ruangan, pemanas air, kompor, saluran pembuangan kamar mandi, serta sinyal telepon di dalam unit. Catat dan foto setiap goresan atau kerusakan kecil yang sudah ada sebelum hari pindahan agar tidak menimbulkan kesalahpahaman saat masa sewa selesai.\n\nPeriksa pula akses kartu lift, ketersediaan parkir penghuni, serta aturan penerimaan paket di resepsionis. Detail operasional seperti ini sangat memengaruhi kenyamanan tinggal dari hari ke hari.",
+            'body_en' => "Monthly apartment rentals offer strong convenience for project stays and young professionals. Before signing, verify whether building maintenance fees are included in the rent or billed separately.\n\nTest air conditioning, water heaters, drainage, and mobile signal inside the unit, and document any pre-existing wear in photos prior to moving in.",
+        ],
+        [
+            'slug' => 'menjelajahi-labuan-bajo-dan-flores-dengan-anggaran-terukur',
+            'trend_keyword' => 'Wisata Labuan Bajo Hemat',
+            'trend_traffic' => '14.900+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'wisata',
+            'title_id' => 'Menjelajahi Labuan Bajo dan Sekitarnya dengan Anggaran Terukur',
+            'title_en' => 'Exploring Labuan Bajo and Nearby Islands on a Sensible Budget',
+            'excerpt_id' => 'Tips memilih musim kunjungan, penginapan dekat pelabuhan, dan kombinasi tur laut satu hari agar biaya tetap masuk akal.',
+            'excerpt_en' => 'Tips on choosing the right season, stays near the harbor, and day-trip boat combinations to keep costs balanced.',
             'cover_image' => '/assets/hero-beach.webp',
-            'model_used' => 'editorial-seed',
+            'body_id' => "Labuan Bajo tidak selalu identik dengan biaya liburan super mahal jika direncanakan dengan cermat. Kunci utamanya adalah memesan tiket dan penginapan di luar puncak libur sekolah serta memilih homestay atau penginapan bersih di kawasan bukit dekat pelabuhan.\n\nUntuk menjelajahi Pulau Padar, Pink Beach, dan spot snorkeling di Taman Nasional Komodo, opsi perjalanan gabungan satu hari dengan kapal cepat jauh lebih hemat dibandingkan menyewa kapal pribadi, terutama bagi pelancong solo atau pasangan.\n\nSisihkan satu hari di daratan Flores untuk mengunjungi gua alam, pasar ikan malam di tepi pelabuhan, atau menikmati matahari terbenam dari bukit sekitar kota. Kombinasi laut dan darat memberi pengalaman menyeluruh tanpa membengkakkan anggaran.",
+            'body_en' => "Labuan Bajo can be surprisingly approachable with smart planning. Traveling outside peak school holidays and booking a clean hillside guesthouse near the harbor keeps nightly costs reasonable.\n\nShared full-day speedboat trips cover Padar Island, Pink Beach, and snorkeling spots at a fraction of private charter prices, leaving room in your schedule for mainland viewpoints and the harbor night market.",
+        ],
+        [
+            'slug' => 'checklist-persiapan-road-trip-lintas-jawa-aman-dan-efisien',
+            'trend_keyword' => 'Persiapan Road Trip Jawa',
+            'trend_traffic' => '10.600+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'tips',
+            'title_id' => 'Checklist Persiapan Road Trip Lintas Jawa agar Perjalanan Tetap Aman dan Efisien',
+            'title_en' => 'Road Trip Preparation Checklist Across Java for a Safe and Smooth Journey',
+            'excerpt_id' => 'Persiapan kendaraan, pembagian etape istirahat, saldo kartu tol, dan strategi memesan penginapan transit di tengah rute.',
+            'excerpt_en' => 'Vehicle checks, rest-stop pacing, toll card readiness, and booking transit stays along the route.',
+            'cover_image' => '/assets/cat-rental-hiace-wisata.webp',
+            'body_id' => "Ketersediaan jaringan tol Trans-Jawa membuat perjalanan darat dari Jakarta menuju Semarang, Solo, Yogyakarta, hingga Malang semakin nyaman. Meski demikian, persiapan teknis kendaraan dan manajemen stamina pengemudi tetap menjadi prioritas utama.\n\nSeminggu sebelum berangkat, periksa tekanan keempat ban termasuk ban serep, kondisi kampas rem, air radiator, serta sapuan wiper. Siapkan dua kartu uang elektronik dengan saldo cukup agar antrean gerbang tol berjalan lancar.\n\nRencanakan berhenti istirahat setiap dua setengah hingga tiga jam berkendara. Bila jarak tempuh melebihi delapan jam, pertimbangkan menginap semalam di kota transit seperti Cirebon, Semarang, atau Solo agar seluruh anggota keluarga tiba di kota tujuan dalam kondisi bugar.",
+            'body_en' => "The Trans-Java toll network makes overland road trips between Jakarta, Semarang, Yogyakarta, and East Java smooth and rewarding. Still, checking tire pressure, brakes, coolant, wipers, and toll card balances a week ahead is essential.\n\nPlan rest breaks every two to three hours, and consider an overnight transit stay in Cirebon, Semarang, or Solo on longer drives so everyone arrives refreshed.",
+        ],
+        [
+            'slug' => 'peta-kopi-nusantara-dari-aceh-hingga-toraja',
+            'trend_keyword' => 'Kopi Khas Nusantara',
+            'trend_traffic' => '12.100+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'kuliner',
+            'title_id' => 'Peta Kopi Nusantara dari Gayo hingga Toraja untuk Penikmat Wisata Rasa',
+            'title_en' => 'A Coffee Map of Indonesia from Gayo to Toraja for Culinary Travelers',
+            'excerpt_id' => 'Mengenal karakter rasa biji kopi daerah populer Indonesia serta tips membeli kopi sangrai segar sebagai buah tangan.',
+            'excerpt_en' => 'Understanding flavor profiles of iconic Indonesian coffee regions and tips for buying freshly roasted beans.',
+            'cover_image' => '/assets/cat-oleholeh-kopi-batik.webp',
+            'body_id' => "Menjelajahi Indonesia lewat secangkir kopi daerah selalu menghadirkan cerita berbeda di tiap pulau. Kopi Arabika Gayo dari Aceh dikenal memiliki aroma rempah yang hangat dengan keasaman seimbang, sementara Kintamani Bali menonjolkan sentuhan segar menyerupai jeruk.\n\nBergeser ke timur, kopi Toraja dan Flores Bajawa menawarkan karakter rasa cokelat pekat serta akhir rasa yang bersih dan panjang. Banyak kedai sangrai lokal kini membuka sesi seduh langsung sehingga wisatawan dapat mencicipi sebelum membeli kemasan bawa pulang.\n\nJika ingin membawa kopi sebagai oleh-oleh, pilihlah kemasan dengan katup satu arah dan cantuman tanggal sangrai yang jelas. Biji utuh umumnya menjaga aroma lebih lama dibandingkan kopi bubuk.",
+            'body_en' => "Exploring Indonesia through regional coffee reveals distinct flavors on every island, from spicy, balanced Aceh Gayo and citrusy Bali Kintamani to chocolate-noted Toraja and Flores Bajawa.\n\nWhen buying beans as souvenirs, look for clear roast dates and one-way valve bags, and opt for whole beans whenever possible to preserve aroma.",
+        ],
+        [
+            'slug' => 'mengatur-biaya-tinggal-anak-rantau-kos-makan-dan-laundry',
+            'trend_keyword' => 'Anggaran Bulanan Anak Rantau',
+            'trend_traffic' => '17.300+',
+            'trend_source_ref' => 'Redaksi VIST',
+            'category_tag' => 'tips',
+            'title_id' => 'Mengatur Biaya Tinggal Anak Rantau: Simulasi Kos, Makan, Transportasi, dan Laundry',
+            'title_en' => 'Managing Monthly Living Costs Away From Home: Rent, Meals, Transit, and Laundry',
+            'excerpt_id' => 'Cara realistis membagi pos pengeluaran bulanan agar hidup merantau di kota baru tetap nyaman dan terkendali.',
+            'excerpt_en' => 'A realistic framework for balancing monthly rent, meals, commuting, and laundry expenses in a new city.',
+            'cover_image' => '/assets/card-homestay.webp',
+            'body_id' => "Bulan-bulan pertama merantau untuk kuliah atau bekerja di kota baru biasanya menjadi fase penyesuaian anggaran paling menantang. Pengeluaran kecil yang berulang seperti ongkos ojek harian, jajan kopi, dan biaya cuci pakaian sering kali membengkak tanpa disadari.\n\nMulailah dengan mengunci pos tempat tinggal maksimal 30 hingga 35 persen dari anggaran bulanan, sudah termasuk perkiraan listrik dan internet. Memilih kos yang agak lebih dekat ke kampus atau stasiun transportasi umum sering kali lebih hemat secara total dibandingkan kos murah yang jauh.\n\nUntuk kebutuhan harian seperti makan dan laundry, buatlah jadwal rutin mingguan dan bandingkan paket langganan kiloan agar pengeluaran mudah diprediksi. Sisihkan dana cadangan minimal 10 persen setiap bulan untuk keperluan mendadak atau pulang kampung.",
+            'body_en' => "The first few months living in a new city for study or work are often the trickiest for budgeting. Small recurring costs like daily rides, snacks, and laundry add up quickly if untracked.\n\nAim to keep housing plus utilities within 30 to 35 percent of your monthly budget, factor commute costs into rent comparisons, and set aside at least 10 percent each month as an emergency buffer.",
         ],
     ];
-    $stmt = $pdo->prepare(
+
+    $ins = $pdo->prepare(
         "INSERT IGNORE INTO vist_editorial_articles
-         (slug, trend_keyword, trend_traffic, trend_source_ref, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, category_tag, read_minutes, cover_image, model_used, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')"
+        (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', NOW())"
     );
     foreach ($seeds as $s) {
-        $stmt->execute([
+        $ins->execute([
             $s['slug'], $s['trend_keyword'], $s['trend_traffic'], $s['trend_source_ref'],
-            $s['title_id'], $s['title_en'], $s['excerpt_id'], $s['excerpt_en'],
-            $s['body_id'], $s['body_en'], $s['category_tag'], $s['read_minutes'],
-            $s['cover_image'], $s['model_used'],
+            $s['category_tag'], $s['title_id'], $s['title_en'], $s['excerpt_id'], $s['excerpt_en'],
+            $s['body_id'], $s['body_en'], $s['cover_image'],
         ]);
     }
 }
@@ -181,77 +301,86 @@ function editorial_fetch_google_trends_id(): array {
     return $items;
 }
 
-function editorial_pick_best_trend(array $trends): array {
-    $travelRx = '/(wisata|libur|liburan|hotel|vila|villa|kos|apartemen|homestay|mudik|tiket|kereta|pesawat|kuliner|oleh[- ]?oleh|kopi|batik|rental|mobil|motor|bali|jogja|yogyakarta|bandung|malang|lombok|bromo|dieng|semarang|surabaya|jakarta|bogor|puncak|pantai|gunung|cuaca|hujan|long\s*weekend|cuti|bandara|stasiun)/i';
-    $sensitiveRx = '/(bunuh|tewas|kecelakaan|korupsi|narkoba|judi|slot|porn|bokep|tawuran|perang|bom|teror|skandal|cerai|kriminal|penjara)/i';
+function editorial_pick_relevant_trends(array $trends, int $targetCount = 10): array {
+    $relevantRx = '/(wisata|libur|liburan|staycation|glamping|hotel|vila|villa|kos|apartemen|homestay|mudik|tiket|kereta|pesawat|kuliner|oleh[- ]?oleh|kopi|kafe|batik|rental|mobil|motor|padel|futsal|mini\s*soccer|olahraga|gym|lari|marathon|badminton|tenis|laundry|cuci|sepatu|bali|jogja|yogyakarta|bandung|malang|lombok|bromo|dieng|semarang|surabaya|jakarta|bogor|puncak|pantai|gunung|cuaca|hujan|long\s*weekend|cuti|bandara|stasiun|konser|festival|pameran)/i';
+    $sensitiveRx = '/(bunuh|tewas|kecelakaan|korupsi|narkoba|judi|slot|porn|bokep|tawuran|perang|bom|teror|skandal|cerai|kriminal|penjara|pembunuhan|penganiayaan)/i';
 
+    $primary = [];
+    $secondary = [];
+    $seen = [];
     foreach ($trends as $t) {
-        $hay = $t['keyword'] . ' ' . $t['news_title'];
+        $kw = trim((string)($t['keyword'] ?? ''));
+        if ($kw === '') {
+            continue;
+        }
+        $norm = strtolower($kw);
+        if (isset($seen[$norm])) {
+            continue;
+        }
+        $hay = $kw . ' ' . (string)($t['news_title'] ?? '');
         if (preg_match($sensitiveRx, $hay)) {
             continue;
         }
-        if (preg_match($travelRx, $hay)) {
-            return $t;
+        $seen[$norm] = true;
+        if (preg_match($relevantRx, $hay)) {
+            $primary[] = $t;
+        } else {
+            $secondary[] = $t;
         }
     }
-    foreach ($trends as $t) {
-        $hay = $t['keyword'] . ' ' . $t['news_title'];
-        if (!preg_match($sensitiveRx, $hay)) {
-            return $t;
-        }
+
+    $picked = array_merge($primary, $secondary);
+    if (empty($picked)) {
+        $picked[] = [
+            'keyword' => 'Rekomendasi Wisata & Hunian Nyaman Indonesia ' . date('Y'),
+            'traffic' => 'Tren Harian',
+            'news_title' => 'Tren perjalanan domestik, homestay lokal, kuliner daerah, olahraga urban, dan layanan harian di Indonesia',
+            'news_source' => 'Google Trends Indonesia',
+        ];
     }
-    return [
-        'keyword' => 'Rekomendasi Wisata & Hunian Nyaman Indonesia ' . date('Y'),
-        'traffic' => 'Tren Musiman',
-        'news_title' => 'Tren perjalanan domestik, homestay lokal, kuliner daerah, dan rental kendaraan di Indonesia',
-        'news_source' => 'Redaksi VIST',
-    ];
+    return array_slice($picked, 0, max(1, $targetCount));
+}
+
+function editorial_pick_best_trend(array $trends): array {
+    $list = editorial_pick_relevant_trends($trends, 1);
+    return $list[0];
 }
 
 function editorial_cover_for_category(string $cat): string {
     return match ($cat) {
         'hunian' => '/assets/card-kos.webp',
         'kuliner' => '/assets/dest/yogyakarta.webp',
-        'rental' => '/assets/hero-beach.webp',
+        'rental' => '/assets/cat-rental-mpv-bali.webp',
+        'olahraga' => '/assets/sport-padel-jakarta.webp',
+        'laundry' => '/assets/laundry-dryclean-studio.webp',
         'tips' => '/assets/card-homestay.webp',
         default => '/assets/dest/bali.webp',
     };
 }
 
-function editorial_generate_from_trends(PDO $pdo, bool $force = false): array {
-    ensure_editorial_articles_table($pdo);
-    $lastGen = (int)cms_get_setting($pdo, 'editorial_last_gen_ts', '0');
-    if (!$force && $lastGen > 0 && (time() - $lastGen) < 86400) {
-        return ['ok' => true, 'skipped' => true, 'notice' => 'Artikel tren terbaru hari ini sudah tersedia.'];
+function editorial_today_wib(): string {
+    try {
+        return (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+    } catch (Throwable $e) {
+        return date('Y-m-d');
     }
+}
 
-    $cfg = app_config();
-    $apiKey = trim((string)($cfg['gemini_api_key'] ?? ''));
-    if ($apiKey === '' || !function_exists('curl_init') || !function_exists('call_gemini_free_cascade')) {
-        return ['ok' => false, 'error' => 'Gemini API Key belum aktif untuk membuat artikel otomatis.'];
-    }
+function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, string $preferredModel, array $picked, string $todayIso, string $todayLabel): array {
+    $kw = (string)($picked['keyword'] ?? '');
+    $traffic = (string)(($picked['traffic'] ?? '') ?: 'Trending ID');
+    $newsTitle = (string)($picked['news_title'] ?? '');
+    $newsSource = (string)(($picked['news_source'] ?? '') ?: 'Google Trends Indonesia');
 
-    // Lock immediately to prevent concurrent generation bursts
-    if (function_exists('cms_set_setting')) {
-        cms_set_setting($pdo, 'editorial_last_gen_ts', (string)time());
-    }
-
-    $trends = editorial_fetch_google_trends_id();
-    $picked = editorial_pick_best_trend($trends);
-    $kw = (string)$picked['keyword'];
-    $traffic = (string)($picked['traffic'] ?: 'Trending ID');
-    $newsTitle = (string)$picked['news_title'];
-    $newsSource = (string)($picked['news_source'] ?: 'Redaksi VIST Nusantara');
-    $todayLabel = date('d M Y');
-
-    $sysPrompt = "Kamu adalah jurnalis majalah gaya hidup & perjalanan Indonesia senior (dengan gaya penulisan majalah perjalanan modern) untuk situs VIST (vist.my.id - direktori penginapan, homestay, kos, apartemen, toko oleh-oleh, dan rental kendaraan lokal Indonesia).\n"
-        . "ATURAN GAYA PENULISAN MANUSIAWI (WAJIB):\n"
-        . "1. Tulis artikel yang hangat, tajam, konkret, dan terasa 100% ditulis manusia berpengalaman.\n"
+    $sysPrompt = "Kamu adalah editor senior majalah gaya hidup, perjalanan, dan hunian Indonesia untuk situs VIST (vist.my.id - direktori hunian, kos, apartemen, homestay, penginapan, oleh-oleh, rental kendaraan, olahraga urban, dan laundry di Indonesia).\n"
+        . "ATURAN GAYA PENULISAN EDITOR PROFESIONAL (WAJIB):\n"
+        . "1. Tulis artikel yang hangat, tajam, konkret, dan terasa 100% ditulis oleh editor manusia berpengalaman.\n"
         . "2. DILARANG KERAS memakai klise AI seperti 'Dalam era digital saat ini', 'Tidak dapat dipungkiri', 'Kesimpulannya', 'Sebagai AI', atau daftar bernomor yang kaku.\n"
-        . "3. Gunakan 5 paragraf mengalir yang mendalam dan kaya wawasan praktis (minimal 1.650 karakter / ~260–340 kata per bahasa) dengan tanda baca alami jurnalis majalah profesional (koma, titik, tanda pisah em-dash yang wajar, ritme kalimat bervariasi), hubungkan secara alami antara topik tren Google Trends Indonesia hari ini dengan pengalaman mencari penginapan/homestay/kos/oleh-oleh/rental kendaraan di Indonesia.\n"
-        . "4. JANGAN mengarang statistik atau berita palsu di luar referensi tren yang diberikan.\n"
-        . "5. Buat versi Bahasa Indonesia (EYD V) dan terjemahan Bahasa Inggris yang sama-sama natural.\n"
-        . 'Balas HANYA JSON murni valid dengan kunci: {"title_id":"...","title_en":"...","excerpt_id":"1-2 kalimat maks 180 karakter","excerpt_en":"1-2 sentences max 180 chars","body_id":"3 paragraf dipisah \\n\\n","body_en":"3 paragraphs separated by \\n\\n","category_tag":"wisata|hunian|kuliner|rental|tips","read_minutes":3}';
+        . "3. DILARANG KERAS memakai tanda em-dash (—). Gunakan koma, titik, atau tanda hubung biasa (-) saja.\n"
+        . "4. Gunakan 4 sampai 5 paragraf mengalir yang informatif dan kaya wawasan praktis (~240-340 kata per bahasa), hubungkan secara natural antara topik Google Trends Indonesia hari ini dengan pengalaman wisata, hunian, kuliner/oleh-oleh, transportasi, olahraga urban, atau kebutuhan harian di Indonesia.\n"
+        . "5. JANGAN mengarang angka statistik atau berita palsu di luar data tren yang diberikan.\n"
+        . "6. Buat versi Bahasa Indonesia (EYD V) dan versi Bahasa Inggris yang sama-sama natural.\n"
+        . 'Balas HANYA JSON murni valid dengan kunci: {"title_id":"...","title_en":"...","excerpt_id":"1-2 kalimat maks 180 karakter","excerpt_en":"1-2 sentences max 180 chars","body_id":"4 paragraf dipisah \\n\\n","body_en":"4 paragraphs separated by \\n\\n","category_tag":"wisata|hunian|kuliner|rental|olahraga|laundry|tips","read_minutes":3}';
 
     $userData = "DATA_GOOGLE_TRENDS_INDONESIA ({$todayLabel}):\n" . json_encode([
         'trend_keyword' => $kw,
@@ -265,84 +394,206 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false): array {
         'contents' => [['role' => 'user', 'parts' => [['text' => $userData]]]],
         'generationConfig' => [
             'temperature' => 0.65,
-            'maxOutputTokens' => 2600,
+            'maxOutputTokens' => 2400,
             'responseMimeType' => 'application/json',
         ],
     ];
 
-    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash-lite'));
     $validator = static fn ($obj): bool => is_array($obj)
         && !empty($obj['title_id']) && is_string($obj['title_id'])
         && !empty($obj['body_id']) && is_string($obj['body_id'])
         && strlen(trim($obj['body_id'])) >= 180;
 
-    $res = call_gemini_free_cascade($apiKey, $preferred, $payload, microtime(true) + 18.0, 9, $validator);
+    $res = call_gemini_free_cascade($apiKey, $preferredModel, $payload, microtime(true) + 12.0, 6, $validator);
     if (empty($res['ok']) || !is_array($res['parsed'])) {
-        return ['ok' => false, 'error' => 'Gemini belum dapat menyusun artikel saat ini. Coba beberapa saat lagi.'];
+        return ['ok' => false, 'error' => 'Gemini belum dapat menyusun artikel saat ini.'];
     }
 
     $p = $res['parsed'];
-    $titleId = editorial_safe_substr(trim(strip_tags((string)$p['title_id'])), 190);
-    $titleEn = editorial_safe_substr(trim(strip_tags((string)($p['title_en'] ?? $titleId))), 190);
-    $excerptId = editorial_safe_substr(trim(strip_tags((string)($p['excerpt_id'] ?? ''))), 300);
-    $excerptEn = editorial_safe_substr(trim(strip_tags((string)($p['excerpt_en'] ?? $excerptId))), 300);
-    $bodyId = trim(strip_tags((string)$p['body_id']));
-    $bodyEn = trim(strip_tags((string)($p['body_en'] ?? $bodyId)));
+    $cleanHuman = static function (string $s): string {
+        return trim(str_replace([' — ', '—'], [' - ', '-'], strip_tags($s)));
+    };
+    $titleId = editorial_safe_substr($cleanHuman((string)$p['title_id']), 190);
+    $titleEn = editorial_safe_substr($cleanHuman((string)($p['title_en'] ?? $titleId)), 190);
+    $excerptId = editorial_safe_substr($cleanHuman((string)($p['excerpt_id'] ?? '')), 300);
+    $excerptEn = editorial_safe_substr($cleanHuman((string)($p['excerpt_en'] ?? $excerptId)), 300);
+    $bodyId = $cleanHuman((string)$p['body_id']);
+    $bodyEn = $cleanHuman((string)($p['body_en'] ?? $bodyId));
     $catTag = strtolower(trim((string)($p['category_tag'] ?? 'wisata')));
-    if (!in_array($catTag, ['wisata', 'hunian', 'kuliner', 'rental', 'tips'], true)) {
+    if (!in_array($catTag, ['wisata', 'hunian', 'kuliner', 'rental', 'olahraga', 'laundry', 'tips'], true)) {
         $catTag = 'wisata';
     }
     $readMin = max(2, min(8, (int)($p['read_minutes'] ?? 3)));
     if ($excerptId === '') {
-        $excerptId = editorial_safe_substr(preg_replace('/\s+/', ' ', $bodyId) ?? $bodyId, 175) . '…';
+        $excerptId = editorial_safe_substr(preg_replace('/\s+/', ' ', $bodyId) ?? $bodyId, 175) . '...';
     }
     if ($excerptEn === '') {
-        $excerptEn = editorial_safe_substr(preg_replace('/\s+/', ' ', $bodyEn) ?? $bodyEn, 175) . '…';
+        $excerptEn = editorial_safe_substr(preg_replace('/\s+/', ' ', $bodyEn) ?? $bodyEn, 175) . '...';
     }
 
     $baseSlug = make_slug($titleId);
     if ($baseSlug === '') {
-        $baseSlug = 'jurnal-vist-' . date('Ymd-His');
+        $baseSlug = 'artikel-vist-' . date('Ymd-His');
     }
-    $slug = editorial_safe_substr($baseSlug, 150) . '-' . date('ymd');
+    $slug = editorial_safe_substr($baseSlug, 150) . '-' . str_replace('-', '', $todayIso);
     $chk = $pdo->prepare('SELECT id FROM vist_editorial_articles WHERE slug = ? LIMIT 1');
     $chk->execute([$slug]);
-    if ($chk->fetchColumn()) {
-        $slug .= '-' . substr(bin2hex(random_bytes(2)), 0, 4);
+    if ($chk->fetch()) {
+        $slug = editorial_safe_substr($baseSlug, 140) . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
     }
 
     $cover = editorial_cover_for_category($catTag);
-    $modelUsed = (string)($res['model_used'] ?? 'gemini-2.5-flash-lite');
-    $srcRef = 'Redaksi VIST · ' . $todayLabel;
-
+    $srcRef = 'Google Trends ID · ' . $todayLabel;
     $ins = $pdo->prepare(
         "INSERT INTO vist_editorial_articles
-         (slug, trend_keyword, trend_traffic, trend_source_ref, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, category_tag, read_minutes, cover_image, model_used, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')"
+        (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', NOW())"
     );
     $ins->execute([
-        $slug, $kw, $traffic, editorial_safe_substr($srcRef, 250),
-        $titleId, $titleEn, $excerptId, $excerptEn, $bodyId, $bodyEn,
-        $catTag, $readMin, $cover, $modelUsed,
+        $slug, $kw, $traffic, $srcRef, $catTag,
+        $titleId, $titleEn, $excerptId, $excerptEn, $bodyId, $bodyEn, $cover, $readMin,
     ]);
 
     return [
         'ok' => true,
+        'id' => (int)$pdo->lastInsertId(),
         'slug' => $slug,
-        'title' => $titleId,
-        'trend' => $kw,
-        'model' => $modelUsed,
-        'notice' => 'Artikel baru berhasil disusun dari tren "' . $kw . '" (' . $modelUsed . ').',
+        'title_id' => $titleId,
+        'trend_keyword' => $kw,
     ];
 }
 
-function editorial_get_latest(PDO $pdo, int $limit = 3): array {
+function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxPerCall = 2): array {
     ensure_editorial_articles_table($pdo);
-    $lim = max(1, min(12, $limit));
-    $st = $pdo->prepare("SELECT * FROM vist_editorial_articles WHERE status = 'published' ORDER BY created_at DESC, id DESC LIMIT ?");
-    $st->bindValue(1, $lim, PDO::PARAM_INT);
-    $st->execute();
-    return $st->fetchAll() ?: [];
+    $todayIso = editorial_today_wib();
+    $todayLabel = date('d M Y');
+    $targetDaily = 10;
+
+    // Count how many Gemini Google Trends articles have already been created today (WIB)
+    $stToday = $pdo->prepare(
+        "SELECT trend_keyword FROM vist_editorial_articles
+         WHERE status = 'published' AND trend_source_ref LIKE 'Google Trends ID%' AND DATE(created_at) = ?"
+    );
+    $stToday->execute([$todayIso]);
+    $todayKeywords = [];
+    foreach ($stToday->fetchAll() as $r) {
+        $todayKeywords[strtolower(trim((string)($r['trend_keyword'] ?? '')))] = true;
+    }
+
+    $alreadyToday = count($todayKeywords);
+    if (!$force && $alreadyToday >= $targetDaily) {
+        return ['ok' => true, 'skipped' => true, 'today_count' => $alreadyToday, 'notice' => '10 artikel tren Gemini hari ini sudah lengkap.'];
+    }
+
+    // Cooldown 45s between incremental batch calls so visitors never trigger overlapping Gemini bursts
+    $lastCallTs = (int)cms_get_setting($pdo, 'editorial_last_batch_ts', '0');
+    if (!$force && $lastCallTs > 0 && (time() - $lastCallTs) < 45) {
+        return ['ok' => true, 'skipped' => true, 'today_count' => $alreadyToday, 'notice' => 'Batch artikel harian sedang diperbarui.'];
+    }
+
+    $cfg = app_config();
+    $apiKey = trim((string)($cfg['gemini_api_key'] ?? ''));
+    if ($apiKey === '' || !function_exists('curl_init') || !function_exists('call_gemini_free_cascade')) {
+        return ['ok' => false, 'error' => 'Gemini API Key belum aktif untuk membuat artikel otomatis.'];
+    }
+
+    if (function_exists('cms_set_setting')) {
+        cms_set_setting($pdo, 'editorial_last_batch_ts', (string)time());
+    }
+
+    $trends = editorial_fetch_google_trends_id();
+    $candidates = editorial_pick_relevant_trends($trends, 20);
+    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash-lite'));
+
+    $created = [];
+    $needed = max(1, min($maxPerCall, $targetDaily - $alreadyToday));
+    foreach ($candidates as $cand) {
+        if (count($created) >= $needed) {
+            break;
+        }
+        $normKw = strtolower(trim((string)($cand['keyword'] ?? '')));
+        if ($normKw === '' || isset($todayKeywords[$normKw])) {
+            continue;
+        }
+        $one = editorial_generate_single_trend_article($pdo, $apiKey, $preferred, $cand, $todayIso, $todayLabel);
+        if (!empty($one['ok'])) {
+            $created[] = $one;
+            $todayKeywords[$normKw] = true;
+        }
+    }
+
+    if (empty($created)) {
+        return ['ok' => false, 'today_count' => $alreadyToday, 'error' => 'Belum ada artikel tren baru yang dapat dibuat saat ini.'];
+    }
+
+    if (function_exists('cms_set_setting')) {
+        cms_set_setting($pdo, 'editorial_last_gen_ts', (string)time());
+    }
+
+    return [
+        'ok' => true,
+        'created_count' => count($created),
+        'today_count' => $alreadyToday + count($created),
+        'target_daily' => $targetDaily,
+        'articles' => $created,
+        'title_id' => $created[0]['title_id'],
+        'slug' => $created[0]['slug'],
+        'trend_keyword' => $created[0]['trend_keyword'],
+    ];
+}
+
+function editorial_get_latest(PDO $pdo, int $limit = 12): array {
+    ensure_editorial_articles_table($pdo);
+    try {
+        $cnt = (int)$pdo->query("SELECT COUNT(*) FROM vist_editorial_articles WHERE status = 'published'")->fetchColumn();
+        if ($cnt < 12) {
+            editorial_seed_initial_articles($pdo);
+        }
+    } catch (Throwable $e) {
+    }
+
+    $limit = max(1, min(30, $limit));
+    $todayIso = editorial_today_wib();
+
+    // 1. Prioritize live Gemini Google Trends articles generated today, then recent Gemini trend articles
+    $stTrend = $pdo->prepare(
+        "SELECT * FROM vist_editorial_articles
+         WHERE status = 'published' AND trend_source_ref LIKE 'Google Trends ID%'
+         ORDER BY (DATE(created_at) = ?) DESC, created_at DESC, id DESC
+         LIMIT 20"
+    );
+    $stTrend->execute([$todayIso]);
+    $trendRows = $stTrend->fetchAll();
+
+    // 2. Fill remaining slots (up to $limit, minimum 10+) with daily-rotated editor-grade articles
+    $usedIds = [];
+    foreach ($trendRows as $tr) {
+        $usedIds[(int)$tr['id']] = true;
+    }
+
+    $stAll = $pdo->query("SELECT * FROM vist_editorial_articles WHERE status = 'published' ORDER BY created_at DESC, id DESC LIMIT 40");
+    $fallbackRows = [];
+    if ($stAll) {
+        foreach ($stAll->fetchAll() as $r) {
+            if (!isset($usedIds[(int)$r['id']])) {
+                $fallbackRows[] = $r;
+            }
+        }
+    }
+
+    if (!empty($fallbackRows)) {
+        try {
+            $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+            $daySeed = ((int)$now->format('Y') * 366) + (int)$now->format('z');
+        } catch (Throwable $e) {
+            $daySeed = (int)date('z');
+        }
+        $offset = $daySeed % count($fallbackRows);
+        $fallbackRows = array_merge(array_slice($fallbackRows, $offset), array_slice($fallbackRows, 0, $offset));
+    }
+
+    $combined = array_merge($trendRows, $fallbackRows);
+    return array_slice($combined, 0, $limit);
 }
 
 function editorial_get_by_slug(PDO $pdo, string $slug): ?array {
@@ -369,6 +620,8 @@ function editorial_category_badge(string $tag, string $lang = 'id'): string {
         'hunian' => $lang === 'en' ? 'Living & Boarding' : 'Hunian & Kos',
         'kuliner' => $lang === 'en' ? 'Food & Souvenirs' : 'Kuliner & Oleh-Oleh',
         'rental' => $lang === 'en' ? 'Transport & Rental' : 'Rental & Transportasi',
+        'olahraga' => $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban',
+        'laundry' => $lang === 'en' ? 'Laundry & Care' : 'Laundry & Perawatan',
         'tips' => $lang === 'en' ? 'Travel Tips' : 'Tips Perjalanan',
         default => $lang === 'en' ? 'Destinations' : 'Wisata Nusantara',
     };

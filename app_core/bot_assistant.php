@@ -86,8 +86,8 @@ function bot_collect_site_context(PDO $pdo, string $q, string $lang): array {
     } elseif (preg_match('/\b(jurnal|artikel|panduan|berita|tren)\b/iu', $low)) {
         $parts[] = $lang === 'en'
             ? 'Read human-curated guides on Indonesian destinations, living tips, souvenirs, and mobility in the VIST Editorial Journal.'
-            : 'Baca artikel panduan wisata Nusantara, hunian, oleh-oleh, dan gaya hidup urban di Jurnal Redaksi VIST.';
-        $links[] = ['label' => $lang === 'en' ? 'Read VIST Journal' : 'Baca Jurnal VIST', 'url' => '/artikel'];
+            : 'Baca artikel panduan wisata Nusantara, hunian, oleh-oleh, dan gaya hidup urban di Artikel VIST.';
+        $links[] = ['label' => $lang === 'en' ? 'Read VIST Articles' : 'Baca Artikel VIST', 'url' => '/artikel'];
     }
 
     if (preg_match('/\b(kos|kost)\b/iu', $low)) {

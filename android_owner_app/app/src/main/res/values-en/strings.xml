@@ -2,13 +2,11 @@
 <resources>
     <string name="app_name">VIST Owner</string>
     <string name="tab_overview">Panel</string>
-    <string name="tab_sports">Padel</string>
-    <string name="tab_laundry">Laundry</string>
-    <string name="tab_frontend">Menu A–Z</string>
-    <string name="tab_properties">Properties</string>
+    <string name="tab_frontend">Menu A-Z</string>
+    <string name="tab_properties">Listings</string>
     <string name="tab_partner">Partners</string>
     <string name="tab_users">Hosts</string>
-    <string name="tab_security">ISO</string>
+    <string name="tab_security">Security</string>
     <string name="menu_refresh">Refresh</string>
     <string name="menu_lock">Lock Screen</string>
     <string name="menu_frontend_hub">Frontend A–Z Control Hub</string>
