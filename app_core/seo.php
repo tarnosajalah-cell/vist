@@ -82,7 +82,7 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="preload" as="style" href="' . $fontUrl . '">' . "\n";
     $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
     $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=123">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=125">' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
@@ -121,6 +121,8 @@ function seo_property_schemas(array $prop, array $photos): array {
     $schemaType = match ((string)($prop['category'] ?? '')) {
         'oleh-oleh' => 'Store',
         'rental' => 'AutoRental',
+        'olahraga-urban' => 'SportsActivityLocation',
+        'laundry' => 'DryCleaningOrLaundry',
         default => 'LodgingBusiness',
     };
     $lodging = [
@@ -191,6 +193,16 @@ function seo_category_default_cover(string $cat, int $seed = 0): string {
             '/assets/cat-rental-mpv-bali.webp',
             '/assets/cat-rental-motor-scooter.webp',
             '/assets/cat-rental-hiace-wisata.webp',
+        ],
+        'olahraga-urban' => [
+            '/assets/sport-padel-bali.webp',
+            '/assets/sport-padel-jakarta.webp',
+            '/assets/sport-minisoccer-turf.webp',
+        ],
+        'laundry' => [
+            '/assets/laundry-hero-studio.webp',
+            '/assets/laundry-steam-press.webp',
+            '/assets/laundry-sneaker-spa.webp',
         ],
         'kos' => ['/assets/card-kos.webp'],
         'apartemen' => ['/assets/hero-apartemen-skyline.webp'],
@@ -296,4 +308,100 @@ function render_verified_security_emblems(string $lang = 'id'): string {
     $out .= '</div>' . "
 ";
     return $out;
+}
+
+
+function render_unified_service_tabs(string $lang = 'id', string $activeSlug = ''): string {
+    $isEn = ($lang === 'en');
+    $items = [
+        ['key' => 'home', 'href' => '/', 'label' => $isEn ? 'All' : 'Semua'],
+        ['key' => 'kos', 'href' => '/kategori/kos', 'label' => $isEn ? 'Boarding' : 'Kos'],
+        ['key' => 'homestay', 'href' => '/kategori/homestay', 'label' => 'Homestay'],
+        ['key' => 'apartemen', 'href' => '/kategori/apartemen', 'label' => $isEn ? 'Apartment' : 'Apartemen'],
+        ['key' => 'penginapan', 'href' => '/kategori/penginapan', 'label' => $isEn ? 'Lodge' : 'Penginapan'],
+        ['key' => 'oleh-oleh', 'href' => '/kategori/oleh-oleh', 'label' => $isEn ? 'Souvenirs' : 'Oleh-Oleh'],
+        ['key' => 'rental', 'href' => '/kategori/rental', 'label' => $isEn ? 'Vehicle Rental' : 'Rental Kendaraan'],
+        ['key' => 'olahraga-urban', 'href' => '/olahraga-urban', 'label' => $isEn ? 'Urban Sports' : 'Olahraga Urban'],
+        ['key' => 'laundry', 'href' => '/laundry', 'label' => 'Laundry'],
+        ['key' => 'artikel', 'href' => '/artikel', 'label' => $isEn ? 'Journal' : 'Jurnal'],
+    ];
+    $aria = $isEn ? 'VIST Categories and Services' : 'Kategori dan Layanan VIST';
+    $out = '<nav class="search-tabs us-subnav-tabs" aria-label="' . e($aria) . '">';
+    foreach ($items as $it) {
+        $isAct = ($activeSlug !== '' && $activeSlug === $it['key']);
+        $out .= '<a class="search-tab' . ($isAct ? ' active' : '') . '" href="' . e($it['href']) . '"' . ($isAct ? ' aria-current="page"' : '') . '>' . e($it['label']) . '</a>';
+    }
+    $out .= '</nav>';
+    return $out;
+}
+
+function render_site_footer(string $lang = 'id', array $cfg = []): string {
+    $isEn = ($lang === 'en');
+    $base = rtrim(seo_base_url(), '/');
+    $year = date('Y');
+    $shareText = $isEn
+        ? 'Discover curated stays, vehicle rentals, urban sports, and laundry across Indonesia: '
+        : 'Temukan kos, homestay, rental kendaraan, olahraga urban, dan laundry pilihan di Indonesia: ';
+    $tweetText = $isEn
+        ? 'VIST, Visit My Indonesia: Curated Stays, Urban Sports & Laundry Directory'
+        : 'VIST, Kunjungi Indonesiaku: Direktori Hunian, Olahraga Urban & Laundry Pilihan';
+
+    $socialsHtml = '';
+    foreach ([
+        'social_instagram' => 'Instagram',
+        'social_tiktok' => 'TikTok',
+        'social_facebook' => ($isEn ? 'Facebook Page' : 'Halaman FB'),
+        'social_youtube' => 'YouTube',
+    ] as $sk => $sl) {
+        $surl = trim((string)($cfg[$sk] ?? ''));
+        if ($surl !== '' && str_starts_with($surl, 'https://')) {
+            $socialsHtml .= '<a class="social-pill" href="' . e($surl) . '" target="_blank" rel="noopener noreferrer">' . e($sl) . '</a>';
+        }
+    }
+
+    $tagline = $isEn
+        ? 'Direct Indonesian directory for stays, souvenirs, vehicle rentals, urban sports, and laundry across 38 provinces with 0% commission.'
+        : 'Direktori langsung hunian, oleh-oleh, rental kendaraan, olahraga urban, dan laundry di 38 provinsi Indonesia tanpa komisi perantara.';
+
+    $html = '<footer class="footer">';
+    $html .= '<div class="container footer-top">';
+    $html .= '<div class="footer-brand-col">';
+    $html .= '<a class="brand" href="/">';
+    $html .= '<span class="brand-dot"></span><span>VIST</span>';
+    $html .= '<span class="brand-sub">' . ($isEn ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku') . '</span>';
+    $html .= '</a>';
+    $html .= '<p class="footer-tagline">' . e($tagline) . '</p>';
+    $html .= '</div>';
+    $html .= '<div class="footer-tags" aria-label="' . ($isEn ? 'Popular categories' : 'Kategori populer') . '">';
+    $html .= '<a class="footer-tag" href="/kategori/kos">' . ($isEn ? 'Boarding Rooms' : 'Kos') . '</a>';
+    $html .= '<a class="footer-tag" href="/kategori/apartemen">' . ($isEn ? 'Apartments' : 'Apartemen') . '</a>';
+    $html .= '<a class="footer-tag" href="/kategori/homestay">Homestay</a>';
+    $html .= '<a class="footer-tag" href="/kategori/penginapan">' . ($isEn ? 'Stays &amp; Villas' : 'Penginapan') . '</a>';
+    $html .= '<a class="footer-tag" href="/kategori/oleh-oleh">' . ($isEn ? 'Souvenir Shops' : 'Toko Oleh-Oleh') . '</a>';
+    $html .= '<a class="footer-tag" href="/kategori/rental">' . ($isEn ? 'Vehicle Rental' : 'Rental Kendaraan') . '</a>';
+    $html .= '<a class="footer-tag" href="/olahraga-urban">' . ($isEn ? 'Urban Sports' : 'Olahraga Urban') . '</a>';
+    $html .= '<a class="footer-tag" href="/laundry">' . ($isEn ? 'Laundry Delivery' : 'Tempat Laundry') . '</a>';
+    $html .= '<a class="footer-tag" href="/artikel">' . ($isEn ? 'Journal' : 'Jurnal') . '</a>';
+    $html .= '<a class="footer-tag" href="/#destinasiNusantara">' . ($isEn ? 'Destinations' : 'Destinasi Nusantara') . '</a>';
+    $html .= '<a class="footer-tag" href="/masuk" data-open-monetize-modal="1">' . ($isEn ? 'List Free' : 'Pasang Iklan Gratis') . '</a>';
+    $html .= '<a class="footer-tag" href="/#pasangIklanSorotan" data-open-monetize-modal="1">' . ($isEn ? 'Featured Ads' : 'Iklan Sorotan') . '</a>';
+    $html .= '</div></div>';
+    $html .= render_verified_security_emblems($lang);
+    $html .= '<div class="container footer-share">';
+    $html .= '<a class="social-pill" href="https://wa.me/?text=' . rawurlencode($shareText . $base . '/') . '" target="_blank" rel="noopener noreferrer">' . ($isEn ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp') . '</a>';
+    $html .= '<a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode($base . '/') . '" target="_blank" rel="noopener noreferrer">Facebook</a>';
+    $html .= '<a class="social-pill" href="https://twitter.com/intent/tweet?text=' . rawurlencode($tweetText) . '&amp;url=' . rawurlencode($base . '/') . '" target="_blank" rel="noopener noreferrer">X</a>';
+    $html .= '<button type="button" class="social-pill" data-copy-link="' . e($base . '/') . '">' . ($isEn ? 'Copy Link' : 'Salin Tautan') . '</button>';
+    $html .= $socialsHtml;
+    $html .= '</div>';
+    $html .= '<div class="container footer-bottom">';
+    $html .= '<div class="footer-copy">&copy; ' . $year . ' <strong>VIST</strong>, ' . ($isEn ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku') . ' (vist.my.id). ' . ($isEn ? 'All rights reserved.' : 'Seluruh hak cipta dilindungi.') . '</div>';
+    $html .= '<nav class="footer-legal" aria-label="' . ($isEn ? 'Legal links' : 'Tautan hukum') . '">';
+    $html .= '<a href="/syarat-ketentuan">' . ($isEn ? 'Terms' : 'Syarat &amp; Ketentuan') . '</a>';
+    $html .= '<a href="/kebijakan-privasi">' . ($isEn ? 'Privacy' : 'Privasi') . '</a>';
+    $html .= '<a href="/disclaimer">Disclaimer</a>';
+    $html .= '<a href="/laporkan">' . ($isEn ? 'Report' : 'Laporkan') . '</a>';
+    $html .= '<a href="/sitemap.xml">Sitemap</a>';
+    $html .= '</nav></div></footer>';
+    return $html;
 }

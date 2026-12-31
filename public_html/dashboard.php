@@ -46,8 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $desc = trim((string)($_POST['description'] ?? ''));
         $suiteFields = extract_property_suite_fields($_POST);
 
-        $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental'];
-        $allowedUnits = ['malam', 'bulan', 'tahun', 'hari', 'jam', 'paket'];
+        $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', 'olahraga-urban', 'laundry'];
+        $allowedUnits = ['malam', 'bulan', 'tahun', 'hari', 'jam', 'paket', 'sesi', 'kg'];
 
         $isAdminHost = (($user['role'] ?? '') === 'admin');
         $targetTier = 'free';
@@ -747,13 +747,19 @@ $recentLogs = $logStmt->fetchAll();
         <div>
           <label class="stat-label" for="f_category">Kategori</label>
           <select id="f_category" class="select" name="category">
-            <?php $curCat = (string)($editProp['category'] ?? 'kos'); ?>
+            <?php
+              $preCat = (string)($_GET['cat'] ?? '');
+              $validPreCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', 'olahraga-urban', 'laundry'];
+              $curCat = (string)($editProp['category'] ?? (in_array($preCat, $validPreCats, true) ? $preCat : 'kos'));
+            ?>
             <option value="kos" <?= $curCat === 'kos' ? 'selected' : '' ?>>Kos</option>
             <option value="homestay" <?= $curCat === 'homestay' ? 'selected' : '' ?>>Homestay</option>
             <option value="apartemen" <?= $curCat === 'apartemen' ? 'selected' : '' ?>>Apartemen</option>
             <option value="penginapan" <?= $curCat === 'penginapan' ? 'selected' : '' ?>>Penginapan</option>
             <option value="oleh-oleh" <?= $curCat === 'oleh-oleh' ? 'selected' : '' ?>>Toko Oleh-Oleh &amp; Kuliner</option>
             <option value="rental" <?= $curCat === 'rental' ? 'selected' : '' ?>>Rental Mobil &amp; Motor</option>
+            <option value="olahraga-urban" <?= $curCat === 'olahraga-urban' ? 'selected' : '' ?>>Olahraga Urban (Padel, Futsal, Gym &amp; Lapangan)</option>
+            <option value="laundry" <?= $curCat === 'laundry' ? 'selected' : '' ?>>Laundry &amp; Dry Clean Antar-Jemput</option>
           </select>
         </div>
         <div>
@@ -796,8 +802,10 @@ $recentLogs = $logStmt->fetchAll();
                 'hunian' => ['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ', 'SNI CHSE', 'Ramah Difabel'],
                 'oleh-oleh' => ['Halal MUI', 'Izin P-IRT / BPOM', 'NIB Terverifikasi', 'Kirim Luar Kota', 'Kemasan Vakum', 'Tester Gratis', 'Parkir Bus Wisata', 'Pembayaran QRIS', 'Oleh-Oleh Khas Daerah', 'Batik & Wastra', 'Kopi & Camilan', 'Buka Setiap Hari', 'SNI CHSE', 'Ramah Difabel'],
                 'rental' => ['Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Antar-Jemput Hotel', 'All-In Supir + BBM', 'Mobil Matic', 'Mobil Manual', 'Motor Matic', 'Hiace / Elf Wisata', 'STNK & Pajak Aktif', 'Asuransi All-Risk', 'Helm SNI & Jas Hujan', 'Unit Bersih & Terawat', 'Layanan Darurat 24 Jam'],
+                'olahraga-urban' => ['Lapangan Indoor', 'Lapangan Outdoor', 'Lampu Malam LED', 'Sewa Raket & Bola', 'Kamar Bilas & Loker', 'Parkir Luas', 'Booking Slot Online', 'Kantin & Cafe', 'Standar Turnamen', 'Pelatih / Sparring', 'Pembayaran QRIS', 'Akses Kursi Roda'],
+                'laundry' => ['Antar-Jemput Gratis', 'Express 3-6 Jam', '1 Mesin 1 Pelanggan', 'Cuci Sepatu & Tas', 'Dry Clean & Jas', 'Setrika Uap', 'Deterjen Hypoallergenic', 'Standar ISO 3758', 'Parfum Premium', 'Timbangan Transparan', 'Pembayaran QRIS', 'Buka Setiap Hari'],
               ];
-              $initFacGroup = $curCat === 'oleh-oleh' ? 'oleh-oleh' : ($curCat === 'rental' ? 'rental' : 'hunian');
+              $initFacGroup = in_array($curCat, ['oleh-oleh', 'rental', 'olahraga-urban', 'laundry'], true) ? $curCat : 'hunian';
               foreach ($chipsByGroup as $grpKey => $grpChips):
                 foreach ($grpChips as $fChip):
             ?>
@@ -812,11 +820,13 @@ $recentLogs = $logStmt->fetchAll();
           </div>
           <div>
             <label class="stat-label" for="f_unit">Per Satuan</label>
-            <?php $defaultUnitByCat = match ($curCat) { 'kos', 'apartemen' => 'bulan', 'oleh-oleh' => 'paket', 'rental' => 'hari', default => 'malam' }; $curUnit = (string)($editProp['price_unit'] ?? $defaultUnitByCat); ?>
+            <?php $defaultUnitByCat = match ($curCat) { 'kos', 'apartemen' => 'bulan', 'oleh-oleh' => 'paket', 'rental' => 'hari', 'olahraga-urban' => 'jam', 'laundry' => 'kg', default => 'malam' }; $curUnit = (string)($editProp['price_unit'] ?? $defaultUnitByCat); ?>
             <select id="f_unit" class="select" name="price_unit">
               <option value="malam" <?= $curUnit === 'malam' ? 'selected' : '' ?>>Malam</option>
               <option value="hari" <?= $curUnit === 'hari' ? 'selected' : '' ?>>Hari (Rental)</option>
-              <option value="jam" <?= $curUnit === 'jam' ? 'selected' : '' ?>>Jam (Rental)</option>
+              <option value="jam" <?= $curUnit === 'jam' ? 'selected' : '' ?>>Jam (Rental / Olahraga)</option>
+              <option value="sesi" <?= $curUnit === 'sesi' ? 'selected' : '' ?>>Sesi / Lapangan (Olahraga)</option>
+              <option value="kg" <?= $curUnit === 'kg' ? 'selected' : '' ?>>Kg / Paket (Laundry)</option>
               <option value="paket" <?= $curUnit === 'paket' ? 'selected' : '' ?>>Paket / Box (Oleh-Oleh)</option>
               <option value="bulan" <?= $curUnit === 'bulan' ? 'selected' : '' ?>>Bulan</option>
               <option value="tahun" <?= $curUnit === 'tahun' ? 'selected' : '' ?>>Tahun</option>
@@ -1352,6 +1362,64 @@ $recentLogs = $logStmt->fetchAll();
       tierBtn: '+ Tambah Armada',
       rowPh: ['Nama Kendaraan (mis. Toyota Avanza Matic / NMAX 155)', 'Kapasitas / Tahun (mis. 7 Kursi · 2024)', 'Tarif Bulanan (opsional)', 'Tarif Mingguan (opsional)', 'Tarif / Hari (Rp)', 'Unit tersedia', 'Layanan (Lepas Kunci / + Supir)', 'Fasilitas unit (AC dingin, helm SNI, antar bandara)'],
       showGender: false, showElec: false, showDepositStay: true
+    },
+    'olahraga-urban': {
+      mainTitle: 'Daftarkan Venue Olahraga Urban',
+      mainSub: 'Tampilkan lapangan Padel, Mini Soccer, Futsal, Tenis, atau Gym Anda dengan sistem direktori transparan & 0% komisi.',
+      titleLbl: 'Nama Venue / Arena Olahraga',
+      titlePh: 'Contoh: Kemang Padel & Urban Sports Arena',
+      landmarkLbl: 'Patokan Terdekat / Kawasan',
+      landmarkPh: 'Contoh: 5 menit dari MRT Cipete Raya · Parkir Luas',
+      facLbl: 'Fasilitas Lapangan & Arena (pisahkan koma)',
+      facPh: 'Lapangan Indoor, Lampu Malam LED, Sewa Raket & Bola, Kamar Bilas & Loker, Parkir Luas',
+      priceLbl: 'Tarif Sewa Mulai (Rp)',
+      pricePh: '250000',
+      descLbl: 'Deskripsi Venue, Jenis Lapangan & Aturan Main',
+      descPh: 'Jelaskan jenis lapangan (Padel/Futsal/Tenis/Gym), jenis permukaan/rumput, jam operasional, aturan reschedule, dan fasilitas pendukung...',
+      specHead: 'Spesifikasi Arena, Jam Buka & Aturan Booking',
+      specSub: 'Menampilkan jumlah lapangan, spesifikasi arena, dan jam operasional venue secara transparan.',
+      roomsLbl: 'Jumlah Lapangan / Studio',
+      sizeLbl: 'Jenis Lapangan & Lantai',
+      sizePh: '4 Court Panoramic Indoor · Rumput FIFA',
+      depositLbl: 'DP / Deposit Booking (Rp)',
+      minStayLbl: 'Min. Durasi Main (Jam)',
+      curfewLbl: 'Jam Operasional Arena',
+      curfewPh: 'Setiap Hari 06.00-23.00 WIB',
+      geoHint: 'Ketuk tombol GPS saat berada di venue agar pemain langsung diarahkan tepat ke gerbang arena.',
+      tierHeadPrefix: 'Daftar Lapangan / Paket Main & Tarif',
+      tierSub: 'Contoh: Court 1 Reguler Rp250.000/jam, Prime Time Malam Rp350.000/jam.',
+      tierBtn: '+ Tambah Lapangan / Paket',
+      rowPh: ['Nama Lapangan / Paket (mis. Court 1 Panoramic)', 'Kapasitas (mis. 4 Pemain / 7v7)', 'Tarif Member Bulanan (opsional)', 'Tarif Paket 10 Jam (opsional)', 'Tarif / Jam (Rp)', 'Slot tersedia', 'Tipe (Indoor / Outdoor)', 'Fasilitas (Lampu LED, sewa raket, kamar bilas)'],
+      showGender: false, showElec: false, showDepositStay: true
+    },
+    laundry: {
+      mainTitle: 'Daftarkan Outlet Laundry & Dry Clean',
+      mainSub: 'Tampilkan layanan laundry kiloan, express, dry clean, dan cuci sepatu Anda langsung ke penghuni kos & wisatawan tanpa komisi.',
+      titleLbl: 'Nama Outlet Laundry',
+      titlePh: 'Contoh: VIST Clean Express & Sneaker Spa Menteng',
+      landmarkLbl: 'Area Jangkauan Antar-Jemput',
+      landmarkPh: 'Contoh: Gratis antar-jemput radius 5 km area Menteng & Sudirman',
+      facLbl: 'Layanan, Standar Kebersihan & Keunggulan (pisahkan koma)',
+      facPh: 'Antar-Jemput Gratis, Express 3-6 Jam, 1 Mesin 1 Pelanggan, Cuci Sepatu & Tas, Standar ISO 3758',
+      priceLbl: 'Tarif Mulai (Rp)',
+      pricePh: '12000',
+      descLbl: 'Deskripsi Layanan, Estimasi Pengerjaan & Garansi',
+      descPh: 'Jelaskan paket cuci kiloan/satuan, layanan express, standar 1 mesin 1 pelanggan, deterjen ramah kulit, dan area antar-jemput...',
+      specHead: 'Profil Outlet, Jam Operasional & Ketentuan Antar-Jemput',
+      specSub: 'Menampilkan standar pengerjaan, jam buka, dan ketentuan minimum order antar-jemput kepada pelanggan.',
+      roomsLbl: 'Jumlah Paket Layanan Utama',
+      sizeLbl: 'Estimasi Pengerjaan',
+      sizePh: 'Reguler 24 Jam · Express 4-6 Jam',
+      depositLbl: 'Biaya Antar-Jemput (Rp, 0 = Gratis)',
+      minStayLbl: 'Min. Order Antar-Jemput (Kg)',
+      curfewLbl: 'Jam Operasional Outlet',
+      curfewPh: 'Setiap Hari 07.00-21.00 WIB',
+      geoHint: 'Ketuk tombol GPS saat berada di outlet agar pelanggan & kurir langsung menemukan lokasi tepat.',
+      tierHeadPrefix: 'Daftar Paket Laundry & Tarif',
+      tierSub: 'Contoh: Cuci Lipat Reguler Rp10.000/kg, Express 6 Jam Rp18.000/kg, Deep Clean Sepatu Rp45.000/pasang.',
+      tierBtn: '+ Tambah Paket Laundry',
+      rowPh: ['Nama Paket (mis. Cuci Setrika Express 6 Jam)', 'Estimasi (mis. Selesai 6 Jam)', 'Paket Langganan Bulanan (opsional)', 'Paket 30 Kg (opsional)', 'Tarif / Kg atau Paket (Rp)', 'Kuota harian', 'Standar (1 Mesin 1 Pelanggan / ISO 3758)', 'Keunggulan (Gratis antar-jemput, setrika uap)'],
+      showGender: false, showElec: false, showDepositStay: true
     }
   };
   function setTxt(id, val){ var el = document.getElementById(id); if (el) el.textContent = val; }
@@ -1367,7 +1435,7 @@ $recentLogs = $logStmt->fetchAll();
   }
   function applyCategoryMode(isUserChange){
     var raw = catSel.value || 'kos';
-    var key = (raw === 'oleh-oleh' || raw === 'rental') ? raw : 'hunian';
+    var key = (raw === 'oleh-oleh' || raw === 'rental' || raw === 'olahraga-urban' || raw === 'laundry') ? raw : 'hunian';
     var c = cfg[key];
     if (!isEdit) setTxt('formMainTitle', c.mainTitle);
     setTxt('formMainSub', c.mainSub);
@@ -1399,6 +1467,8 @@ $recentLogs = $logStmt->fetchAll();
     if (isUserChange && unitSel) {
       if (raw === 'oleh-oleh') unitSel.value = 'paket';
       else if (raw === 'rental') unitSel.value = 'hari';
+      else if (raw === 'olahraga-urban') unitSel.value = 'jam';
+      else if (raw === 'laundry') unitSel.value = 'kg';
       else if (raw === 'kos' || raw === 'apartemen') unitSel.value = 'bulan';
       else unitSel.value = 'malam';
     }
@@ -1406,6 +1476,8 @@ $recentLogs = $logStmt->fetchAll();
     if (rc) {
       if (raw === 'oleh-oleh') rc.textContent = 'Tampilan: Katalog Produk & Paket Oleh-Oleh';
       else if (raw === 'rental') rc.textContent = 'Tampilan: Daftar Armada & Tarif Rental';
+      else if (raw === 'olahraga-urban') rc.textContent = 'Tampilan: Direktori Venue & Slot Olahraga Urban';
+      else if (raw === 'laundry') rc.textContent = 'Tampilan: Direktori Outlet & Paket Laundry';
       else if (raw === 'kos' || raw === 'apartemen') rc.textContent = 'Kalkulator: Sewa Bulanan';
       else rc.textContent = 'Kalkulator: Menginap Harian';
     }

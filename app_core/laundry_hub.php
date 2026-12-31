@@ -13,193 +13,78 @@ require_once __DIR__ . '/security.php';
  * - RFC 5545 (iCalendar .ics export for pickup & delivery reminders)
  */
 
-function laundry_hub_catalog(): array {
-    return [
-        [
-            'slug' => 'kemang-fabric-care-jakarta',
-            'category' => 'dryclean',
-            'cat_label_id' => 'Express & Dry Clean',
-            'cat_label_en' => 'Express & Dry Clean',
-            'name' => 'Kemang Fabric Care & Dry Clean Studio',
-            'city' => 'Jakarta Selatan',
-            'city_slug' => 'jakarta',
-            'address' => 'Jl. Kemang Selatan Raya, Jakarta Selatan',
-            'couriers' => 3,
-            'courier_prefix_id' => 'Kurir Armada',
-            'courier_prefix_en' => 'Courier Fleet',
-            'price_per_kg' => 14000,
-            'pickup_fee' => 0,
-            'min_kg' => 3,
-            'spec_badge' => 'ISO 3758 Textile Care · 1 Mesin 1 Pelanggan',
-            'cover' => '/assets/laundry-dryclean-studio.webp',
-            'desc_id' => 'Perawatan jas, gaun, batik tulis, dan cucian harian dengan sistem 1 mesin 1 pelanggan, pelarut ramah kulit, dan jemput-antar tepat waktu.',
-            'desc_en' => 'Suit, dress, hand-drawn batik, and daily garment care with 1-machine-1-customer hygiene, skin-safe solvents, and scheduled pickup-delivery.',
-            'facilities_id' => ['1 Mesin 1 Pelanggan', 'Solvent Eco-Safe', 'Setrika Uap Boiler', 'Gratis Jemput >= 3kg', 'Tracking Status Real-Time'],
-            'facilities_en' => ['1 Machine 1 Customer', 'Eco-Safe Solvent', 'Boiler Steam Press', 'Free Pickup >= 3kg', 'Real-Time Tracking'],
-            'whatsapp' => '62895422877128',
-        ],
-        [
-            'slug' => 'menteng-daily-wash-steam',
-            'category' => 'kiloan',
-            'cat_label_id' => 'Cuci Lipat & Setrika Uap',
-            'cat_label_en' => 'Wash, Fold & Steam',
-            'name' => 'Menteng Daily Wash & Steam Press',
-            'city' => 'Jakarta Pusat',
-            'city_slug' => 'jakarta',
-            'address' => 'Koridor Menteng – Cikini, Jakarta Pusat',
-            'couriers' => 3,
-            'courier_prefix_id' => 'Kurir Zona',
-            'courier_prefix_en' => 'Zone Courier',
-            'price_per_kg' => 11000,
-            'pickup_fee' => 0,
-            'min_kg' => 3,
-            'spec_badge' => 'Boiler Steam 140°C · Anti-Apek HEPA',
-            'cover' => '/assets/laundry-wash-machines.webp',
-            'desc_id' => 'Layanan cuci kering lipat dan setrika uap higienis untuk penghuni apartemen dan pekerja kantor dengan penjadwalan jemput dua arah otomatis.',
-            'desc_en' => 'Hygienic wash-fold and boiler steam pressing tailored for apartment residents and office professionals with automated two-way pickup.',
-            'facilities_id' => ['Boiler Uap 140°C', 'Pengering Filter HEPA', 'Kemasan Vakum Rapi', 'Kurir Terjadwal WIB', 'Pilihan Tanpa Parfum'],
-            'facilities_en' => ['140°C Boiler Steam', 'HEPA Filtered Dryer', 'Neat Vacuum Pack', 'WIB Scheduled Courier', 'Fragrance-Free Option'],
-            'whatsapp' => '62895422877128',
-        ],
-        [
-            'slug' => 'bsd-urban-shoe-bag-atelier',
-            'category' => 'shoes',
-            'cat_label_id' => 'Sepatu, Tas & Leather Spa',
-            'cat_label_en' => 'Sneakers, Bags & Leather',
-            'name' => 'BSD Urban Shoe & Bag Atelier',
-            'city' => 'Tangerang Selatan',
-            'city_slug' => 'tangerang',
-            'address' => 'The Breeze & Green Office Park, BSD City',
-            'couriers' => 2,
-            'courier_prefix_id' => 'Kurir Care',
-            'courier_prefix_en' => 'Care Courier',
-            'price_per_kg' => 45000,
-            'pickup_fee' => 10000,
-            'min_kg' => 1,
-            'spec_badge' => 'Deep Clean · UV-C Sanitize · Suede Safe',
-            'cover' => '/assets/laundry-sneaker-spa.webp',
-            'desc_id' => 'Perawatan mendalam sneakers, sepatu lari, tas kulit, dan koper dengan pembersih pH netral, sterilisasi UV-C, dan antar-jemput kotak pelindung.',
-            'desc_en' => 'Deep cleaning for sneakers, running shoes, leather bags, and luggage using pH-neutral cleaners, UV-C sanitization, and protective pickup boxes.',
-            'facilities_id' => ['Sterilisasi UV-C', 'Aman Suede & Kulit', 'Unyellowing Midsole', 'Kotak Pelindung Kurir', 'Garansi Bersih 48 Jam'],
-            'facilities_en' => ['UV-C Sanitization', 'Suede & Leather Safe', 'Midsole Unyellowing', 'Protective Courier Box', '48h Clean Guarantee'],
-            'whatsapp' => '62895422877128',
-        ],
-        [
-            'slug' => 'sleman-campus-kos-express',
-            'category' => 'kiloan',
-            'cat_label_id' => 'Kiloan & Kos Express',
-            'cat_label_en' => 'Daily Kilo & Kos Express',
-            'name' => 'Sleman Campus & Kos Express Laundry',
-            'city' => 'Yogyakarta',
-            'city_slug' => 'yogyakarta',
-            'address' => 'Pogung – Ringroad Utara, Depok, Sleman',
-            'couriers' => 4,
-            'courier_prefix_id' => 'Kurir Express',
-            'courier_prefix_en' => 'Express Rider',
-            'price_per_kg' => 8000,
-            'pickup_fee' => 0,
-            'min_kg' => 2,
-            'spec_badge' => 'Anti-Tukar Barcode · Kilat 6 Jam',
-            'cover' => '/assets/laundry-courier-delivery.webp',
-            'desc_id' => 'Solusi laundry harian mahasiswa, penghuni kos, dan wisatawan Jogja dengan label barcode anti-tertukar serta opsi selesai kilat 6 jam.',
-            'desc_en' => 'Daily laundry solution for students, boarding-house residents, and Yogyakarta travelers with anti-mix barcode tags and 6-hour express turnaround.',
-            'facilities_id' => ['Tag Barcode Anti-Tukar', '1 Mesin 1 Nota', 'Opsi Kilat 6 Jam', 'Gratis Jemput Area Kos', 'Air Filtrasi RO'],
-            'facilities_en' => ['Anti-Mix Barcode Tags', '1 Machine 1 Order', '6-Hour Express', 'Free Kos Pickup', 'RO Filtered Water'],
-            'whatsapp' => '62895422877128',
-        ],
-        [
-            'slug' => 'dago-home-textile-bedding',
-            'category' => 'bedding',
-            'cat_label_id' => 'Bedcover, Karpet & Gorden',
-            'cat_label_en' => 'Bedding, Rugs & Curtains',
-            'name' => 'Dago Home Textile & Bedding Care',
-            'city' => 'Bandung',
-            'city_slug' => 'bandung',
-            'address' => 'Jl. Ir. H. Juanda (Dago), Bandung',
-            'couriers' => 2,
-            'courier_prefix_id' => 'Armada Van',
-            'courier_prefix_en' => 'Van Fleet',
-            'price_per_kg' => 18000,
-            'pickup_fee' => 0,
-            'min_kg' => 3,
-            'spec_badge' => 'Ekstraksi Tungau HEPA · Ozone Fresh',
-            'cover' => '/assets/laundry-folded-linen.webp',
-            'desc_id' => 'Spesialis cuci bedcover king size, selimut bulu, karpet rumah, dan gorden dengan mesin kapasitas industri 30 kg serta pengeringan anti-lembap.',
-            'desc_en' => 'Specialists in king-size duvets, blankets, rugs, and curtains using 30kg industrial washers and moisture-controlled ozone drying.',
-            'facilities_id' => ['Mesin Industri 30kg', 'Ekstraksi Tungau HEPA', 'Sanitasi Ozone', 'Armada Van Tertutup', 'Packing Tas Simpan'],
-            'facilities_en' => ['30kg Industrial Drum', 'HEPA Mite Extraction', 'Ozone Sanitization', 'Closed Van Pickup', 'Storage Bag Pack'],
-            'whatsapp' => '62895422877128',
-        ],
-        [
-            'slug' => 'canggu-villa-linen-laundry',
-            'category' => 'linen',
-            'cat_label_id' => 'Villa, Resort & Linen',
-            'cat_label_en' => 'Villa, Resort & Linen',
-            'name' => 'Canggu Villa & Resort Linen Laundry',
-            'city' => 'Badung, Bali',
-            'city_slug' => 'bali',
-            'address' => 'Jl. Raya Canggu – Berawa, Badung, Bali',
-            'couriers' => 3,
-            'courier_prefix_id' => 'Kurir Villa',
-            'courier_prefix_en' => 'Villa Fleet',
-            'price_per_kg' => 16000,
-            'pickup_fee' => 0,
-            'min_kg' => 4,
-            'spec_badge' => 'Hospitality Grade · Sunblock Stain Care',
-            'cover' => '/assets/laundry-folded-linen.webp',
-            'desc_id' => 'Perawatan linen putih hotel/villa, handuk pantai, dan pakaian liburan dengan formulasi khusus penghilang noda tabir surya dan garam laut.',
-            'desc_en' => 'Hospitality-grade care for white villa linens, beach towels, and resort wear with specialized sunscreen and sea-salt stain removal.',
-            'facilities_id' => ['Penghilang Noda Sunblock', 'Linen White Brightener', 'Jemput Pintu Villa', 'Packing Anti-Lembap', 'Bilingual CS'],
-            'facilities_en' => ['Sunscreen Stain Care', 'White Linen Brightener', 'Villa Door Pickup', 'Humidity-Safe Pack', 'Bilingual Support'],
-            'whatsapp' => '62895422877128',
-        ],
-        [
-            'slug' => 'surabaya-purecare-baby-wash',
-            'category' => 'baby',
-            'cat_label_id' => 'Baby Gear & Hypoallergenic',
-            'cat_label_en' => 'Baby Gear & Hypoallergenic',
-            'name' => 'Surabaya PureCare Baby & Stroller Wash',
-            'city' => 'Surabaya',
-            'city_slug' => 'surabaya',
-            'address' => 'Kawasan Pakuwon Indah, Surabaya Barat',
-            'couriers' => 2,
-            'courier_prefix_id' => 'Kurir PureCare',
-            'courier_prefix_en' => 'PureCare Courier',
-            'price_per_kg' => 22000,
-            'pickup_fee' => 0,
-            'min_kg' => 2,
-            'spec_badge' => 'Plant-Based · Zero Parfum · Steam Sterile',
-            'cover' => '/assets/laundry-wash-machines.webp',
-            'desc_id' => 'Cuci pakaian bayi, stroller, car seat, dan kain kulit sensitif memakai deterjen nabati food-grade bebas pewangi sintetis dan uap steril.',
-            'desc_en' => 'Dedicated washing for baby garments, strollers, car seats, and sensitive skin textiles using plant-based fragrance-free detergents and steam sterilization.',
-            'facilities_id' => ['Deterjen Nabati 0% Parfum', 'Uap Steril Anti-Bakteri', 'Aman Kulit Sensitif', 'Jemput Stroller & Car Seat', 'Segel Higienis'],
-            'facilities_en' => ['0% Fragrance Plant Wash', 'Anti-Bacterial Steam', 'Sensitive-Skin Safe', 'Stroller & Car Seat Pickup', 'Hygienic Seal'],
-            'whatsapp' => '62895422877128',
-        ],
-        [
-            'slug' => 'semarang-executive-garment-care',
-            'category' => 'dryclean',
-            'cat_label_id' => 'Express & Dry Clean',
-            'cat_label_en' => 'Express & Dry Clean',
-            'name' => 'Simpang Lima Executive Garment Care',
-            'city' => 'Semarang',
-            'city_slug' => 'semarang',
-            'address' => 'Kawasan Simpang Lima – Pandanaran, Semarang',
-            'couriers' => 3,
-            'courier_prefix_id' => 'Kurir Eksekutif',
-            'courier_prefix_en' => 'Executive Courier',
-            'price_per_kg' => 12500,
-            'pickup_fee' => 0,
-            'min_kg' => 3,
-            'spec_badge' => 'Garment Hanger Delivery · Anti-Kusut',
-            'cover' => '/assets/laundry-dryclean-studio.webp',
-            'desc_id' => 'Laundry kemeja kerja, blazer, batik, dan pakaian dinas dengan pengantaran gantungan anti-kusut terjadwal ke rumah, hotel, atau kantor.',
-            'desc_en' => 'Executive shirt, blazer, batik, and uniform garment care delivered wrinkle-free on hangers directly to homes, hotels, or offices.',
-            'facilities_id' => ['Antar Gantungan Hanger', 'Perawatan Kerah & Manset', 'Jadwal Kantor & Hotel', 'Setrika Uap Presisi', 'Nota Digital ISO'],
-            'facilities_en' => ['Hanger Delivery', 'Collar & Cuff Care', 'Office & Hotel Drops', 'Precision Steam Press', 'ISO Digital Receipt'],
-            'whatsapp' => '62895422877128',
-        ],
-    ];
+function laundry_hub_catalog(?PDO $pdo = null): array {
+    static $cache = null;
+    if ($cache !== null && $pdo === null) {
+        return $cache;
+    }
+    $items = [];
+    try {
+        $conn = $pdo ?? (function_exists('db') ? db() : null);
+        if (!$conn instanceof PDO) {
+            return [];
+        }
+        $st = $conn->query("SELECT p.id, p.slug, p.title, p.city, p.city_slug, p.province, p.landmark, p.price_amount, p.whatsapp, p.facilities, p.description, p.rooms_available, p.is_verified, p.is_featured,
+            (SELECT ph.file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
+            FROM properties p
+            WHERE p.status = 'published' AND p.category = 'laundry'
+            ORDER BY p.is_featured DESC, p.is_verified DESC, p.id DESC
+            LIMIT 60");
+        if ($st) {
+            foreach ($st->fetchAll() as $row) {
+                $hay = strtolower((string)$row['title'] . ' ' . (string)$row['facilities'] . ' ' . (string)$row['description']);
+                $cat = 'kiloan';
+                $labelId = 'Kiloan & Express';
+                $labelEn = 'Daily Kilo & Express';
+                if (str_contains($hay, 'dry clean') || str_contains($hay, 'jas')) {
+                    $cat = 'dryclean'; $labelId = 'Express & Dry Clean'; $labelEn = 'Express & Dry Clean';
+                } elseif (str_contains($hay, 'sepatu') || str_contains($hay, 'sneaker') || str_contains($hay, 'tas')) {
+                    $cat = 'shoes'; $labelId = 'Sepatu & Tas'; $labelEn = 'Shoes & Bags';
+                } elseif (str_contains($hay, 'bedcover') || str_contains($hay, 'karpet') || str_contains($hay, 'gorden')) {
+                    $cat = 'bedding'; $labelId = 'Bedcover & Karpet'; $labelEn = 'Bedding & Rugs';
+                } elseif (str_contains($hay, 'villa') || str_contains($hay, 'linen') || str_contains($hay, 'hotel')) {
+                    $cat = 'linen'; $labelId = 'Villa & Linen'; $labelEn = 'Villa & Linen';
+                } elseif (str_contains($hay, 'bayi') || str_contains($hay, 'baby') || str_contains($hay, 'hipoalergenik')) {
+                    $cat = 'baby'; $labelId = 'Baby & Sensitive'; $labelEn = 'Baby & Sensitive';
+                }
+                $facs = array_values(array_filter(array_map('trim', explode(',', (string)($row['facilities'] ?? '')))));
+                if (empty($facs)) {
+                    $facs = ['Antar-Jemput Terjadwal', 'Mitra Terverifikasi VIST'];
+                }
+                $couriers = max(1, min(8, (int)($row['rooms_available'] ?? 2)));
+                $cover = !empty($row['cover_photo']) ? (string)$row['cover_photo'] : '/assets/laundry-dryclean-studio.webp';
+                $items[] = [
+                    'slug' => (string)$row['slug'],
+                    'category' => $cat,
+                    'cat_label_id' => $labelId,
+                    'cat_label_en' => $labelEn,
+                    'name' => (string)$row['title'],
+                    'city' => (string)$row['city'],
+                    'city_slug' => (string)($row['city_slug'] ?: strtolower(preg_replace('/[^a-z0-9]+/i', '-', (string)$row['city']))),
+                    'address' => trim((string)$row['landmark'] . ', ' . (string)$row['city'] . ', ' . (string)$row['province'], ', '),
+                    'couriers' => $couriers,
+                    'courier_prefix_id' => 'Kurir Armada',
+                    'courier_prefix_en' => 'Courier Fleet',
+                    'price_per_kg' => max(5000, (int)($row['price_amount'] ?? 10000)),
+                    'pickup_fee' => 0,
+                    'min_kg' => 3,
+                    'spec_badge' => !empty($row['is_featured']) ? 'Mitra Sorotan VIST' : (!empty($row['is_verified']) ? 'Mitra Terverifikasi VIST' : 'Mitra Resmi VIST'),
+                    'cover' => $cover,
+                    'desc_id' => (string)$row['description'],
+                    'desc_en' => (string)$row['description'],
+                    'facilities_id' => array_slice($facs, 0, 6),
+                    'facilities_en' => array_slice($facs, 0, 6),
+                    'whatsapp' => (string)($row['whatsapp'] ?? ''),
+                ];
+            }
+        }
+    } catch (Throwable $e) {
+        $items = [];
+    }
+    if ($pdo === null) {
+        $cache = $items;
+    }
+    return $items;
 }
 
 function laundry_hub_find_outlet(string $slug): ?array {

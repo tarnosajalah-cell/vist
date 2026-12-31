@@ -1069,8 +1069,8 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         $linePath = implode(' ', $areaPts);
         $polyPath = '30,118 ' . $linePath . ' 370,118';
 
-        $catColors = ['kos' => '#0D9488', 'homestay' => '#0284C7', 'apartemen' => '#059669', 'penginapan' => '#06B6D4', 'oleh-oleh' => '#D97706', 'rental' => '#4F46E5'];
-        $catLookup = ['kos' => 0, 'homestay' => 0, 'apartemen' => 0, 'penginapan' => 0, 'oleh-oleh' => 0, 'rental' => 0];
+        $catColors = ['kos' => '#0D9488', 'homestay' => '#0284C7', 'apartemen' => '#059669', 'penginapan' => '#06B6D4', 'oleh-oleh' => '#D97706', 'rental' => '#4F46E5', 'olahraga-urban' => '#E11D48', 'laundry' => '#0EA5E9'];
+        $catLookup = ['kos' => 0, 'homestay' => 0, 'apartemen' => 0, 'penginapan' => 0, 'oleh-oleh' => 0, 'rental' => 0, 'olahraga-urban' => 0, 'laundry' => 0];
         foreach ($catStats as $cs) {
             $k = (string)$cs['category'];
             if (isset($catLookup[$k])) {

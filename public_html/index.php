@@ -85,7 +85,7 @@ if (!in_array($facFilter, $allowedFacFilters, true)) {
     $facFilter = '';
 }
 
-$allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental'];
+$allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', 'olahraga-urban', 'laundry'];
 if (!in_array($cat, $allowedCats, true)) {
     $cat = '';
 }
@@ -631,13 +631,13 @@ $schemas = [
     <form class="search-panel" method="get" action="/">
       <nav class="search-tabs" aria-label="Kategori hunian">
         <a class="search-tab <?= $isAllTab ? 'active' : '' ?>" href="<?= $citySlug !== '' ? '/lokasi/' . e($citySlug) : '/' ?>"><?= e(t('btn_all')) ?></a>
-        <?php foreach ($allowedCats as $c):
+        <?php foreach (['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental'] as $c):
           $tabHref = $citySlug !== '' ? '/?cat=' . rawurlencode($c) . '&city_slug=' . rawurlencode($citySlug) : '/kategori/' . rawurlencode($c);
         ?>
           <a class="search-tab <?= $cat === $c ? 'active' : '' ?>" href="<?= e($tabHref) ?>"><?= e(seo_category_label($c)) ?></a>
         <?php endforeach; ?>
-        <a class="search-tab" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-        <a class="search-tab" href="/laundry">Laundry</a>
+        <a class="search-tab <?= $cat === 'olahraga-urban' ? 'active' : '' ?>" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
+        <a class="search-tab <?= $cat === 'laundry' ? 'active' : '' ?>" href="/laundry">Laundry</a>
         <a class="search-tab" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
       </nav>
       <div class="search-grid">
@@ -2213,59 +2213,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
 </div>
 <?php endif; ?>
 
-<footer class="footer">
-  <div class="container footer-top">
-    <div class="footer-brand-col">
-      <a class="brand" href="/">
-        <span class="brand-dot"></span>
-        <span>VIST</span>
-        <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
-      </a>
-      <p class="footer-tagline"><?= $lang === 'en'
-        ? 'Direct Indonesian directory for boarding rooms, apartments, homestays, and stays across 38 provinces with 0% booking commission.'
-        : 'Direktori langsung kos, apartemen, homestay, dan penginapan di 38 provinsi Indonesia tanpa komisi perantara.' ?></p>
-    </div>
-    <div class="footer-tags" aria-label="<?= $lang === 'en' ? 'Popular categories' : 'Kategori populer' ?>">
-      <a class="footer-tag" href="/kategori/kos"><?= $lang === 'en' ? 'Boarding Rooms' : 'Kos' ?></a>
-      <a class="footer-tag" href="/kategori/apartemen"><?= $lang === 'en' ? 'Apartments' : 'Apartemen' ?></a>
-      <a class="footer-tag" href="/kategori/homestay">Homestay</a>
-      <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
-        <a class="footer-tag" href="/kategori/oleh-oleh"><?= $lang === 'en' ? 'Souvenir Shops' : 'Toko Oleh-Oleh' ?></a>
-        <a class="footer-tag" href="/kategori/rental"><?= $lang === 'en' ? 'Vehicle Rental' : 'Rental Kendaraan' ?></a>
-        <a class="footer-tag" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-        <a class="footer-tag" href="/laundry"><?= $lang === 'en' ? 'Laundry Delivery' : 'Tempat Laundry' ?></a>
-      <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
-      <a class="footer-tag" href="/masuk" data-open-monetize-modal="1"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
-      <a class="footer-tag" href="/#pasangIklanSorotan" data-open-monetize-modal="1"><?= $lang === 'en' ? 'Featured Ads' : 'Iklan Sorotan' ?></a>
-    </div>
-  </div>
-
-  <?= render_verified_security_emblems($lang) ?>
-
-  <div class="container footer-share">
-    <a class="social-pill" href="https://wa.me/?text=<?= rawurlencode(($lang === 'en' ? 'Discover curated stays, homestays, and apartments across Indonesia — ' : 'Temukan kos, homestay, apartemen, dan penginapan pilihan di Indonesia: ') . $base . '/') ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp' ?></a>
-    <a class="social-pill" href="https://www.facebook.com/sharer/sharer.php?u=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">Facebook</a>
-    <a class="social-pill" href="https://twitter.com/intent/tweet?text=<?= rawurlencode($lang === 'en' ? 'VIST — Visit My Indonesia: Curated Stays, Homestays & Apartments' : 'VIST, Kunjungi Indonesiaku: Direktori Penginapan & Homestay Pilihan') ?>&amp;url=<?= rawurlencode($base . '/') ?>" target="_blank" rel="noopener noreferrer">X</a>
-    <button type="button" class="social-pill" data-copy-link="<?= e($base . '/') ?>"><?= $lang === 'en' ? 'Copy Link' : 'Salin Tautan' ?></button>
-    <?php foreach (['social_instagram' => 'Instagram', 'social_tiktok' => 'TikTok', 'social_facebook' => ($lang === 'en' ? 'Facebook Page' : 'Halaman FB'), 'social_youtube' => 'YouTube'] as $sk => $sl):
-      $surl = trim((string)($cfg[$sk] ?? ''));
-      if ($surl !== '' && str_starts_with($surl, 'https://')): ?>
-        <a class="social-pill" href="<?= e($surl) ?>" target="_blank" rel="noopener noreferrer"><?= e($sl) ?></a>
-    <?php endif; endforeach; ?>
-  </div>
-  <div class="container footer-bottom">
-    <div class="footer-copy">
-      &copy; <?= date('Y') ?> <strong>VIST</strong> — <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?> (vist.my.id). <?= $lang === 'en' ? 'All rights reserved.' : 'Seluruh hak cipta dilindungi.' ?>
-    </div>
-    <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
-      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat &amp; Ketentuan' ?></a>
-      <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
-      <a href="/disclaimer">Disclaimer</a>
-      <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>
-      <a href="/sitemap.xml">Sitemap</a>
-    </nav>
-  </div>
-</footer>
+<?= render_site_footer($lang, $cfg ?? []) ?>
 
 <script id="vistSuggestData" type="application/json"><?= json_encode(build_autocomplete_items($locations, $lang), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 

@@ -106,7 +106,7 @@ function bot_collect_site_context(PDO $pdo, string $q, string $lang): array {
 
         $sql = "SELECT title, slug, category, city, province, price_amount, price_unit, is_verified
                 FROM properties
-                WHERE status = 'published' AND category IN ('kos','apartemen','homestay','penginapan','oleh-oleh','rental')";
+                WHERE status = 'published' AND category IN ('kos','apartemen','homestay','penginapan','oleh-oleh','rental','olahraga-urban','laundry')";
         $params = [];
         if ($catFilter !== '') {
             $sql .= ' AND category = ?';

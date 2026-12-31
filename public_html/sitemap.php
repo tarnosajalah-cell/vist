@@ -36,7 +36,7 @@ foreach (['syarat-ketentuan', 'kebijakan-privasi', 'disclaimer', 'laporkan'] as 
     echo "  </url>\n";
 }
 
-foreach (['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental'] as $cat) {
+foreach (['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', 'olahraga-urban', 'laundry'] as $cat) {
     echo "  <url>\n";
     echo '    <loc>' . e($base . '/kategori/' . $cat) . "</loc>\n";
     echo '    <lastmod>' . $today . "</lastmod>\n";

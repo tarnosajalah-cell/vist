@@ -599,47 +599,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   </article>
 </main>
 
-<footer class="footer">
-  <div class="container footer-top">
-    <div class="footer-brand-col">
-      <a class="brand" href="/">
-        <span class="brand-dot"></span>
-        <span>VIST</span>
-        <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
-      </a>
-      <p class="footer-tagline"><?= $lang === 'en'
-        ? 'Direct Indonesian directory for boarding rooms, apartments, homestays, and stays across 38 provinces with 0% booking commission.'
-        : 'Direktori langsung kos, apartemen, homestay, dan penginapan di 38 provinsi Indonesia tanpa komisi perantara.' ?></p>
-    </div>
-    <div class="footer-tags" aria-label="<?= $lang === 'en' ? 'Popular categories' : 'Kategori populer' ?>">
-      <a class="footer-tag" href="/kategori/kos"><?= $lang === 'en' ? 'Boarding Rooms' : 'Kos' ?></a>
-      <a class="footer-tag" href="/kategori/apartemen"><?= $lang === 'en' ? 'Apartments' : 'Apartemen' ?></a>
-      <a class="footer-tag" href="/kategori/homestay">Homestay</a>
-      <a class="footer-tag" href="/kategori/penginapan"><?= $lang === 'en' ? 'Stays & Villas' : 'Penginapan' ?></a>
-        <a class="footer-tag" href="/kategori/oleh-oleh"><?= $lang === 'en' ? 'Souvenir Shops' : 'Toko Oleh-Oleh' ?></a>
-        <a class="footer-tag" href="/kategori/rental"><?= $lang === 'en' ? 'Vehicle Rental' : 'Rental Kendaraan' ?></a>
-        <a class="footer-tag" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-        <a class="footer-tag" href="/laundry"><?= $lang === 'en' ? 'Laundry Delivery' : 'Tempat Laundry' ?></a>
-      <a class="footer-tag" href="/#destinasiNusantara"><?= $lang === 'en' ? 'Destinations' : 'Destinasi Nusantara' ?></a>
-      <a class="footer-tag" href="/masuk"><?= $lang === 'en' ? 'List Free' : 'Pasang Iklan Gratis' ?></a>
-    </div>
-  </div>
-
-  <?= render_verified_security_emblems($lang) ?>
-
-  <div class="container footer-bottom">
-    <div class="footer-copy">
-      &copy; <?= date('Y') ?> <strong>VIST</strong>, <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?> (vist.my.id). <?= $lang === 'en' ? 'All rights reserved.' : 'Seluruh hak cipta dilindungi.' ?>
-    </div>
-    <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
-      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat &amp; Ketentuan' ?></a>
-      <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
-      <a href="/disclaimer">Disclaimer</a>
-      <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>
-      <a href="/sitemap.xml">Sitemap</a>
-    </nav>
-  </div>
-</footer>
+<?= render_site_footer($lang, $cfg ?? []) ?>
 
 <script src="/assets/app.js?v=102" defer></script>
 </body>

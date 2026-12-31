@@ -10,7 +10,7 @@ function ensure_property_suite_schema(PDO $pdo): void {
         return;
     }
     try {
-        if (function_exists('cms_get_setting') && cms_get_setting($pdo, 'suite_schema_ver', '') === 'v10_48_0') {
+        if (function_exists('cms_get_setting') && cms_get_setting($pdo, 'suite_schema_ver', '') === 'v10_61_0') {
             $ready = true;
             return;
         }
@@ -22,11 +22,11 @@ function ensure_property_suite_schema(PDO $pdo): void {
             }
         }
         try {
-            $pdo->exec("ALTER TABLE properties MODIFY COLUMN category ENUM('kos','homestay','apartemen','penginapan','oleh-oleh','rental') NOT NULL");
+            $pdo->exec("ALTER TABLE properties MODIFY COLUMN category ENUM('kos','homestay','apartemen','penginapan','oleh-oleh','rental','olahraga-urban','laundry') NOT NULL");
         } catch (Throwable $eCat) {
         }
         try {
-            $pdo->exec("ALTER TABLE properties MODIFY COLUMN price_unit ENUM('malam','bulan','tahun','hari','jam','paket') NOT NULL DEFAULT 'bulan'");
+            $pdo->exec("ALTER TABLE properties MODIFY COLUMN price_unit ENUM('malam','bulan','tahun','hari','jam','paket','sesi','kg') NOT NULL DEFAULT 'bulan'");
         } catch (Throwable $eUnit) {
         }
         if (!isset($cols['kos_gender'])) {
@@ -147,7 +147,7 @@ function ensure_property_suite_schema(PDO $pdo): void {
         }
 
         if (function_exists('cms_set_setting')) {
-            cms_set_setting($pdo, 'suite_schema_ver', 'v10_48_0');
+            cms_set_setting($pdo, 'suite_schema_ver', 'v10_61_0');
         }
         $ready = true;
     } catch (Throwable $e) {

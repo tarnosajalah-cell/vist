@@ -15,34 +15,41 @@ $lang = current_lang();
 $base = seo_base_url();
 $user = current_user();
 $csrfToken = csrf_token();
-$catalog = urban_sports_catalog();
+$pdo = null;
+try {
+    $pdo = db();
+    ensure_urban_sports_tables($pdo);
+} catch (Throwable $e) {
+    error_log('VIST olahraga.php db: ' . $e->getMessage());
+}
+$catalog = urban_sports_catalog($pdo);
 
 $reqVenueSlug = strtolower(trim((string)($_GET['venue'] ?? '')));
-$activeVenue = urban_sports_find_venue($reqVenueSlug) ?? $catalog[0];
+$activeVenue = !empty($catalog) ? (urban_sports_find_venue($reqVenueSlug) ?? $catalog[0]) : null;
 
 $todayDt = new DateTimeImmutable('today', urban_sports_tz());
 $todayIso = $todayDt->format('Y-m-d');
 $maxIso = $todayDt->modify('+30 days')->format('Y-m-d');
 $initialSchedule = [
-    'venue_slug' => $activeVenue['slug'],
+    'venue_slug' => $activeVenue ? (string)$activeVenue['slug'] : '',
     'date' => $todayIso,
-    'courts' => (int)$activeVenue['courts'],
-    'open_hour' => (int)$activeVenue['open_hour'],
-    'close_hour' => (int)$activeVenue['close_hour'],
-    'summary' => ['available' => 0, 'booked' => 0, 'total_courts' => (int)$activeVenue['courts']],
+    'courts' => $activeVenue ? (int)$activeVenue['courts'] : 0,
+    'open_hour' => $activeVenue ? (int)$activeVenue['open_hour'] : 6,
+    'close_hour' => $activeVenue ? (int)$activeVenue['close_hour'] : 22,
+    'summary' => ['available' => 0, 'booked' => 0, 'total_courts' => $activeVenue ? (int)$activeVenue['courts'] : 0],
     'slots' => [],
     'open_plays' => [],
     'waitlist' => [],
     'reviews' => [],
-    'rating_avg' => 4.9,
+    'rating_avg' => 0,
     'rating_count' => 0,
 ];
-try {
-    $pdo = db();
-    ensure_urban_sports_tables($pdo);
-    $initialSchedule = urban_sports_get_schedule($pdo, $activeVenue, $todayIso);
-} catch (Throwable $e) {
-    error_log('VIST olahraga.php fallback: ' . $e->getMessage());
+if ($pdo instanceof PDO && $activeVenue !== null) {
+    try {
+        $initialSchedule = urban_sports_get_schedule($pdo, $activeVenue, $todayIso);
+    } catch (Throwable $e) {
+        error_log('VIST olahraga.php schedule fallback: ' . $e->getMessage());
+    }
 }
 
 $pageTitle = $lang === 'en'
@@ -51,8 +58,8 @@ $pageTitle = $lang === 'en'
 $pageDesc = $lang === 'en'
     ? 'Book padel, mini soccer, bouldering, badminton, skatepark, indoor cycling, tennis, and archery arenas across Indonesia with ISO anti-conflict scheduling.'
     : 'Booking lapangan padel, mini soccer, wall climbing, badminton, skatepark, indoor cycling, tenis, dan panahan urban di Indonesia dengan penjadwalan otomatis anti-bentrok standar ISO.';
-$canonicalUrl = $base . '/olahraga-urban' . ($reqVenueSlug !== '' && $reqVenueSlug === $activeVenue['slug'] ? '/' . $activeVenue['slug'] : '');
-$ogImg = $base . $activeVenue['cover'];
+$canonicalUrl = $base . '/olahraga-urban' . ($activeVenue !== null && $reqVenueSlug !== '' && $reqVenueSlug === $activeVenue['slug'] ? '/' . $activeVenue['slug'] : '');
+$ogImg = $base . ($activeVenue !== null ? $activeVenue['cover'] : '/assets/sport-padel-jakarta.webp');
 
 $schemas = [
     [
@@ -83,8 +90,8 @@ $schemas = [
 ];
 
 $sportFilters = [
-    ['key' => 'all', 'label' => $lang === 'en' ? 'All Sports (10)' : 'Semua Wahana (10)'],
-    ['key' => 'padel', 'label' => 'Padel · Trending (3)'],
+    ['key' => 'all', 'label' => ($lang === 'en' ? 'All Sports (' : 'Semua Wahana (') . count($catalog) . ')'],
+    ['key' => 'padel', 'label' => 'Padel'],
     ['key' => 'minisoccer', 'label' => 'Mini Soccer'],
     ['key' => 'climbing', 'label' => 'Climbing'],
     ['key' => 'badminton', 'label' => 'Badminton'],
@@ -132,12 +139,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
 </header>
 
 <main id="mainContent" class="container us-main">
-  <nav class="search-tabs us-subnav-tabs" aria-label="<?= $lang === 'en' ? 'VIST Services' : 'Layanan VIST' ?>">
-    <a class="search-tab" href="/"><?= $lang === 'en' ? 'All Stays' : 'Beranda' ?></a>
-    <a class="search-tab active" href="/olahraga-urban" aria-current="page"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-    <a class="search-tab" href="/laundry">Laundry</a>
-    <a class="search-tab" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
-  </nav>
+  <?= render_unified_service_tabs($lang, 'olahraga-urban') ?>
   <section class="us-hero" aria-labelledby="usHeroTitle">
     <div class="us-hero-copy">
       <div class="us-kicker">
@@ -156,7 +158,11 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
             : 'Pesan lapangan padel, mini soccer FIFA, wall climbing, badminton BWF, skatepark, studio cycling, tenis malam, dan panahan urban di Indonesia dengan penguncian slot atomik, hitung patungan otomatis, cari teman sparring, dan ekspor kalender instan.' ?>
       </p>
       <div class="us-hero-actions">
-        <a class="btn btn-primary" href="#usSchedulerSection"><?= $lang === 'en' ? 'Open Live Schedule Matrix' : 'Buka Matriks Jadwal Live' ?></a>
+        <?php if ($activeVenue !== null): ?>
+          <a class="btn btn-primary" href="#usSchedulerSection"><?= $lang === 'en' ? 'Open Live Schedule Matrix' : 'Buka Matriks Jadwal Live' ?></a>
+        <?php else: ?>
+          <a class="btn btn-primary" href="<?= $user ? '/dashboard?cat=olahraga-urban' : '/masuk' ?>"><?= $lang === 'en' ? 'List Your Sports Venue' : 'Pasang Iklan Venue' ?></a>
+        <?php endif; ?>
         <button type="button" class="btn" id="usOpenLookupBtn"><?= $lang === 'en' ? 'Verify / Cancel Booking' : 'Cek / Batalkan Booking' ?></button>
       </div>
     </div>
@@ -171,14 +177,15 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     </div>
   </section>
 
-  <section class="us-gallery-strip" aria-label="<?= $lang === 'en' ? 'Real urban sports arena photography' : 'Galeri foto nyata arena olahraga urban' ?>">
-    <figure class="us-gal-item"><img src="/assets/sport-padel-jakarta.webp" alt="Padel Kaca Panoramik Jakarta" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Panoramik</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/sport-minisoccer-turf.webp" alt="Mini Soccer Turf FIFA Quality Pro" loading="eager" decoding="async" width="480" height="270"><figcaption>Mini Soccer FIFA</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/sport-padel-indoor-bsd.webp" alt="Klub Padel Indoor Panoramik BSD" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Indoor BSD</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/sport-badminton-hall.webp" alt="GOR Badminton Karpet Vinyl BWF" loading="eager" decoding="async" width="480" height="270"><figcaption>Badminton BWF</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/sport-padel-bali.webp" alt="Lapangan Padel Kanopi Tropis Canggu Bali" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Tropis Bali</figcaption></figure>
+  <section class="us-gallery-strip" aria-label="<?= $lang === 'en' ? 'Urban sports category showcase' : 'Kategori wahana olahraga urban' ?>">
+    <figure class="us-gal-item"><img src="/assets/sport-padel-jakarta.webp" alt="Ilustrasi Padel Kaca Panoramik" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Panoramik</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-minisoccer-turf.webp" alt="Ilustrasi Mini Soccer Turf" loading="eager" decoding="async" width="480" height="270"><figcaption>Mini Soccer</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-padel-indoor-bsd.webp" alt="Ilustrasi Padel Indoor" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Indoor</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-badminton-hall.webp" alt="Ilustrasi Lapangan Badminton" loading="eager" decoding="async" width="480" height="270"><figcaption>Badminton</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/sport-padel-bali.webp" alt="Ilustrasi Lapangan Padel Outdoor" loading="eager" decoding="async" width="480" height="270"><figcaption>Padel Outdoor</figcaption></figure>
   </section>
 
+  <?php if ($activeVenue !== null): ?>
   <section class="us-catalog-section" aria-labelledby="usCatalogHeading">
     <div class="us-section-head">
       <div>
@@ -400,6 +407,79 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       <div id="usReviewsList" class="us-reviews-list"></div>
     </div>
   </section>
+
+  <?php else: ?>
+  <section class="us-empty-state" aria-labelledby="usEmptyHeading">
+    <div class="us-empty-badge"><?= $lang === 'en' ? 'OPEN FOR OFFICIAL TENANTS · 0% COMMISSION' : 'TERBUKA UNTUK MITRA RESMI · 0% KOMISI' ?></div>
+    <h2 id="usEmptyHeading"><?= $lang === 'en' ? 'No Urban Sports Venues Listed Yet' : 'Belum Ada Venue Olahraga Urban Terdaftar' ?></h2>
+    <p><?= $lang === 'en'
+      ? 'This directory is intentionally kept clean so only verified, official venue owners list their own padel, mini soccer, futsal, badminton, tennis, climbing, or gym arenas under standard VIST listing rules.'
+      : 'Direktori ini sengaja dikosongkan agar hanya pemilik atau pengelola resmi yang mendaftarkan sendiri venue padel, mini soccer, futsal, badminton, tenis, panjat dinding, atau gym sesuai aturan pasang iklan VIST.' ?></p>
+    <div class="us-empty-actions">
+      <a class="btn btn-primary" href="<?= $user ? '/dashboard?cat=olahraga-urban' : '/masuk' ?>"><?= $lang === 'en' ? 'List Your Venue Now' : 'Pasang Iklan Venue Sekarang' ?></a>
+      <a class="btn btn-ghost" href="/syarat-ketentuan"><?= $lang === 'en' ? 'Read Listing Rules' : 'Baca Aturan Pasang Iklan' ?></a>
+    </div>
+  </section>
+  <?php endif; ?>
+
+  <?php if ($activeVenue !== null): ?>
+  <section class="us-partner-section" aria-labelledby="partnerDirHeading">
+    <?php
+      $partnerAds = [];
+      try {
+          $stPart = $pdo->prepare("SELECT p.id, p.slug, p.title, p.city, p.province, p.landmark, p.price_amount, p.price_unit, p.is_verified, p.is_featured,
+              (SELECT ph.file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
+              FROM properties p
+              WHERE p.status = 'published' AND p.category = :cat
+              ORDER BY p.is_featured DESC, p.is_verified DESC, p.id DESC
+              LIMIT 12");
+          $stPart->execute([':cat' => 'olahraga-urban']);
+          $partnerAds = $stPart->fetchAll();
+      } catch (Throwable $ePart) {
+          $partnerAds = [];
+      }
+      $pasangHref = $user ? '/dashboard?cat=olahraga-urban' : '/masuk';
+    ?>
+    <div class="us-partner-cta">
+      <div class="us-partner-cta-copy">
+        <span class="us-iso-tag"><?= $lang === 'en' ? '0% COMMISSION · SAME VIST AD RULES' : '0% KOMISI · ATURAN PASANG IKLAN RESMI VIST' ?></span>
+        <h2 id="partnerDirHeading"><?= $lang === 'en' ? 'Own a Padel, Futsal, Tennis, or Gym Venue? List on VIST' : 'Punya Venue Padel, Futsal, Tenis, atau Gym? Pasang Iklan di VIST' ?></h2>
+        <p><?= $lang === 'en' ? 'Fully integrated with official VIST listing rules: free registration, admin verification, direct 0% commission WhatsApp inquiries, and optional Featured Ads.' : 'Terintegrasi penuh dengan aturan pasang iklan resmi VIST: pendaftaran gratis, verifikasi & moderasi admin, kontak WhatsApp langsung 0% komisi, serta opsi Iklan Sorotan.' ?></p>
+      </div>
+      <div class="us-partner-cta-actions">
+        <a class="btn btn-primary" href="<?= e($pasangHref) ?>"><?= $lang === 'en' ? 'List Your Venue' : 'Pasang Iklan Venue' ?></a>
+        <a class="btn btn-ghost" href="/syarat-ketentuan"><?= $lang === 'en' ? 'Listing Rules' : 'Aturan Pasang Iklan' ?></a>
+      </div>
+    </div>
+    <?php if (!empty($partnerAds)): ?>
+      <div class="us-partner-head">
+        <h3><?= $lang === 'en' ? 'Verified Urban Sports Partner Listings' : 'Direktori Mitra Olahraga Urban Terverifikasi' ?></h3>
+        <span class="us-partner-count"><?= count($partnerAds) ?> <?= $lang === 'en' ? 'verified listings' : 'iklan aktif' ?></span>
+      </div>
+      <div class="us-partner-grid">
+        <?php foreach ($partnerAds as $ad):
+          $adImg = !empty($ad['cover_photo']) ? (string)$ad['cover_photo'] : seo_category_default_cover('olahraga-urban', (int)$ad['id']);
+        ?>
+          <a class="us-partner-card" href="/properti/<?= e((string)$ad['slug']) ?>">
+            <div class="us-partner-media">
+              <img src="<?= e($adImg) ?>" alt="<?= e((string)$ad['title']) ?>" loading="lazy" decoding="async">
+              <?php if (!empty($ad['is_featured'])): ?>
+                <span class="us-partner-badge is-feat"><?= $lang === 'en' ? 'Featured' : 'Sorotan' ?></span>
+              <?php elseif (!empty($ad['is_verified'])): ?>
+                <span class="us-partner-badge"><?= $lang === 'en' ? 'Verified' : 'Terverifikasi' ?></span>
+              <?php endif; ?>
+            </div>
+            <div class="us-partner-body">
+              <div class="us-partner-loc"><?= e((string)$ad['city']) ?>, <?= e((string)$ad['province']) ?></div>
+              <h4><?= e((string)$ad['title']) ?></h4>
+              <div class="us-partner-price">Rp<?= number_format((int)$ad['price_amount'], 0, ',', '.') ?> <span>/ <?= e((string)$ad['price_unit']) ?></span></div>
+            </div>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
 </main>
 
 <div id="usLookupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="usLookupTitle">
@@ -447,20 +527,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   </div>
 </div>
 
-<footer class="footer">
-  <?= render_verified_security_emblems($lang) ?>
-  <div class="container footer-bottom">
-    <div class="footer-copy"><strong>VIST</strong> · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></div>
-    <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
-      <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
-      <a href="/laundry">Laundry</a>
-      <a href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
-      <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
-      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat &amp; Ketentuan' ?></a>
-      <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>
-    </nav>
-  </div>
-</footer>
+<?= render_site_footer($lang, $cfg ?? []) ?>
 
 <nav id="mobileAppNav" class="mobile-app-nav" aria-label="<?= $lang === 'en' ? 'Bottom navigation' : 'Navigasi bawah' ?>">
   <a class="mnav-item" href="/">
@@ -479,18 +546,18 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
     <span><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></span>
   </a>
-  <a class="mnav-item" href="<?= $user ? '/dashboard' : '/masuk' ?>">
+  <a class="mnav-item" href="<?= $user ? '/dashboard?cat=olahraga-urban' : '/masuk' ?>">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-    <span><?= $user ? e(t('btn_dashboard')) : ($lang === 'en' ? 'Account' : 'Masuk') ?></span>
+    <span><?= $lang === 'en' ? 'List Ad' : 'Pasang' ?></span>
   </a>
 </nav>
 
 <script id="usBootstrapData" type="application/json"><?= json_encode([
     'lang' => $lang,
-    'activeSlug' => $activeVenue['slug'],
+    'activeSlug' => $activeVenue !== null ? $activeVenue['slug'] : '',
     'catalog' => $catalog,
     'initialSchedule' => $initialSchedule,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/assets/urban-sports.js?v=1" defer></script>
+<script src="/assets/urban-sports.js?v=2" defer></script>
 </body>
 </html>

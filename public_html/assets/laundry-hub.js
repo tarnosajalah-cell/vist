@@ -617,7 +617,9 @@
     });
   }
 
-  applyOutletHeader();
-  renderMatrix();
-  renderReviews();
+  if (catalog.length > 0 && state.outletSlug) {
+    applyOutletHeader();
+    renderMatrix();
+    renderReviews();
+  }
 })();

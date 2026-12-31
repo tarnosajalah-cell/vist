@@ -689,8 +689,10 @@
     });
   }
 
-  // Initial render
-  applyVenueHeader();
-  renderMatrix();
-  renderCommunity();
+  // Initial render (safe when catalog is empty / tenant-ready)
+  if (catalog.length > 0 && state.venueSlug) {
+    applyVenueHeader();
+    renderMatrix();
+    renderCommunity();
+  }
 })();

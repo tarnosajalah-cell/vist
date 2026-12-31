@@ -623,20 +623,7 @@ if ($article) {
     </div>
   <?php endif; ?>
 </main>
-<footer class="footer">
-  <?= render_verified_security_emblems($lang) ?>
-  <div class="container footer-bottom">
-    <div class="footer-copy"><strong>VIST</strong> · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></div>
-    <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
-      <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
-      <a href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-      <a href="/laundry">Laundry</a>
-      <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
-      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat' ?></a>
-      <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>
-    </nav>
-  </div>
-</footer>
+<?= render_site_footer($lang, $cfg ?? []) ?>
 <script src="/assets/app.js?v=102" defer></script>
 </body>
 </html>

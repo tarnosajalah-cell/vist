@@ -15,32 +15,39 @@ $lang = current_lang();
 $base = seo_base_url();
 $user = current_user();
 $csrfToken = csrf_token();
-$catalog = laundry_hub_catalog();
+$pdo = null;
+try {
+    $pdo = db();
+    ensure_laundry_tables($pdo);
+} catch (Throwable $e) {
+    error_log('VIST laundry.php db: ' . $e->getMessage());
+}
+$catalog = laundry_hub_catalog($pdo);
 $tiers = laundry_hub_service_tiers();
 
 $reqSlug = strtolower(trim((string)($_GET['outlet'] ?? '')));
-$activeOutlet = laundry_hub_find_outlet($reqSlug) ?? $catalog[0];
+$activeOutlet = !empty($catalog) ? (laundry_hub_find_outlet($reqSlug) ?? $catalog[0]) : null;
 
 $todayDt = new DateTimeImmutable('today', laundry_tz());
 $todayIso = $todayDt->format('Y-m-d');
 $maxIso = $todayDt->modify('+30 days')->format('Y-m-d');
 $initialSchedule = [
-    'outlet_slug' => $activeOutlet['slug'],
+    'outlet_slug' => $activeOutlet ? (string)$activeOutlet['slug'] : '',
     'date' => $todayIso,
-    'couriers' => (int)$activeOutlet['couriers'],
-    'summary' => ['available' => 0, 'booked' => 0, 'total_couriers' => (int)$activeOutlet['couriers']],
+    'couriers' => $activeOutlet ? (int)$activeOutlet['couriers'] : 0,
+    'summary' => ['available' => 0, 'booked' => 0, 'total_couriers' => $activeOutlet ? (int)$activeOutlet['couriers'] : 0],
     'slots' => [],
     'waitlist' => [],
     'reviews' => [],
-    'rating_avg' => 4.9,
+    'rating_avg' => 0,
     'rating_count' => 0,
 ];
-try {
-    $pdo = db();
-    ensure_laundry_tables($pdo);
-    $initialSchedule = laundry_get_schedule($pdo, $activeOutlet, $todayIso);
-} catch (Throwable $e) {
-    error_log('VIST laundry.php fallback: ' . $e->getMessage());
+if ($pdo instanceof PDO && $activeOutlet !== null) {
+    try {
+        $initialSchedule = laundry_get_schedule($pdo, $activeOutlet, $todayIso);
+    } catch (Throwable $e) {
+        error_log('VIST laundry.php schedule fallback: ' . $e->getMessage());
+    }
 }
 
 $pageTitle = $lang === 'en'
@@ -49,8 +56,8 @@ $pageTitle = $lang === 'en'
 $pageDesc = $lang === 'en'
     ? 'Book express laundry, ISO 3758 dry cleaning, sneaker spa, bedding, villa linen, and hypoallergenic baby wash across Indonesia with zero-conflict scheduled pickup and delivery.'
     : 'Pesan laundry express, dry clean ISO 3758, cuci sepatu, bedcover, linen villa, dan cuci bayi hipoalergenik di Indonesia dengan jadwal jemput-antar otomatis anti-bentrok.';
-$canonicalUrl = $base . '/laundry' . ($reqSlug !== '' && $reqSlug === $activeOutlet['slug'] ? '/' . $activeOutlet['slug'] : '');
-$ogImg = $base . $activeOutlet['cover'];
+$canonicalUrl = $base . '/laundry' . ($activeOutlet !== null && $reqSlug !== '' && $reqSlug === $activeOutlet['slug'] ? '/' . $activeOutlet['slug'] : '');
+$ogImg = $base . ($activeOutlet !== null ? $activeOutlet['cover'] : '/assets/laundry-dryclean-studio.webp');
 
 $schemas = [
     [
@@ -81,7 +88,7 @@ $schemas = [
 ];
 
 $catFilters = [
-    ['key' => 'all', 'label' => $lang === 'en' ? 'All Outlets (8)' : 'Semua Outlet (8)'],
+    ['key' => 'all', 'label' => ($lang === 'en' ? 'All Outlets (' : 'Semua Outlet (') . count($catalog) . ')'],
     ['key' => 'dryclean', 'label' => 'Express & Dry Clean'],
     ['key' => 'kiloan', 'label' => $lang === 'en' ? 'Daily Kilo & Kos' : 'Kiloan & Kos'],
     ['key' => 'shoes', 'label' => $lang === 'en' ? 'Shoes & Bags' : 'Sepatu & Tas'],
@@ -128,12 +135,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
 </header>
 
 <main id="mainContent" class="container us-main">
-  <nav class="search-tabs us-subnav-tabs" aria-label="<?= $lang === 'en' ? 'VIST Services' : 'Layanan VIST' ?>">
-    <a class="search-tab" href="/"><?= $lang === 'en' ? 'All Stays' : 'Beranda' ?></a>
-    <a class="search-tab" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-    <a class="search-tab active" href="/laundry" aria-current="page">Laundry</a>
-    <a class="search-tab" href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
-  </nav>
+  <?= render_unified_service_tabs($lang, 'laundry') ?>
   <section class="us-hero" aria-labelledby="ldHeroTitle">
     <div class="us-hero-copy">
       <div class="us-kicker">
@@ -152,7 +154,11 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
             : 'Jadwalkan cuci express, dry clean standar ISO 3758, spa sepatu, bedcover, linen villa, hingga cuci bayi hipoalergenik dengan penjadwalan kurir terjadwal anti-bentrok, estimasi waktu antar otomatis, pelacakan 5 tahap, dan kalender .ICS dua arah.' ?>
       </p>
       <div class="us-hero-actions">
-        <a class="btn btn-primary" href="#ldSchedulerSection"><?= $lang === 'en' ? 'Book Pickup Courier Now' : 'Jadwalkan Kurir Jemput' ?></a>
+        <?php if ($activeOutlet !== null): ?>
+          <a class="btn btn-primary" href="#ldSchedulerSection"><?= $lang === 'en' ? 'Book Pickup Courier Now' : 'Jadwalkan Kurir Jemput' ?></a>
+        <?php else: ?>
+          <a class="btn btn-primary" href="<?= $user ? '/dashboard?cat=laundry' : '/masuk' ?>"><?= $lang === 'en' ? 'List Your Laundry Outlet' : 'Pasang Iklan Laundry' ?></a>
+        <?php endif; ?>
         <button type="button" class="btn" id="ldOpenLookupBtn"><?= $lang === 'en' ? 'Track / Cancel Order' : 'Lacak / Batalkan Pesanan' ?></button>
       </div>
     </div>
@@ -175,6 +181,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     <figure class="us-gal-item"><img src="/assets/laundry-courier-delivery.webp" alt="Paket Laundry Tersegel Siap Jemput Antar Kurir" loading="eager" decoding="async" width="480" height="270"><figcaption>Kurir Jemput-Antar</figcaption></figure>
   </section>
 
+  <?php if ($activeOutlet !== null): ?>
   <section class="us-catalog-section" aria-labelledby="ldCatalogHeading">
     <div class="us-section-head">
       <div>
@@ -395,6 +402,79 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       <div id="ldReviewsList" class="us-reviews-list"></div>
     </div>
   </section>
+
+  <?php else: ?>
+  <section class="us-empty-state" aria-labelledby="ldEmptyHeading">
+    <div class="us-empty-badge"><?= $lang === 'en' ? 'OPEN FOR OFFICIAL TENANTS · 0% COMMISSION' : 'TERBUKA UNTUK MITRA RESMI · 0% KOMISI' ?></div>
+    <h2 id="ldEmptyHeading"><?= $lang === 'en' ? 'No Laundry Outlets Listed Yet' : 'Belum Ada Outlet Laundry Terdaftar' ?></h2>
+    <p><?= $lang === 'en'
+      ? 'This directory is intentionally kept clean so only verified, official laundry owners list their own kiloan, express, dry clean, shoe spa, or linen services under standard VIST listing rules.'
+      : 'Direktori ini sengaja dikosongkan agar hanya pemilik usaha laundry resmi yang mendaftarkan sendiri layanan kiloan, express, dry clean, cuci sepatu, atau linen sesuai aturan pasang iklan VIST.' ?></p>
+    <div class="us-empty-actions">
+      <a class="btn btn-primary" href="<?= $user ? '/dashboard?cat=laundry' : '/masuk' ?>"><?= $lang === 'en' ? 'List Your Laundry Now' : 'Pasang Iklan Laundry Sekarang' ?></a>
+      <a class="btn btn-ghost" href="/syarat-ketentuan"><?= $lang === 'en' ? 'Read Listing Rules' : 'Baca Aturan Pasang Iklan' ?></a>
+    </div>
+  </section>
+  <?php endif; ?>
+
+  <?php if ($activeOutlet !== null): ?>
+  <section class="us-partner-section" aria-labelledby="partnerDirHeading">
+    <?php
+      $partnerAds = [];
+      try {
+          $stPart = $pdo->prepare("SELECT p.id, p.slug, p.title, p.city, p.province, p.landmark, p.price_amount, p.price_unit, p.is_verified, p.is_featured,
+              (SELECT ph.file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
+              FROM properties p
+              WHERE p.status = 'published' AND p.category = :cat
+              ORDER BY p.is_featured DESC, p.is_verified DESC, p.id DESC
+              LIMIT 12");
+          $stPart->execute([':cat' => 'laundry']);
+          $partnerAds = $stPart->fetchAll();
+      } catch (Throwable $ePart) {
+          $partnerAds = [];
+      }
+      $pasangHref = $user ? '/dashboard?cat=laundry' : '/masuk';
+    ?>
+    <div class="us-partner-cta">
+      <div class="us-partner-cta-copy">
+        <span class="us-iso-tag"><?= $lang === 'en' ? '0% COMMISSION · SAME VIST AD RULES' : '0% KOMISI · ATURAN PASANG IKLAN RESMI VIST' ?></span>
+        <h2 id="partnerDirHeading"><?= $lang === 'en' ? 'Own a Laundry or Sneaker Spa? List on VIST' : 'Punya Usaha Laundry atau Cuci Sepatu? Pasang Iklan di VIST' ?></h2>
+        <p><?= $lang === 'en' ? 'Fully integrated with official VIST listing rules: free registration, admin verification, direct 0% commission WhatsApp orders, and optional Featured Ads.' : 'Terintegrasi penuh dengan aturan pasang iklan resmi VIST: pendaftaran gratis, verifikasi & moderasi admin, pesanan langsung ke WhatsApp 0% komisi, serta opsi Iklan Sorotan.' ?></p>
+      </div>
+      <div class="us-partner-cta-actions">
+        <a class="btn btn-primary" href="<?= e($pasangHref) ?>"><?= $lang === 'en' ? 'List Your Laundry' : 'Pasang Iklan Laundry' ?></a>
+        <a class="btn btn-ghost" href="/syarat-ketentuan"><?= $lang === 'en' ? 'Listing Rules' : 'Aturan Pasang Iklan' ?></a>
+      </div>
+    </div>
+    <?php if (!empty($partnerAds)): ?>
+      <div class="us-partner-head">
+        <h3><?= $lang === 'en' ? 'Verified Laundry Partner Listings' : 'Direktori Mitra Laundry Terverifikasi' ?></h3>
+        <span class="us-partner-count"><?= count($partnerAds) ?> <?= $lang === 'en' ? 'verified listings' : 'iklan aktif' ?></span>
+      </div>
+      <div class="us-partner-grid">
+        <?php foreach ($partnerAds as $ad):
+          $adImg = !empty($ad['cover_photo']) ? (string)$ad['cover_photo'] : seo_category_default_cover('laundry', (int)$ad['id']);
+        ?>
+          <a class="us-partner-card" href="/properti/<?= e((string)$ad['slug']) ?>">
+            <div class="us-partner-media">
+              <img src="<?= e($adImg) ?>" alt="<?= e((string)$ad['title']) ?>" loading="lazy" decoding="async">
+              <?php if (!empty($ad['is_featured'])): ?>
+                <span class="us-partner-badge is-feat"><?= $lang === 'en' ? 'Featured' : 'Sorotan' ?></span>
+              <?php elseif (!empty($ad['is_verified'])): ?>
+                <span class="us-partner-badge"><?= $lang === 'en' ? 'Verified' : 'Terverifikasi' ?></span>
+              <?php endif; ?>
+            </div>
+            <div class="us-partner-body">
+              <div class="us-partner-loc"><?= e((string)$ad['city']) ?>, <?= e((string)$ad['province']) ?></div>
+              <h4><?= e((string)$ad['title']) ?></h4>
+              <div class="us-partner-price">Rp<?= number_format((int)$ad['price_amount'], 0, ',', '.') ?> <span>/ <?= e((string)$ad['price_unit']) ?></span></div>
+            </div>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
 </main>
 
 <div id="ldLookupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ldLookupTitle">
@@ -442,20 +522,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   </div>
 </div>
 
-<footer class="footer">
-  <?= render_verified_security_emblems($lang) ?>
-  <div class="container footer-bottom">
-    <div class="footer-copy"><strong>VIST</strong> · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></div>
-    <nav class="footer-legal" aria-label="<?= $lang === 'en' ? 'Legal links' : 'Tautan hukum' ?>">
-      <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
-      <a href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-      <a href="/artikel"><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></a>
-      <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a>
-      <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat &amp; Ketentuan' ?></a>
-      <a href="/laporkan"><?= $lang === 'en' ? 'Report' : 'Laporkan' ?></a>
-    </nav>
-  </div>
-</footer>
+<?= render_site_footer($lang, $cfg ?? []) ?>
 
 <nav id="mobileAppNav" class="mobile-app-nav" aria-label="<?= $lang === 'en' ? 'Bottom navigation' : 'Navigasi bawah' ?>">
   <a class="mnav-item" href="/">
@@ -470,19 +537,23 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13.5" r="4"/><path d="M8 6.5h2M14 6.5h2"/></svg>
     <span>Laundry</span>
   </a>
-  <a class="mnav-item" href="<?= $user ? '/dashboard' : '/masuk' ?>">
+  <a class="mnav-item" href="/artikel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+    <span><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></span>
+  </a>
+  <a class="mnav-item" href="<?= $user ? '/dashboard?cat=laundry' : '/masuk' ?>">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-    <span><?= $user ? e(t('btn_dashboard')) : ($lang === 'en' ? 'Account' : 'Masuk') ?></span>
+    <span><?= $lang === 'en' ? 'List Ad' : 'Pasang' ?></span>
   </a>
 </nav>
 
 <script id="ldBootstrapData" type="application/json"><?= json_encode([
     'lang' => $lang,
-    'activeSlug' => $activeOutlet['slug'],
+    'activeSlug' => $activeOutlet !== null ? $activeOutlet['slug'] : '',
     'catalog' => $catalog,
     'tiers' => $tiers,
     'initialSchedule' => $initialSchedule,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/assets/laundry-hub.js?v=1" defer></script>
+<script src="/assets/laundry-hub.js?v=2" defer></script>
 </body>
 </html>
