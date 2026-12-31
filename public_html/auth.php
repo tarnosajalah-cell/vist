@@ -114,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
-    'title' => ($lang === 'en' ? 'Host Portal — ' : 'Portal Pemilik Properti — ') . $cfg['app_name'],
+    'title' => ($lang === 'en' ? 'Host Portal - ' : 'Portal Pemilik Properti - ') . $cfg['app_name'],
     'description' => $lang === 'en' ? 'Sign in or create a free host account to list boarding rooms, homestays, apartments, and lodges on VIST.' : 'Masuk atau daftar akun pemilik properti untuk memasang iklan kos, homestay, apartemen, dan penginapan.',
     'canonical' => seo_base_url() . ($mode === 'register' ? '/daftar' : '/masuk'),
     'robots' => 'noindex, nofollow',

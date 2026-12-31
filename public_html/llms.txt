@@ -1,0 +1,16 @@
+# VIST - Kunjungi Indonesiaku
+
+> VIST (vist.my.id) is a bilingual (Indonesian & English) directory of boarding rooms (kos), apartments, homestays, and lodges across Indonesia, connecting guests directly with local hosts at 0% commission.
+
+## Main Categories
+- [All Listings](https://vist.my.id/): Browse all active boarding rooms, apartments, homestays, and lodges across Indonesia.
+- [Kos (Boarding Rooms)](https://vist.my.id/kategori/kos): Monthly and daily boarding rooms near campuses, stations, and offices.
+- [Apartemen (Apartments)](https://vist.my.id/kategori/apartemen): City apartments and studio rentals across major Indonesian cities.
+- [Homestay](https://vist.my.id/kategori/homestay): Local family-run homestays near tourist spots and cultural towns.
+- [Penginapan & Vila](https://vist.my.id/kategori/penginapan): Lodges, resorts, and villas across Indonesia.
+
+## Host & Legal Information
+- [List a Property Free](https://vist.my.id/daftar): Publish your boarding room, apartment, homestay, or villa directly with 0% commission.
+- [Disclaimer & Open Sources](https://vist.my.id/disclaimer): Partner affiliate disclosure and open-source attribution table.
+- [Privacy Policy](https://vist.my.id/kebijakan-privasi): User and host privacy policy.
+- [Terms of Service](https://vist.my.id/syarat-ketentuan): Platform terms and conditions.

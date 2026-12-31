@@ -16,7 +16,7 @@ $rows = db()->query(
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 echo '<rss version="2.0">' . "\n";
 echo "  <channel>\n";
-echo '    <title>' . e($cfg['app_name'] . ' — Kunjungi Indonesiaku') . "</title>\n";
+echo '    <title>' . e($cfg['app_name'] . ' - Kunjungi Indonesiaku') . "</title>\n";
 echo '    <link>' . e($base . '/') . "</link>\n";
 echo '    <description>' . e($cfg['app_tagline']) . "</description>\n";
 echo "    <language>id</language>\n";
@@ -24,7 +24,7 @@ echo "    <language>id</language>\n";
 foreach ($rows as $r) {
     $link = $base . '/properti/' . $r['slug'];
     $pub = date(DATE_RSS, strtotime((string)$r['created_at']) ?: time());
-    $summary = $r['city'] . ', ' . $r['province'] . ' (' . $r['landmark'] . ') — ' . format_rupiah((int)$r['price_amount']) . '/' . $r['price_unit'] . '. ' . mb_substr(strip_tags((string)$r['description']), 0, 180);
+    $summary = $r['city'] . ', ' . $r['province'] . ' (' . $r['landmark'] . ') - ' . format_rupiah((int)$r['price_amount']) . '/' . $r['price_unit'] . '. ' . mb_substr(strip_tags((string)$r['description']), 0, 180);
     echo "    <item>\n";
     echo '      <title>' . e((string)$r['title']) . "</title>\n";
     echo '      <link>' . e($link) . "</link>\n";

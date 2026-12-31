@@ -33,8 +33,8 @@ if ($slug !== '' && !$article) {
 }
 
 $pageTitle = $article
-    ? (($lang === 'en' && !empty($article['title_en']) ? (string)$article['title_en'] : (string)$article['title_id']) . ' — Jurnal VIST')
-    : ($lang === 'en' ? 'VIST Editorial Journal — Indonesia Travel & Living Insights' : 'Jurnal VIST — Artikel Wisata, Hunian & Tren Indonesia');
+    ? (($lang === 'en' && !empty($article['title_en']) ? (string)$article['title_en'] : (string)$article['title_id']) . ' - Jurnal VIST')
+    : ($lang === 'en' ? 'VIST Editorial Journal - Indonesia Travel & Living Insights' : 'Jurnal VIST - Artikel Wisata, Hunian & Tren Indonesia');
 
 $pageDesc = $article
     ? ($lang === 'en' && !empty($article['excerpt_en']) ? (string)$article['excerpt_en'] : (string)$article['excerpt_id'])
@@ -59,7 +59,7 @@ if ($article) {
         'datePublished' => date('c', strtotime((string)$article['created_at']) ?: time()),
         'dateModified' => date('c', strtotime((string)$article['updated_at']) ?: time()),
         'author' => ['@type' => 'Organization', 'name' => 'Redaksi VIST'],
-        'publisher' => ['@type' => 'Organization', 'name' => 'VIST — Kunjungi Indonesiaku', 'url' => $base],
+        'publisher' => ['@type' => 'Organization', 'name' => 'VIST - Kunjungi Indonesiaku', 'url' => $base],
         'mainEntityOfPage' => $canonicalUrl,
     ];
 }
@@ -96,28 +96,11 @@ if ($article) {
 .art-hp-field{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
 </style>
 </head>
-<body>
-<header class="topbar">
-  <div class="container topbar-inner">
-    <a class="brand" href="/">
-      <span class="brand-dot"></span>
-      <span>VIST</span>
-      <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
-    </a>
-    <nav class="nav-actions">
-      <div class="lang-pill" aria-label="Language">
-        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
-        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
-      </div>
-      <a class="btn btn-sm" href="/olahraga-urban"><?= $lang === 'en' ? 'Urban Sports' : 'Olahraga Urban' ?></a>
-      <a class="btn btn-sm" href="/laundry">Laundry</a>
-      <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'All Articles' : 'Semua Artikel' ?></a>
-      <a class="btn btn-primary btn-sm" href="/"><?= $lang === 'en' ? 'Explore VIST' : 'Jelajahi VIST' ?></a>
-    </nav>
-  </div>
-</header>
+<body class="has-bottom-nav">
+<?= vist_render_topbar($lang, current_user()) ?>
 
 <main id="mainContent" class="container" style="padding-top:24px;padding-bottom:48px;">
+  <?= vist_render_service_tabs($lang, 'artikel') ?>
   <?php if ($article):
     $artId = (int)$article['id'];
     $cardKey = 'art-' . $artId;
@@ -185,7 +168,7 @@ if ($article) {
               <span><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></span>
             </button>
             <a class="art-pill-btn" id="artWaShareBtn"
-               href="https://wa.me/?text=<?= rawurlencode($artTitle . ' — ' . $canonicalUrl) ?>"
+               href="https://wa.me/?text=<?= rawurlencode($artTitle . ' - ' . $canonicalUrl) ?>"
                target="_blank" rel="noopener noreferrer">
               <span>WhatsApp</span>
             </a>
@@ -624,6 +607,7 @@ if ($article) {
   <?php endif; ?>
 </main>
 <?= render_site_footer($lang, $cfg ?? []) ?>
+<?= vist_render_mobile_nav($lang, current_user(), 'artikel') ?>
 <script src="/assets/app.js?v=102" defer></script>
 </body>
 </html>

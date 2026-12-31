@@ -37,6 +37,7 @@ function ping_indexnow_urls(array $urls): void {
                 CURLOPT_TIMEOUT => 3,
                 CURLOPT_CONNECTTIMEOUT => 2,
             ]);
+            if (function_exists('pq_curl_harden')) { pq_curl_harden($ch); }
             @curl_exec($ch);
             curl_close($ch);
         }

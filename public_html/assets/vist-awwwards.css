@@ -1,0 +1,141 @@
+/* VIST Design System Tokens & Modular Layout Layer */
+
+:root {
+  --vist-space-1: 4px;
+  --vist-space-2: 8px;
+  --vist-space-3: 12px;
+  --vist-space-4: 16px;
+  --vist-space-5: 24px;
+  --vist-space-6: 32px;
+  --vist-space-7: 44px;
+  --vist-radius-sm: 10px;
+  --vist-radius-md: 16px;
+  --vist-radius-lg: 22px;
+  --vist-radius-pill: 999px;
+  --vist-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --vist-shadow-card: 0 10px 30px rgba(15, 23, 42, 0.05);
+  --vist-shadow-hover: 0 16px 38px rgba(15, 23, 42, 0.1);
+}
+
+/* Structural overflow safety across all viewports */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.topbar-inner,
+.us-main,
+.us-hero,
+.us-hero-copy,
+.us-hero-visual {
+  min-width: 0;
+}
+
+/* Accessible editorial focus rings (WCAG 2.2 AA) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent, #0D9488);
+  outline-offset: 2px;
+}
+
+/* Clean horizontal swipeable category & service navigation */
+nav.search-tabs,
+nav.us-subnav-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--vist-space-2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  max-width: 100%;
+  padding: 2px 24px var(--vist-space-3) 2px;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+}
+
+nav.search-tabs::-webkit-scrollbar,
+nav.us-subnav-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+nav.search-tabs .search-tab,
+nav.us-subnav-tabs .search-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  border-radius: var(--vist-radius-pill);
+  transition: background-color 0.2s var(--vist-ease), color 0.2s var(--vist-ease), transform 0.16s var(--vist-ease);
+}
+
+/* Single-row mobile bottom navigation */
+nav.mobile-app-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  nav.mobile-app-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: space-between;
+  }
+
+  nav.mobile-app-nav .mnav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .topbar .topbar-home-btn {
+    display: none;
+  }
+}
+
+/* Editorial tenant-ready empty state */
+section.us-empty-state {
+  margin: var(--vist-space-6) auto var(--vist-space-7);
+  padding: clamp(24px, 4vw, 44px) clamp(18px, 4vw, 32px);
+  border-radius: var(--vist-radius-lg);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  text-align: center;
+  max-width: 760px;
+  box-shadow: var(--vist-shadow-card);
+}
+
+section.us-empty-state h2 {
+  margin: var(--vist-space-4) 0 var(--vist-space-2);
+  font-size: clamp(1.25rem, 2.5vw, 1.68rem);
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+section.us-empty-state p {
+  margin: 0 auto var(--vist-space-5);
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

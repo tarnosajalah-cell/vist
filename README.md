@@ -1,4 +1,4 @@
-# VIST — Kunjungi Indonesiaku (*Visit My Indonesia*)
+# VIST - Kunjungi Indonesiaku (*Visit My Indonesia*)
 
 [![Website](https://img.shields.io/badge/Website-vist.my.id-0F766E?style=flat-square)](https://vist.my.id)
 [![License: MIT](https://img.shields.io/badge/Code%20License-MIT-0369A1?style=flat-square)](./LICENSES.md)

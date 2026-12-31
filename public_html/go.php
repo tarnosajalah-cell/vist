@@ -9,6 +9,10 @@ header('Referrer-Policy: no-referrer');
 send_no_cache_headers();
 
 $id = (int)($_GET['id'] ?? 0);
+if ($id > 0 && !check_rate_limit('partner_go', client_ip() . '|' . $id, 15, 300)) {
+    http_response_code(429);
+    exit('Terlalu banyak permintaan. Silakan coba lagi sebentar.');
+}
 if ($id <= 0) {
     http_response_code(404);
     exit('Tautan partner tidak ditemukan.');

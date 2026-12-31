@@ -261,15 +261,15 @@ if ($citySlug !== '') {
 
 $base = seo_base_url();
 $pageTitle = $lang === 'en'
-    ? 'VIST — Visit My Indonesia | Homestays, Villas, Boarding Rooms & Apartments'
-    : 'VIST — Kunjungi Indonesiaku | Homestay, Penginapan, Kos & Apartemen';
+    ? 'VIST - Visit My Indonesia | Homestays, Villas, Boarding Rooms & Apartments'
+    : 'VIST - Kunjungi Indonesiaku | Homestay, Penginapan, Kos & Apartemen';
 $pageDesc = $lang === 'en'
     ? 'Explore curated homestays, villas, apartments, and boarding rooms across Indonesia directly from local hosts with zero commission.'
     : 'Kunjungi Indonesiaku bersama VIST: direktori homestay, penginapan wisata, kos eksklusif, dan apartemen seluruh Indonesia langsung dari pemilik tanpa perantara.';
 $canonical = $base . '/';
 
 if ($cat !== '' && $activeCityName !== '') {
-    $pageTitle = seo_category_label($cat) . ' — ' . $activeCityName . ' | ' . $cfg['app_name'];
+    $pageTitle = seo_category_label($cat) . ' - ' . $activeCityName . ' | ' . $cfg['app_name'];
     $canonical = $base . '/lokasi/' . $citySlug . '?cat=' . $cat;
 } elseif ($activeCityName !== '') {
     $pageTitle = ($lang === 'en' ? 'Stays & Rooms in ' : 'Penginapan, Homestay & Kos di ') . $activeCityName . ' | ' . $cfg['app_name'];
@@ -370,7 +370,7 @@ $regionalGuides = $lang === 'en' ? [
 $homeFaqs = $lang === 'en' ? [
     ['q' => 'What does VIST (vist.my.id) mean?', 'a' => 'VIST stands for "Visit My Indonesia" (Kunjungi Indonesiaku), an open directory connecting travelers, students, and workers directly with homestays, boarding rooms, apartments, and lodges across Indonesia.'],
     ['q' => 'Are there booking commissions on VIST?', 'a' => 'No. VIST connects guests directly to property owners via WhatsApp with 0% booking commission, so you get transparent local rates.'],
-    ['q' => 'How can property owners list their stay on VIST?', 'a' => 'Create a free host account, enter your city, nearest landmark, and amenities, and upload photos directly from your phone — automatically optimized for fast loading.'],
+    ['q' => 'How can property owners list their stay on VIST?', 'a' => 'Create a free host account, enter your city, nearest landmark, and amenities, and upload photos directly from your phone - automatically optimized for fast loading.'],
 ] : [
     ['q' => 'Apa itu VIST (vist.my.id)?', 'a' => 'VIST berarti Kunjungi Indonesiaku (Visit My Indonesia), direktori hunian dan penginapan seluruh Indonesia yang menghubungkan pencari kos, homestay, apartemen, dan vila langsung dengan pemiliknya.'],
     ['q' => 'Apakah ada potongan komisi saat menyewa lewat VIST?', 'a' => 'Tidak ada. Seluruh komunikasi dan kesepakatan tarif dilakukan langsung antara calon penyewa dan pemilik melalui WhatsApp sehingga harga tetap transparan.'],
@@ -381,7 +381,7 @@ $schemas = [
     [
         '@context' => 'https://schema.org',
         '@type' => 'WebSite',
-        'name' => 'VIST — Kunjungi Indonesiaku',
+        'name' => 'VIST - Kunjungi Indonesiaku',
         'alternateName' => 'Visit My Indonesia',
         'url' => $base . '/',
         'potentialAction' => [
@@ -393,7 +393,7 @@ $schemas = [
     [
         '@context' => 'https://schema.org',
         '@type' => 'Organization',
-        'name' => 'VIST — Kunjungi Indonesiaku',
+        'name' => 'VIST - Kunjungi Indonesiaku',
         'url' => $base . '/',
         'logo' => $base . '/assets/og-default.webp',
     ],
@@ -524,7 +524,7 @@ $schemas = [
         </div>
       <?php else: ?>
       <div class="hero-slide<?= $initialSlide === 0 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 0 ? ($cat === 'oleh-oleh' ? '/assets/cat-oleholeh-bakpia.webp' : ($cat === 'rental' ? '/assets/cat-rental-mpv-bali.webp' : '/assets/hero-beach.webp')) : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia — VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
+        <img src="<?= $initialSlide === 0 ? ($cat === 'oleh-oleh' ? '/assets/cat-oleholeh-bakpia.webp' : ($cat === 'rental' ? '/assets/cat-rental-mpv-bali.webp' : '/assets/hero-beach.webp')) : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-beach.webp" alt="Pantai dan Vila Tropis Indonesia - VIST Kunjungi Indonesiaku" <?= $initialSlide === 0 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill">VIST · <?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
           <span class="glass-pill"><?= $activeCityName !== '' ? ($lang === 'en' ? 'Explore ' . e($activeCityName) : 'Jelajah ' . e($activeCityName)) : ($lang === 'en' ? 'Beachfront & Villas' : 'Pantai & Vila Tropis') ?></span>
@@ -546,11 +546,11 @@ $schemas = [
           <span class="glass-pill"><?= e(t('hero_badge_1')) ?></span>
         </div>
         <h2><?= $lang === 'en' ? 'Clean rooms, direct from the host.' : 'Kamar bersih, langsung dari pemiliknya.' ?></h2>
-        <p><?= $lang === 'en' ? 'Modern rooms, private balconies, and direct WhatsApp booking with local hosts.' : 'Kamar rapi dengan fasilitas lengkap — langsung chat pemilik tanpa perantara.' ?></p>
+        <p><?= $lang === 'en' ? 'Modern rooms, private balconies, and direct WhatsApp booking with local hosts.' : 'Kamar rapi dengan fasilitas lengkap - langsung chat pemilik tanpa perantara.' ?></p>
       </div>
 
       <div class="hero-slide<?= $initialSlide === 2 ? ' active' : '' ?>">
-        <img src="<?= $initialSlide === 2 ? '/assets/hero-indonesia.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia — Raja Ampat, Bali, Bromo" <?= $initialSlide === 2 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
+        <img src="<?= $initialSlide === 2 ? '/assets/hero-indonesia.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/hero-indonesia.webp" alt="Panorama Destinasi Wisata Indonesia - Raja Ampat, Bali, Bromo" <?= $initialSlide === 2 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Popular Spots' : 'Tujuan Liburan' ?></span>
           <span class="glass-pill">Bali · Lombok · Jogja · Raja Ampat</span>
@@ -1116,7 +1116,7 @@ $schemas = [
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <a class="btn btn-sm" href="<?= e($propUrl) ?>"><?= e(t('btn_detail')) ?></a>
                 <?php if ($propPartnerOffer !== null): ?>
-                <a class="btn btn-sm" href="/partner/<?= (int)$propPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$propPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$propPartnerOffer['partner_name'] . ' — ' . ($lang === 'en' ? 'Sponsored partner link' : 'Tautan partner resmi')) ?>"><?= e($propPartnerLbl) ?></a>
+                <a class="btn btn-sm" href="/partner/<?= (int)$propPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$propPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$propPartnerOffer['partner_name'] . ' - ' . ($lang === 'en' ? 'Sponsored partner link' : 'Tautan partner resmi')) ?>"><?= e($propPartnerLbl) ?></a>
                 <?php endif; ?>
               </div>
             </div>
@@ -1398,7 +1398,7 @@ $destShowAllLabel = match ($cat) {
           <div class="dest-track">
             <?php foreach ($destSlides as $slIdx => $slUrl): ?>
             <div class="dest-slide">
-              <img src="<?= e($slUrl) ?>" alt="<?= e($sp['name'] . ' — ' . $sp['province'] . ' (' . ($slIdx + 1) . '/' . count($destSlides) . ')') ?>" loading="lazy" decoding="async" draggable="false" width="768" height="432">
+              <img src="<?= e($slUrl) ?>" alt="<?= e($sp['name'] . ' - ' . $sp['province'] . ' (' . ($slIdx + 1) . '/' . count($destSlides) . ')') ?>" loading="lazy" decoding="async" draggable="false" width="768" height="432">
             </div>
             <?php endforeach; ?>
           </div>
@@ -1411,7 +1411,7 @@ $destShowAllLabel = match ($cat) {
             <?php endforeach; ?>
           </div>
           <?php else: ?>
-          <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' — ' . $sp['province']) ?>" loading="lazy" width="768" height="432">
+          <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' - ' . $sp['province']) ?>" loading="lazy" width="768" height="432">
           <?php endif; ?>
           <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
           <?php if ($dIdx === $dailyPickIdx): ?>
@@ -1434,7 +1434,7 @@ $destShowAllLabel = match ($cat) {
             <a class="btn btn-sm" href="<?= e($osmUrl) ?>" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Open Map' : 'Peta Lokasi' ?></a>
             <?php $cardPartnerOffer = match_destination_affiliate($sp, $affiliateOffers, $isLivingTab) ?? $destPartnerOffer; ?>
             <?php if ($cardPartnerOffer): ?>
-            <a class="btn btn-sm" href="/partner/<?= (int)$cardPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$cardPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$cardPartnerOffer['partner_name'] . ' — ' . $sp['name']) ?>"><?= e($destPartnerLabel) ?></a>
+            <a class="btn btn-sm" href="/partner/<?= (int)$cardPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$cardPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$cardPartnerOffer['partner_name'] . ' - ' . $sp['name']) ?>"><?= e($destPartnerLabel) ?></a>
             <?php endif; ?>
           </div>
           <div class="card-interact-bar" data-interact-key="<?= e('dest:' . (string)$sp['city_slug'] . ':' . $photoSlug) ?>" data-interact-title="<?= e((string)$sp['name']) ?>" data-interact-url="<?= e($stayHref) ?>">
@@ -1747,9 +1747,9 @@ $destShowAllLabel = match ($cat) {
         $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
         $aoTitle = trim((string)($ao['title'] ?? ''));
       ?>
-      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
+      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' - ' . $aoCtaText) ?>">
         <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' - ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
         <div class="aff-story-scrim">
@@ -1801,9 +1801,9 @@ $destShowAllLabel = match ($cat) {
         $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
         $aoTitle = trim((string)($ao['title'] ?? ''));
       ?>
-      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
+      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' - ' . $aoCtaText) ?>">
         <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' - ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
         <?php if ($topSouvenirAffId > 0 && (int)$ao['id'] === $topSouvenirAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
@@ -1829,7 +1829,7 @@ $destShowAllLabel = match ($cat) {
       ?>
       <article class="guide-card dest-card" data-souvenir-group="<?= e($svGroup) ?>">
         <div class="dest-media">
-          <img src="/assets/dest/<?= e($sv['photo']) ?>.webp" alt="<?= e($sv['name'] . ' — ' . $sv['province']) ?>" loading="lazy" width="768" height="432">
+          <img src="/assets/dest/<?= e($sv['photo']) ?>.webp" alt="<?= e($sv['name'] . ' - ' . $sv['province']) ?>" loading="lazy" width="768" height="432">
           <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
           <?php if (!empty($sv['is_near_selected'])): ?>
             <span class="dest-near-badge"><?= $lang === 'en' ? 'Local Match' : 'Khas Lokasi Ini' ?></span>
@@ -1908,9 +1908,9 @@ $destShowAllLabel = match ($cat) {
         $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
         $aoTitle = trim((string)($ao['title'] ?? ''));
       ?>
-      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' — ' . $aoCtaText) ?>">
+      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' - ' . $aoCtaText) ?>">
         <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' — ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
+          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' - ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
         <?php endif; ?>
         <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
         <?php if ($topLivingAffId > 0 && (int)$ao['id'] === $topLivingAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
@@ -2000,7 +2000,7 @@ $destShowAllLabel = match ($cat) {
         <span class="ed-num" aria-hidden="true">04</span>
         <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'VIST Editorial · Indonesia Trends' : 'Jurnal VIST · Tren Nusantara' ?></span>
         <h2 class="section-title" id="jurnalVistHeading"><?= $lang === 'en' ? 'Indonesia Travel &amp; Living Journal' : 'Jurnal Tren Wisata &amp; Hunian Indonesia' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Editorial stories curated by VIST Editorial—practical insights for stays, boarding rooms, souvenirs, and local travel.' : 'Bacaan santai dan praktis dari Redaksi VIST seputar wisata, hunian, oleh-oleh, dan perjalanan Nusantara.' ?></p>
+        <p class="section-sub"><?= $lang === 'en' ? 'Editorial stories curated by VIST Editorial-practical insights for stays, boarding rooms, souvenirs, and local travel.' : 'Bacaan santai dan praktis dari Redaksi VIST seputar wisata, hunian, oleh-oleh, dan perjalanan Nusantara.' ?></p>
       </div>
       <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'All Articles →' : 'Semua Artikel →' ?></a>
     </div>
@@ -2127,7 +2127,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
       <div>
         <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'For Property Owners & Partners' : 'Untuk Pemilik Properti & Mitra Wisata' ?></span>
         <h2 id="monetizeModalHeading" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'List Your Stay, Souvenir Shop, or Vehicle Rental on VIST' : 'Pasang Iklan Hunian, Toko Oleh-Oleh, atau Rental di VIST' ?></h2>
-        <p class="section-sub" style="margin:4px 0 0;"><?= $lang === 'en' ? 'Fair, transparent UMKM rates with 0% booking commission for Stays (Kos, Villa, Homestay, Apartment), Souvenir Shops, and Vehicle Rentals. Every listing must comply with ' : 'Tarif wajar ramah UMKM dengan 0% komisi transaksi—berlaku untuk Hunian (Kos, Villa, Homestay, Apartemen), Toko Oleh-Oleh, dan Rental Kendaraan. Seluruh mitra wajib mematuhi ' ?><a href="/syarat-ketentuan#ketentuan-mitra-usaha" style="color:var(--accent);text-decoration:underline;font-weight:600;"><?= $lang === 'en' ? 'VIST Strict Legal Terms' : 'Syarat &amp; Ketentuan Ketat VIST' ?></a>.</p>
+        <p class="section-sub" style="margin:4px 0 0;"><?= $lang === 'en' ? 'Fair, transparent UMKM rates with 0% booking commission for Stays (Kos, Villa, Homestay, Apartment), Souvenir Shops, and Vehicle Rentals. Every listing must comply with ' : 'Tarif wajar ramah UMKM dengan 0% komisi transaksi-berlaku untuk Hunian (Kos, Villa, Homestay, Apartemen), Toko Oleh-Oleh, dan Rental Kendaraan. Seluruh mitra wajib mematuhi ' ?><a href="/syarat-ketentuan#ketentuan-mitra-usaha" style="color:var(--accent);text-decoration:underline;font-weight:600;"><?= $lang === 'en' ? 'VIST Strict Legal Terms' : 'Syarat &amp; Ketentuan Ketat VIST' ?></a>.</p>
       </div>
       <button type="button" id="closeMonetizeModal" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">×</button>
     </div>

@@ -102,28 +102,12 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     'canonical' => seo_base_url() . '/' . $page,
 ]) ?>
 </head>
-<body>
+<body class="has-bottom-nav">
 <a class="skip-link" href="#legalMain"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
-<header class="topbar">
-  <div class="container topbar-inner">
-    <a class="brand" href="/">
-      <span class="brand-dot"></span>
-      <span><?= e($cfg['app_name']) ?></span>
-      <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
-    </a>
-    <div class="nav-actions">
-      <div class="lang-pill" aria-label="Language">
-        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
-        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
-      </div>
-      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Toggle dark mode' : 'Ubah mode gelap' ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
-      <a class="btn btn-sm" href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
-      <a class="btn btn-primary btn-sm" href="/masuk"><?= $lang === 'en' ? 'Host Portal' : 'Portal Pemilik' ?></a>
-    </div>
-  </div>
-</header>
+<?= vist_render_topbar($lang, current_user()) ?>
 
 <main id="legalMain" class="container section" style="max-width:860px;">
+  <?= vist_render_service_tabs($lang, '') ?>
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a><span>/</span><span><?= e($meta['title']) ?></span>
   </nav>
@@ -600,6 +584,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 </main>
 
 <?= render_site_footer($lang, $cfg ?? []) ?>
+<?= vist_render_mobile_nav($lang, current_user(), '') ?>
 
 <script src="/assets/app.js?v=102" defer></script>
 </body>

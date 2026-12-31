@@ -460,7 +460,7 @@ $recentLogs = $logStmt->fetchAll();
 <html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
-    'title' => 'Dashboard Pemilik — VIST',
+    'title' => 'Dashboard Pemilik - VIST',
     'description' => 'Kelola iklan hunian, perbarui detail properti, pantau pesan WhatsApp, dan unggah foto.',
     'canonical' => seo_base_url() . '/dashboard.php',
     'robots' => 'noindex, nofollow',
@@ -1338,7 +1338,7 @@ $recentLogs = $logStmt->fetchAll();
       mainTitle: 'Daftarkan Usaha Rental Mobil & Motor',
       mainSub: 'Tampilkan daftar armada mobil, motor, atau Hiace wisata Anda dengan tarif transparan & 0% komisi.',
       titleLbl: 'Nama Usaha Rental & Armada Utama',
-      titlePh: 'Contoh: Bali Trans Rental — Avanza, Innova, Hiace & NMAX',
+      titlePh: 'Contoh: Bali Trans Rental - Avanza, Innova, Hiace & NMAX',
       landmarkLbl: 'Area Layanan / Titik Antar-Jemput',
       landmarkPh: 'Contoh: Antar-Jemput Bandara Ngurah Rai, Kuta, Canggu & Ubud',
       facLbl: 'Layanan, Armada & Syarat Rental (pisahkan koma)',

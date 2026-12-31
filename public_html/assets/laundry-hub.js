@@ -126,10 +126,10 @@
   }
 
   function estimateDeliveryText(dateStr, pickupHour, tierKey) {
-    if (!dateStr || pickupHour === null) return '—';
+    if (!dateStr || pickupHour === null) return '-';
     const hrs = (tiers[tierKey] && tiers[tierKey].hours) ? tiers[tierKey].hours : 48;
     const parts = dateStr.split('-').map((x) => parseInt(x, 10));
-    if (parts.length !== 3) return '—';
+    if (parts.length !== 3) return '-';
     const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], pickupHour, 0, 0));
     d.setUTCHours(d.getUTCHours() + hrs);
     let h = d.getUTCHours();
@@ -217,7 +217,7 @@
           titleText = (lang === 'en' ? 'Full, click to join courier waitlist' : 'Penuh, klik untuk masuk daftar tunggu kurir') + (wCnt > 0 ? ' (' + wCnt + ')' : '');
         } else {
           cls += 'is-passed';
-          label = '—';
+          label = '-';
           disabledAttr = ' disabled';
           titleText = lang === 'en' ? 'Window passed' : 'Jadwal lewat';
         }

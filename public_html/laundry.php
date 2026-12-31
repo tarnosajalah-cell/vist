@@ -115,24 +115,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
 <body class="has-bottom-nav us-page">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Langsung ke konten utama' ?></a>
 
-<header class="topbar">
-  <div class="container topbar-inner">
-    <a class="brand" href="/">
-      <span class="brand-dot"></span>
-      <span>VIST</span>
-      <span class="brand-sub"><?= $lang === 'en' ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku' ?></span>
-    </a>
-    <nav class="nav-actions" aria-label="<?= $lang === 'en' ? 'Primary navigation' : 'Navigasi utama' ?>">
-      <a class="btn btn-sm" href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
-      <div class="lang-pill" aria-label="Language">
-        <a href="<?= e(lang_switch_url('id')) ?>" class="<?= $lang === 'id' ? 'active' : '' ?>">ID</a>
-        <a href="<?= e(lang_switch_url('en')) ?>" class="<?= $lang === 'en' ? 'active' : '' ?>">EN</a>
-      </div>
-      <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="<?= $lang === 'en' ? 'Toggle dark mode' : 'Ubah mode gelap' ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
-      <a class="btn btn-primary btn-sm" href="<?= $user ? '/dashboard' : '/masuk' ?>"><?= $user ? e(t('btn_dashboard')) : ($lang === 'en' ? 'Sign In' : 'Masuk') ?></a>
-    </nav>
-  </div>
-</header>
+<?= vist_render_topbar($lang, $user) ?>
 
 <main id="mainContent" class="container us-main">
   <?= render_unified_service_tabs($lang, 'laundry') ?>
@@ -344,7 +327,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
             </div>
             <div class="us-price-split">
               <span><?= $lang === 'en' ? 'Auto-Scheduled Delivery' : 'Jadwal Pengantaran Otomatis' ?></span>
-              <strong id="ldDeliveryPreview">—</strong>
+              <strong id="ldDeliveryPreview">-</strong>
             </div>
           </div>
 
@@ -404,17 +387,18 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   </section>
 
   <?php else: ?>
-  <section class="us-empty-state" aria-labelledby="ldEmptyHeading">
-    <div class="us-empty-badge"><?= $lang === 'en' ? 'OPEN FOR OFFICIAL TENANTS · 0% COMMISSION' : 'TERBUKA UNTUK MITRA RESMI · 0% KOMISI' ?></div>
-    <h2 id="ldEmptyHeading"><?= $lang === 'en' ? 'No Laundry Outlets Listed Yet' : 'Belum Ada Outlet Laundry Terdaftar' ?></h2>
-    <p><?= $lang === 'en'
+  <?= vist_render_empty_state([
+    'heading_id' => 'ldEmptyHeading',
+    'badge' => $lang === 'en' ? 'OPEN FOR OFFICIAL TENANTS · 0% COMMISSION' : 'TERBUKA UNTUK MITRA RESMI · 0% KOMISI',
+    'title' => $lang === 'en' ? 'No Laundry Outlets Listed Yet' : 'Belum Ada Outlet Laundry Terdaftar',
+    'body' => $lang === 'en'
       ? 'This directory is intentionally kept clean so only verified, official laundry owners list their own kiloan, express, dry clean, shoe spa, or linen services under standard VIST listing rules.'
-      : 'Direktori ini sengaja dikosongkan agar hanya pemilik usaha laundry resmi yang mendaftarkan sendiri layanan kiloan, express, dry clean, cuci sepatu, atau linen sesuai aturan pasang iklan VIST.' ?></p>
-    <div class="us-empty-actions">
-      <a class="btn btn-primary" href="<?= $user ? '/dashboard?cat=laundry' : '/masuk' ?>"><?= $lang === 'en' ? 'List Your Laundry Now' : 'Pasang Iklan Laundry Sekarang' ?></a>
-      <a class="btn btn-ghost" href="/syarat-ketentuan"><?= $lang === 'en' ? 'Read Listing Rules' : 'Baca Aturan Pasang Iklan' ?></a>
-    </div>
-  </section>
+      : 'Direktori ini sengaja dikosongkan agar hanya pemilik usaha laundry resmi yang mendaftarkan sendiri layanan kiloan, express, dry clean, cuci sepatu, atau linen sesuai aturan pasang iklan VIST.',
+    'primary_href' => $user ? '/dashboard?cat=laundry' : '/masuk',
+    'primary_label' => $lang === 'en' ? 'List Your Laundry Now' : 'Pasang Iklan Laundry Sekarang',
+    'secondary_href' => '/syarat-ketentuan',
+    'secondary_label' => $lang === 'en' ? 'Read Listing Rules' : 'Baca Aturan Pasang Iklan',
+  ]) ?>
   <?php endif; ?>
 
   <?php if ($activeOutlet !== null): ?>
@@ -524,28 +508,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
 
 <?= render_site_footer($lang, $cfg ?? []) ?>
 
-<nav id="mobileAppNav" class="mobile-app-nav" aria-label="<?= $lang === 'en' ? 'Bottom navigation' : 'Navigasi bawah' ?>">
-  <a class="mnav-item" href="/">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
-    <span><?= $lang === 'en' ? 'Home' : 'Beranda' ?></span>
-  </a>
-  <a class="mnav-item" href="/olahraga-urban">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8"/></svg>
-    <span><?= $lang === 'en' ? 'Sports' : 'Olahraga' ?></span>
-  </a>
-  <a class="mnav-item active" href="/laundry" aria-current="page">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13.5" r="4"/><path d="M8 6.5h2M14 6.5h2"/></svg>
-    <span>Laundry</span>
-  </a>
-  <a class="mnav-item" href="/artikel">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
-    <span><?= $lang === 'en' ? 'Journal' : 'Jurnal' ?></span>
-  </a>
-  <a class="mnav-item" href="<?= $user ? '/dashboard?cat=laundry' : '/masuk' ?>">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-    <span><?= $lang === 'en' ? 'List Ad' : 'Pasang' ?></span>
-  </a>
-</nav>
+<?= vist_render_mobile_nav($lang, $user, 'laundry', 'laundry') ?>
 
 <script id="ldBootstrapData" type="application/json"><?= json_encode([
     'lang' => $lang,

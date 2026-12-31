@@ -214,7 +214,7 @@
           titleText = (lang === 'en' ? 'Booked, click to join waitlist' : 'Sudah terisi, klik untuk masuk daftar tunggu') + (wCnt > 0 ? ' (' + wCnt + ')' : '');
         } else {
           cls += 'is-passed';
-          label = '—';
+          label = '-';
           disabledAttr = ' disabled';
           titleText = lang === 'en' ? 'Time passed' : 'Jam terlewat';
         }
@@ -255,7 +255,7 @@
             '</div>' +
             '<p class="us-openplay-meta">' +
               (lang === 'en' ? 'Host: ' : 'Host: ') + esc(op.host_name) + ' · ' + op.player_count + '/' + op.max_players + ' ' + (lang === 'en' ? 'players' : 'pemain') +
-              (op.note ? ' — "' + esc(op.note) + '"' : '') +
+              (op.note ? ' - "' + esc(op.note) + '"' : '') +
             '</p>' +
           '</div>'
         ).join('');

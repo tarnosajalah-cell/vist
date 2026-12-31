@@ -362,3 +362,180 @@ function analytics_summary(PDO $pdo, int $publishedProps, int $waClicks, int $to
 
     return $out;
 }
+
+
+function ensure_device_telemetry_table(PDO $pdo): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    try {
+        $chk = $pdo->prepare("SELECT setting_value FROM cms_settings WHERE setting_key = 'telemetry_schema_ver' LIMIT 1");
+        $chk->execute();
+        if ((string)$chk->fetchColumn() === 'v10_43_0') {
+            return;
+        }
+    } catch (Throwable $e) {
+    }
+    try {
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS device_telemetry (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                session_hash CHAR(64) NOT NULL,
+                day_key CHAR(10) NOT NULL,
+                device_type VARCHAR(20) NOT NULL DEFAULT 'Desktop',
+                os_name VARCHAR(32) NOT NULL DEFAULT 'Lainnya',
+                browser_name VARCHAR(32) NOT NULL DEFAULT 'Lainnya',
+                cpu_arch VARCHAR(32) NOT NULL DEFAULT 'Lainnya',
+                cpu_cores TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                ram_gb TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                gpu_hint VARCHAR(48) NOT NULL DEFAULT 'Standar',
+                country_code CHAR(2) NOT NULL DEFAULT '',
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_tel_sess_day (session_hash, day_key),
+                INDEX idx_tel_created (created_at),
+                INDEX idx_tel_device (device_type, os_name)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        $up = $pdo->prepare("INSERT INTO cms_settings (setting_key, setting_value) VALUES ('telemetry_schema_ver', 'v10_43_0') ON DUPLICATE KEY UPDATE setting_value = 'v10_43_0'");
+        $up->execute();
+    } catch (Throwable $e) {
+    }
+}
+
+function sanitize_telemetry_enum(string $raw, array $allowed, string $fallback): string {
+    $v = trim($raw);
+    foreach ($allowed as $a) {
+        if (strcasecmp($v, $a) === 0) {
+            return $a;
+        }
+    }
+    return $fallback;
+}
+
+function detect_ua_telemetry_fallback(string $ua): array {
+    $u = strtolower($ua);
+    $dev = 'Desktop';
+    if (preg_match('/ipad|tablet|playbook|silk/i', $u)) {
+        $dev = 'Tablet';
+    } elseif (preg_match('/mobile|android|iphone|ipod|blackberry|iemobile/i', $u)) {
+        $dev = 'Mobile';
+    }
+    $os = 'Lainnya';
+    if (str_contains($u, 'android')) $os = 'Android';
+    elseif (preg_match('/iphone|ipad|ipod/', $u)) $os = 'iOS';
+    elseif (str_contains($u, 'windows')) $os = 'Windows';
+    elseif (str_contains($u, 'mac os') || str_contains($u, 'macintosh')) $os = 'macOS';
+    elseif (str_contains($u, 'linux')) $os = 'Linux';
+
+    $br = 'Lainnya';
+    if (str_contains($u, 'samsungbrowser')) $br = 'Samsung Internet';
+    elseif (str_contains($u, 'edg/') || str_contains($u, 'edga/')) $br = 'Edge';
+    elseif (str_contains($u, 'opr/') || str_contains($u, 'opera')) $br = 'Opera';
+    elseif (str_contains($u, 'firefox/') || str_contains($u, 'fxios')) $br = 'Firefox';
+    elseif (str_contains($u, 'chrome/') || str_contains($u, 'crios')) $br = 'Chrome';
+    elseif (str_contains($u, 'safari/')) $br = 'Safari';
+
+    $arch = 'Lainnya';
+    if (preg_match('/arm64|aarch64/', $u)) $arch = 'ARM64';
+    elseif (preg_match('/x86_64|win64|wow64|amd64/', $u)) $arch = 'x86_64';
+    elseif (str_contains($u, 'arm')) $arch = 'ARM';
+    elseif ($os === 'iOS') $arch = 'Apple Silicon (ARM64)';
+
+    return ['device_type' => $dev, 'os_name' => $os, 'browser_name' => $br, 'cpu_arch' => $arch];
+}
+
+function record_device_telemetry(PDO $pdo, array $input): void {
+    ensure_device_telemetry_table($pdo);
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    $fb = detect_ua_telemetry_fallback($ua);
+
+    $dev = sanitize_telemetry_enum((string)($input['device_type'] ?? ''), ['Mobile', 'Tablet', 'Desktop'], $fb['device_type']);
+    $os = sanitize_telemetry_enum((string)($input['os_name'] ?? ''), ['Android', 'iOS', 'Windows', 'macOS', 'Linux', 'ChromeOS', 'Lainnya'], $fb['os_name']);
+    $br = sanitize_telemetry_enum((string)($input['browser_name'] ?? ''), ['Chrome', 'Safari', 'Firefox', 'Edge', 'Samsung Internet', 'Opera', 'Lainnya'], $fb['browser_name']);
+    $arch = sanitize_telemetry_enum((string)($input['cpu_arch'] ?? ''), ['ARM64', 'Apple Silicon (ARM64)', 'x86_64', 'x86', 'ARM', 'Lainnya'], $fb['cpu_arch']);
+    $gpu = sanitize_telemetry_enum((string)($input['gpu_hint'] ?? ''), ['Qualcomm Adreno', 'ARM Mali', 'Apple GPU', 'PowerVR', 'Intel', 'NVIDIA', 'AMD Radeon', 'Standar'], 'Standar');
+    if ($gpu === 'Apple GPU' && $os === 'macOS') {
+        $arch = 'Apple Silicon (ARM64)';
+    }
+
+    $cores = max(0, min(128, (int)($input['cpu_cores'] ?? 0)));
+    $ram = max(0, min(128, (int)($input['ram_gb'] ?? 0)));
+    $country = function_exists('client_country') ? client_country() : '';
+    if (!preg_match('/^[A-Z]{2}$/', $country)) {
+        $country = '';
+    }
+
+    $dayKey = date('Y-m-d');
+    $sid = session_id() !== '' ? session_id() : (client_ip() . '|' . $ua);
+    $key = function_exists('pq_derive_subkey') ? pq_derive_subkey('telemetry_day') : 'vist-tel';
+    $sessHash = substr(hash_hmac('sha512', $dayKey . '|' . $sid, $key), 0, 64);
+
+    try {
+        $stmt = $pdo->prepare(
+            "INSERT IGNORE INTO device_telemetry (session_hash, day_key, device_type, os_name, browser_name, cpu_arch, cpu_cores, ram_gb, gpu_hint, country_code)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        );
+        $stmt->execute([$sessHash, $dayKey, $dev, $os, $br, $arch, $cores, $ram, $gpu, $country]);
+    } catch (Throwable $e) {
+    }
+}
+
+function get_device_telemetry_summary(PDO $pdo, int $days = 30): array {
+    ensure_device_telemetry_table($pdo);
+    $days = max(1, min(90, $days));
+    $out = [
+        'total' => 0,
+        'avg_cores' => 0.0,
+        'avg_ram' => 0.0,
+        'top_device' => '-',
+        'by_device_os' => [],
+        'by_cpu_gpu' => [],
+        'by_browser_country' => [],
+    ];
+    try {
+        $row = $pdo->query(
+            "SELECT COUNT(*) AS c,
+                    ROUND(AVG(NULLIF(cpu_cores, 0)), 1) AS ac,
+                    ROUND(AVG(NULLIF(ram_gb, 0)), 1) AS ar
+             FROM device_telemetry
+             WHERE created_at >= (NOW() - INTERVAL {$days} DAY)"
+        )->fetch();
+        $out['total'] = (int)($row['c'] ?? 0);
+        $out['avg_cores'] = (float)($row['ac'] ?? 0);
+        $out['avg_ram'] = (float)($row['ar'] ?? 0);
+
+        $out['by_device_os'] = $pdo->query(
+            "SELECT device_type, os_name, COUNT(*) AS cnt
+             FROM device_telemetry
+             WHERE created_at >= (NOW() - INTERVAL {$days} DAY)
+             GROUP BY device_type, os_name
+             ORDER BY cnt DESC
+             LIMIT 10"
+        )->fetchAll() ?: [];
+        if (!empty($out['by_device_os'])) {
+            $out['top_device'] = (string)$out['by_device_os'][0]['device_type'] . ' · ' . (string)$out['by_device_os'][0]['os_name'];
+        }
+
+        $out['by_cpu_gpu'] = $pdo->query(
+            "SELECT cpu_arch, cpu_cores, ram_gb, gpu_hint, COUNT(*) AS cnt
+             FROM device_telemetry
+             WHERE created_at >= (NOW() - INTERVAL {$days} DAY)
+             GROUP BY cpu_arch, cpu_cores, ram_gb, gpu_hint
+             ORDER BY cnt DESC
+             LIMIT 12"
+        )->fetchAll() ?: [];
+
+        $out['by_browser_country'] = $pdo->query(
+            "SELECT browser_name, COALESCE(NULLIF(country_code, ''), 'ID/Langsung') AS country_label, COUNT(*) AS cnt
+             FROM device_telemetry
+             WHERE created_at >= (NOW() - INTERVAL {$days} DAY)
+             GROUP BY browser_name, country_label
+             ORDER BY cnt DESC
+             LIMIT 10"
+        )->fetchAll() ?: [];
+    } catch (Throwable $e) {
+    }
+    return $out;
+}

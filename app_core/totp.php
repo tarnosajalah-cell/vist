@@ -134,7 +134,8 @@ function activate_user_2fa(int $userId, string $secret): array {
         }
         $formatted = substr($code, 0, 4) . '-' . substr($code, 4, 4);
         $plainCodes[] = $formatted;
-        $hashes[] = hash_hmac('sha256', 'bk|' . $userId . '|' . $code, $appKey);
+        $pqKey = function_exists('pq_derive_subkey') ? pq_derive_subkey('totp_backup') : $appKey;
+        $hashes[] = hash_hmac('sha512', 'bk|' . $userId . '|' . $code, $pqKey);
     }
     $pdo = db();
     $upd = $pdo->prepare('UPDATE user_2fa SET secret = ?, enabled = 1, backup_hashes = ?, enabled_at = NOW() WHERE user_id = ?');
@@ -156,9 +157,11 @@ function verify_user_2fa_code(int $userId, string $input): bool {
         $hashes = json_decode((string)$rec['backup_hashes'], true);
         if (is_array($hashes)) {
             $appKey = (string)(app_config()['app_key'] ?? 'vist-key');
-            $cand = hash_hmac('sha256', 'bk|' . $userId . '|' . $norm, $appKey);
+            $pqKey = function_exists('pq_derive_subkey') ? pq_derive_subkey('totp_backup') : $appKey;
+    $cand = hash_hmac('sha512', 'bk|' . $userId . '|' . $norm, $pqKey);
+    $candLegacy = hash_hmac('sha256', 'bk|' . $userId . '|' . $norm, $appKey);
             foreach ($hashes as $idx => $h) {
-                if (is_string($h) && hash_equals($h, $cand)) {
+                if (is_string($h) && (hash_equals($h, $cand) || hash_equals($h, $candLegacy))) {
                     unset($hashes[$idx]);
                     $upd = db()->prepare('UPDATE user_2fa SET backup_hashes = ? WHERE user_id = ?');
                     $upd->execute([json_encode(array_values($hashes)), $userId]);
@@ -174,4 +177,17 @@ function verify_user_2fa_code(int $userId, string $input): bool {
 function admin_reset_user_2fa(int $userId): void {
     ensure_2fa_schema();
     db()->prepare('DELETE FROM user_2fa WHERE user_id = ?')->execute([$userId]);
+}
+
+function totp_verify_and_consume(PDO $pdo, int $userId, string $secret, string $input, int $window = 1): bool {
+    if (!totp_verify_secret($secret, $input, $window)) {
+        return false;
+    }
+    $clean = preg_replace('/\D/', '', $input) ?? '';
+    $slot = (int)floor(time() / 30);
+    $key = 'totp_used:' . $userId . ':' . $slot . ':' . $clean;
+    if (function_exists('check_rate_limit')) {
+        return check_rate_limit('totp_replay_guard', $key, 1, 95);
+    }
+    return true;
 }

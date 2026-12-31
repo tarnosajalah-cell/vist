@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/ui_components.php';
 require_once __DIR__ . '/i18n.php';
 
 function seo_base_url(): string {
@@ -82,7 +83,8 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="preload" as="style" href="' . $fontUrl . '">' . "\n";
     $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
     $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
-    $html .= '<link rel="stylesheet" href="/assets/style.css?v=125">' . "\n";
+    $html .= '<link rel="stylesheet" href="/assets/style.css?v=125">
+<link rel="stylesheet" href="/assets/vist-awwwards.css?v=1">' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
@@ -312,27 +314,7 @@ function render_verified_security_emblems(string $lang = 'id'): string {
 
 
 function render_unified_service_tabs(string $lang = 'id', string $activeSlug = ''): string {
-    $isEn = ($lang === 'en');
-    $items = [
-        ['key' => 'home', 'href' => '/', 'label' => $isEn ? 'All' : 'Semua'],
-        ['key' => 'kos', 'href' => '/kategori/kos', 'label' => $isEn ? 'Boarding' : 'Kos'],
-        ['key' => 'homestay', 'href' => '/kategori/homestay', 'label' => 'Homestay'],
-        ['key' => 'apartemen', 'href' => '/kategori/apartemen', 'label' => $isEn ? 'Apartment' : 'Apartemen'],
-        ['key' => 'penginapan', 'href' => '/kategori/penginapan', 'label' => $isEn ? 'Lodge' : 'Penginapan'],
-        ['key' => 'oleh-oleh', 'href' => '/kategori/oleh-oleh', 'label' => $isEn ? 'Souvenirs' : 'Oleh-Oleh'],
-        ['key' => 'rental', 'href' => '/kategori/rental', 'label' => $isEn ? 'Vehicle Rental' : 'Rental Kendaraan'],
-        ['key' => 'olahraga-urban', 'href' => '/olahraga-urban', 'label' => $isEn ? 'Urban Sports' : 'Olahraga Urban'],
-        ['key' => 'laundry', 'href' => '/laundry', 'label' => 'Laundry'],
-        ['key' => 'artikel', 'href' => '/artikel', 'label' => $isEn ? 'Journal' : 'Jurnal'],
-    ];
-    $aria = $isEn ? 'VIST Categories and Services' : 'Kategori dan Layanan VIST';
-    $out = '<nav class="search-tabs us-subnav-tabs" aria-label="' . e($aria) . '">';
-    foreach ($items as $it) {
-        $isAct = ($activeSlug !== '' && $activeSlug === $it['key']);
-        $out .= '<a class="search-tab' . ($isAct ? ' active' : '') . '" href="' . e($it['href']) . '"' . ($isAct ? ' aria-current="page"' : '') . '>' . e($it['label']) . '</a>';
-    }
-    $out .= '</nav>';
-    return $out;
+    return vist_render_service_tabs($lang, $activeSlug);
 }
 
 function render_site_footer(string $lang = 'id', array $cfg = []): string {

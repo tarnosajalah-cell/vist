@@ -2052,7 +2052,7 @@ const regions = {
 sumatra: {
 coord: "02°41'N · 098°50'E",
 tag: isEn ? 'Highland & Heritage' : 'Danau & Budaya',
-title: isEn ? 'Sumatra — Lake Toba, Medan & Belitong' : 'Sumatra — Danau Toba, Medan & Belitong',
+title: isEn ? 'Sumatra - Lake Toba, Medan & Belitong' : 'Sumatra - Danau Toba, Medan & Belitong',
 desc: isEn ? 'Volcanic lake homestays in Samosir, granite coves in Belitong, and practical city boarding stays across Medan and Padang.' : 'Homestay tepi Danau Toba di Samosir, pantai granit Belitong, hingga kos dan penginapan strategis di Medan dan Padang.',
 best: isEn ? 'Lake Retreats & City Stays' : 'Retret Danau & Hunian Kota',
 rate: isEn ? 'Rp 250K – Rp 1.1M / night' : 'Rp250 rb – Rp1,1 jt / malam',
@@ -2082,8 +2082,8 @@ cta: isEn ? 'Explore Yogyakarta Stays →' : 'Jelajahi Hunian Yogyakarta →'
 bali: {
 coord: "08°24'S · 115°11'E",
 tag: isEn ? 'Island of Stays' : 'Pulau Penginapan',
-title: isEn ? 'Bali — Ubud Terraces & Coastal Villas' : 'Bali — Vila Tropis Ubud & Pesisir Selatan',
-desc: isEn ? 'Sunlit homestays, quiet rice-field retreats in Ubud, and ocean-breeze villas across Canggu and Uluwatu—connect directly with local hosts at 0% commission.' : 'Homestay asri di tepi sawah Ubud hingga vila pesisir Canggu dan Uluwatu—hubungi langsung pemilik lokal tanpa potongan komisi.',
+title: isEn ? 'Bali - Ubud Terraces & Coastal Villas' : 'Bali - Vila Tropis Ubud & Pesisir Selatan',
+desc: isEn ? 'Sunlit homestays, quiet rice-field retreats in Ubud, and ocean-breeze villas across Canggu and Uluwatu-connect directly with local hosts at 0% commission.' : 'Homestay asri di tepi sawah Ubud hingga vila pesisir Canggu dan Uluwatu-hubungi langsung pemilik lokal tanpa potongan komisi.',
 best: isEn ? 'Villas, Homestays & Remote Work' : 'Vila, Homestay & Workation',
 rate: isEn ? 'Rp 350K – Rp 1.8M / night' : 'Rp350 rb – Rp1,8 jt / malam',
 href: '/lokasi/bali',
@@ -2102,7 +2102,7 @@ cta: isEn ? 'Explore Labuan Bajo Stays →' : 'Jelajahi Labuan Bajo →'
 sulawesi: {
 coord: "05°08'S · 119°25'E",
 tag: isEn ? 'Coral & Highlands' : 'Karang & Pegunungan',
-title: isEn ? 'Sulawesi — Makassar, Toraja & Bunaken' : 'Sulawesi — Makassar, Toraja & Manado',
+title: isEn ? 'Sulawesi - Makassar, Toraja & Bunaken' : 'Sulawesi - Makassar, Toraja & Manado',
 desc: isEn ? 'Waterfront stays in Makassar, misty highland lodges in Tana Toraja, and diving guesthouses near Bunaken and Wakatobi.' : 'Hunian strategis di Makassar, penginapan sejuk Tana Toraja, hingga guesthouse penyelaman di Bunaken dan Wakatobi.',
 best: isEn ? 'Diving Lodges & City Access' : 'Guesthouse Bahari & Bisnis',
 rate: isEn ? 'Rp 280K – Rp 1.2M / night' : 'Rp280 rb – Rp1,2 jt / malam',
@@ -3054,7 +3054,7 @@ selectRegion(el.getAttribute('data-arch-id'));
         }
         if (navigator.share) {
           try {
-            await navigator.share({ title: title + ' — VIST', text: 'Lihat ' + title + ' di VIST:', url: fullUrl });
+            await navigator.share({ title: title + ' - VIST', text: 'Lihat ' + title + ' di VIST:', url: fullUrl });
             return;
           } catch (_) {}
         }
@@ -3215,7 +3215,7 @@ selectRegion(el.getAttribute('data-arch-id'));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initVistBot);
   else initVistBot();
 
-  /* === VIST v10.18.5: Interactive Product PTZ (Pan, Drag & Pinch-Zoom) === */
+  /* Filter Bar & Media Viewer */
   function initProductPtz() {
     const stages = Array.from(document.querySelectorAll('[data-ptz-stage="1"]'));
     if (!stages.length) return;
@@ -3414,7 +3414,7 @@ selectRegion(el.getAttribute('data-arch-id'));
   initProductPtz();
 
 
-  /* === VIST v10.18.8: Clean Price Range Form Submission === */
+  /* Layout & Theme Utilities */
   document.querySelectorAll('.lf-price-form').forEach((form) => {
     form.addEventListener('submit', () => {
       form.querySelectorAll('input[name="min_price"], input[name="max_price"]').forEach((inp) => {

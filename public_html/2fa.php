@@ -81,7 +81,7 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
 <html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
-    'title' => ($lang === 'en' ? 'Two-Step Verification' : 'Verifikasi Dua Langkah') . ' — VIST',
+    'title' => ($lang === 'en' ? 'Two-Step Verification' : 'Verifikasi Dua Langkah') . ' - VIST',
     'description' => $lang === 'en' ? 'Required two-step verification for all VIST accounts.' : 'Verifikasi dua langkah wajib untuk seluruh akun VIST.',
     'canonical' => seo_base_url() . '/2fa',
     'robots' => 'noindex, nofollow',
@@ -117,7 +117,7 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
         <?= csrf_field() ?>
         <?= honeypot_field() ?>
         <input type="hidden" name="act" value="ack_backups">
-        <button type="submit" class="btn btn-primary" style="width:100%;"><?= $lang === 'en' ? 'I Saved Them — Continue' : 'Sudah Saya Simpan — Lanjutkan' ?></button>
+        <button type="submit" class="btn btn-primary" style="width:100%;"><?= $lang === 'en' ? 'I Saved Them - Continue' : 'Sudah Saya Simpan - Lanjutkan' ?></button>
       </form>
 
     <?php elseif (!$isEnabled): ?>

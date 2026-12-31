@@ -15,7 +15,7 @@ ALUR MAINTENANCE CEPAT: TERMUX -> GITHUB -> CPANEL (V4)
 
 2. PILIH SALAH SATU METODE AUTO-DEPLOY KE CPANEL
 
-   OPSI A — GITHUB ACTIONS (OTOMATIS TIAP GIT PUSH, COCOK UNTUK SEMUA SHARED HOSTING)
+   OPSI A - GITHUB ACTIONS (OTOMATIS TIAP GIT PUSH, COCOK UNTUK SEMUA SHARED HOSTING)
    - Di GitHub Repo -> Settings -> Secrets and variables -> Actions -> New repository secret:
      * FTP_SERVER   : ftp.domainanda.com (atau IP cPanel)
      * FTP_USERNAME : username akun FTP root cPanel (arahkan ke /home/user_cpanel/)
@@ -24,7 +24,7 @@ ALUR MAINTENANCE CEPAT: TERMUX -> GITHUB -> CPANEL (V4)
      GitHub otomatis mengecek sintaks PHP lalu menyinkronkan file ke cPanel via FTPS.
    - File `app_core/config.local.php` dan foto di `public_html/uploads/properti/` TIDAK akan tertimpa.
 
-   OPSI B — CPANEL GIT VERSION CONTROL (TANPA FTP)
+   OPSI B - CPANEL GIT VERSION CONTROL (TANPA FTP)
    - Buka cPanel -> Git Version Control -> Create -> Clone URL repo GitHub Anda.
    - Setelah clone, klik Manage -> Pull or Deploy -> Update from Remote -> Deploy HEAD Commit.
    - File `.cpanel.yml` otomatis menyalin `app_core/` ke luar `public_html/` dan `public_html/` ke root web tanpa menghapus foto upload maupun `config.local.php`.

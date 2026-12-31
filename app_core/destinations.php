@@ -464,7 +464,7 @@ function nusantara_destinations(): array
             'lat' => -8.6212,
             'lon' => 115.0868,
             'desc_id' => 'Pura laut abad ke-16 di atas formasi karang lepas pantai Tabanan yang menjadi salah satu dari tujuh pura pesisir suci Bali, berpadu dengan pesisir Canggu hingga Uluwatu.',
-            'desc_en' => 'A 16th-century offshore sea temple perched on coastal rock in Tabanan—one of Bali’s seven sacred sea temples—paired with Canggu and Uluwatu coastlines.',
+            'desc_en' => 'A 16th-century offshore sea temple perched on coastal rock in Tabanan-one of Bali’s seven sacred sea temples-paired with Canggu and Uluwatu coastlines.',
         ],
         [
             'name' => 'Gili Trawangan, Gili Air & Gili Meno',
@@ -643,7 +643,7 @@ function nusantara_destinations(): array
             'lat' => -4.5319,
             'lon' => 129.8999,
             'desc_id' => 'Kepulauan rempah bersejarah di Laut Banda Maluku Tengah, bekas pusat perdagangan pala dunia dengan Benteng Belgica (1611), Gunung Api Banda, dan taman laut vulkanik.',
-            'desc_en' => 'Historic Spice Islands in Central Maluku—the original homeland of nutmeg—featuring pentagonal Fort Belgica (1611), Banda Api volcano, and coral lava flows.',
+            'desc_en' => 'Historic Spice Islands in Central Maluku-the original homeland of nutmeg-featuring pentagonal Fort Belgica (1611), Banda Api volcano, and coral lava flows.',
         ],
         [
             'name' => 'Gunung Bromo & Tengger Semeru',
@@ -1124,7 +1124,7 @@ function homestay_village_recommendations(): array
         $map[$b['city_slug']] = $b;
     }
     $picks = [
-        ['slug' => 'sleman', 'region' => 'ekowisata', 'name' => 'Desa Ekowisata Pancoh, Turi — Sleman', 'badge_id' => '60+ Homestay Warga · Lereng Merapi', 'badge_en' => '60+ Resident Homestays · Merapi Slope'],
+        ['slug' => 'sleman', 'region' => 'ekowisata', 'name' => 'Desa Ekowisata Pancoh, Turi - Sleman', 'badge_id' => '60+ Homestay Warga · Lereng Merapi', 'badge_en' => '60+ Resident Homestays · Merapi Slope'],
         ['slug' => 'bali', 'region' => 'desa-wisata', 'name' => 'Desa Wisata Penglipuran & Kintamani', 'badge_id' => 'Desa Wisata Terbaik Dunia', 'badge_en' => 'Best Tourism Village'],
         ['slug' => 'yogyakarta', 'region' => 'desa-wisata', 'name' => 'Desa Wisata Nglanggeran & Kotagede', 'badge_id' => 'Desa Wisata UNWTO', 'badge_en' => 'UNWTO Tourism Village'],
         ['slug' => 'magelang', 'region' => 'desa-wisata', 'name' => 'Balkondes & Desa Wisata Borobudur', 'badge_id' => 'Homestay Desa Balkondes', 'badge_en' => 'Balkondes Village Homestay'],
@@ -1204,8 +1204,8 @@ function contextual_recommendation_pack(string $cat, string $citySlug, string $l
             'pill' => $lang === 'en' ? 'Matched to Boarding Tab · Open Data' : 'Selaras Tab Kos · Kampus & Kawasan Pabrik',
             'title' => $lang === 'en' ? 'Recommended Campuses & Industrial Estates' : 'Rekomendasi Kampus & Kawasan Industri Terdekat',
             'sub' => $lang === 'en'
-                ? 'Curated universities and major industrial parks across Indonesia—tap a filter to find nearby boarding rooms and open maps.'
-                : 'Rekomendasi nyata kampus negeri dan kawasan pabrik utama di Indonesia—otomatis memprioritaskan lokasi pilihan Anda.',
+                ? 'Curated universities and major industrial parks across Indonesia-tap a filter to find nearby boarding rooms and open maps.'
+                : 'Rekomendasi nyata kampus negeri dan kawasan pabrik utama di Indonesia-otomatis memprioritaskan lokasi pilihan Anda.',
             'cta' => $lang === 'en' ? 'Find Nearby Kos' : 'Cari Kos Terdekat',
             'target_cat' => 'kos',
             'tabs' => [
@@ -1261,8 +1261,8 @@ function contextual_recommendation_pack(string $cat, string $citySlug, string $l
         'pill' => $lang === 'en' ? 'Open Data · Ministry of Tourism & UNESCO' : 'Data Terbuka · Pariwisata Nusantara & UNESCO',
         'title' => $lang === 'en' ? 'Real Destinations Across Indonesia' : 'Rekomendasi Destinasi Wisata Nusantara',
         'sub' => $lang === 'en'
-            ? $destCount . ' curated real destinations across Indonesia—including Bogor, Sleman Kaliurang (Merapi Jeep), Jogja, Bali, Lombok, and 6 large-scale corporate outing hubs.'
-            : $destCount . ' destinasi nyata dari Sumatera hingga Papua—termasuk Bogor, Sleman Kaliurang (Jeep Merapi), Jogja, Bali, Lombok, dan 6 kawasan outing karyawan hingga ribuan orang.',
+            ? $destCount . ' curated real destinations across Indonesia-including Bogor, Sleman Kaliurang (Merapi Jeep), Jogja, Bali, Lombok, and 6 large-scale corporate outing hubs.'
+            : $destCount . ' destinasi nyata dari Sumatera hingga Papua-termasuk Bogor, Sleman Kaliurang (Jeep Merapi), Jogja, Bali, Lombok, dan 6 kawasan outing karyawan hingga ribuan orang.',
         'cta' => $lang === 'en' ? 'Find Stays' : 'Cari Penginapan',
         'target_cat' => $cat !== '' ? $cat : 'penginapan',
         'tabs' => [
@@ -1332,7 +1332,7 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'tag_id' => 'Biji Kopi Single Origin',
             'tag_en' => 'Single-Origin Coffee',
             'desc_id' => 'Pilihan kopi arabika pegunungan Bali Kintamani, Gayo, hingga Flores Bajawa yang tahan lama dan bernilai tinggi untuk buah tangan.',
-            'desc_en' => 'Highland Indonesian Arabica beans from Kintamani, Gayo, and Flores—long shelf life and popular with travelers.',
+            'desc_en' => 'Highland Indonesian Arabica beans from Kintamani, Gayo, and Flores-long shelf life and popular with travelers.',
         ],
         [
             'name' => 'Kopi Tradisional & Tenun Flores',
@@ -1358,7 +1358,7 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'tag_id' => 'Camilan Gurih · Ringan Dibawa',
             'tag_en' => 'Savory Cracker · Lightweight',
             'desc_id' => 'Kerupuk ikan tenggiri renyah khas pesisir Kalimantan yang ringan masuk koper dan digemari semua usia.',
-            'desc_en' => 'Crispy mackerel fish crackers from coastal Kalimantan—lightweight for luggage and loved by all ages.',
+            'desc_en' => 'Crispy mackerel fish crackers from coastal Kalimantan-lightweight for luggage and loved by all ages.',
         ],
         [
             'name' => 'Klappertaart & Abon Cakalang Manado',
@@ -1426,7 +1426,7 @@ function nusantara_souvenirs(string $citySlug = ''): array
             'tag_id' => 'Tenun Adat Sumatera · Tersedia di Blibli',
             'tag_en' => 'Sumatra Woven Heritage · Official Partner',
             'desc_id' => 'Kain songket benang emas Palembang dan selendang atau syal tenun Ulos Sadum khas Batak yang awet sebagai cinderamata bernilai tinggi.',
-            'desc_en' => 'Gold-thread Palembang Songket sets and Batak Ulos Sadum woven shawls—timeless cultural keepsakes available online.',
+            'desc_en' => 'Gold-thread Palembang Songket sets and Batak Ulos Sadum woven shawls-timeless cultural keepsakes available online.',
         ],
         [
             'name' => 'Kain Tenun Blanket, Endek Bali & Tas Anyaman',

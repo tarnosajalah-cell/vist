@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/image_handler.php';
 boot_security();
+send_no_cache_headers();
 
 header('Content-Type: application/json; charset=UTF-8');
 

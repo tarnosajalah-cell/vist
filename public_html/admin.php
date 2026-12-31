@@ -886,7 +886,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 <html lang="id">
 <head>
 <?= seo_render_head([
-    'title' => 'Executive Command Center — VIST',
+    'title' => 'Executive Command Center - VIST',
     'description' => 'Panel pemilik VIST untuk mengelola properti, destinasi, statistik pengunjung, dan partner perjalanan.',
     'canonical' => seo_base_url() . $adminPath,
     'robots' => 'noindex, nofollow',
@@ -2349,7 +2349,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <div id="geminiAffStatus" role="status" aria-live="polite" class="section-sub" style="min-height:18px;font-weight:600;color:var(--accent);"></div>
           <label class="consent-box" for="affHasImgText" style="margin:0;">
             <input type="checkbox" id="affHasImgText" name="has_image_text" value="1">
-            <span><strong style="color:var(--ink);">Mode Poster Otomatis (Gambar Berisi Teks)</strong> — Gemini AI otomatis mengaktifkan mode ini bila gambar/banner sudah memuat teks promo, sehingga keterangan produk dihilangkan dan kartu tampil bersih dengan gambar penuh + tombol CTA relevan.</span>
+            <span><strong style="color:var(--ink);">Mode Poster Otomatis (Gambar Berisi Teks)</strong> - Gemini AI otomatis mengaktifkan mode ini bila gambar/banner sudah memuat teks promo, sehingga keterangan produk dihilangkan dan kartu tampil bersih dengan gambar penuh + tombol CTA relevan.</span>
           </label>
           <div id="affCopyFieldsWrap" style="display:flex;flex-direction:column;gap:12px;">
             <div>
@@ -2413,7 +2413,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                   </td>
                   <td>
                     <?php $isAfPoster = !empty($af['has_image_text']); ?>
-                    <strong><?= e((string)($af['title'] !== '' ? $af['title'] : ('Mode Poster — ' . ($af['cta_label'] ?: $af['partner_name'])))) ?></strong>
+                    <strong><?= e((string)($af['title'] !== '' ? $af['title'] : ('Mode Poster - ' . ($af['cta_label'] ?: $af['partner_name'])))) ?></strong>
                     <?php if ($isAfPoster): ?><span class="pill pill-accent" style="margin-left:6px;">Poster</span><?php endif; ?><br>
                     <small style="color:var(--muted);"><?= e((string)$af['partner_name']) ?> · <?= e((string)$af['cta_label']) ?></small>
                     <details style="margin-top:6px;">

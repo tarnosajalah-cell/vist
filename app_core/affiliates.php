@@ -285,26 +285,93 @@ function active_affiliate_offers(PDO $pdo, int $limit = 12): array {
     }
 }
 
-function is_public_external_url(string $url): bool {
+function resolve_public_external_host_ips(string $url): array {
     $parts = parse_url($url);
     if (!is_array($parts)) {
-        return false;
+        return [];
     }
     $scheme = strtolower((string)($parts['scheme'] ?? ''));
-    $host = strtolower((string)($parts['host'] ?? ''));
-    if ($scheme !== 'https' || $host === '' || $host === 'localhost' || str_ends_with($host, '.local')) {
-        return false;
+    $host = strtolower(trim((string)($parts['host'] ?? ''), '[] '));
+    $port = isset($parts['port']) ? (int)$parts['port'] : 443;
+    if ($scheme !== 'https' || $host === '' || $port !== 443) {
+        return [];
     }
-    $ips = @gethostbynamel($host);
-    if (!is_array($ips) || empty($ips)) {
-        return false;
+    if (isset($parts['user']) || isset($parts['pass'])) {
+        return [];
     }
-    foreach ($ips as $ip) {
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-            return false;
+    if (
+        $host === 'localhost'
+        || str_ends_with($host, '.local')
+        || str_ends_with($host, '.internal')
+        || str_ends_with($host, '.localhost')
+        || str_ends_with($host, '.lan')
+        || str_ends_with($host, '.home')
+    ) {
+        return [];
+    }
+    if (filter_var($host, FILTER_VALIDATE_IP)) {
+        return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) ? [$host] : [];
+    }
+    $ips = [];
+    if (function_exists('dns_get_record')) {
+        $recsA = @dns_get_record($host, DNS_A);
+        if (is_array($recsA)) {
+            foreach ($recsA as $r) {
+                if (!empty($r['ip'])) {
+                    $ips[] = (string)$r['ip'];
+                }
+            }
+        }
+        $recsAAAA = @dns_get_record($host, DNS_AAAA);
+        if (is_array($recsAAAA)) {
+            foreach ($recsAAAA as $r) {
+                if (!empty($r['ipv6'])) {
+                    $ips[] = (string)$r['ipv6'];
+                }
+            }
         }
     }
-    return true;
+    if (empty($ips)) {
+        $fallbackIps = @gethostbynamel($host);
+        if (is_array($fallbackIps)) {
+            $ips = $fallbackIps;
+        }
+    }
+    if (empty($ips)) {
+        return [];
+    }
+    $validIps = [];
+    foreach (array_unique($ips) as $ip) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return [];
+        }
+        $validIps[] = $ip;
+    }
+    return $validIps;
+}
+
+function is_public_external_url(string $url): bool {
+    return !empty(resolve_public_external_host_ips($url));
+}
+
+function resolve_safe_redirect_url(string $currentUrl, string $location): ?string {
+    $loc = trim($location);
+    if ($loc === '' || strlen($loc) > 1000) {
+        return null;
+    }
+    if (str_starts_with($loc, '//')) {
+        $loc = 'https:' . $loc;
+    } elseif (str_starts_with($loc, '/')) {
+        $p = parse_url($currentUrl);
+        if (!is_array($p) || empty($p['host'])) {
+            return null;
+        }
+        $loc = 'https://' . $p['host'] . $loc;
+    }
+    if (!str_starts_with(strtolower($loc), 'https://')) {
+        return null;
+    }
+    return is_public_external_url($loc) ? $loc : null;
 }
 
 function unwrap_affiliate_query_url(string $url): string {
@@ -434,46 +501,75 @@ function extract_meta_tag(string $html, string $attr, string $val): string {
 
 function curl_fetch_html_limited(string $url): array {
     $res = ['html' => '', 'final_url' => $url, 'http_code' => 0];
-    if (!function_exists('curl_init') || !is_public_external_url($url)) {
+    if (!function_exists('curl_init')) {
         return $res;
     }
-    $ch = curl_init($url);
+    $currentUrl = $url;
     $maxBytes = 327680;
-    $buf = '';
-    curl_setopt_array($ch, [
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 8,
-        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-        CURLOPT_TIMEOUT => 4,
-        CURLOPT_CONNECTTIMEOUT => 2,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_ENCODING => '',
-        CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-        CURLOPT_HTTPHEADER => [
-            'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
-            'Cache-Control: no-cache',
-            'Upgrade-Insecure-Requests: 1',
-        ],
-        CURLOPT_WRITEFUNCTION => static function ($chHandle, string $chunk) use (&$buf, $maxBytes): int {
-            $rem = $maxBytes - strlen($buf);
-            if ($rem <= 0) {
-                return 0;
-            }
-            $buf .= substr($chunk, 0, $rem);
-            return strlen($chunk);
-        },
-    ]);
-    curl_exec($ch);
-    $finalUrl = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+    for ($hop = 0; $hop < 5; $hop++) {
+        $ips = resolve_public_external_host_ips($currentUrl);
+        if (empty($ips)) {
+            break;
+        }
+        $host = strtolower((string)(parse_url($currentUrl, PHP_URL_HOST) ?? ''));
+        $buf = '';
+        $nextLoc = '';
+        $ch = curl_init($currentUrl);
+        if (!$ch) {
+            break;
+        }
+        if (function_exists('pq_curl_harden')) {
+            pq_curl_harden($ch);
+        }
+        $opts = [
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_TIMEOUT => 4,
+            CURLOPT_CONNECTTIMEOUT => 2,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_ENCODING => '',
+            CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+            CURLOPT_HTTPHEADER => [
+                'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+                'Cache-Control: no-cache',
+                'Upgrade-Insecure-Requests: 1',
+            ],
+            CURLOPT_HEADERFUNCTION => static function ($chHandle, string $headerLine) use (&$nextLoc): int {
+                if (stripos($headerLine, 'location:') === 0) {
+                    $nextLoc = trim(substr($headerLine, 9));
+                }
+                return strlen($headerLine);
+            },
+            CURLOPT_WRITEFUNCTION => static function ($chHandle, string $chunk) use (&$buf, $maxBytes): int {
+                $rem = $maxBytes - strlen($buf);
+                if ($rem <= 0) {
+                    return 0;
+                }
+                $buf .= substr($chunk, 0, $rem);
+                return strlen($chunk);
+            },
+        ];
+        if (defined('CURLOPT_RESOLVE') && $host !== '' && !filter_var($host, FILTER_VALIDATE_IP)) {
+            $opts[CURLOPT_RESOLVE] = [$host . ':443:' . $ips[0]];
+        }
+        curl_setopt_array($ch, $opts);
+        curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
 
-    $res['html'] = $buf;
-    $res['http_code'] = $httpCode;
-    if ($finalUrl !== '' && is_public_external_url($finalUrl)) {
-        $res['final_url'] = $finalUrl;
+        $res['final_url'] = $currentUrl;
+        $res['http_code'] = $httpCode;
+        if (in_array($httpCode, [301, 302, 303, 307, 308], true) && $nextLoc !== '') {
+            $safeNext = resolve_safe_redirect_url($currentUrl, $nextLoc);
+            if ($safeNext === null) {
+                break;
+            }
+            $currentUrl = $safeNext;
+            continue;
+        }
+        $res['html'] = $buf;
+        break;
     }
     return $res;
 }
@@ -636,32 +732,68 @@ function affiliate_download_image(string $imgUrl): string {
     } elseif (str_contains($imgHost, 'traveloka')) {
         $referer = 'https://www.traveloka.com/';
     }
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => false,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 5,
-        CURLOPT_CONNECTTIMEOUT => 3,
-        CURLOPT_TIMEOUT => 6,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_REFERER => $referer,
-        CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-        CURLOPT_HTTPHEADER => [
-            'Accept: image/jpeg,image/png,image/webp,*/*;q=0.8',
-            'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8',
-        ],
-        CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$buf, $maxBytes): int {
-            $len = strlen($chunk);
-            if (strlen($buf) + $len > $maxBytes) {
-                return 0;
+    $currentUrl = $url;
+    $code = 0;
+    for ($hop = 0; $hop < 5; $hop++) {
+        $ips = resolve_public_external_host_ips($currentUrl);
+        if (empty($ips)) {
+            return '';
+        }
+        $hopHost = strtolower((string)(parse_url($currentUrl, PHP_URL_HOST) ?? ''));
+        $buf = '';
+        $nextLoc = '';
+        $ch = curl_init($currentUrl);
+        if (!$ch) {
+            return '';
+        }
+        if (function_exists('pq_curl_harden')) {
+            pq_curl_harden($ch);
+        }
+        $imgOpts = [
+            CURLOPT_RETURNTRANSFER => false,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 6,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_REFERER => $referer,
+            CURLOPT_USERAGENT => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+            CURLOPT_HTTPHEADER => [
+                'Accept: image/jpeg,image/png,image/webp,*/*;q=0.8',
+                'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8',
+            ],
+            CURLOPT_HEADERFUNCTION => static function ($chHandle, string $headerLine) use (&$nextLoc): int {
+                if (stripos($headerLine, 'location:') === 0) {
+                    $nextLoc = trim(substr($headerLine, 9));
+                }
+                return strlen($headerLine);
+            },
+            CURLOPT_WRITEFUNCTION => static function ($chHandle, string $chunk) use (&$buf, $maxBytes): int {
+                $len = strlen($chunk);
+                if (strlen($buf) + $len > $maxBytes) {
+                    return 0;
+                }
+                $buf .= $chunk;
+                return $len;
+            },
+        ];
+        if (defined('CURLOPT_RESOLVE') && $hopHost !== '' && !filter_var($hopHost, FILTER_VALIDATE_IP)) {
+            $imgOpts[CURLOPT_RESOLVE] = [$hopHost . ':443:' . $ips[0]];
+        }
+        curl_setopt_array($ch, $imgOpts);
+        @curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if (in_array($code, [301, 302, 303, 307, 308], true) && $nextLoc !== '') {
+            $safeNext = resolve_safe_redirect_url($currentUrl, $nextLoc);
+            if ($safeNext === null) {
+                return '';
             }
-            $buf .= $chunk;
-            return $len;
-        },
-    ]);
-    @curl_exec($ch);
-    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+            $currentUrl = $safeNext;
+            continue;
+        }
+        break;
+    }
     if ($code < 200 || $code >= 400 || strlen($buf) < 800) {
         return '';
     }
@@ -990,18 +1122,18 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
     if ($productName !== '') {
         $shortProd = mb_substr($productName, 0, 62);
         $title = match ($category) {
-            'oleh-oleh' => $shortProd . ' — Oleh-Oleh Khas ' . ($city !== '' ? $city : 'Nusantara'),
+            'oleh-oleh' => $shortProd . ' - Oleh-Oleh Khas ' . ($city !== '' ? $city : 'Nusantara'),
             'kuliner' => $shortProd . ' · Kuliner Pilihan ' . ($city !== '' ? $city : 'Indonesia'),
-            'kerajinan' => $shortProd . ' — Wastra & Kerajinan Khas ' . ($city !== '' ? $city : 'Nusantara'),
-            'keperluan-hunian' => $shortProd . ' — Perlengkapan Kos & Apartemen',
+            'kerajinan' => $shortProd . ' - Wastra & Kerajinan Khas ' . ($city !== '' ? $city : 'Nusantara'),
+            'keperluan-hunian' => $shortProd . ' - Perlengkapan Kos & Apartemen',
             'belanja' => $shortProd . ' di ' . $partnerName,
             default => $shortProd . ' · ' . $partnerName,
         };
         $subtitle = match ($category) {
-            'oleh-oleh' => 'Pesan ' . $shortProd . ' langsung melalui ' . $partnerName . ' — praktis untuk buah tangan perjalanan, kemasan aman, dan pengiriman terpercaya.',
+            'oleh-oleh' => 'Pesan ' . $shortProd . ' langsung melalui ' . $partnerName . ' - praktis untuk buah tangan perjalanan, kemasan aman, dan pengiriman terpercaya.',
             'kuliner' => 'Nikmati cita rasa ' . $shortProd . ' lebih hemat lewat ' . $partnerName . ', cocok melengkapi rencana liburan atau kunjungan Anda.',
-            'kerajinan' => 'Miliki ' . $shortProd . ' karya perajin Nusantara lewat ' . $partnerName . ' — motif autentik, kualitas terjaga, dan praktis untuk koleksi atau buah tangan.',
-            'keperluan-hunian' => 'Lengkapi kamar kos atau apartemen Anda dengan ' . $shortProd . ' resmi dari ' . $partnerName . ' — praktis, hemat ruang, dan pengiriman cepat.',
+            'kerajinan' => 'Miliki ' . $shortProd . ' karya perajin Nusantara lewat ' . $partnerName . ' - motif autentik, kualitas terjaga, dan praktis untuk koleksi atau buah tangan.',
+            'keperluan-hunian' => 'Lengkapi kamar kos atau apartemen Anda dengan ' . $shortProd . ' resmi dari ' . $partnerName . ' - praktis, hemat ruang, dan pengiriman cepat.',
             'belanja' => 'Dapatkan ' . $shortProd . ' asli dan praktis di ' . $partnerName . ' untuk melengkapi kebutuhan perjalanan Anda.',
             default => 'Cek detail dan penawaran resmi ' . $shortProd . ' melalui ' . $partnerName . ' untuk melengkapi perjalanan Anda dengan lebih praktis.',
         };
@@ -1022,11 +1154,11 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
             default => 'Promo Pilihan ' . $partnerName . $locSuffix,
         };
         $subtitle = match ($category) {
-            'oleh-oleh', 'kuliner' => 'Bawa pulang cita rasa khas daerah tanpa ribet — pesan makanan dan oleh-oleh favorit secara praktis melalui ' . $partnerName . '.',
+            'oleh-oleh', 'kuliner' => 'Bawa pulang cita rasa khas daerah tanpa ribet - pesan makanan dan oleh-oleh favorit secara praktis melalui ' . $partnerName . '.',
             'kerajinan' => 'Temukan batik, kebaya, songket, ulos, dan kerajinan asli daerah melalui ' . $partnerName . ' untuk koleksi pribadi maupun buah tangan berkesan.',
             'keperluan-hunian' => 'Siapkan kebutuhan pindah kos atau apartemen mulai dari sprei, rice cooker mini, meja lipat, hingga vacuum portabel resmi di ' . $partnerName . '.',
             'belanja' => 'Lengkapi kebutuhan perjalanan dan liburan Anda dengan produk pilihan resmi di ' . $partnerName . '.',
-            default => 'Lengkapi rencana menginap Anda bersama ' . $partnerName . ' — perbandingan cepat, pilihan lengkap, dan transaksi aman.',
+            default => 'Lengkapi rencana menginap Anda bersama ' . $partnerName . ' - perbandingan cepat, pilihan lengkap, dan transaksi aman.',
         };
     }
 
@@ -1053,28 +1185,39 @@ function fallback_affiliate_copy(string $url, string $category, string $partnerN
     ];
 }
 
-function parse_gemini_json_object(string $rawText): ?array {
+function gemini_safe_substr(string $str, int $len): string {
+    return function_exists('mb_substr') ? mb_substr($str, 0, $len, 'UTF-8') : substr($str, 0, $len);
+}
+
+function gemini_is_affiliate_json($obj): bool {
+    if (!is_array($obj)) {
+        return false;
+    }
+    if (!empty($obj['has_image_text']) && !empty($obj['cta_label'])) {
+        return true;
+    }
+    return !empty($obj['title']) && !empty($obj['subtitle']);
+}
+
+function parse_gemini_json_object(string $rawText, ?callable $validator = null): ?array {
     $clean = ltrim($rawText, "\xEF\xBB\xBF");
     $clean = trim(preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($clean)) ?? $clean);
+    if ($clean === '') {
+        return null;
+    }
+    $isValid = $validator ?? static function ($obj): bool {
+        return is_array($obj) && !empty($obj) && !array_is_list($obj);
+    };
     $parsed = json_decode($clean, true);
     if (is_array($parsed) && isset($parsed[0]) && is_array($parsed[0])) {
         $parsed = $parsed[0];
     }
-    $isValidAffJson = static function ($obj): bool {
-        if (!is_array($obj)) {
-            return false;
-        }
-        if (!empty($obj['has_image_text']) && !empty($obj['cta_label'])) {
-            return true;
-        }
-        return !empty($obj['title']) && !empty($obj['subtitle']);
-    };
-    if ($isValidAffJson($parsed)) {
+    if ($isValid($parsed)) {
         return $parsed;
     }
     if (preg_match('/\{[\s\S]*\}/', $clean, $m)) {
         $parsed2 = json_decode($m[0], true);
-        if ($isValidAffJson($parsed2)) {
+        if ($isValid($parsed2)) {
             return $parsed2;
         }
     }
@@ -1089,25 +1232,38 @@ function gemini_build_model_payload(string $model, array $basePayload, bool $inc
     unset($payload['generationConfig']['thinkingConfig']);
     if ($includeThinking) {
         $lowModel = strtolower($model);
-        if (str_starts_with($lowModel, 'gemini-3')) {
-            $payload['generationConfig']['thinkingConfig'] = ['thinkingLevel' => 'LOW'];
-        } elseif (str_starts_with($lowModel, 'gemini-2.5')) {
+        if (str_starts_with($lowModel, 'gemini-2.5')) {
             $payload['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];
         }
     }
     return $payload;
 }
 
-function call_gemini_affiliate_api(string $endpoint, array $payloadArr, int $timeoutSec = 8): array {
+function call_gemini_affiliate_api(string $endpoint, array $payloadArr, int $timeoutSec = 8, ?callable $validator = null): array {
+    if (!function_exists('curl_init')) {
+        return ['ok' => false, 'http_code' => 0, 'parsed' => null, 'raw_text' => '', 'error' => 'cURL unavailable'];
+    }
     $ch = curl_init($endpoint);
+    if (!$ch) {
+        return ['ok' => false, 'http_code' => 0, 'parsed' => null, 'raw_text' => '', 'error' => 'cURL init failed'];
+    }
+    if (function_exists('pq_curl_harden')) {
+        pq_curl_harden($ch);
+    }
+    $jsonBody = json_encode($payloadArr, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    if (!is_string($jsonBody)) {
+        curl_close($ch);
+        return ['ok' => false, 'http_code' => 0, 'parsed' => null, 'raw_text' => '', 'error' => 'JSON encode failed'];
+    }
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode($payloadArr, JSON_UNESCAPED_UNICODE),
+        CURLOPT_POSTFIELDS => $jsonBody,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => $timeoutSec,
         CURLOPT_CONNECTTIMEOUT => 3,
         CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
     ]);
     $rawResp = curl_exec($ch);
     $curlErr = curl_error($ch);
@@ -1122,7 +1278,7 @@ function call_gemini_affiliate_api(string $endpoint, array $payloadArr, int $tim
         if ($apiErr === '' && $curlErr !== '') {
             $apiErr = $curlErr;
         }
-        return ['ok' => false, 'http_code' => $httpCode, 'parsed' => null, 'raw_text' => '', 'error' => mb_substr($apiErr, 0, 140)];
+        return ['ok' => false, 'http_code' => $httpCode, 'parsed' => null, 'raw_text' => '', 'error' => gemini_safe_substr($apiErr, 140)];
     }
     $decoded = json_decode($rawResp, true);
     $parts = $decoded['candidates'][0]['content']['parts'] ?? [];
@@ -1134,16 +1290,20 @@ function call_gemini_affiliate_api(string $endpoint, array $payloadArr, int $tim
             }
         }
     }
-    return ['ok' => true, 'http_code' => $httpCode, 'parsed' => parse_gemini_json_object($textOut), 'raw_text' => $textOut, 'error' => ''];
+    $parsed = parse_gemini_json_object($textOut, $validator);
+    return ['ok' => $parsed !== null, 'http_code' => $httpCode, 'parsed' => $parsed, 'raw_text' => $textOut, 'error' => $parsed === null ? 'Invalid JSON schema' : ''];
 }
 
 function gemini_free_model_cascade(string $preferred): array {
-    $legacy = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'];
+    $retiredOrInvalid = [
+        'gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-1.0-pro', 'gemini-pro',
+        'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.1-flash-lite',
+    ];
     $list = [];
-    if ($preferred !== '' && preg_match('/^[a-zA-Z0-9._\-]+$/', $preferred) && !in_array(strtolower($preferred), $legacy, true)) {
+    if ($preferred !== '' && preg_match('/^[a-zA-Z0-9._\-]+$/', $preferred) && !in_array(strtolower($preferred), $retiredOrInvalid, true)) {
         $list[] = $preferred;
     }
-    foreach (['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'] as $m) {
+    foreach (['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'] as $m) {
         if (!in_array($m, $list, true)) {
             $list[] = $m;
         }
@@ -1151,7 +1311,7 @@ function gemini_free_model_cascade(string $preferred): array {
     return $list;
 }
 
-function call_gemini_free_cascade(string $apiKey, string $preferredModel, array $basePayload, float $deadline, int $perCallTimeout = 8): array {
+function call_gemini_free_cascade(string $apiKey, string $preferredModel, array $basePayload, float $deadline, int $perCallTimeout = 8, ?callable $validator = null): array {
     $models = gemini_free_model_cascade($preferredModel);
     $lastErr = ['ok' => false, 'http_code' => 0, 'parsed' => null, 'raw_text' => '', 'model_used' => '', 'error' => '', 'tried' => []];
     $tried = [];
@@ -1163,16 +1323,16 @@ function call_gemini_free_cascade(string $apiKey, string $preferredModel, array 
         $timeout = min($perCallTimeout, $remaining);
         $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($m) . ':generateContent?key=' . rawurlencode($apiKey);
         $payload = gemini_build_model_payload($m, $basePayload, true);
-        $res = call_gemini_affiliate_api($endpoint, $payload, $timeout);
+        $res = call_gemini_affiliate_api($endpoint, $payload, $timeout, $validator);
         if (!$res['ok'] && (int)$res['http_code'] === 400 && isset($payload['generationConfig']['thinkingConfig'])) {
             $rem2 = (int)floor($deadline - microtime(true));
             if ($rem2 >= 3) {
                 $payloadNoThink = gemini_build_model_payload($m, $basePayload, false);
-                $res = call_gemini_affiliate_api($endpoint, $payloadNoThink, min($perCallTimeout, $rem2));
+                $res = call_gemini_affiliate_api($endpoint, $payloadNoThink, min($perCallTimeout, $rem2), $validator);
             }
         }
         $tried[] = $m . ':' . ((int)$res['http_code'] > 0 ? (string)$res['http_code'] : 'timeout');
-        if (!empty($res['parsed'])) {
+        if (!empty($res['ok']) && !empty($res['parsed'])) {
             $res['model_used'] = $m;
             $res['tried'] = $tried;
             return $res;
@@ -1199,7 +1359,7 @@ function gemini_test_connection(): array {
     if (!function_exists('curl_init')) {
         return ['ok' => false, 'error' => 'Ekstensi PHP cURL tidak aktif di server.'];
     }
-    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-3.5-flash-lite'));
+    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash-lite'));
     $start = microtime(true);
     $payload = [
         'contents' => [['parts' => [['text' => 'Balas HANYA JSON valid: {"title":"Koneksi Gemini AI Aktif","subtitle":"Siap menyusun copywriting partner VIST secara otomatis dan adaptif."}']]]],
@@ -1331,9 +1491,9 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     }
     $cfg = app_config();
     $apiKey = trim((string)($cfg['gemini_api_key'] ?? ''));
-    $model = trim((string)($cfg['gemini_model'] ?? 'gemini-3.5-flash-lite'));
+    $model = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash-lite'));
     if ($model === '' || !preg_match('/^[a-zA-Z0-9._\-]+$/', $model)) {
-        $model = 'gemini-3.5-flash-lite';
+        $model = 'gemini-2.5-flash-lite';
     }
 
     $safeExistingImg = affiliate_safe_image_path($existingImageUrl);
@@ -1352,7 +1512,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         $fb['source_image_url'] = (string)($pageCtx['image_url'] ?? '');
         $fb['detected_category'] = $category;
         $fb['detected_partner'] = $partnerName;
-        $fb['notice'] = 'Gemini API Key belum diisi — menggunakan draft pintar otomatis' . ($cachedImg !== '' ? ' beserta foto produk asli.' : '.');
+        $fb['notice'] = 'Gemini API Key belum diisi - menggunakan draft pintar otomatis' . ($cachedImg !== '' ? ' beserta foto produk asli.' : '.');
         return $fb;
     }
 
@@ -1413,7 +1573,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
             'responseMimeType' => 'application/json',
         ],
     ];
-    $resStd = call_gemini_free_cascade($apiKey, $model, $stdPayload, $deadline, 8);
+    $resStd = call_gemini_free_cascade($apiKey, $model, $stdPayload, $deadline, 8, 'gemini_is_affiliate_json');
     $parsed = !empty($resStd['parsed']) ? $resStd['parsed'] : null;
     $modelUsed = (string)($resStd['model_used'] ?? '');
     $lastHttp = (int)($resStd['http_code'] ?? 0);
@@ -1464,7 +1624,7 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     $detectedLabel = trim((string)($pageCtx['title'] ?: $pageCtx['url_product'] ?: ''));
     $modelNote = $modelUsed !== '' ? ' (' . $modelUsed . ')' : '';
     if ($hasImageText) {
-        $notice = 'Gemini AI' . $modelNote . ' mendeteksi teks pada gambar — keterangan dihilangkan otomatis, cukup tombol CTA relevan.';
+        $notice = 'Gemini AI' . $modelNote . ' mendeteksi teks pada gambar - keterangan dihilangkan otomatis, cukup tombol CTA relevan.';
         $mode = 'gemini_vision_poster';
     } elseif (!empty($pageCtx['fetched'])) {
         $notice = 'Gemini AI' . $modelNote . ' membaca halaman produk' . ($detectedLabel !== '' ? ': "' . mb_substr($detectedLabel, 0, 48) . '"' : '') . ($cachedImg !== '' ? ' + foto resmi.' : '.');

@@ -117,7 +117,7 @@ $inqDurations = inquiry_allowed_durations($lang);
 <html lang="<?= e($lang) ?>">
 <head>
 <?= seo_render_head([
-    'title' => $prop['title'] . ' — ' . $catLabel . ' ' . $prop['city'] . ' | VIST',
+    'title' => $prop['title'] . ' - ' . $catLabel . ' ' . $prop['city'] . ' | VIST',
     'description' => mb_substr(strip_tags((string)$prop['description']), 0, 155),
     'canonical' => $canonical,
     'image' => $ogImage,
@@ -498,7 +498,7 @@ $inqDurations = inquiry_allowed_durations($lang);
             <button type="button" class="btn" style="width:100%;" data-fav-btn="<?= (int)$prop['id'] ?>"><?= e(t('save_fav')) ?></button>
 
       <?php
-        $shareText = $prop['title'] . ' di ' . $prop['city'] . ' — ' . format_rupiah((int)$prop['price_amount']) . ' / ' . $unitLabel;
+        $shareText = $prop['title'] . ' di ' . $prop['city'] . ' - ' . format_rupiah((int)$prop['price_amount']) . ' / ' . $unitLabel;
         $encUrl = rawurlencode($shareUrl);
         $encText = rawurlencode($shareText);
       ?>
