@@ -11,7 +11,21 @@ function ensure_property_suite_schema(PDO $pdo): void {
     }
     try {
         if (function_exists('cms_get_setting') && cms_get_setting($pdo, 'suite_schema_ver', '') === 'v10_61_0') {
-            $ready = true;
+                try {
+        foreach ([
+            ['properties', 'idx_props_owner_created', 'CREATE INDEX idx_props_owner_created ON properties (owner_id, created_at)'],
+            ['properties', 'idx_props_cat_city_price', 'CREATE INDEX idx_props_cat_city_price ON properties (status, category, city_slug, price_amount)'],
+            ['property_photos', 'idx_photos_prop_cover', 'CREATE INDEX idx_photos_prop_cover ON property_photos (property_id, is_cover, id)'],
+        ] as $ixDef) {
+            $chkIx = $pdo->prepare("SHOW INDEX FROM `{$ixDef[0]}` WHERE Key_name = ?");
+            $chkIx->execute([$ixDef[1]]);
+            if (!$chkIx->fetch()) {
+                $pdo->exec($ixDef[2]);
+            }
+        }
+    } catch (Throwable $eIx) {
+    }
+    $ready = true;
             return;
         }
         $cols = [];

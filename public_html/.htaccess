@@ -64,7 +64,7 @@ ServerSignature Off
   RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK|DELETE|PUT|CONNECT|OPTIONS)$ [NC]
   RewriteRule .* - [F,L]
 
-  RewriteCond %{HTTP_USER_AGENT} (HTTrack|WebCopier|SiteSucker|Offline\sExplorer|Teleport|WebZIP|WebStripper|Scrapy|libwww-perl|AhrefsBot|SemrushBot|DotBot|MJ12bot|BLEXBot|Bytespider|PetalBot|Google-Extended|GoogleOther|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-Web|anthropic-ai|PerplexityBot|CCBot|Meta-ExternalAgent|Applebot-Extended|Amazonbot|Diffbot|Omgilibot|Cohere-ai|Timpibot|Firecrawl) [NC]
+  RewriteCond %{HTTP_USER_AGENT} (HTTrack|WebCopier|SiteSucker|Offline\sExplorer|Teleport|WebZIP|WebStripper|Scrapy|libwww-perl|AhrefsBot|SemrushBot|DotBot|MJ12bot|BLEXBot|Bytespider|PetalBot|Google-Extended|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-Web|anthropic-ai|PerplexityBot|CCBot|Meta-ExternalAgent|Applebot-Extended|Amazonbot|Diffbot|Omgilibot|Cohere-ai|Timpibot|Firecrawl) [NC]
   RewriteRule .* - [F,L]
 
   RewriteCond %{HTTP_REFERER} !^$
@@ -105,6 +105,8 @@ ServerSignature Off
   RewriteRule ^laundry/([a-z0-9\-]+)/?$ laundry.php?outlet=$1 [L,QSA]
   RewriteRule ^api/laundry/?$ api_laundry.php [L,QSA]
   RewriteRule ^lokasi/([a-z0-9\-]+)/?$ index.php?city_slug=$1 [L,QSA]
+  RewriteRule ^kategori/olahraga-urban/?$ /olahraga-urban [R=301,L]
+  RewriteRule ^kategori/laundry/?$ /laundry [R=301,L]
   RewriteRule ^kategori/(kos|homestay|apartemen|penginapan|oleh-oleh|rental)/?$ index.php?cat=$1 [L,QSA]
   RewriteRule ^partner/([0-9]+)/?$ go.php?id=$1 [L,QSA]
 

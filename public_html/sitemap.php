@@ -7,7 +7,12 @@ header('Content-Type: application/xml; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 
 $base = seo_base_url();
-$pdo = db();
+$pdo = null;
+try {
+    $pdo = db();
+} catch (Throwable $eDbSm) {
+    error_log('VIST sitemap.php db: ' . $eDbSm->getMessage());
+}
 $today = date('Y-m-d');
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
@@ -36,7 +41,7 @@ foreach (['syarat-ketentuan', 'kebijakan-privasi', 'disclaimer', 'laporkan'] as 
     echo "  </url>\n";
 }
 
-foreach (['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', 'olahraga-urban', 'laundry'] as $cat) {
+foreach (['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental'] as $cat) {
     echo "  <url>\n";
     echo '    <loc>' . e($base . '/kategori/' . $cat) . "</loc>\n";
     echo '    <lastmod>' . $today . "</lastmod>\n";
@@ -45,7 +50,14 @@ foreach (['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', '
     echo "  </url>\n";
 }
 
-$cities = $pdo->query("SELECT DISTINCT city_slug FROM locations WHERE city_slug <> '' UNION SELECT DISTINCT city_slug FROM properties WHERE status = 'published' AND city_slug <> ''")->fetchAll(PDO::FETCH_COLUMN);
+$cities = [];
+if ($pdo instanceof PDO) {
+    try {
+        $cities = $pdo->query("SELECT DISTINCT city_slug FROM locations WHERE city_slug <> '' UNION SELECT DISTINCT city_slug FROM properties WHERE status = 'published' AND city_slug <> ''")->fetchAll(PDO::FETCH_COLUMN);
+    } catch (Throwable $eCitySm) {
+        $cities = [];
+    }
+}
 foreach ($cities as $cSlug) {
     echo "  <url>\n";
     echo '    <loc>' . e($base . '/lokasi/' . $cSlug) . "</loc>\n";
@@ -55,12 +67,20 @@ foreach ($cities as $cSlug) {
     echo "  </url>\n";
 }
 
-$stmt = $pdo->query(
-    "SELECT p.slug, p.title, p.updated_at,
-     (SELECT file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
-     FROM properties p WHERE p.status = 'published' ORDER BY p.updated_at DESC LIMIT 5000"
-);
-foreach ($stmt->fetchAll() as $row) {
+$propRows = [];
+if ($pdo instanceof PDO) {
+    try {
+        $stmt = $pdo->query(
+            "SELECT p.slug, p.title, p.updated_at,
+             (SELECT file_path FROM property_photos ph WHERE ph.property_id = p.id ORDER BY ph.is_cover DESC, ph.id ASC LIMIT 1) AS cover_photo
+             FROM properties p WHERE p.status = 'published' ORDER BY p.updated_at DESC LIMIT 20000"
+        );
+        $propRows = $stmt ? $stmt->fetchAll() : [];
+    } catch (Throwable $ePropSm) {
+        $propRows = [];
+    }
+}
+foreach ($propRows as $row) {
     $lastmod = date('Y-m-d', strtotime((string)$row['updated_at']) ?: time());
     echo "  <url>\n";
     echo '    <loc>' . e($base . '/properti/' . $row['slug']) . "</loc>\n";
@@ -78,7 +98,7 @@ foreach ($stmt->fetchAll() as $row) {
 
 try {
     require_once dirname(__DIR__) . '/app_core/editorial_trends.php';
-    $artRows = editorial_get_latest($pdo, 30);
+    $artRows = ($pdo instanceof PDO) ? editorial_get_latest($pdo, 30) : [];
     echo "  <url>\n";
     echo '    <loc>' . e($base . '/artikel') . "</loc>\n";
     echo "    <changefreq>daily</changefreq>\n";

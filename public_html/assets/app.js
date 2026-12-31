@@ -3503,6 +3503,8 @@ selectRegion(el.getAttribute('data-arch-id'));
     var waDigits = calcBox.getAttribute('data-wa-digits') || '';
     var calcMode = calcBox.getAttribute('data-calc-mode') || 'monthly';
     var isNightly = calcMode === 'nightly';
+    var calcUnit = calcBox.getAttribute('data-calc-unit') || (isNightly ? 'malam' : 'bulan');
+    var calcNoun = calcBox.getAttribute('data-calc-noun') || (isNightly ? 'Biaya menginap' : 'Biaya sewa');
     var activeMonths = 1;
     var activeBtn = calcBox.querySelector('.dur-pill.is-active');
     if (activeBtn) activeMonths = Number(activeBtn.getAttribute('data-calc-months') || 1);
@@ -3510,10 +3512,10 @@ selectRegion(el.getAttribute('data-arch-id'));
     function buildSummaryMessage(tier, qty, total) {
       if (isNightly) {
         var dateEl = document.getElementById('surveyDateInput');
-        var dateNote = (dateEl && dateEl.value) ? ' mulai tanggal ' + dateEl.value : '';
-        return 'Halo ' + ownerName + ', saya ingin tanya ketersediaan ' + propTitle + ' (' + tier.name + ') untuk ' + qty + ' malam' + dateNote + '. Estimasi total di VIST ' + fmtRp(total) + '. Apakah tersedia?';
+        var dateNote = (dateEl && dateEl.value) ? ' untuk tanggal ' + dateEl.value : '';
+        return 'Halo ' + ownerName + ', saya ingin tanya ketersediaan ' + propTitle + ' (' + tier.name + ') sebanyak ' + qty + ' ' + calcUnit + dateNote + '. Estimasi total di VIST ' + fmtRp(total) + '. Apakah tersedia?';
       }
-      return 'Halo ' + ownerName + ', saya tertarik dengan ' + propTitle + ' (' + tier.name + ') untuk durasi ' + qty + ' bulan. Estimasi total awal di VIST ' + fmtRp(total) + '. Apakah masih tersedia?';
+      return 'Halo ' + ownerName + ', saya tertarik dengan ' + propTitle + ' (' + tier.name + ') untuk durasi ' + qty + ' ' + calcUnit + '. Estimasi total awal di VIST ' + fmtRp(total) + '. Apakah masih tersedia?';
     }
 
     function recalc() {
@@ -3531,11 +3533,11 @@ selectRegion(el.getAttribute('data-arch-id'));
       var total = base + deposit;
       if (baseLabel) {
         if (isNightly) {
-          baseLabel.textContent = 'Biaya menginap ' + activeMonths + ' malam (' + tier.name + ')';
+          baseLabel.textContent = calcNoun + ' ' + activeMonths + ' ' + calcUnit + ' (' + tier.name + ')';
         } else {
           baseLabel.textContent = (activeMonths === 12 && Number(tier.yearly || 0) > 0)
             ? 'Tarif paket tahunan (' + tier.name + ')'
-            : 'Biaya sewa ' + activeMonths + ' bulan (' + tier.name + ')';
+            : calcNoun + ' ' + activeMonths + ' ' + calcUnit + ' (' + tier.name + ')';
         }
       }
       if (baseVal) baseVal.textContent = fmtRp(base);

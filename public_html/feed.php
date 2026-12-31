@@ -5,13 +5,19 @@ require_once dirname(__DIR__) . '/app_core/seo.php';
 
 header('Content-Type: application/rss+xml; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, follow');
 
 $cfg = app_config();
 $base = seo_base_url();
-$rows = db()->query(
-    "SELECT title, slug, city, province, landmark, price_amount, price_unit, description, created_at
-     FROM properties WHERE status = 'published' ORDER BY created_at DESC LIMIT 30"
-)->fetchAll();
+$rows = [];
+try {
+    $rows = db()->query(
+        "SELECT title, slug, city, province, landmark, price_amount, price_unit, description, created_at
+         FROM properties WHERE status = 'published' ORDER BY created_at DESC LIMIT 30"
+    )->fetchAll();
+} catch (Throwable $eFeedDb) {
+    error_log('VIST feed.php db: ' . $eFeedDb->getMessage());
+}
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 echo '<rss version="2.0">' . "\n";

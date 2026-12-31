@@ -48,6 +48,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $allowedCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', 'olahraga-urban', 'laundry'];
         $allowedUnits = ['malam', 'bulan', 'tahun', 'hari', 'jam', 'paket', 'sesi', 'kg'];
+        if ($cat !== 'kos') {
+            $suiteFields['kos_gender'] = 'umum';
+        }
+        if (!in_array($cat, ['kos', 'apartemen'], true)) {
+            $suiteFields['electricity_mode'] = 'termasuk';
+        }
+        if (in_array($cat, ['homestay', 'penginapan', 'oleh-oleh'], true)) {
+            $suiteFields['deposit_amount'] = 0;
+            $suiteFields['min_stay_months'] = 1;
+        }
 
         $isAdminHost = (($user['role'] ?? '') === 'admin');
         $targetTier = 'free';
@@ -72,21 +82,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        $minAllowedPrice = in_array($cat, ['laundry', 'oleh-oleh'], true) ? 1000 : 10000;
+        $expectedUnit = match ($cat) {
+            'kos', 'apartemen' => 'bulan',
+            'oleh-oleh' => 'paket',
+            'rental' => 'hari',
+            'olahraga-urban' => 'jam',
+            'laundry' => 'kg',
+            default => 'malam',
+        };
         $tierPricesSync = [];
         $isLivingCatPost = in_array($cat, ['kos', 'apartemen'], true);
         $rawTierCol = $isLivingCatPost ? ($_POST['tier_monthly'] ?? []) : ($_POST['tier_daily'] ?? []);
         if (is_array($rawTierCol)) {
             foreach ($rawTierCol as $tpVal) {
                 $tpInt = (int)$tpVal;
-                if ($tpInt >= 10000) {
+                if ($tpInt >= $minAllowedPrice) {
                     $tierPricesSync[] = $tpInt;
                 }
             }
         }
         if (!empty($tierPricesSync)) {
             $minTierPrice = min($tierPricesSync);
-            $expectedUnit = $isLivingCatPost ? 'bulan' : 'malam';
-            if ($price < 10000 || ($unit === $expectedUnit && $minTierPrice < $price)) {
+            if ($price < $minAllowedPrice || ($unit === $expectedUnit && $minTierPrice < $price)) {
                 $price = $minTierPrice;
                 $unit = $expectedUnit;
             }
@@ -101,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashErr = (string)$shortCheck['error'];
         } elseif ($ytErr !== '') {
             $flashErr = $ytErr;
-        } elseif (mb_strlen($title) < 6 || $city === '' || $province === '' || $landmark === '' || $price < 10000) {
+        } elseif (mb_strlen($title) < 6 || $city === '' || $province === '' || $landmark === '' || $price < $minAllowedPrice) {
             $flashErr = 'Lengkapi judul, provinsi, kota, patokan terdekat, dan harga yang valid.';
         } else {
             $aiGuard = gemini_guardian_and_translate_property([
@@ -150,8 +168,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $propId,
                 (int)$user['id'],
             ]);
-            $pdo->prepare('UPDATE properties SET title_en = ?, landmark_en = ?, facilities_en = ?, description_en = ?, curfew_rule_en = ?, ai_guardian_note = ? WHERE id = ?')
-                ->execute([$aiGuard['title_en'], $aiGuard['landmark_en'], $aiGuard['facilities_en'], $aiGuard['description_en'], $aiGuard['curfew_rule_en'], $aiGuard['ai_guardian_note'], $propId]);
+            $pdo->prepare('UPDATE properties SET title_en = ?, landmark_en = ?, facilities_en = ?, description_en = ?, curfew_rule_en = ?, ai_guardian_note = ? WHERE id = ? AND owner_id = ?')
+                ->execute([$aiGuard['title_en'], $aiGuard['landmark_en'], $aiGuard['facilities_en'], $aiGuard['description_en'], $aiGuard['curfew_rule_en'], $aiGuard['ai_guardian_note'], $propId, (int)$user['id']]);
             save_property_room_tiers($pdo, $propId, $_POST);
             log_security_event((int)$user['id'], 'property_updated', (string)$owned['slug']);
             $base = seo_base_url();
@@ -199,8 +217,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             $newPropId = (int)$pdo->lastInsertId();
             if ($newPropId > 0) {
-                $pdo->prepare('UPDATE properties SET title_en = ?, landmark_en = ?, facilities_en = ?, description_en = ?, curfew_rule_en = ?, ai_guardian_note = ? WHERE id = ?')
-                    ->execute([$aiGuard['title_en'], $aiGuard['landmark_en'], $aiGuard['facilities_en'], $aiGuard['description_en'], $aiGuard['curfew_rule_en'], $aiGuard['ai_guardian_note'], $newPropId]);
+                $pdo->prepare('UPDATE properties SET title_en = ?, landmark_en = ?, facilities_en = ?, description_en = ?, curfew_rule_en = ?, ai_guardian_note = ? WHERE id = ? AND owner_id = ?')
+                    ->execute([$aiGuard['title_en'], $aiGuard['landmark_en'], $aiGuard['facilities_en'], $aiGuard['description_en'], $aiGuard['curfew_rule_en'], $aiGuard['ai_guardian_note'], $newPropId, (int)$user['id']]);
                 save_property_room_tiers($pdo, $newPropId, $_POST);
             }
             log_security_event((int)$user['id'], 'property_created', $slug);
@@ -372,13 +390,22 @@ $totalViews = 0;
 $totalWa = 0;
 $photosByProp = [];
 $verifyByProp = [];
+$ownedPropIds = [];
 foreach ($myProps as $mp) {
+    $pid = (int)$mp['id'];
+    $ownedPropIds[] = $pid;
+    $photosByProp[$pid] = [];
     $totalViews += (int)$mp['views_count'];
     $totalWa += (int)$mp['wa_clicks'];
-    $ps = $pdo->prepare('SELECT id, file_path, is_cover FROM property_photos WHERE property_id = ? ORDER BY is_cover DESC, id ASC');
-    $ps->execute([(int)$mp['id']]);
-    $photosByProp[(int)$mp['id']] = $ps->fetchAll();
-    $verifyByProp[(int)$mp['id']] = get_or_create_property_verification((int)$mp['id'], (int)$user['id']);
+    $verifyByProp[$pid] = get_or_create_property_verification($pid, (int)$user['id']);
+}
+if (!empty($ownedPropIds)) {
+    $inPlaceholders = implode(',', array_fill(0, count($ownedPropIds), '?'));
+    $psBatch = $pdo->prepare("SELECT property_id, id, file_path, is_cover FROM property_photos WHERE property_id IN ($inPlaceholders) ORDER BY is_cover DESC, id ASC");
+    $psBatch->execute($ownedPropIds);
+    foreach ($psBatch->fetchAll() as $phRow) {
+        $photosByProp[(int)$phRow['property_id']][] = $phRow;
+    }
 }
 
 $totalPhotosOwned = 0;
@@ -465,6 +492,14 @@ $recentLogs = $logStmt->fetchAll();
     'canonical' => seo_base_url() . '/dashboard.php',
     'robots' => 'noindex, nofollow',
 ]) ?>
+<style>
+.cat-mode-pills{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cat-mode-pills::-webkit-scrollbar{display:none}
+.cat-mode-pill{flex:0 0 auto;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-size:.86rem;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.cat-mode-pill:hover{border-color:var(--accent)}
+.cat-mode-pill.is-active{background:var(--accent);border-color:var(--accent);color:#fff}
+.tier-price-3col .hidden{display:none!important}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
@@ -614,7 +649,7 @@ $recentLogs = $logStmt->fetchAll();
               <th>Klik WA</th>
               <th>Pesan</th>
               <th>Konversi</th>
-              <th>Sisa Kamar</th>
+              <th>Ketersediaan</th>
             </tr>
           </thead>
           <tbody>
@@ -625,7 +660,7 @@ $recentLogs = $logStmt->fetchAll();
                 <td style="color:var(--ok);font-weight:700;"><?= (int)$pp['wa'] ?></td>
                 <td><?= (int)$pp['inquiries'] ?></td>
                 <td><strong><?= number_format((float)$pp['conversion_pct'], 1) ?>%</strong></td>
-                <td><?= (int)$pp['rooms_available'] > 0 ? (int)$pp['rooms_available'] . ' kamar' : 'Penuh' ?></td>
+                <td><?= (int)$pp['rooms_available'] > 0 ? (int)$pp['rooms_available'] . ' tersedia' : 'Penuh' ?></td>
               </tr>
             <?php endforeach; ?>
           </tbody>
@@ -742,24 +777,42 @@ $recentLogs = $logStmt->fetchAll();
         <input type="hidden" name="property_id" value="<?= (int)$editProp['id'] ?>">
       <?php endif; ?>
       <input class="hp-field" type="text" name="hp_website" tabindex="-1" autocomplete="off">
+      <?php
+        $preCat = (string)($_GET['cat'] ?? '');
+        $validPreCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', 'olahraga-urban', 'laundry'];
+        $curCat = (string)($editProp['category'] ?? (in_array($preCat, $validPreCats, true) ? $preCat : 'kos'));
+        $catPillLabels = [
+          'kos' => 'Kos',
+          'homestay' => 'Homestay',
+          'apartemen' => 'Apartemen',
+          'penginapan' => 'Penginapan',
+          'oleh-oleh' => 'Oleh-Oleh',
+          'rental' => 'Rental Kendaraan',
+          'olahraga-urban' => 'Olahraga Urban',
+          'laundry' => 'Laundry',
+        ];
+      ?>
+      <div>
+        <span class="stat-label" style="display:block;margin-bottom:6px;">Pilih 1 Kategori Iklan (Formulir otomatis menyesuaikan khusus kategori ini)</span>
+        <div class="cat-mode-pills" id="catModePills" role="tablist" aria-label="Pilih kategori iklan">
+          <?php foreach ($catPillLabels as $ck => $cl): ?>
+            <button type="button" role="tab" aria-selected="<?= $curCat === $ck ? 'true' : 'false' ?>" class="cat-mode-pill<?= $curCat === $ck ? ' is-active' : '' ?>" data-cat-pick="<?= e($ck) ?>"><?= e($cl) ?></button>
+          <?php endforeach; ?>
+        </div>
+      </div>
 
       <div class="grid-2">
-        <div>
+        <div class="hidden">
           <label class="stat-label" for="f_category">Kategori</label>
           <select id="f_category" class="select" name="category">
-            <?php
-              $preCat = (string)($_GET['cat'] ?? '');
-              $validPreCats = ['kos', 'homestay', 'apartemen', 'penginapan', 'oleh-oleh', 'rental', 'olahraga-urban', 'laundry'];
-              $curCat = (string)($editProp['category'] ?? (in_array($preCat, $validPreCats, true) ? $preCat : 'kos'));
-            ?>
             <option value="kos" <?= $curCat === 'kos' ? 'selected' : '' ?>>Kos</option>
             <option value="homestay" <?= $curCat === 'homestay' ? 'selected' : '' ?>>Homestay</option>
             <option value="apartemen" <?= $curCat === 'apartemen' ? 'selected' : '' ?>>Apartemen</option>
             <option value="penginapan" <?= $curCat === 'penginapan' ? 'selected' : '' ?>>Penginapan</option>
             <option value="oleh-oleh" <?= $curCat === 'oleh-oleh' ? 'selected' : '' ?>>Toko Oleh-Oleh &amp; Kuliner</option>
             <option value="rental" <?= $curCat === 'rental' ? 'selected' : '' ?>>Rental Mobil &amp; Motor</option>
-            <option value="olahraga-urban" <?= $curCat === 'olahraga-urban' ? 'selected' : '' ?>>Olahraga Urban (Padel, Futsal, Gym &amp; Lapangan)</option>
-            <option value="laundry" <?= $curCat === 'laundry' ? 'selected' : '' ?>>Laundry &amp; Dry Clean Antar-Jemput</option>
+            <option value="olahraga-urban" <?= $curCat === 'olahraga-urban' ? 'selected' : '' ?>>Olahraga Urban</option>
+            <option value="laundry" <?= $curCat === 'laundry' ? 'selected' : '' ?>>Laundry &amp; Dry Clean</option>
           </select>
         </div>
         <div>
@@ -799,13 +852,20 @@ $recentLogs = $logStmt->fetchAll();
           <div class="fac-chip-picker" data-fac-picker="#f_facilities" aria-label="Pilih fasilitas cepat sesuai kategori">
             <?php
               $chipsByGroup = [
-                'hunian' => ['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Kulkas', 'Dapur', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry', 'Water Heater', 'Full Furnished', 'Sarapan', 'Kolam Renang', 'Area BBQ', 'SNI CHSE', 'Ramah Difabel'],
-                'oleh-oleh' => ['Halal MUI', 'Izin P-IRT / BPOM', 'NIB Terverifikasi', 'Kirim Luar Kota', 'Kemasan Vakum', 'Tester Gratis', 'Parkir Bus Wisata', 'Pembayaran QRIS', 'Oleh-Oleh Khas Daerah', 'Batik & Wastra', 'Kopi & Camilan', 'Buka Setiap Hari', 'SNI CHSE', 'Ramah Difabel'],
-                'rental' => ['Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Antar-Jemput Hotel', 'All-In Supir + BBM', 'Mobil Matic', 'Mobil Manual', 'Motor Matic', 'Hiace / Elf Wisata', 'STNK & Pajak Aktif', 'Asuransi All-Risk', 'Helm SNI & Jas Hujan', 'Unit Bersih & Terawat', 'Layanan Darurat 24 Jam'],
-                'olahraga-urban' => ['Lapangan Indoor', 'Lapangan Outdoor', 'Lampu Malam LED', 'Sewa Raket & Bola', 'Kamar Bilas & Loker', 'Parkir Luas', 'Booking Slot Online', 'Kantin & Cafe', 'Standar Turnamen', 'Pelatih / Sparring', 'Pembayaran QRIS', 'Akses Kursi Roda'],
-                'laundry' => ['Antar-Jemput Gratis', 'Express 3-6 Jam', '1 Mesin 1 Pelanggan', 'Cuci Sepatu & Tas', 'Dry Clean & Jas', 'Setrika Uap', 'Deterjen Hypoallergenic', 'Standar ISO 3758', 'Parfum Premium', 'Timbangan Transparan', 'Pembayaran QRIS', 'Buka Setiap Hari'],
+                'kos' => ['AC', 'WiFi', 'Kamar Mandi Dalam', 'Kasur', 'Lemari', 'Meja Belajar', 'Parkir Motor', 'Parkir Mobil', 'Dapur Bersama', 'Kulkas', 'CCTV 24 Jam', 'Akses 24 Jam', 'Laundry'],
+                'apartemen' => ['Full Furnished', 'AC', 'WiFi', 'Water Heater', 'Dapur & Kompor', 'Kulkas', 'Mesin Cuci', 'Balkon', 'Kolam Renang', 'Gym', 'Kartu Akses', 'Parkir Basement', 'Keamanan 24 Jam'],
+                'penginapan' => ['AC', 'WiFi', 'Kamar Mandi Dalam', 'Water Heater', 'Sarapan', 'Parkir Mobil', 'Pemandangan Alam', 'Kolam Renang', 'Dapur', 'Area Santai', 'Check-in Fleksibel', 'Ramah Keluarga'],
+                'oleh-oleh' => ['Halal MUI', 'Izin P-IRT / BPOM', 'Kirim Luar Kota', 'Kemasan Vakum', 'Tester Gratis', 'Parkir Bus Wisata', 'Pembayaran QRIS', 'Oleh-Oleh Khas Daerah', 'Batik & Wastra', 'Kopi & Camilan', 'Buka Setiap Hari'],
+                'rental' => ['Lepas Kunci', 'Dengan Supir', 'Antar-Jemput Bandara', 'Antar-Jemput Hotel', 'Paket Supir + BBM', 'Mobil Matic', 'Mobil Manual', 'Motor Matic', 'Hiace / Elf Wisata', 'STNK Aktif', 'Asuransi Perjalanan', 'Helm SNI & Jas Hujan'],
+                'olahraga-urban' => ['Lapangan Indoor', 'Lapangan Outdoor', 'Lampu Malam', 'Sewa Raket & Bola', 'Ruang Bilas & Loker', 'Parkir Luas', 'Kantin & Kafe', 'Pelatih / Sparring', 'Pembayaran QRIS', 'Akses Kursi Roda'],
+                'laundry' => ['Antar-Jemput Gratis', 'Layanan Cepat 4-6 Jam', '1 Mesin 1 Pelanggan', 'Cuci Sepatu & Tas', 'Cuci Jas & Batik', 'Setrika Uap', 'Deterjen Ramah Kulit', 'Perawatan Kain Lembut', 'Pilihan Tanpa Parfum', 'Timbangan Transparan', 'Pembayaran QRIS'],
               ];
-              $initFacGroup = in_array($curCat, ['oleh-oleh', 'rental', 'olahraga-urban', 'laundry'], true) ? $curCat : 'hunian';
+              $initFacGroup = match ($curCat) {
+                'kos' => 'kos',
+                'apartemen' => 'apartemen',
+                'homestay', 'penginapan' => 'penginapan',
+                default => $curCat,
+              };
               foreach ($chipsByGroup as $grpKey => $grpChips):
                 foreach ($grpChips as $fChip):
             ?>
@@ -816,7 +876,7 @@ $recentLogs = $logStmt->fetchAll();
         <div class="grid-2" style="gap:10px;">
           <div>
             <label id="lbl_price" class="stat-label" for="f_price">Tarif Sewa (Rp)</label>
-            <input id="f_price" class="input" type="number" name="price_amount" min="10000" required value="<?= e((string)($editProp['price_amount'] ?? '')) ?>" placeholder="450000">
+            <input id="f_price" class="input" type="number" name="price_amount" min="1000" required value="<?= e((string)($editProp['price_amount'] ?? '')) ?>" placeholder="450000">
           </div>
           <div>
             <label class="stat-label" for="f_unit">Per Satuan</label>
@@ -876,7 +936,6 @@ $recentLogs = $logStmt->fetchAll();
               <option value="campur" <?= $curGender === 'campur' ? 'selected' : '' ?>>Kos Campur</option>
               <option value="putra" <?= $curGender === 'putra' ? 'selected' : '' ?>>Kos Putra</option>
               <option value="putri" <?= $curGender === 'putri' ? 'selected' : '' ?>>Kos Putri</option>
-              <option value="umum" <?= $curGender === 'umum' ? 'selected' : '' ?>>Umum &amp; Keluarga (Homestay/Apartemen)</option>
             </select>
           </div>
           <div class="grid-2" style="gap:10px;">
@@ -1003,11 +1062,11 @@ $recentLogs = $logStmt->fetchAll();
 
       <label class="consent-box">
         <input type="checkbox" name="listing_legal_ack" value="1" required>
-        <span>Saya menyatakan seluruh data iklan (Hunian / Toko Oleh-Oleh / Rental Kendaraan) akurat, legal &amp; sesuai peraturan perundang-undangan RI (UU Perlindungan Konsumen, UU Pangan/Halal &amp; BPOM/P-IRT untuk Oleh-Oleh, serta UU LLAJ/STNK-SIM-Laik Jalan untuk Rental), foto bebas pelanggaran hak cipta, dan saya tunduk penuh pada <a href="/syarat-ketentuan#ketentuan-mitra-usaha" target="_blank" rel="noopener noreferrer">Syarat & Ketentuan</a>.</span>
+        <span><span id="legalAckText">Saya menyatakan data iklan ini akurat, foto asli bebas pelanggaran hak cipta, dan saya tunduk penuh pada</span> <a href="/syarat-ketentuan#ketentuan-mitra-usaha" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan VIST</a>.</span>
       </label>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-primary" type="submit"><?= $editProp ? 'Simpan Perubahan' : 'Terbitkan Properti' ?></button>
+        <button id="submitPropBtn" class="btn btn-primary" type="submit"><?= $editProp ? 'Simpan Perubahan' : 'Terbitkan Iklan' ?></button>
         <?php if ($editProp): ?>
           <a class="btn" href="/dashboard">Batal Edit</a>
         <?php endif; ?>
@@ -1054,7 +1113,23 @@ $recentLogs = $logStmt->fetchAll();
                 <?= csrf_field() ?>
                 <input type="hidden" name="act" value="toggle_rooms_full">
                 <input type="hidden" name="property_id" value="<?= (int)$p['id'] ?>">
-                <button class="btn btn-sm" type="submit"><?= (int)($p['rooms_available'] ?? 0) > 0 ? 'Tandai Penuh' : 'Buka Kamar Lagi' ?></button>
+                <?php
+                  $pCatToggle = (string)($p['category'] ?? 'kos');
+                  $reopenLbl = match ($pCatToggle) {
+                      'apartemen' => 'Buka Unit Lagi',
+                      'rental' => 'Buka Armada Lagi',
+                      'olahraga-urban' => 'Buka Lapangan Lagi',
+                      'oleh-oleh' => 'Buka Stok Lagi',
+                      'laundry' => 'Buka Layanan Lagi',
+                      default => 'Buka Kamar Lagi',
+                  };
+                  $fullLbl = match ($pCatToggle) {
+                      'oleh-oleh' => 'Tandai Habis',
+                      'laundry' => 'Kuota Penuh',
+                      default => 'Tandai Penuh',
+                  };
+                ?>
+                <button class="btn btn-sm" type="submit"><?= (int)($p['rooms_available'] ?? 0) > 0 ? e($fullLbl) : e($reopenLbl) ?></button>
               </form>
               <?php if (in_array((string)($p['status'] ?? ''), ['published', 'draft'], true)): ?>
               <form method="post" action="/dashboard" style="margin:0;">
@@ -1275,169 +1350,362 @@ $recentLogs = $logStmt->fetchAll();
   if (!catSel) return;
   var unitSel = document.getElementById('f_unit');
   var isEdit = (document.getElementById('formMainTitle') && document.getElementById('formMainTitle').getAttribute('data-is-edit') === '1');
+  var pillBtns = document.querySelectorAll('[data-cat-pick]');
+
   var cfg = {
-    hunian: {
-      mainTitle: 'Pasang Iklan Hunian Baru',
-      mainSub: 'Setiap iklan hunian baru atau diperbarui langsung tampil di pencarian dan halaman destinasi.',
-      titleLbl: 'Judul Properti',
-      titlePh: 'Contoh: Vila Tropis Canggu Dekat Pantai Batu Bolong',
-      landmarkLbl: 'Patokan Terdekat (Stasiun, Wisata, atau Kampus)',
-      landmarkPh: 'Contoh: 5 menit ke Pantai Batu Bolong',
-      facLbl: 'Fasilitas Hunian (pisahkan dengan koma)',
-      facPh: 'AC, WiFi 50Mbps, KM Dalam, Parkir, SNI CHSE',
-      priceLbl: 'Tarif Sewa (Rp)',
-      pricePh: '450000',
-      descLbl: 'Deskripsi Hunian',
-      descPh: 'Jelaskan keunggulan kamar/unit, akses transportasi, lingkungan sekitar, dan aturan hunian...',
-      specHead: 'Spesifikasi & Aturan Hunian (Tampil di Bagian Atas Halaman)',
-      specSub: 'Otomatis menyesuaikan tab Kos, Apartemen, Homestay, atau Penginapan.',
-      roomsLbl: 'Sisa Kamar',
+    kos: {
+      facGroup: 'kos',
+      units: [['bulan','Bulan'],['tahun','Tahun'],['malam','Malam (Harian)']],
+      defaultUnit: 'bulan',
+      mainTitle: 'Pasang Iklan Kos Baru',
+      mainSub: 'Khusus iklan kamar kos. Langsung tampil di kategori Kos dan filter harga sewa bulanan.',
+      titleLbl: 'Nama Kos',
+      titlePh: 'Contoh: Kos Melati Eksklusif Dekat UGM & RS Sardjito',
+      landmarkLbl: 'Patokan Terdekat (Kampus, Kantor, atau Stasiun)',
+      landmarkPh: 'Contoh: 5 menit jalan kaki ke Kampus UGM',
+      facLbl: 'Fasilitas Kos (pisahkan koma)',
+      facPh: 'AC, WiFi, Kamar Mandi Dalam, Kasur, Lemari, Parkir Motor',
+      priceLbl: 'Tarif Sewa Kos (Rp)',
+      pricePh: '1200000',
+      descLbl: 'Deskripsi Kos & Lingkungan Sekitar',
+      descPh: 'Jelaskan kondisi kamar, sirkulasi udara, keamanan gerbang, akses transportasi, dan peraturan kos...',
+      specHead: 'Spesifikasi & Aturan Kos',
+      specSub: 'Informasi utama yang paling dicari calon penghuni kos sebelum survei.',
+      roomsLbl: 'Sisa Kamar Kos',
       sizeLbl: 'Ukuran Kamar',
-      sizePh: '3 × 3 m',
+      sizePh: '3 x 3 m',
+      elecLbl: 'Status Listrik Kos',
       depositLbl: 'Deposit / Jaminan (Rp)',
       minStayLbl: 'Min. Sewa (Bulan)',
-      curfewLbl: 'Aturan Jam Malam / Akses',
-      curfewPh: 'Akses 24 Jam',
-      geoHint: 'Jika berdiri di lokasi kos/apartemen, ketuk tombol GPS agar rute Google Maps akurat hingga depan gerbang.',
-      tierHeadPrefix: 'Daftar Tipe Kamar / Unit & Harga',
-      tierSub: 'Contoh: Tipe A Non-AC Rp1.000.000/bln, Tipe B AC Rp1.300.000/bln. Otomatis terhubung ke Kalkulator Sewa.',
+      curfewLbl: 'Aturan Jam Malam & Tamu',
+      curfewPh: 'Akses 24 Jam (bawa kunci gerbang)',
+      geoHint: 'Ketuk tombol GPS saat berada di lokasi kos agar rute Google Maps tepat ke depan gerbang.',
+      shortPh: 'kos_melati_ugm',
+      tierHeadPrefix: 'Daftar Tipe Kamar Kos & Harga',
+      tierSub: 'Contoh: Tipe A Non-AC Rp900.000/bln, Tipe B AC Rp1.400.000/bln.',
       tierBtn: '+ Tambah Tipe Kamar',
-      rowPh: ['Nama Tipe (mis. Tipe A · Non-AC)', 'Ukuran (mis. 3 × 3 m)', 'Harga/Bulan (Rp)', 'Harga/Tahun (opsional)', 'Harga/Malam (opsional)', 'Sisa kamar', 'Listrik (Token / Termasuk)', 'Keunggulan singkat kamar'],
-      showGender: true, showElec: true, showDepositStay: true
+      rowPh: ['Nama Tipe Kamar (mis. Tipe A AC)', 'Ukuran (mis. 3 x 4 m)', 'Harga / Bulan (Rp)', 'Harga / Tahun (opsional)', '', 'Sisa kamar', 'Listrik (Token / Termasuk)', 'Keunggulan singkat kamar'],
+      showTierCols: [true, true, true, true, false, true, true, true],
+      showGender: true, showElec: true, showDepositStay: true,
+      routeCalc: 'Kalkulator: Sewa Kos Bulanan',
+      legalText: 'Saya menyatakan data iklan Kos ini akurat, foto asli bebas pelanggaran hak cipta, dan saya tunduk penuh pada',
+      submitLbl: 'Terbitkan Iklan Kos'
+    },
+    apartemen: {
+      facGroup: 'apartemen',
+      units: [['bulan','Bulan'],['tahun','Tahun'],['malam','Malam (Harian)']],
+      defaultUnit: 'bulan',
+      mainTitle: 'Pasang Iklan Apartemen Baru',
+      mainSub: 'Khusus sewa unit apartemen bulanan, tahunan, atau harian langsung dari pemilik.',
+      titleLbl: 'Nama Apartemen & Tipe Unit',
+      titlePh: 'Contoh: Apartemen Sudirman Park Studio Full Furnished',
+      landmarkLbl: 'Patokan Terdekat (MRT, KRL, atau Kawasan Bisnis)',
+      landmarkPh: 'Contoh: 5 menit ke Stasiun MRT Setiabudi',
+      facLbl: 'Fasilitas Unit & Gedung (pisahkan koma)',
+      facPh: 'Full Furnished, AC, WiFi, Water Heater, Kolam Renang, Kartu Akses',
+      priceLbl: 'Tarif Sewa Unit (Rp)',
+      pricePh: '4500000',
+      descLbl: 'Deskripsi Unit, IPL & Fasilitas Gedung',
+      descPh: 'Jelaskan kondisi perabot, status IPL, fasilitas gedung, parkir penghuni, dan ketentuan sewa...',
+      specHead: 'Spesifikasi Unit & Ketentuan Gedung',
+      specSub: 'Tampilkan luas unit, status listrik/IPL, deposit, dan akses gedung secara jelas.',
+      roomsLbl: 'Jumlah Unit Tersedia',
+      sizeLbl: 'Luas Unit (m2)',
+      sizePh: 'Studio 24 m2 / 2BR 42 m2',
+      elecLbl: 'Status Listrik & Utilitas',
+      depositLbl: 'Deposit Jaminan (Rp)',
+      minStayLbl: 'Min. Sewa (Bulan)',
+      curfewLbl: 'Aturan Gedung & Akses Lift',
+      curfewPh: 'Kartu Akses 24 Jam · Resepsionis',
+      geoHint: 'Ketuk tombol GPS saat berada di gedung apartemen agar titik lobi akurat di peta.',
+      shortPh: 'apartemen_sudirman',
+      tierHeadPrefix: 'Daftar Tipe Unit Apartemen & Harga',
+      tierSub: 'Contoh: Studio 24 m2 Rp4.200.000/bln, 2BR 42 m2 Rp6.500.000/bln.',
+      tierBtn: '+ Tambah Tipe Unit',
+      rowPh: ['Nama Tipe Unit (mis. Studio / 2BR)', 'Luas Unit (mis. 24 m2)', 'Harga / Bulan (Rp)', 'Harga / Tahun (opsional)', 'Harga / Malam (opsional)', 'Unit tersedia', 'IPL & Listrik (Termasuk / Terpisah)', 'Keunggulan unit (balkon, lantai tinggi)'],
+      showTierCols: [true, true, true, true, true, true, true, true],
+      showGender: false, showElec: true, showDepositStay: true,
+      routeCalc: 'Kalkulator: Sewa Apartemen',
+      legalText: 'Saya menyatakan data iklan Apartemen ini akurat, foto asli bebas pelanggaran hak cipta, dan saya tunduk penuh pada',
+      submitLbl: 'Terbitkan Iklan Apartemen'
+    },
+    homestay: {
+      facGroup: 'penginapan',
+      units: [['malam','Malam'],['bulan','Bulan']],
+      defaultUnit: 'malam',
+      mainTitle: 'Pasang Iklan Homestay Baru',
+      mainSub: 'Khusus iklan homestay dan rumah singgah wisatawan dengan tarif per malam yang jelas.',
+      titleLbl: 'Nama Homestay',
+      titlePh: 'Contoh: Homestay Joglo Sawah Sleman Dekat Kaliurang',
+      landmarkLbl: 'Patokan Wisata Terdekat',
+      landmarkPh: 'Contoh: 10 menit ke Desa Wisata & Lereng Merapi',
+      facLbl: 'Fasilitas Homestay (pisahkan koma)',
+      facPh: 'AC, WiFi, Kamar Mandi Dalam, Water Heater, Sarapan, Parkir Mobil',
+      priceLbl: 'Tarif per Malam (Rp)',
+      pricePh: '350000',
+      descLbl: 'Deskripsi Homestay & Suasana Sekitar',
+      descPh: 'Ceritakan suasana rumah, kapasitas tamu, fasilitas dapur/sarapan, dan daya tarik wisata sekitar...',
+      specHead: 'Spesifikasi Homestay & Jam Check-in',
+      specSub: 'Tampilkan ketersediaan kamar, kapasitas tamu, dan jadwal check-in untuk wisatawan.',
+      roomsLbl: 'Jumlah Kamar / Rumah Tersedia',
+      sizeLbl: 'Kapasitas & Ukuran',
+      sizePh: '2-4 Tamu · 2 Kamar Tidur',
+      elecLbl: 'Status Listrik',
+      depositLbl: 'Deposit (Rp)',
+      minStayLbl: 'Min. Menginap',
+      curfewLbl: 'Jam Check-in & Check-out',
+      curfewPh: 'Check-in 14.00 · Check-out 12.00 WIB',
+      geoHint: 'Ketuk tombol GPS saat berada di homestay agar tamu langsung diarahkan ke depan halaman.',
+      shortPh: 'homestay_sleman',
+      tierHeadPrefix: 'Daftar Pilihan Kamar / Paket Menginap',
+      tierSub: 'Contoh: Kamar Standard Rp280.000/malam, Seluruh Rumah (6 Tamu) Rp750.000/malam.',
+      tierBtn: '+ Tambah Pilihan Kamar',
+      rowPh: ['Nama Kamar / Paket (mis. Kamar Deluxe)', 'Kapasitas (mis. 2 Tamu · Queen Bed)', '', '', 'Harga / Malam (Rp)', 'Sisa kamar', '', 'Fasilitas (sarapan, AC, teras sawah)'],
+      showTierCols: [true, true, false, false, true, true, false, true],
+      showGender: false, showElec: false, showDepositStay: false,
+      routeCalc: 'Kalkulator: Menginap per Malam',
+      legalText: 'Saya menyatakan data iklan Homestay ini akurat, foto asli bebas pelanggaran hak cipta, dan saya tunduk penuh pada',
+      submitLbl: 'Terbitkan Iklan Homestay'
+    },
+    penginapan: {
+      facGroup: 'penginapan',
+      units: [['malam','Malam'],['bulan','Bulan']],
+      defaultUnit: 'malam',
+      mainTitle: 'Pasang Iklan Penginapan / Vila Baru',
+      mainSub: 'Khusus iklan penginapan, guest house, glamping, atau vila wisata di seluruh Indonesia.',
+      titleLbl: 'Nama Penginapan / Vila',
+      titlePh: 'Contoh: Vila Tropis Ubud Pemandangan Sawah & Kolam Pribadi',
+      landmarkLbl: 'Patokan Wisata Terdekat',
+      landmarkPh: 'Contoh: 8 menit dari Sentral Ubud',
+      facLbl: 'Fasilitas Penginapan (pisahkan koma)',
+      facPh: 'AC, WiFi, Water Heater, Kolam Renang, Sarapan, Parkir Mobil',
+      priceLbl: 'Tarif per Malam (Rp)',
+      pricePh: '650000',
+      descLbl: 'Deskripsi Penginapan & Keunggulan Lokasi',
+      descPh: 'Jelaskan tipe kamar atau vila, fasilitas unggulan, jam sarapan, dan akses menuju objek wisata...',
+      specHead: 'Spesifikasi Penginapan & Jam Check-in',
+      specSub: 'Menampilkan ketersediaan kamar, kapasitas, dan aturan check-in tamu.',
+      roomsLbl: 'Jumlah Kamar / Vila Tersedia',
+      sizeLbl: 'Kapasitas & Tipe Ruang',
+      sizePh: '2-6 Tamu · Kolam & Teras Pribadi',
+      elecLbl: 'Status Listrik',
+      depositLbl: 'Deposit (Rp)',
+      minStayLbl: 'Min. Menginap',
+      curfewLbl: 'Jam Check-in & Check-out',
+      curfewPh: 'Check-in 14.00 · Check-out 12.00 WIB',
+      geoHint: 'Ketuk tombol GPS saat berada di penginapan agar rute peta tepat ke area resepsionis.',
+      shortPh: 'vila_ubud_sawah',
+      tierHeadPrefix: 'Daftar Tipe Kamar / Vila & Tarif',
+      tierSub: 'Contoh: Deluxe Room Rp550.000/malam, Private Pool Villa Rp1.450.000/malam.',
+      tierBtn: '+ Tambah Tipe Kamar / Vila',
+      rowPh: ['Nama Tipe (mis. Private Pool Villa)', 'Kapasitas (mis. 4 Tamu · 2 Kamar)', '', '', 'Harga / Malam (Rp)', 'Sisa unit', '', 'Fasilitas (kolam pribadi, sarapan, WiFi)'],
+      showTierCols: [true, true, false, false, true, true, false, true],
+      showGender: false, showElec: false, showDepositStay: false,
+      routeCalc: 'Kalkulator: Menginap per Malam',
+      legalText: 'Saya menyatakan data iklan Penginapan ini akurat, foto asli bebas pelanggaran hak cipta, dan saya tunduk penuh pada',
+      submitLbl: 'Terbitkan Iklan Penginapan'
     },
     'oleh-oleh': {
+      facGroup: 'oleh-oleh',
+      units: [['paket','Paket / Box']],
+      defaultUnit: 'paket',
       mainTitle: 'Daftarkan Toko Oleh-Oleh & Kuliner',
-      mainSub: 'Tampilkan toko oleh-oleh, sentra batik/wastra, atau kuliner khas Anda langsung ke wisatawan Nusantara.',
-      titleLbl: 'Nama Toko / Sentra Oleh-Oleh',
-      titlePh: 'Contoh: Pusat Bakpia Pathok 25 & Batik Khas Malioboro',
+      mainSub: 'Khusus toko oleh-oleh, jajanan khas daerah, kopi Nusantara, dan batik/wastra lokal.',
+      titleLbl: 'Nama Toko Oleh-Oleh',
+      titlePh: 'Contoh: Sentra Bakpia Hangat & Kopi Merapi Malioboro',
       landmarkLbl: 'Lokasi Strategis / Dekat Wisata',
       landmarkPh: 'Contoh: 3 menit dari Jl. Malioboro · Parkir Bus Wisata',
-      facLbl: 'Keunggulan, Sertifikasi & Layanan Toko (pisahkan koma)',
-      facPh: 'Halal MUI, Izin P-IRT / BPOM, Kirim Luar Kota, Parkir Bus Wisata, Tester Gratis',
-      priceLbl: 'Harga Mulai (Rp)',
+      facLbl: 'Keunggulan & Layanan Toko (pisahkan koma)',
+      facPh: 'Halal MUI, Izin P-IRT / BPOM, Kirim Luar Kota, Kemasan Vakum, Tester Gratis',
+      priceLbl: 'Harga Mulai per Paket (Rp)',
       pricePh: '35000',
       descLbl: 'Deskripsi Toko & Produk Unggulan',
-      descPh: 'Jelaskan produk khas paling laris, daya tahan kemasan, sertifikasi Halal/BPOM/P-IRT, jam buka, dan layanan kirim luar kota...',
-      specHead: 'Profil Toko, Jam Buka & Ketentuan Belanja',
-      specSub: 'Menampilkan informasi resmi toko oleh-oleh, daya tahan produk, dan jam operasional kepada wisatawan.',
+      descPh: 'Jelaskan produk paling laris, daya tahan kemasan, sertifikasi Halal/BPOM/P-IRT, dan layanan kirim luar kota...',
+      specHead: 'Profil Toko & Jam Buka',
+      specSub: 'Informasi resmi daya tahan produk, kemasan, dan jam operasional toko.',
       roomsLbl: 'Jumlah Varian Produk Unggulan',
-      sizeLbl: 'Daya Tahan / Kemasan',
-      sizePh: 'Tahan 7–14 hari · Kemasan Vakum',
-      depositLbl: 'Deposit / Jaminan (Rp)',
-      minStayLbl: 'Min. Order (Paket)',
+      sizeLbl: 'Daya Tahan & Kemasan',
+      sizePh: 'Tahan 7-14 hari · Kemasan Vakum',
+      elecLbl: 'Sertifikasi',
+      depositLbl: 'Deposit',
+      minStayLbl: 'Min. Order',
       curfewLbl: 'Jam Operasional Toko',
-      curfewPh: 'Buka Setiap Hari 07.00–21.00 WIB',
-      geoHint: 'Ketuk tombol GPS saat berada di toko agar wisatawan & bus pariwisata diarahkan tepat ke depan toko.',
-      tierHeadPrefix: 'Daftar Paket / Produk Oleh-Oleh & Harga',
-      tierSub: 'Contoh: Bakpia Kering Isi 20 Rp45.000/paket, Paket Hampers Batik & Kopi Rp150.000/paket.',
+      curfewPh: 'Buka Setiap Hari 07.00-21.00 WIB',
+      geoHint: 'Ketuk tombol GPS saat berada di toko agar wisatawan diarahkan tepat ke depan toko.',
+      shortPh: 'bakpia_malioboro',
+      tierHeadPrefix: 'Daftar Produk / Paket Oleh-Oleh & Harga',
+      tierSub: 'Contoh: Bakpia Kering Isi 20 Rp45.000/paket, Paket Hampers Kopi & Batik Rp150.000/paket.',
       tierBtn: '+ Tambah Produk / Paket',
-      rowPh: ['Nama Produk / Paket (mis. Bakpia Kering Isi 20)', 'Berat / Isi (mis. 500 gr · Isi 20)', 'Harga/Paket (Rp)', 'Harga Grosir / Lusin (opsional)', 'Harga Eceran (opsional)', 'Stok tersedia', 'Sertifikasi (Halal MUI / P-IRT / BPOM)', 'Keunggulan produk (mis. Tahan 14 hari, kirim luar kota)'],
-      showGender: false, showElec: false, showDepositStay: false
+      rowPh: ['Nama Produk / Paket (mis. Bakpia Kering Isi 20)', 'Berat / Isi (mis. 500 gr · Isi 20)', '', '', 'Harga / Paket (Rp)', 'Stok harian', 'Sertifikasi (Halal / P-IRT / BPOM)', 'Keunggulan (tahan 14 hari, kirim luar kota)'],
+      showTierCols: [true, true, false, false, true, true, true, true],
+      showGender: false, showElec: false, showDepositStay: false,
+      routeCalc: 'Tampilan: Katalog Oleh-Oleh & Paket',
+      legalText: 'Saya menyatakan produk Toko Oleh-Oleh ini legal, memenuhi ketentuan pangan/Halal/P-IRT/BPOM RI, foto asli, dan saya tunduk pada',
+      submitLbl: 'Terbitkan Toko Oleh-Oleh'
     },
     rental: {
-      mainTitle: 'Daftarkan Usaha Rental Mobil & Motor',
-      mainSub: 'Tampilkan daftar armada mobil, motor, atau Hiace wisata Anda dengan tarif transparan & 0% komisi.',
-      titleLbl: 'Nama Usaha Rental & Armada Utama',
+      facGroup: 'rental',
+      units: [['hari','Hari'],['jam','Jam'],['bulan','Bulan']],
+      defaultUnit: 'hari',
+      mainTitle: 'Daftarkan Usaha Rental Kendaraan',
+      mainSub: 'Khusus rental mobil, motor, atau minibus wisata dengan tarif transparan tanpa komisi.',
+      titleLbl: 'Nama Usaha Rental',
       titlePh: 'Contoh: Bali Trans Rental - Avanza, Innova, Hiace & NMAX',
       landmarkLbl: 'Area Layanan / Titik Antar-Jemput',
-      landmarkPh: 'Contoh: Antar-Jemput Bandara Ngurah Rai, Kuta, Canggu & Ubud',
-      facLbl: 'Layanan, Armada & Syarat Rental (pisahkan koma)',
-      facPh: 'Lepas Kunci, Dengan Supir, Antar-Jemput Bandara, STNK Aktif, Helm SNI, Asuransi All-Risk',
+      landmarkPh: 'Contoh: Antar-Jemput Bandara Ngurah Rai, Kuta & Ubud',
+      facLbl: 'Layanan & Syarat Rental (pisahkan koma)',
+      facPh: 'Lepas Kunci, Dengan Supir, Antar-Jemput Bandara, STNK Aktif, Helm SNI',
       priceLbl: 'Tarif Sewa Mulai (Rp)',
       pricePh: '85000',
-      descLbl: 'Deskripsi Armada, Syarat & Ketentuan Sewa',
-      descPh: 'Jelaskan daftar armada & tahun kendaraan, syarat lepas kunci (KTP & SIM A/C aktif), area antar-jemput, kebijakan overtime, dan opsi supir/BBM...',
-      specHead: 'Spesifikasi Armada, Jam Layanan & Syarat Sewa',
-      specSub: 'Menampilkan ketersediaan unit, tahun armada, deposit jaminan, dan jam layanan rental secara transparan.',
+      descLbl: 'Deskripsi Armada & Syarat Sewa',
+      descPh: 'Jelaskan jenis dan tahun armada, syarat lepas kunci (KTP/SIM aktif), area antar-jemput, dan aturan overtime...',
+      specHead: 'Spesifikasi Armada & Ketentuan Sewa',
+      specSub: 'Tampilkan jumlah armada, tahun kendaraan, deposit, dan jam layanan secara jelas.',
       roomsLbl: 'Jumlah Unit Armada Tersedia',
       sizeLbl: 'Tahun & Transmisi Armada',
-      sizePh: '2022–2026 · Matic & Manual',
-      depositLbl: 'Deposit / Jaminan Sewa (Rp)',
+      sizePh: '2022-2026 · Matic & Manual',
+      elecLbl: 'Skema',
+      depositLbl: 'Deposit Jaminan (Rp, 0 jika tanpa)',
       minStayLbl: 'Min. Durasi Sewa (Hari)',
-      curfewLbl: 'Jam Layanan & Kebijakan Overtime',
+      curfewLbl: 'Jam Layanan & Aturan Overtime',
       curfewPh: 'Layanan 24 Jam · Overtime 10%/jam',
-      geoHint: 'Ketuk tombol GPS saat berada di garasi/pool rental agar titik penjemputan akurat di Google Maps.',
-      tierHeadPrefix: 'Daftar Armada / Kendaraan & Tarif Sewa',
-      tierSub: 'Contoh: Honda Scoopy Rp85.000/hari, Toyota Avanza Matic Rp350.000/hari, Hiace + Supir Rp1.200.000/hari.',
+      geoHint: 'Ketuk tombol GPS saat berada di pool/garasi rental agar titik penjemputan akurat.',
+      shortPh: 'rental_bali_trans',
+      tierHeadPrefix: 'Daftar Armada Kendaraan & Tarif Sewa',
+      tierSub: 'Contoh: Honda Scoopy Rp85.000/hari, Toyota Avanza Matic Rp350.000/hari.',
       tierBtn: '+ Tambah Armada',
-      rowPh: ['Nama Kendaraan (mis. Toyota Avanza Matic / NMAX 155)', 'Kapasitas / Tahun (mis. 7 Kursi · 2024)', 'Tarif Bulanan (opsional)', 'Tarif Mingguan (opsional)', 'Tarif / Hari (Rp)', 'Unit tersedia', 'Layanan (Lepas Kunci / + Supir)', 'Fasilitas unit (AC dingin, helm SNI, antar bandara)'],
-      showGender: false, showElec: false, showDepositStay: true
+      rowPh: ['Nama Kendaraan (mis. Toyota Avanza Matic)', 'Kapasitas / Tahun (mis. 7 Kursi · 2024)', 'Tarif Bulanan (opsional)', '', 'Tarif / Hari (Rp)', 'Unit tersedia', 'Skema (Lepas Kunci / + Supir)', 'Fasilitas (AC dingin, antar bandara)'],
+      showTierCols: [true, true, true, false, true, true, true, true],
+      showGender: false, showElec: false, showDepositStay: true,
+      routeCalc: 'Tampilan: Daftar Armada & Tarif Rental',
+      legalText: 'Saya menyatakan armada Rental ini laik jalan, memiliki STNK/pajak aktif sesuai UU LLAJ RI, foto asli, dan saya tunduk pada',
+      submitLbl: 'Terbitkan Iklan Rental'
     },
     'olahraga-urban': {
+      facGroup: 'olahraga-urban',
+      units: [['jam','Jam'],['sesi','Sesi / Lapangan']],
+      defaultUnit: 'jam',
       mainTitle: 'Daftarkan Venue Olahraga Urban',
-      mainSub: 'Tampilkan lapangan Padel, Mini Soccer, Futsal, Tenis, atau Gym Anda dengan sistem direktori transparan & 0% komisi.',
-      titleLbl: 'Nama Venue / Arena Olahraga',
-      titlePh: 'Contoh: Kemang Padel & Urban Sports Arena',
+      mainSub: 'Khusus lapangan padel, mini soccer, futsal, badminton, tenis, atau gym komunitas.',
+      titleLbl: 'Nama Venue / Lapangan Olahraga',
+      titlePh: 'Contoh: Kemang Padel & Mini Soccer Arena',
       landmarkLbl: 'Patokan Terdekat / Kawasan',
       landmarkPh: 'Contoh: 5 menit dari MRT Cipete Raya · Parkir Luas',
       facLbl: 'Fasilitas Lapangan & Arena (pisahkan koma)',
-      facPh: 'Lapangan Indoor, Lampu Malam LED, Sewa Raket & Bola, Kamar Bilas & Loker, Parkir Luas',
-      priceLbl: 'Tarif Sewa Mulai (Rp)',
+      facPh: 'Lapangan Indoor, Lampu Malam, Sewa Raket & Bola, Ruang Bilas & Loker, Parkir Luas',
+      priceLbl: 'Tarif Sewa Lapangan Mulai (Rp)',
       pricePh: '250000',
-      descLbl: 'Deskripsi Venue, Jenis Lapangan & Aturan Main',
-      descPh: 'Jelaskan jenis lapangan (Padel/Futsal/Tenis/Gym), jenis permukaan/rumput, jam operasional, aturan reschedule, dan fasilitas pendukung...',
-      specHead: 'Spesifikasi Arena, Jam Buka & Aturan Booking',
-      specSub: 'Menampilkan jumlah lapangan, spesifikasi arena, dan jam operasional venue secara transparan.',
+      descLbl: 'Deskripsi Lapangan, Permukaan & Aturan Main',
+      descPh: 'Jelaskan jenis olahraga, permukaan lapangan, pencahayaan malam, fasilitas bilas/loker, dan aturan jadwal ulang...',
+      specHead: 'Spesifikasi Arena & Jam Operasional',
+      specSub: 'Tampilkan jumlah lapangan, spesifikasi arena, dan jam buka secara jelas.',
       roomsLbl: 'Jumlah Lapangan / Studio',
-      sizeLbl: 'Jenis Lapangan & Lantai',
-      sizePh: '4 Court Panoramic Indoor · Rumput FIFA',
-      depositLbl: 'DP / Deposit Booking (Rp)',
+      sizeLbl: 'Jenis Lapangan & Permukaan',
+      sizePh: '4 Lapangan Indoor · Rumput Sintetis',
+      elecLbl: 'Tipe',
+      depositLbl: 'DP Booking (Rp, 0 jika bayar di tempat)',
       minStayLbl: 'Min. Durasi Main (Jam)',
       curfewLbl: 'Jam Operasional Arena',
       curfewPh: 'Setiap Hari 06.00-23.00 WIB',
-      geoHint: 'Ketuk tombol GPS saat berada di venue agar pemain langsung diarahkan tepat ke gerbang arena.',
+      geoHint: 'Ketuk tombol GPS saat berada di venue agar pemain diarahkan langsung ke gerbang arena.',
+      shortPh: 'kemang_padel',
       tierHeadPrefix: 'Daftar Lapangan / Paket Main & Tarif',
-      tierSub: 'Contoh: Court 1 Reguler Rp250.000/jam, Prime Time Malam Rp350.000/jam.',
+      tierSub: 'Contoh: Court 1 Pagi Rp250.000/jam, Prime Time Malam Rp350.000/jam.',
       tierBtn: '+ Tambah Lapangan / Paket',
-      rowPh: ['Nama Lapangan / Paket (mis. Court 1 Panoramic)', 'Kapasitas (mis. 4 Pemain / 7v7)', 'Tarif Member Bulanan (opsional)', 'Tarif Paket 10 Jam (opsional)', 'Tarif / Jam (Rp)', 'Slot tersedia', 'Tipe (Indoor / Outdoor)', 'Fasilitas (Lampu LED, sewa raket, kamar bilas)'],
-      showGender: false, showElec: false, showDepositStay: true
+      rowPh: ['Nama Lapangan / Paket (mis. Court 1 Reguler)', 'Kapasitas (mis. 4 Pemain / 7v7)', '', '', 'Tarif / Jam atau Sesi (Rp)', 'Slot tersedia', 'Area (Indoor / Outdoor)', 'Fasilitas (lampu malam, sewa raket, ruang bilas)'],
+      showTierCols: [true, true, false, false, true, true, true, true],
+      showGender: false, showElec: false, showDepositStay: true,
+      routeCalc: 'Tampilan: Direktori Venue Olahraga Urban',
+      legalText: 'Saya menyatakan data Venue Olahraga ini akurat, foto milik sendiri tanpa pelanggaran hak cipta, dan saya tunduk pada',
+      submitLbl: 'Terbitkan Venue Olahraga'
     },
     laundry: {
+      facGroup: 'laundry',
+      units: [['kg','Kg'],['paket','Paket / Satuan']],
+      defaultUnit: 'kg',
       mainTitle: 'Daftarkan Outlet Laundry & Dry Clean',
-      mainSub: 'Tampilkan layanan laundry kiloan, express, dry clean, dan cuci sepatu Anda langsung ke penghuni kos & wisatawan tanpa komisi.',
+      mainSub: 'Khusus layanan laundry kiloan, cuci satuan, jas/batik, dan cuci sepatu antar-jemput.',
       titleLbl: 'Nama Outlet Laundry',
-      titlePh: 'Contoh: VIST Clean Express & Sneaker Spa Menteng',
+      titlePh: 'Contoh: Bersih Rapi Laundry & Cuci Sepatu Menteng',
       landmarkLbl: 'Area Jangkauan Antar-Jemput',
       landmarkPh: 'Contoh: Gratis antar-jemput radius 5 km area Menteng & Sudirman',
-      facLbl: 'Layanan, Standar Kebersihan & Keunggulan (pisahkan koma)',
-      facPh: 'Antar-Jemput Gratis, Express 3-6 Jam, 1 Mesin 1 Pelanggan, Cuci Sepatu & Tas, Standar ISO 3758',
+      facLbl: 'Layanan & Keunggulan Outlet (pisahkan koma)',
+      facPh: 'Antar-Jemput Gratis, Layanan Cepat 4-6 Jam, 1 Mesin 1 Pelanggan, Cuci Jas & Batik, Setrika Uap',
       priceLbl: 'Tarif Mulai (Rp)',
-      pricePh: '12000',
-      descLbl: 'Deskripsi Layanan, Estimasi Pengerjaan & Garansi',
-      descPh: 'Jelaskan paket cuci kiloan/satuan, layanan express, standar 1 mesin 1 pelanggan, deterjen ramah kulit, dan area antar-jemput...',
-      specHead: 'Profil Outlet, Jam Operasional & Ketentuan Antar-Jemput',
-      specSub: 'Menampilkan standar pengerjaan, jam buka, dan ketentuan minimum order antar-jemput kepada pelanggan.',
+      pricePh: '10000',
+      descLbl: 'Deskripsi Layanan, Estimasi & Perawatan Kain',
+      descPh: 'Jelaskan layanan cuci kiloan/satuan, prinsip 1 mesin 1 pelanggan, pilihan tanpa parfum, dan area antar-jemput...',
+      specHead: 'Profil Outlet & Ketentuan Antar-Jemput',
+      specSub: 'Tampilkan estimasi pengerjaan, ongkos jemput, dan jam buka outlet secara transparan.',
       roomsLbl: 'Jumlah Paket Layanan Utama',
       sizeLbl: 'Estimasi Pengerjaan',
-      sizePh: 'Reguler 24 Jam · Express 4-6 Jam',
+      sizePh: 'Reguler 24 Jam · Cepat 4-6 Jam',
+      elecLbl: 'Perawatan',
       depositLbl: 'Biaya Antar-Jemput (Rp, 0 = Gratis)',
       minStayLbl: 'Min. Order Antar-Jemput (Kg)',
       curfewLbl: 'Jam Operasional Outlet',
       curfewPh: 'Setiap Hari 07.00-21.00 WIB',
-      geoHint: 'Ketuk tombol GPS saat berada di outlet agar pelanggan & kurir langsung menemukan lokasi tepat.',
+      geoHint: 'Ketuk tombol GPS saat berada di outlet agar pelanggan dan kurir mudah menemukan lokasi.',
+      shortPh: 'laundry_menteng',
       tierHeadPrefix: 'Daftar Paket Laundry & Tarif',
-      tierSub: 'Contoh: Cuci Lipat Reguler Rp10.000/kg, Express 6 Jam Rp18.000/kg, Deep Clean Sepatu Rp45.000/pasang.',
+      tierSub: 'Contoh: Cuci Lipat Reguler Rp8.000/kg, Cuci Setrika Cepat 6 Jam Rp15.000/kg, Cuci Sepatu Rp40.000/pasang.',
       tierBtn: '+ Tambah Paket Laundry',
-      rowPh: ['Nama Paket (mis. Cuci Setrika Express 6 Jam)', 'Estimasi (mis. Selesai 6 Jam)', 'Paket Langganan Bulanan (opsional)', 'Paket 30 Kg (opsional)', 'Tarif / Kg atau Paket (Rp)', 'Kuota harian', 'Standar (1 Mesin 1 Pelanggan / ISO 3758)', 'Keunggulan (Gratis antar-jemput, setrika uap)'],
-      showGender: false, showElec: false, showDepositStay: true
+      rowPh: ['Nama Paket (mis. Cuci Setrika Cepat 6 Jam)', 'Estimasi (mis. Selesai 6 Jam)', '', '', 'Tarif / Kg atau Paket (Rp)', 'Kuota harian', 'Perawatan (1 Mesin 1 Pelanggan / Kain Lembut)', 'Keunggulan (gratis antar-jemput, setrika uap)'],
+      showTierCols: [true, true, false, false, true, true, true, true],
+      showGender: false, showElec: false, showDepositStay: true,
+      routeCalc: 'Tampilan: Direktori Outlet Laundry',
+      legalText: 'Saya menyatakan data Outlet Laundry ini akurat, foto milik sendiri tanpa pelanggaran hak cipta, dan saya tunduk pada',
+      submitLbl: 'Terbitkan Outlet Laundry'
     }
   };
+
   function setTxt(id, val){ var el = document.getElementById(id); if (el) el.textContent = val; }
   function setPh(id, val){ var el = document.getElementById(id); if (el) el.setAttribute('placeholder', val); }
   function setVis(id, show){ var el = document.getElementById(id); if (el) el.classList.toggle('hidden', !show); }
-  function applyRowPlaceholders(phList){
+
+  function syncUnitOptions(units, preferredUnit, forceDefault){
+    if (!unitSel) return;
+    var prevVal = unitSel.value;
+    unitSel.innerHTML = '';
+    var hasPrev = false;
+    units.forEach(function(pair){
+      var opt = document.createElement('option');
+      opt.value = pair[0];
+      opt.textContent = pair[1];
+      if (pair[0] === prevVal) hasPrev = true;
+      unitSel.appendChild(opt);
+    });
+    unitSel.value = (!forceDefault && hasPrev) ? prevVal : preferredUnit;
+  }
+
+  function applyRowLayout(phList, showCols){
     var names = ['tier_name[]','tier_size[]','tier_monthly[]','tier_yearly[]','tier_daily[]','tier_rooms_left[]','tier_elec[]','tier_highlights[]'];
     names.forEach(function(n, idx){
+      var visible = !!showCols[idx];
       document.querySelectorAll('#roomTierRows [name="' + n + '"]').forEach(function(inp){
         inp.setAttribute('placeholder', phList[idx] || '');
+        inp.classList.toggle('hidden', !visible);
+        if (!visible) {
+          inp.value = '';
+        }
       });
     });
   }
+
   function applyCategoryMode(isUserChange){
     var raw = catSel.value || 'kos';
-    var key = (raw === 'oleh-oleh' || raw === 'rental' || raw === 'olahraga-urban' || raw === 'laundry') ? raw : 'hunian';
-    var c = cfg[key];
-    if (!isEdit) setTxt('formMainTitle', c.mainTitle);
+    var c = cfg[raw] || cfg.kos;
+
+    pillBtns.forEach(function(b){
+      var active = b.getAttribute('data-cat-pick') === raw;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    if (!isEdit) {
+      setTxt('formMainTitle', c.mainTitle);
+      setTxt('submitPropBtn', c.submitLbl);
+    }
     setTxt('formMainSub', c.mainSub);
     setTxt('lbl_title', c.titleLbl); setPh('f_title', c.titlePh);
     setTxt('lbl_landmark', c.landmarkLbl); setPh('f_landmark', c.landmarkPh);
@@ -1447,10 +1715,21 @@ $recentLogs = $logStmt->fetchAll();
     setTxt('suiteSpecHeading', c.specHead); setTxt('suiteSpecSub', c.specSub);
     setTxt('lbl_rooms_avail', c.roomsLbl);
     setTxt('lbl_room_size', c.sizeLbl); setPh('f_room_size', c.sizePh);
+    setTxt('lbl_elec_mode', c.elecLbl);
     setTxt('lbl_deposit', c.depositLbl);
     setTxt('lbl_min_stay', c.minStayLbl);
     setTxt('lbl_curfew', c.curfewLbl); setPh('f_curfew', c.curfewPh);
+    if (isUserChange) {
+      var cfEl = document.getElementById('f_curfew');
+      var defaultCurfews = ['Akses 24 Jam', 'Akses 24 Jam (bawa kunci gerbang)', 'Check-in 14.00 · Check-out 12.00 WIB', 'Kartu Akses 24 Jam · Resepsionis', 'Buka Setiap Hari 07.00-21.00 WIB', 'Layanan 24 Jam · Overtime 10%/jam', 'Setiap Hari 06.00-23.00 WIB', 'Setiap Hari 07.00-21.00 WIB'];
+      if (cfEl && (cfEl.value.trim() === '' || defaultCurfews.indexOf(cfEl.value.trim()) >= 0)) {
+        cfEl.value = c.curfewPh;
+      }
+    }
     setTxt('geoFillStatus', c.geoHint);
+    setPh('f_short_slug', c.shortPh);
+    setTxt('legalAckText', c.legalText);
+
     var th = document.getElementById('tierEditorHeading');
     if (th) {
       var suffix = th.textContent.indexOf('(') >= 0 ? ' ' + th.textContent.slice(th.textContent.indexOf('(')) : '';
@@ -1458,31 +1737,38 @@ $recentLogs = $logStmt->fetchAll();
     }
     setTxt('tierEditorSub', c.tierSub);
     setTxt('addRoomTierBtn', c.tierBtn);
+
     setVis('wrap_kos_gender', c.showGender);
     setVis('wrap_elec_mode', c.showElec);
     setVis('wrap_deposit_stay', c.showDepositStay);
+
     document.querySelectorAll('[data-fac-group]').forEach(function(btn){
-      btn.classList.toggle('hidden', btn.getAttribute('data-fac-group') !== key);
+      btn.classList.toggle('hidden', btn.getAttribute('data-fac-group') !== c.facGroup);
     });
-    if (isUserChange && unitSel) {
-      if (raw === 'oleh-oleh') unitSel.value = 'paket';
-      else if (raw === 'rental') unitSel.value = 'hari';
-      else if (raw === 'olahraga-urban') unitSel.value = 'jam';
-      else if (raw === 'laundry') unitSel.value = 'kg';
-      else if (raw === 'kos' || raw === 'apartemen') unitSel.value = 'bulan';
-      else unitSel.value = 'malam';
+
+    syncUnitOptions(c.units, c.defaultUnit, isUserChange);
+
+    var rt = document.getElementById('catRouteTab');
+    if (rt) {
+      var activePill = document.querySelector('[data-cat-pick="' + raw + '"]');
+      rt.textContent = 'Tab: ' + (activePill ? activePill.textContent : raw);
     }
-    var rc = document.getElementById('catRouteCalc');
-    if (rc) {
-      if (raw === 'oleh-oleh') rc.textContent = 'Tampilan: Katalog Produk & Paket Oleh-Oleh';
-      else if (raw === 'rental') rc.textContent = 'Tampilan: Daftar Armada & Tarif Rental';
-      else if (raw === 'olahraga-urban') rc.textContent = 'Tampilan: Direktori Venue & Slot Olahraga Urban';
-      else if (raw === 'laundry') rc.textContent = 'Tampilan: Direktori Outlet & Paket Laundry';
-      else if (raw === 'kos' || raw === 'apartemen') rc.textContent = 'Kalkulator: Sewa Bulanan';
-      else rc.textContent = 'Kalkulator: Menginap Harian';
-    }
-    applyRowPlaceholders(c.rowPh);
+    setTxt('catRouteCalc', c.routeCalc);
+
+    applyRowLayout(c.rowPh, c.showTierCols);
   }
+
+  pillBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var next = btn.getAttribute('data-cat-pick') || 'kos';
+      if (catSel.value !== next) {
+        catSel.value = next;
+        applyCategoryMode(true);
+        catSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  });
+
   catSel.addEventListener('change', function(){ applyCategoryMode(true); });
   var addBtn = document.getElementById('addRoomTierBtn');
   if (addBtn) addBtn.addEventListener('click', function(){ setTimeout(function(){ applyCategoryMode(false); }, 30); });

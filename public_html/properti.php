@@ -11,9 +11,13 @@ track_page_visit('property');
 $cfg = app_config();
 $pdo = db();
 $lang = current_lang();
-ensure_property_plan_columns($pdo);
-ensure_property_suite_schema($pdo);
-seed_kost89_suite_data($pdo);
+try {
+    ensure_property_plan_columns($pdo);
+    ensure_property_suite_schema($pdo);
+    seed_kost89_suite_data($pdo);
+} catch (Throwable $ePropInit) {
+    error_log('VIST properti.php init: ' . $ePropInit->getMessage());
+}
 $slug = sanitize_url_slug((string)($_GET['slug'] ?? ''));
 $shortParam = sanitize_short_slug((string)($_GET['short'] ?? ''));
 
@@ -200,37 +204,111 @@ $inqDurations = inquiry_allowed_durations($lang);
         <?php
           $propCatKey = (string)($prop['category'] ?? 'kos');
           $isOlehOlehMode = ($propCatKey === 'oleh-oleh');
+          $isSouvenirMode = $isOlehOlehMode;
           $isRentalMode = ($propCatKey === 'rental');
           $isSportsMode = ($propCatKey === 'olahraga-urban');
           $isLaundryMode = ($propCatKey === 'laundry');
           $isCommerceMode = ($isOlehOlehMode || $isRentalMode || $isSportsMode || $isLaundryMode);
-          $isNightlyMode = $isCommerceMode || in_array($propCatKey, ['homestay', 'penginapan'], true) || ((string)($prop['price_unit'] ?? '') === 'malam');
+          $isLodgingNightly = in_array($propCatKey, ['homestay', 'penginapan'], true);
+          $isNightlyMode = $isCommerceMode || $isLodgingNightly || ((string)($prop['price_unit'] ?? '') === 'malam');
           $isAptMode = ($propCatKey === 'apartemen');
-          $kosGenderLabel = $isOlehOlehMode
-            ? ($lang === 'en' ? 'Souvenir & Local Shop' : 'Toko Oleh-Oleh & Kuliner')
-            : ($isRentalMode
-              ? ($lang === 'en' ? 'Vehicle Rental Fleet' : 'Rental Mobil & Motor')
-              : ($isSportsMode
-                ? ($lang === 'en' ? 'Urban Sports Venue' : 'Venue Olahraga Urban')
-                : ($isLaundryMode
-                  ? ($lang === 'en' ? 'Laundry & Dry Clean' : 'Outlet Laundry & Dry Clean')
-              : ($isNightlyMode
-                ? ($lang === 'en' ? 'Guests & Families' : 'Umum & Keluarga')
-                : ($isAptMode
-                  ? ($lang === 'en' ? 'Apartment Unit' : 'Unit Apartemen')
-                  : format_kos_gender_label((string)($prop['kos_gender'] ?? 'campur'), $lang))))));
-          $elecLabel = $isAptMode
-            ? ($lang === 'en' ? 'Electricity / IPL' : (format_electricity_label((string)($prop['electricity_mode'] ?? 'token'), $lang)))
-            : format_electricity_label((string)($prop['electricity_mode'] ?? 'token'), $lang);
+          $isKosMode = ($propCatKey === 'kos');
+
+          $kosGenderLabel = match ($propCatKey) {
+            'oleh-oleh' => $lang === 'en' ? 'Souvenir & Local Shop' : 'Toko Oleh-Oleh & Kuliner',
+            'rental' => $lang === 'en' ? 'Vehicle Rental Fleet' : 'Rental Mobil & Motor',
+            'olahraga-urban' => $lang === 'en' ? 'Urban Sports Venue' : 'Venue Olahraga Urban',
+            'laundry' => $lang === 'en' ? 'Laundry & Dry Clean' : 'Outlet Laundry & Dry Clean',
+            'apartemen' => $lang === 'en' ? 'Apartment Unit' : 'Unit Apartemen',
+            'homestay' => $lang === 'en' ? 'Guest Homestay' : 'Homestay Wisata',
+            'penginapan' => $lang === 'en' ? 'Lodge & Villa' : 'Penginapan & Vila',
+            default => format_kos_gender_label((string)($prop['kos_gender'] ?? 'campur'), $lang),
+          };
+          $elecLabel = format_electricity_label((string)($prop['electricity_mode'] ?? 'token'), $lang);
           $roomsAvail = (int)($prop['rooms_available'] ?? 1);
           $depositAmt = (int)($prop['deposit_amount'] ?? 0);
           $minStayMo = max(1, (int)($prop['min_stay_months'] ?? 1));
           $roomSizeStr = trim((string)($prop['room_size'] ?? ''));
           $curfewRaw = prop_localized_field($prop, 'curfew_rule', $lang);
-          $curfewStr = $curfewRaw !== '' ? $curfewRaw : ($isNightlyMode ? 'Check-in 14.00 · Check-out 12.00' : 'Akses 24 Jam');
-          if ($isNightlyMode && $curfewStr === 'Akses 24 Jam') {
+          $defaultHoursByCat = match ($propCatKey) {
+            'homestay', 'penginapan' => 'Check-in 14.00 · Check-out 12.00',
+            'oleh-oleh' => '07.00-21.00 WIB',
+            'rental' => 'Layanan 24 Jam',
+            'olahraga-urban' => '06.00-23.00 WIB',
+            'laundry' => '07.00-21.00 WIB',
+            default => 'Akses 24 Jam',
+          };
+          $curfewStr = $curfewRaw !== '' ? $curfewRaw : $defaultHoursByCat;
+          if ($isLodgingNightly && $curfewStr === 'Akses 24 Jam') {
               $curfewStr = 'Check-in 14.00 · Check-out 12.00';
           }
+          $availText = $roomsAvail > 0
+            ? match ($propCatKey) {
+                'oleh-oleh' => $lang === 'en' ? 'Open · ' . $roomsAvail . ' items ready' : 'Buka · ' . $roomsAvail . ' varian siap',
+                'rental' => $lang === 'en' ? $roomsAvail . ' vehicles ready' : 'Tersedia ' . $roomsAvail . ' armada',
+                'olahraga-urban' => $lang === 'en' ? $roomsAvail . ' courts ready' : 'Tersedia ' . $roomsAvail . ' lapangan',
+                'laundry' => $lang === 'en' ? 'Open · ' . $roomsAvail . ' service tiers' : 'Buka · ' . $roomsAvail . ' paket layanan',
+                'apartemen' => $lang === 'en' ? $roomsAvail . ' units available' : 'Tersedia ' . $roomsAvail . ' unit',
+                default => $lang === 'en' ? $roomsAvail . ' rooms left' : 'Tersisa ' . $roomsAvail . ' kamar',
+              }
+            : ($isCommerceMode ? ($lang === 'en' ? 'Temporarily closed' : 'Sementara penuh / tutup') : ($lang === 'en' ? 'Currently full' : 'Sementara penuh'));
+
+          $sizeSpecLbl = match ($propCatKey) {
+            'oleh-oleh' => $lang === 'en' ? 'Shelf Life / Pack' : 'Daya Tahan / Kemasan',
+            'rental' => $lang === 'en' ? 'Year / Transmission' : 'Tahun & Transmisi',
+            'olahraga-urban' => $lang === 'en' ? 'Court Surface' : 'Jenis Lapangan',
+            'laundry' => $lang === 'en' ? 'Turnaround' : 'Estimasi Selesai',
+            'apartemen' => $lang === 'en' ? 'Unit Area' : 'Luas Unit',
+            'homestay', 'penginapan' => $lang === 'en' ? 'Capacity / Size' : 'Kapasitas / Luas',
+            default => $lang === 'en' ? 'Room Size' : 'Ukuran Kamar',
+          };
+          $hoursSpecLbl = match ($propCatKey) {
+            'oleh-oleh', 'olahraga-urban', 'laundry' => $lang === 'en' ? 'Opening Hours' : 'Jam Operasional',
+            'rental' => $lang === 'en' ? 'Service Hours' : 'Jam Layanan',
+            'homestay', 'penginapan' => 'Check-in / Check-out',
+            'apartemen' => $lang === 'en' ? 'Building Access' : 'Akses Gedung',
+            default => $lang === 'en' ? 'Access Rule' : 'Aturan Akses',
+          };
+          $showDepositSpec = in_array($propCatKey, ['kos', 'apartemen', 'rental', 'olahraga-urban', 'laundry'], true) || ($isLodgingNightly && $depositAmt > 0);
+          $depositSpecLbl = match ($propCatKey) {
+            'rental' => $lang === 'en' ? 'Rental Deposit' : 'Deposit Sewa',
+            'olahraga-urban' => $lang === 'en' ? 'Booking Deposit' : 'DP Booking',
+            'laundry' => $lang === 'en' ? 'Pickup Fee' : 'Biaya Jemput',
+            default => $lang === 'en' ? 'Deposit' : 'Uang Jaminan',
+          };
+          $depositSpecVal = $depositAmt > 0
+            ? format_rupiah($depositAmt)
+            : ($isLaundryMode ? ($lang === 'en' ? 'Free Pickup' : 'Gratis Jemput') : ($isSportsMode ? ($lang === 'en' ? 'Pay at Venue' : 'Bayar di Tempat') : ($lang === 'en' ? 'No Deposit' : 'Tanpa Deposit')));
+          $showMinSpec = in_array($propCatKey, ['kos', 'apartemen', 'rental', 'olahraga-urban', 'laundry'], true);
+          $minSpecLbl = match ($propCatKey) {
+            'rental' => $lang === 'en' ? 'Min. Rental' : 'Minimal Sewa',
+            'olahraga-urban' => $lang === 'en' ? 'Min. Session' : 'Minimal Main',
+            'laundry' => $lang === 'en' ? 'Min. Order' : 'Min. Order',
+            default => $lang === 'en' ? 'Min. Stay' : 'Minimal Sewa',
+          };
+          $minSpecUnit = match ($propCatKey) {
+            'rental' => $lang === 'en' ? 'day(s)' : 'hari',
+            'olahraga-urban' => $lang === 'en' ? 'hour(s)' : 'jam',
+            'laundry' => 'kg',
+            default => $lang === 'en' ? 'month(s)' : 'bulan',
+          };
+          $tierJumpLbl = match ($propCatKey) {
+            'oleh-oleh' => $lang === 'en' ? 'Product Catalog' : 'Daftar Produk',
+            'rental' => $lang === 'en' ? 'Fleet & Rates' : 'Daftar Armada',
+            'olahraga-urban' => $lang === 'en' ? 'Courts & Rates' : 'Daftar Lapangan',
+            'laundry' => $lang === 'en' ? 'Service Packages' : 'Daftar Paket Laundry',
+            'apartemen' => $lang === 'en' ? 'Unit Types' : 'Daftar Tipe Unit',
+            default => $lang === 'en' ? 'Room Rates' : 'Daftar Harga Kamar',
+          };
+          $calcJumpLbl = match ($propCatKey) {
+            'oleh-oleh' => $lang === 'en' ? 'Order Estimate' : 'Estimasi Belanja',
+            'rental' => $lang === 'en' ? 'Rental Estimator' : 'Hitung Tarif Rental',
+            'olahraga-urban' => $lang === 'en' ? 'Session Estimate' : 'Hitung Sewa Lapangan',
+            'laundry' => $lang === 'en' ? 'Laundry Estimate' : 'Estimasi Laundry',
+            'homestay', 'penginapan' => $lang === 'en' ? 'Stay Estimator' : 'Hitung Biaya Menginap',
+            default => $lang === 'en' ? 'Rent Calculator' : 'Hitung Total Sewa',
+          };
+
           $propLatVal = ($prop['latitude'] ?? null) !== null && $prop['latitude'] !== '' ? (float)$prop['latitude'] : null;
           $propLngVal = ($prop['longitude'] ?? null) !== null && $prop['longitude'] !== '' ? (float)$prop['longitude'] : null;
           $hasExactCoords = ($propLatVal !== null && $propLngVal !== null);
@@ -241,7 +319,7 @@ $inqDurations = inquiry_allowed_durations($lang);
               $mapsDirectUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($prop['title'] . ' ' . $prop['landmark'] . ' ' . $prop['city']);
           }
         ?>
-        <div class="kos-spec-strip" aria-label="<?= $lang === 'en' ? 'Property specifications' : 'Spesifikasi utama hunian' ?>">
+        <div class="kos-spec-strip" aria-label="<?= $lang === 'en' ? 'Listing specifications' : 'Spesifikasi utama' ?>">
           <div class="kos-spec-item">
             <span class="kos-spec-k"><?= $isCommerceMode ? ($lang === 'en' ? 'Service' : 'Jenis Layanan') : ($lang === 'en' ? 'Type' : 'Jenis Hunian') ?></span>
             <strong class="kos-spec-v"><?= e($kosGenderLabel) ?></strong>
@@ -250,45 +328,41 @@ $inqDurations = inquiry_allowed_durations($lang);
             <span class="kos-spec-k"><?= $lang === 'en' ? 'Availability' : 'Ketersediaan' ?></span>
             <strong class="kos-spec-v <?= $roomsAvail > 0 ? 'is-ok' : 'is-full' ?>">
               <?php if ($roomsAvail > 0): ?><span class="avail-dot" aria-hidden="true"></span><?php endif; ?>
-              <?= $roomsAvail > 0
-                ? ($isOlehOlehMode
-                    ? ($lang === 'en' ? 'Open · ' . $roomsAvail . ' items ready' : 'Buka · ' . $roomsAvail . ' varian siap')
-                    : ($isRentalMode
-                        ? ($lang === 'en' ? $roomsAvail . ' vehicles ready' : 'Tersedia ' . $roomsAvail . ' armada')
-                        : ($lang === 'en' ? $roomsAvail . ' rooms left' : 'Tersisa ' . $roomsAvail . ' kamar')))
-                : ($isCommerceMode ? ($lang === 'en' ? 'Temporarily closed' : 'Sementara tutup / penuh') : ($lang === 'en' ? 'Currently full' : 'Sementara penuh')) ?>
+              <?= e($availText) ?>
             </strong>
           </div>
-          <?php if (!$isNightlyMode && !$isCommerceMode): ?>
+          <?php if ($isKosMode || $isAptMode): ?>
           <div class="kos-spec-item">
             <span class="kos-spec-k"><?= $isAptMode ? ($lang === 'en' ? 'Utilities / IPL' : 'Listrik & IPL') : ($lang === 'en' ? 'Electricity' : 'Listrik') ?></span>
             <strong class="kos-spec-v"><?= e($elecLabel) ?></strong>
           </div>
           <?php endif; ?>
-          <?php if (!$isSouvenirMode): ?>
+          <?php if ($showDepositSpec): ?>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $isRentalMode ? ($lang === 'en' ? 'Rental Deposit' : 'Deposit Sewa') : ($lang === 'en' ? 'Deposit' : 'Uang Jaminan') ?></span>
-            <strong class="kos-spec-v"><?= $depositAmt > 0 ? e(format_rupiah($depositAmt)) : ($lang === 'en' ? 'No Deposit' : 'Tanpa Deposit') ?></strong>
+            <span class="kos-spec-k"><?= e($depositSpecLbl) ?></span>
+            <strong class="kos-spec-v"><?= e($depositSpecVal) ?></strong>
           </div>
+          <?php endif; ?>
+          <?php if ($showMinSpec): ?>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $isRentalMode ? ($lang === 'en' ? 'Min. Rental' : 'Minimal Sewa') : ($isNightlyMode ? ($lang === 'en' ? 'Min. Stay' : 'Min. Menginap') : ($lang === 'en' ? 'Min. Stay' : 'Minimal Sewa')) ?></span>
-            <strong class="kos-spec-v"><?= $minStayMo ?> <?= $isRentalMode ? ($lang === 'en' ? 'day(s)' : 'hari') : ($isNightlyMode ? ($lang === 'en' ? 'night(s)' : 'malam') : ($lang === 'en' ? 'month(s)' : 'bulan')) ?></strong>
+            <span class="kos-spec-k"><?= e($minSpecLbl) ?></span>
+            <strong class="kos-spec-v"><?= $minStayMo ?> <?= e($minSpecUnit) ?></strong>
           </div>
           <?php endif; ?>
           <?php if ($roomSizeStr !== ''): ?>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $isSouvenirMode ? ($lang === 'en' ? 'Shelf Life / Pack' : 'Daya Tahan / Kemasan') : ($isRentalMode ? ($lang === 'en' ? 'Year / Transmission' : 'Tahun / Transmisi') : ($isNightlyMode ? ($lang === 'en' ? 'Size / Capacity' : 'Luas / Kapasitas') : ($isAptMode ? ($lang === 'en' ? 'Unit Area' : 'Luas Unit') : ($lang === 'en' ? 'Room Size' : 'Ukuran Kamar')))) ?></span>
+            <span class="kos-spec-k"><?= e($sizeSpecLbl) ?></span>
             <strong class="kos-spec-v"><?= e($roomSizeStr) ?></strong>
           </div>
           <?php endif; ?>
           <?php if ($curfewStr !== ''): ?>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $isSouvenirMode ? ($lang === 'en' ? 'Opening Hours' : 'Jam Operasional') : ($isRentalMode ? ($lang === 'en' ? 'Service Hours' : 'Jam Layanan & Overtime') : ($isNightlyMode ? 'Check-in / Check-out' : ($lang === 'en' ? 'Access Rule' : 'Aturan Akses'))) ?></span>
+            <span class="kos-spec-k"><?= e($hoursSpecLbl) ?></span>
             <strong class="kos-spec-v"><?= e($curfewStr) ?></strong>
           </div>
           <?php endif; ?>
           <div class="kos-spec-item">
-            <span class="kos-spec-k"><?= $lang === 'en' ? 'Booking Fee' : 'Biaya Layanan' ?></span>
+            <span class="kos-spec-k"><?= $lang === 'en' ? 'Platform Fee' : 'Biaya Layanan' ?></span>
             <strong class="kos-spec-v is-ok"><?= $lang === 'en' ? '0% · Direct Owner' : '0% Komisi · Langsung Pemilik' ?></strong>
           </div>
         </div>
@@ -299,9 +373,9 @@ $inqDurations = inquiry_allowed_durations($lang);
             <button type="button" class="btn btn-sm" data-copy-link="<?= e($coordPairStr) ?>">GPS: <?= e($coordPairStr) ?></button>
           <?php endif; ?>
           <?php if (!empty($roomTiers)): ?>
-          <a class="btn btn-sm" href="#daftarHargaKamar"><?= $isSouvenirMode ? ($lang === 'en' ? 'Product List' : 'Daftar Produk') : ($isRentalMode ? ($lang === 'en' ? 'Fleet & Rates' : 'Daftar Armada') : ($lang === 'en' ? 'Room Rates' : 'Daftar Harga Kamar')) ?></a>
+          <a class="btn btn-sm" href="#daftarHargaKamar"><?= e($tierJumpLbl) ?></a>
           <?php endif; ?>
-          <a class="btn btn-sm" href="#kalkulatorSewa"><?= $isSouvenirMode ? ($lang === 'en' ? 'Order Estimate' : 'Estimasi Belanja') : ($isRentalMode ? ($lang === 'en' ? 'Rental Calculator' : 'Hitung Tarif Rental') : ($lang === 'en' ? 'Rent Calculator' : 'Hitung Total Sewa')) ?></a>
+          <a class="btn btn-sm" href="#kalkulatorSewa"><?= e($calcJumpLbl) ?></a>
           <a class="btn btn-sm" href="#tanyaPemilik"><?= $lang === 'en' ? 'Direct Chat' : 'Tanya Langsung' ?></a>
         </div>
 
@@ -360,11 +434,37 @@ $inqDurations = inquiry_allowed_durations($lang);
 
       <?php if (!empty($roomTiers)): ?>
       <section class="panel" id="daftarHargaKamar" style="margin-top:20px;" aria-labelledby="roomTiersHeading">
+        <?php
+          $tierUnitShort = match ($propCatKey) {
+            'oleh-oleh' => 'paket',
+            'rental' => 'hari',
+            'olahraga-urban' => 'jam',
+            'laundry' => 'kg',
+            'kos', 'apartemen' => $lang === 'en' ? 'month' : 'bulan',
+            default => $lang === 'en' ? 'night' : 'malam',
+          };
+          $tierLeftNoun = match ($propCatKey) {
+            'oleh-oleh' => 'stok',
+            'rental' => 'unit',
+            'olahraga-urban' => 'slot',
+            'laundry' => 'kuota',
+            'apartemen' => 'unit',
+            default => 'kamar',
+          };
+          $tierHeadingText = match ($propCatKey) {
+            'oleh-oleh' => $lang === 'en' ? 'Available Souvenir Packages' : 'Pilihan Produk & Paket Tersedia',
+            'rental' => $lang === 'en' ? 'Available Vehicles' : 'Pilihan Armada Tersedia',
+            'olahraga-urban' => $lang === 'en' ? 'Courts & Session Rates' : 'Pilihan Lapangan & Tarif Main',
+            'laundry' => $lang === 'en' ? 'Laundry Service Packages' : 'Pilihan Paket Laundry & Tarif',
+            'apartemen' => $lang === 'en' ? 'Available Apartment Units' : 'Pilihan Tipe Unit Tersedia',
+            default => $lang === 'en' ? 'Choose Your Room Type' : 'Pilihan Tipe Kamar Tersedia',
+          };
+        ?>
         <div class="section-head" style="margin-bottom:12px;">
           <div>
-            <span class="pill pill-ok" style="margin-bottom:6px;"><?= $isSouvenirMode ? ($lang === 'en' ? 'Product & Package Catalog' : 'Daftar Produk & Paket Oleh-Oleh') : ($isRentalMode ? ($lang === 'en' ? 'Fleet & Transparent Rates' : 'Daftar Armada & Tarif Sewa') : ($lang === 'en' ? 'Transparent Rate List' : 'Daftar Tipe Kamar & Harga')) ?></span>
-            <h2 id="roomTiersHeading" class="section-title" style="font-size:1.22rem;"><?= $isSouvenirMode ? ($lang === 'en' ? 'Available Souvenir Packages' : 'Pilihan Produk & Paket Tersedia') : ($isRentalMode ? ($lang === 'en' ? 'Available Vehicles' : 'Pilihan Armada Tersedia') : ($lang === 'en' ? 'Choose Your Room Type' : 'Pilihan Tipe Kamar Tersedia')) ?></h2>
-            <p class="section-sub" style="margin:4px 0 0;"><?= $isSouvenirMode ? ($lang === 'en' ? 'Tap a package to estimate your souvenir order below.' : 'Ketuk paket oleh-oleh untuk menghitung estimasi belanja Anda.') : ($isRentalMode ? ($lang === 'en' ? 'Tap a vehicle to calculate your rental total below.' : 'Ketuk armada untuk menghitung estimasi total sewa secara otomatis.') : ($lang === 'en' ? 'Tap a room type to calculate your exact move-in cost below.' : 'Ketuk tipe kamar untuk menghitung rincian biaya sewa secara otomatis.')) ?></p>
+            <span class="pill pill-ok" style="margin-bottom:6px;"><?= e($tierJumpLbl) ?></span>
+            <h2 id="roomTiersHeading" class="section-title" style="font-size:1.22rem;"><?= e($tierHeadingText) ?></h2>
+            <p class="section-sub" style="margin:4px 0 0;"><?= $lang === 'en' ? 'Select an option below to calculate your transparent estimate.' : 'Ketuk salah satu pilihan untuk menghitung estimasi biaya secara transparan di bawah.' ?></p>
           </div>
         </div>
         <div class="room-tier-grid">
@@ -374,22 +474,25 @@ $inqDurations = inquiry_allowed_durations($lang);
                 <div>
                   <h3><?= e((string)$rt['tier_name']) ?></h3>
                   <div class="room-tier-meta">
-                    <?php if (!empty($rt['room_size'])): ?><span>Ukuran <?= e((string)$rt['room_size']) ?></span><?php endif; ?>
-                    <?php if (!empty($rt['electricity_note'])): ?><span><?= e((string)$rt['electricity_note']) ?></span><?php endif; ?>
+                    <?php if (!empty($rt['room_size'])): ?><span><?= e((string)$rt['room_size']) ?></span><?php endif; ?>
+                    <?php if (!empty($rt['electricity_note']) && !$isLodgingNightly): ?><span><?= e((string)$rt['electricity_note']) ?></span><?php endif; ?>
                     <span class="<?= (int)$rt['rooms_left'] > 0 ? 'is-ok' : 'is-full' ?>">
                       <?= (int)$rt['rooms_left'] > 0
-                        ? ($lang === 'en' ? (int)$rt['rooms_left'] . ' left' : 'Sisa ' . (int)$rt['rooms_left'] . ' kamar')
+                        ? ($lang === 'en' ? (int)$rt['rooms_left'] . ' available' : 'Tersedia ' . (int)$rt['rooms_left'] . ' ' . $tierLeftNoun)
                         : ($lang === 'en' ? 'Full' : 'Penuh') ?>
                     </span>
                   </div>
                 </div>
                 <div class="room-tier-price">
-                  <?php if ((int)$rt['price_monthly'] > 0): ?>
+                  <?php if (($isKosMode || $isAptMode) && (int)$rt['price_monthly'] > 0): ?>
                     <strong><?= e(format_rupiah((int)$rt['price_monthly'])) ?></strong>
-                    <small>/ <?= $lang === 'en' ? 'month' : 'bulan' ?></small>
+                    <small>/ <?= e($tierUnitShort) ?></small>
                   <?php elseif ((int)$rt['price_daily'] > 0): ?>
                     <strong><?= e(format_rupiah((int)$rt['price_daily'])) ?></strong>
-                    <small>/ <?= $lang === 'en' ? 'night' : 'malam' ?></small>
+                    <small>/ <?= e($tierUnitShort) ?></small>
+                  <?php elseif ((int)$rt['price_monthly'] > 0): ?>
+                    <strong><?= e(format_rupiah((int)$rt['price_monthly'])) ?></strong>
+                    <small>/ <?= $lang === 'en' ? 'month' : 'bulan' ?></small>
                   <?php endif; ?>
                 </div>
               </div>
@@ -416,39 +519,66 @@ $inqDurations = inquiry_allowed_durations($lang);
         data-wa-digits="<?= e($waDigits) ?>"
         data-deposit="<?= $depositAmt ?>"
         data-calc-mode="<?= $isNightlyMode ? 'nightly' : 'monthly' ?>"
+        data-calc-unit="<?= e(match ($propCatKey) { 'oleh-oleh' => 'paket', 'rental' => 'hari', 'olahraga-urban' => 'jam', 'laundry' => 'kg', 'kos', 'apartemen' => 'bulan', default => 'malam' }) ?>"
+        data-calc-noun="<?= e(match ($propCatKey) { 'oleh-oleh' => 'Estimasi belanja', 'rental' => 'Tarif rental', 'olahraga-urban' => 'Biaya sewa lapangan', 'laundry' => 'Estimasi laundry', 'homestay', 'penginapan' => 'Biaya menginap', default => 'Biaya sewa' }) ?>"
         data-tiers="<?= e(json_encode($calcTiers, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]') ?>">
+        <?php
+          $calcSelectLbl = match ($propCatKey) {
+            'oleh-oleh' => $lang === 'en' ? 'Choose Package' : 'Pilih Produk / Paket',
+            'rental' => $lang === 'en' ? 'Choose Vehicle' : 'Pilih Armada',
+            'olahraga-urban' => $lang === 'en' ? 'Choose Court / Session' : 'Pilih Lapangan / Paket',
+            'laundry' => $lang === 'en' ? 'Choose Laundry Package' : 'Pilih Paket Laundry',
+            'apartemen' => $lang === 'en' ? 'Unit Type' : 'Pilih Tipe Unit',
+            default => $lang === 'en' ? 'Room Type' : 'Pilih Tipe Kamar',
+          };
+          $calcQtyLbl = match ($propCatKey) {
+            'oleh-oleh' => $lang === 'en' ? 'Quantity (Packages)' : 'Jumlah Paket',
+            'rental' => $lang === 'en' ? 'Rental Duration' : 'Durasi Sewa (Hari)',
+            'olahraga-urban' => $lang === 'en' ? 'Session Duration' : 'Durasi Main (Jam)',
+            'laundry' => $lang === 'en' ? 'Estimated Weight / Qty' : 'Perkiraan Berat / Paket',
+            'homestay', 'penginapan' => $lang === 'en' ? 'Number of Nights' : 'Lama Menginap',
+            default => $lang === 'en' ? 'Stay Duration' : 'Durasi Sewa',
+          };
+          $calcOptUnit = match ($propCatKey) {
+            'oleh-oleh' => 'pkt',
+            'rental' => 'hari',
+            'olahraga-urban' => 'jam',
+            'laundry' => 'kg',
+            'kos', 'apartemen' => 'bln',
+            default => 'mlm',
+          };
+          $calcPills = match ($propCatKey) {
+            'oleh-oleh' => [[1,'1 Pkt'],[2,'2 Pkt'],[5,'5 Pkt'],[10,'10 Pkt']],
+            'rental' => [[1,'1 Hari'],[2,'2 Hari'],[3,'3 Hari'],[7,'7 Hari']],
+            'olahraga-urban' => [[1,'1 Jam'],[2,'2 Jam'],[3,'3 Jam'],[4,'4 Jam']],
+            'laundry' => [[3,'3 Kg'],[5,'5 Kg'],[10,'10 Kg'],[15,'15 Kg']],
+            'homestay', 'penginapan' => [[1,'1 Mlm'],[2,'2 Mlm'],[3,'3 Mlm'],[7,'7 Mlm']],
+            default => [[1,'1 Bln'],[3,'3 Bln'],[6,'6 Bln'],[12,'12 Bln']],
+          };
+        ?>
         <div class="section-head" style="margin-bottom:12px;">
           <div>
             <span class="pill pill-ok" style="margin-bottom:6px;"><?= $lang === 'en' ? 'Zero Hidden Fees · 0% Commission' : 'Transparan · 0% Biaya Komisi' ?></span>
-            <h2 id="rentCalcHeading" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Interactive Rent Cost Estimator' : 'Simulasi Rincian Biaya Sewa' ?></h2>
+            <h2 id="rentCalcHeading" class="section-title" style="font-size:1.22rem;"><?= e($calcJumpLbl) ?></h2>
           </div>
         </div>
         <div class="rent-calc-controls">
           <div>
-            <label class="stat-label" for="calcTierSelect" style="display:block;margin-bottom:6px;"><?= $lang === 'en' ? 'Room Type' : 'Pilih Tipe Kamar' ?></label>
+            <label class="stat-label" for="calcTierSelect" style="display:block;margin-bottom:6px;"><?= e($calcSelectLbl) ?></label>
             <select id="calcTierSelect" class="select">
               <?php foreach ($calcTiers as $idx => $ct):
                 $optRate = $isNightlyMode ? ((int)$ct['daily'] > 0 ? (int)$ct['daily'] : (int)$ct['monthly']) : (int)$ct['monthly'];
-                $optUnit = $isNightlyMode ? 'mlm' : 'bln';
               ?>
-                <option value="<?= $idx ?>"><?= e($ct['name']) ?> (<?= e(format_rupiah($optRate)) ?>/<?= $optUnit ?>)</option>
+                <option value="<?= $idx ?>"><?= e($ct['name']) ?> (<?= e(format_rupiah($optRate)) ?>/<?= e($calcOptUnit) ?>)</option>
               <?php endforeach; ?>
             </select>
           </div>
           <div>
-            <span class="stat-label" style="display:block;margin-bottom:6px;"><?= $isNightlyMode ? ($lang === 'en' ? 'Number of Nights' : 'Pilih Lama Menginap') : ($lang === 'en' ? 'Stay Duration' : 'Pilih Durasi Sewa') ?></span>
-            <div class="dur-pill-group" role="group" aria-label="<?= $isNightlyMode ? 'Lama menginap' : 'Durasi sewa' ?>">
-              <?php if ($isNightlyMode): ?>
-                <button type="button" class="dur-pill is-active" data-calc-months="1">1 Mlm</button>
-                <button type="button" class="dur-pill" data-calc-months="2">2 Mlm</button>
-                <button type="button" class="dur-pill" data-calc-months="3">3 Mlm</button>
-                <button type="button" class="dur-pill" data-calc-months="7">7 Mlm</button>
-              <?php else: ?>
-                <button type="button" class="dur-pill<?= $minStayMo <= 1 ? ' is-active' : '' ?>" data-calc-months="1">1 Bln</button>
-                <button type="button" class="dur-pill<?= $minStayMo === 3 ? ' is-active' : '' ?>" data-calc-months="3">3 Bln</button>
-                <button type="button" class="dur-pill<?= $minStayMo === 6 ? ' is-active' : '' ?>" data-calc-months="6">6 Bln</button>
-                <button type="button" class="dur-pill<?= $minStayMo >= 12 ? ' is-active' : '' ?>" data-calc-months="12">12 Bln</button>
-              <?php endif; ?>
+            <span class="stat-label" style="display:block;margin-bottom:6px;"><?= e($calcQtyLbl) ?></span>
+            <div class="dur-pill-group" role="group" aria-label="<?= e($calcQtyLbl) ?>">
+              <?php foreach ($calcPills as $pi => $cp): ?>
+                <button type="button" class="dur-pill<?= $pi === 0 ? ' is-active' : '' ?>" data-calc-months="<?= (int)$cp[0] ?>"><?= e($cp[1]) ?></button>
+              <?php endforeach; ?>
             </div>
           </div>
         </div>
@@ -719,6 +849,6 @@ $inqDurations = inquiry_allowed_durations($lang);
   <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
 </div>
 
-<script src="/assets/app.js?v=102" defer></script>
+<script src="/assets/app.js?v=103" defer></script>
 </body>
 </html>

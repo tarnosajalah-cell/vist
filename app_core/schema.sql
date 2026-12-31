@@ -101,3 +101,8 @@ INSERT IGNORE INTO locations (province, city, city_slug, landmark, slug) VALUES
 ('DI Yogyakarta', 'Sleman', 'sleman', 'Dekat Kampus UGM & Jakal', 'diy-sleman-ugm'),
 ('Jawa Timur', 'Surabaya', 'surabaya', 'Dekat Bandara Juanda', 'jawa-timur-surabaya-juanda'),
 ('Bali', 'Badung', 'badung', 'Sekitar Canggu & Seminyak', 'bali-badung-canggu');
+
+-- VIST v10.69.0 10,000+ multi-tenant composite scale indexes
+ALTER TABLE properties ADD INDEX idx_props_owner_created (owner_id, created_at);
+ALTER TABLE properties ADD INDEX idx_props_cat_city_price (status, category, city_slug, price_amount);
+ALTER TABLE property_photos ADD INDEX idx_photos_prop_cover (property_id, is_cover, id);

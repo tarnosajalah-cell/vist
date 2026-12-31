@@ -117,7 +117,7 @@ if (!function_exists('vist_render_topbar')) {
         $html .= '<button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="' . e($themeAria) . '">';
         $html .= '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
         $html .= '</button>';
-        $html .= '<a class="btn btn-primary btn-sm" href="' . e($ctaHref) . '">' . e($ctaLabel) . '</a>';
+        $html .= '<a class="btn btn-primary btn-sm" href="' . e($ctaHref) . '" rel="nofollow">' . e($ctaLabel) . '</a>';
         $html .= '</nav></div></header>';
         return $html;
     }
