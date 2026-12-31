@@ -849,6 +849,6 @@ $inqDurations = inquiry_allowed_durations($lang);
   <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
 </div>
 
-<script src="/assets/app.js?v=103" defer></script>
+<script src="/assets/app.js?v=104" defer></script>
 </body>
 </html>

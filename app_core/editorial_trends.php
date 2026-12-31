@@ -6,6 +6,7 @@ require_once __DIR__ . '/cms.php';
 require_once __DIR__ . '/affiliates.php';
 require_once __DIR__ . '/editorial_medium_seeds.php';
 require_once __DIR__ . '/editorial_medium_seeds_part2.php';
+require_once __DIR__ . '/editorial_calendar_engine.php';
 
 function editorial_safe_substr(string $str, int $len): string {
     return function_exists('mb_substr') ? mb_substr($str, 0, $len, 'UTF-8') : substr($str, 0, $len);
@@ -47,6 +48,7 @@ function ensure_editorial_articles_table(PDO $pdo): void {
         } else {
             editorial_upgrade_short_seeds($pdo);
         }
+        editorial_sync_seasonal_flagship($pdo);
         $ready = true;
     } catch (Throwable $e) {
     }
@@ -64,17 +66,18 @@ function editorial_calc_read_minutes(string $body): int {
 
 function editorial_seed_initial_articles(PDO $pdo): void {
     $seeds = editorial_all_medium_seeds();
+    $nowStr = editorial_now_wib()->format('Y-m-d H:i:s');
     $ins = $pdo->prepare(
         "INSERT IGNORE INTO vist_editorial_articles
-        (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, model_used, status, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'redaksi-vist-medium', 'published', NOW())"
+        (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, model_used, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'redaksi-vist-medium', 'published', ?, ?)"
     );
     foreach ($seeds as $s) {
         $readMin = editorial_calc_read_minutes((string)$s['body_id']);
         $ins->execute([
             $s['slug'], $s['trend_keyword'], $s['trend_traffic'], $s['trend_source_ref'],
             $s['category_tag'], $s['title_id'], $s['title_en'], $s['excerpt_id'], $s['excerpt_en'],
-            $s['body_id'], $s['body_en'], $s['cover_image'], $readMin,
+            $s['body_id'], $s['body_en'], $s['cover_image'], $readMin, $nowStr, $nowStr,
         ]);
     }
 }
@@ -85,26 +88,27 @@ function editorial_upgrade_short_seeds(PDO $pdo): void {
             return;
         }
         $seeds = editorial_all_medium_seeds();
+        $nowStr = editorial_now_wib()->format('Y-m-d H:i:s');
         $upd = $pdo->prepare(
             "UPDATE vist_editorial_articles
-             SET title_id = ?, title_en = ?, excerpt_id = ?, excerpt_en = ?, body_id = ?, body_en = ?, read_minutes = ?, model_used = 'redaksi-vist-medium', updated_at = NOW()
+             SET title_id = ?, title_en = ?, excerpt_id = ?, excerpt_en = ?, body_id = ?, body_en = ?, read_minutes = ?, model_used = 'redaksi-vist-medium', updated_at = ?
              WHERE slug = ? AND CHAR_LENGTH(body_id) < 3500"
         );
         $ins = $pdo->prepare(
             "INSERT IGNORE INTO vist_editorial_articles
-            (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, model_used, status, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'redaksi-vist-medium', 'published', NOW())"
+            (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, model_used, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'redaksi-vist-medium', 'published', ?, ?)"
         );
         foreach ($seeds as $s) {
             $readMin = editorial_calc_read_minutes((string)$s['body_id']);
             $upd->execute([
                 $s['title_id'], $s['title_en'], $s['excerpt_id'], $s['excerpt_en'],
-                $s['body_id'], $s['body_en'], $readMin, $s['slug'],
+                $s['body_id'], $s['body_en'], $readMin, $nowStr, $s['slug'],
             ]);
             $ins->execute([
                 $s['slug'], $s['trend_keyword'], $s['trend_traffic'], $s['trend_source_ref'],
                 $s['category_tag'], $s['title_id'], $s['title_en'], $s['excerpt_id'], $s['excerpt_en'],
-                $s['body_id'], $s['body_en'], $s['cover_image'], $readMin,
+                $s['body_id'], $s['body_en'], $s['cover_image'], $readMin, $nowStr, $nowStr,
             ]);
         }
         if (function_exists('cms_set_setting')) {
@@ -181,8 +185,9 @@ function editorial_fetch_google_trends_id(): array {
     return $items;
 }
 
-function editorial_pick_relevant_trends(array $trends, int $targetCount = 10): array {
-    $relevantRx = '/(wisata|libur|liburan|staycation|glamping|hotel|vila|villa|kos|apartemen|homestay|mudik|tiket|kereta|pesawat|kuliner|oleh[- ]?oleh|kopi|kafe|batik|rental|mobil|motor|padel|futsal|mini\s*soccer|olahraga|gym|lari|marathon|badminton|tenis|laundry|cuci|sepatu|bali|jogja|yogyakarta|bandung|malang|lombok|bromo|dieng|semarang|surabaya|jakarta|bogor|puncak|pantai|gunung|cuaca|hujan|long\s*weekend|cuti|bandara|stasiun|konser|festival|pameran)/i';
+function editorial_pick_relevant_trends(array $trends, int $targetCount = 10, ?array $moment = null): array {
+    $activeMoment = $moment ?? editorial_active_calendar_moment();
+    $relevantRx = '/(tahun\s*baru|new\s*year|nataru|natal|imlek|ramadan|lebaran|idul\s*fitri|idul\s*adha|kemerdekaan|hut\s*ri|agustus|resolusi|awal\s*tahun|akhir\s*tahun|kembang\s*api|arus\s*balik|libur\s*nasional|cuti\s*bersama|wisata|libur|liburan|staycation|glamping|hotel|vila|villa|kos|apartemen|homestay|mudik|tiket|kereta|pesawat|kuliner|oleh[- ]?oleh|kopi|kafe|batik|rental|mobil|motor|padel|futsal|mini\s*soccer|olahraga|gym|lari|marathon|badminton|tenis|laundry|cuci|sepatu|bali|jogja|yogyakarta|bandung|malang|lombok|bromo|dieng|semarang|surabaya|jakarta|bogor|puncak|pantai|gunung|cuaca|hujan|long\s*weekend|cuti|bandara|stasiun|konser|festival|pameran)/i';
     $sensitiveRx = '/(bunuh|tewas|kecelakaan|korupsi|narkoba|judi|slot|porn|bokep|tawuran|perang|bom|teror|skandal|cerai|kriminal|penjara|pembunuhan|penganiayaan)/i';
 
     $primary = [];
@@ -209,10 +214,41 @@ function editorial_pick_relevant_trends(array $trends, int $targetCount = 10): a
         }
     }
 
-    $picked = array_merge($primary, $secondary);
+    $seasonal = is_array($activeMoment['curated_trends'] ?? null) ? $activeMoment['curated_trends'] : [];
+    $seasonalClean = [];
+    foreach ($seasonal as $st) {
+        $skw = trim((string)($st['keyword'] ?? ''));
+        if ($skw === '') {
+            continue;
+        }
+        $snorm = strtolower($skw);
+        if (isset($seen[$snorm])) {
+            continue;
+        }
+        $seen[$snorm] = true;
+        $seasonalClean[] = $st;
+    }
+
+    $picked = [];
+    if (!empty($activeMoment['is_major_holiday']) && !empty($seasonalClean)) {
+        $maxLen = max(count($seasonalClean), count($primary));
+        for ($i = 0; $i < $maxLen; $i++) {
+            if (isset($seasonalClean[$i])) {
+                $picked[] = $seasonalClean[$i];
+            }
+            if (isset($primary[$i])) {
+                $picked[] = $primary[$i];
+            }
+        }
+        $picked = array_merge($picked, $secondary);
+    } else {
+        $picked = array_merge($primary, $seasonalClean, $secondary);
+    }
+
     if (empty($picked)) {
+        $yearWib = editorial_now_wib()->format('Y');
         $picked[] = [
-            'keyword' => 'Rekomendasi Wisata & Hunian Nyaman Indonesia ' . date('Y'),
+            'keyword' => 'Rekomendasi Wisata & Hunian Nyaman Indonesia ' . $yearWib,
             'traffic' => 'Tren Harian',
             'news_title' => 'Tren perjalanan domestik, homestay lokal, kuliner daerah, olahraga urban, dan layanan harian di Indonesia',
             'news_source' => 'Google Trends Indonesia',
@@ -239,11 +275,7 @@ function editorial_cover_for_category(string $cat): string {
 }
 
 function editorial_today_wib(): string {
-    try {
-        return (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
-    } catch (Throwable $e) {
-        return date('Y-m-d');
-    }
+    return editorial_now_wib()->format('Y-m-d');
 }
 
 function editorial_pro_tiers(): array {
@@ -279,11 +311,11 @@ function editorial_pick_tier_for_trend(array $picked, string $overrideTier = '')
     }
     $kw = strtolower((string)($picked['keyword'] ?? '') . ' ' . (string)($picked['news_title'] ?? ''));
     $traffic = strtolower((string)($picked['traffic'] ?? ''));
-    if (preg_match('/(panduan|lengkap|rute|mudik|road\s*trip|libur\s*panjang|long\s*weekend)/i', $kw)) {
+    if (preg_match('/(panduan|lengkap|rute|mudik|road\s*trip|libur\s*panjang|long\s*weekend|arus\s*balik)/i', $kw)) {
         return 'comprehensive';
     }
-    if (preg_match('/(50k|100k|200k|500k|1m|50\.000|100\.000)/i', $traffic)
-        || preg_match('/(wisata|liburan|bali|yogyakarta|jogja|bandung|kos|apartemen|padel|laundry)/i', $kw)) {
+    if (preg_match('/(50k|100k|200k|500k|1m|50\.000|100\.000|momen\s*nasional)/i', $traffic)
+        || preg_match('/(tahun\s*baru|new\s*year|nataru|lebaran|kemerdekaan|resolusi|wisata|liburan|bali|yogyakarta|jogja|bandung|kos|apartemen|padel|laundry)/i', $kw)) {
         return 'premium';
     }
     return 'regular';
@@ -293,11 +325,16 @@ function editorial_strlen(string $s): int {
     return function_exists('mb_strlen') ? mb_strlen($s, 'UTF-8') : strlen($s);
 }
 
-function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, string $preferredModel, array $picked, string $todayIso, string $todayLabel, string $tierOverride = ''): array {
+function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, string $preferredModel, array $picked, string $todayIso, string $todayLabel, string $tierOverride = '', ?array $moment = null): array {
+    if (function_exists('set_time_limit')) {
+        @set_time_limit(60);
+    }
+    $activeMoment = $moment ?? editorial_active_calendar_moment();
     $kw = (string)($picked['keyword'] ?? '');
     $traffic = (string)(($picked['traffic'] ?? '') ?: 'Trending ID');
     $newsTitle = (string)($picked['news_title'] ?? '');
     $newsSource = (string)(($picked['news_source'] ?? '') ?: 'Google Trends Indonesia');
+    $preferredCat = trim((string)($picked['preferred_category'] ?? ''));
 
     $tierKey = editorial_pick_tier_for_trend($picked, $tierOverride);
     $tiers = editorial_pro_tiers();
@@ -317,9 +354,17 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         . "5. DILARANG KERAS memakai tanda em-dash (—). Gunakan koma, titik, atau tanda hubung biasa (-) saja.\n"
         . "6. Hubungkan topik Google Trends Indonesia hari ini secara alami dan cerdas dengan dunia wisata, hunian, kuliner/oleh-oleh, rental, olahraga urban, atau layanan harian di Indonesia tanpa mengarang angka statistik atau berita palsu.\n"
         . "7. Sertakan juga versi Bahasa Inggris (body_en) yang terstruktur rapi dengan subjudul '## ' dan kutipan '> '.\n"
+        . "8. KEPEKAAN KALENDER & MOMEN INDONESIA (WAJIB): Baca blok KALENDER_DAN_MOMEN_INDONESIA dengan cermat. Jika hari ini bertepatan dengan momen besar nasional (seperti Tahun Baru, Nataru, Imlek, Ramadan/Mudik Lebaran, Libur Sekolah/Maba, atau HUT RI), jadikan suasana, tanggal, dan kebutuhan nyata pembaca pada momen tersebut sebagai benang merah utama esai.\n"
         . 'Balas HANYA JSON murni valid dengan kunci: {"title_id":"judul esai tajam bergaya Medium","title_en":"Medium-style editorial title","excerpt_id":"1-2 kalimat ringkas maks 190 karakter","excerpt_en":"1-2 concise sentences max 190 chars","body_id":"esai panjang terstruktur dengan ## Subjudul dan > Kutipan dipisah \\n\\n","body_en":"structured English editorial version with ## Headings and > Pull quote separated by \\n\\n","category_tag":"wisata|hunian|kuliner|rental|olahraga|laundry|tips","read_minutes":7}';
 
-    $userData = "DATA_GOOGLE_TRENDS_INDONESIA ({$todayLabel}):\n" . json_encode([
+    $userData = "DATA_GOOGLE_TRENDS_DAN_KALENDER_INDONESIA ({$todayLabel} WIB):\n" . json_encode([
+        'kalender_dan_momen_indonesia' => [
+            'tanggal_wib' => $todayIso,
+            'label_momen' => (string)($activeMoment['moment_label_id'] ?? ''),
+            'momen_besar_nasional' => !empty($activeMoment['is_major_holiday']),
+            'konteks_musiman' => (string)($activeMoment['seasonal_brief'] ?? ''),
+            'psikologi_pembaca' => (string)($activeMoment['reader_mindset'] ?? ''),
+        ],
         'editorial_tier' => $tierKey,
         'target_chars_id' => "{$targetMin}-{$targetMax}",
         'min_chars_id' => $minFloor,
@@ -327,6 +372,7 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         'approx_traffic' => $traffic,
         'related_headline' => $newsTitle,
         'source' => $newsSource,
+        'preferred_category' => $preferredCat !== '' ? $preferredCat : 'auto',
     ], JSON_UNESCAPED_UNICODE);
 
     $payload = [
@@ -344,7 +390,7 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         && !empty($obj['body_id']) && is_string($obj['body_id'])
         && editorial_strlen(trim((string)$obj['body_id'])) >= $minFloor;
 
-    $res = call_gemini_free_cascade($apiKey, $preferredModel, $payload, microtime(true) + 22.0, 12, $validator);
+    $res = call_gemini_free_cascade($apiKey, $preferredModel, $payload, microtime(true) + 48.0, 28, $validator);
     if (empty($res['ok']) || !is_array($res['parsed'])) {
         return ['ok' => false, 'error' => 'Gemini belum dapat menyusun artikel sesuai standar minimum 3.000 karakter saat ini.'];
     }
@@ -359,12 +405,12 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
     $excerptEn = editorial_safe_substr($cleanHuman((string)($p['excerpt_en'] ?? $excerptId)), 300);
     $bodyId = editorial_safe_substr($cleanHuman((string)$p['body_id']), 15500);
     $bodyEn = editorial_safe_substr($cleanHuman((string)($p['body_en'] ?? $bodyId)), 15500);
-    $catTag = strtolower(trim((string)($p['category_tag'] ?? 'wisata')));
+    $catTag = strtolower(trim((string)($p['category_tag'] ?? ($preferredCat !== '' ? $preferredCat : 'wisata'))));
     if (!in_array($catTag, ['wisata', 'hunian', 'kuliner', 'rental', 'olahraga', 'laundry', 'tips'], true)) {
-        $catTag = 'wisata';
+        $catTag = $preferredCat !== '' ? $preferredCat : 'wisata';
     }
     $wordCount = str_word_count(preg_replace('/[#*_`]+/', ' ', $bodyId) ?? $bodyId);
-    $readMin = max(3, min(20, (int)ceil($wordCount / 200)));
+    $readMin = max(4, min(20, (int)ceil($wordCount / 180)));
     if ($excerptId === '') {
         $excerptId = editorial_safe_substr(preg_replace('/\s+/', ' ', $bodyId) ?? $bodyId, 175) . '...';
     }
@@ -374,7 +420,7 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
 
     $baseSlug = make_slug($titleId);
     if ($baseSlug === '') {
-        $baseSlug = 'artikel-vist-' . date('Ymd-His');
+        $baseSlug = 'artikel-vist-' . editorial_now_wib()->format('Ymd-His');
     }
     $slug = editorial_safe_substr($baseSlug, 150) . '-' . str_replace('-', '', $todayIso);
     $chk = $pdo->prepare('SELECT id FROM vist_editorial_articles WHERE slug = ? LIMIT 1');
@@ -384,16 +430,26 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
     }
 
     $cover = editorial_cover_for_category($catTag);
-    $srcRef = 'Google Trends ID · ' . $todayLabel;
+    if (($activeMoment['moment_key'] ?? '') === 'new_year'
+        || preg_match('/(tahun\s*baru|new\s*year|kembang\s*api|nataru)/i', $titleId . ' ' . $kw)) {
+        $cover = '/assets/artikel-tahun-baru-fireworks.webp';
+    }
+    $momentBadge = !empty($activeMoment['is_major_holiday']) && !empty($activeMoment['moment_label_id'])
+        ? (' · ' . (string)$activeMoment['moment_label_id'])
+        : '';
+    $srcRef = editorial_safe_substr('Google Trends ID' . $momentBadge . ' · ' . $todayLabel, 250);
     $modelLabel = editorial_safe_substr('gemini-editorial-pro:' . $tierKey, 80);
+    $nowWibStr = editorial_now_wib()->format('Y-m-d H:i:s');
+
     $ins = $pdo->prepare(
         "INSERT INTO vist_editorial_articles
-        (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, model_used, status, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', NOW())"
+        (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, model_used, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?)"
     );
     $ins->execute([
         $slug, $kw, $traffic, $srcRef, $catTag,
         $titleId, $titleEn, $excerptId, $excerptEn, $bodyId, $bodyEn, $cover, $readMin, $modelLabel,
+        $nowWibStr, $nowWibStr,
     ]);
 
     return [
@@ -404,13 +460,16 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         'trend_keyword' => $kw,
         'tier' => $tierKey,
         'chars_id' => editorial_strlen($bodyId),
+        'moment' => (string)($activeMoment['moment_key'] ?? 'regular'),
     ];
 }
 
 function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxPerCall = 1, string $tierOverride = ''): array {
     ensure_editorial_articles_table($pdo);
-    $todayIso = editorial_today_wib();
-    $todayLabel = date('d M Y');
+    $nowWib = editorial_now_wib();
+    $todayIso = $nowWib->format('Y-m-d');
+    $todayLabel = $nowWib->format('d M Y');
+    $activeMoment = editorial_active_calendar_moment($nowWib);
     $targetDaily = 10;
 
     $stToday = $pdo->prepare(
@@ -444,7 +503,7 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxP
     }
 
     $trends = editorial_fetch_google_trends_id();
-    $candidates = editorial_pick_relevant_trends($trends, 20);
+    $candidates = editorial_pick_relevant_trends($trends, 20, $activeMoment);
     $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash-lite'));
 
     $created = [];
@@ -457,7 +516,7 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxP
         if ($normKw === '' || isset($todayKeywords[$normKw])) {
             continue;
         }
-        $one = editorial_generate_single_trend_article($pdo, $apiKey, $preferred, $cand, $todayIso, $todayLabel, $tierOverride);
+        $one = editorial_generate_single_trend_article($pdo, $apiKey, $preferred, $cand, $todayIso, $todayLabel, $tierOverride, $activeMoment);
         if (!empty($one['ok'])) {
             $created[] = $one;
             $todayKeywords[$normKw] = true;
@@ -477,6 +536,7 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxP
         'created_count' => count($created),
         'today_count' => $alreadyToday + count($created),
         'target_daily' => $targetDaily,
+        'moment' => (string)($activeMoment['moment_label_id'] ?? ''),
         'articles' => $created,
         'title_id' => $created[0]['title_id'],
         'slug' => $created[0]['slug'],
@@ -495,19 +555,32 @@ function editorial_get_latest(PDO $pdo, int $limit = 12): array {
     }
 
     $limit = max(1, min(30, $limit));
-    $todayIso = editorial_today_wib();
+    $nowWib = editorial_now_wib();
+    $todayIso = $nowWib->format('Y-m-d');
+    $activeMoment = editorial_active_calendar_moment($nowWib);
+    $momentPattern = !empty($activeMoment['is_major_holiday']) && !empty($activeMoment['moment_label_id'])
+        ? ('%' . (string)$activeMoment['moment_label_id'] . '%')
+        : '';
 
-    // 1. Prioritize live Gemini Google Trends articles generated today, then recent Gemini trend articles
-    $stTrend = $pdo->prepare(
-        "SELECT * FROM vist_editorial_articles
-         WHERE status = 'published' AND trend_source_ref LIKE 'Google Trends ID%' AND CHAR_LENGTH(body_id) >= 3000
-         ORDER BY (DATE(created_at) = ?) DESC, created_at DESC, id DESC
-         LIMIT 20"
-    );
-    $stTrend->execute([$todayIso]);
+    if ($momentPattern !== '') {
+        $stTrend = $pdo->prepare(
+            "SELECT * FROM vist_editorial_articles
+             WHERE status = 'published' AND trend_source_ref LIKE 'Google Trends ID%' AND CHAR_LENGTH(body_id) >= 3000
+             ORDER BY (trend_source_ref LIKE ?) DESC, (DATE(created_at) = ?) DESC, created_at DESC, id DESC
+             LIMIT 20"
+        );
+        $stTrend->execute([$momentPattern, $todayIso]);
+    } else {
+        $stTrend = $pdo->prepare(
+            "SELECT * FROM vist_editorial_articles
+             WHERE status = 'published' AND trend_source_ref LIKE 'Google Trends ID%' AND CHAR_LENGTH(body_id) >= 3000
+             ORDER BY (DATE(created_at) = ?) DESC, created_at DESC, id DESC
+             LIMIT 20"
+        );
+        $stTrend->execute([$todayIso]);
+    }
     $trendRows = $stTrend->fetchAll();
 
-    // 2. Fill remaining slots (up to $limit, minimum 10+) with daily-rotated editor-grade articles
     $usedIds = [];
     foreach ($trendRows as $tr) {
         $usedIds[(int)$tr['id']] = true;
@@ -524,12 +597,7 @@ function editorial_get_latest(PDO $pdo, int $limit = 12): array {
     }
 
     if (!empty($fallbackRows)) {
-        try {
-            $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
-            $daySeed = ((int)$now->format('Y') * 366) + (int)$now->format('z');
-        } catch (Throwable $e) {
-            $daySeed = (int)date('z');
-        }
+        $daySeed = ((int)$nowWib->format('Y') * 366) + (int)$nowWib->format('z');
         $offset = $daySeed % count($fallbackRows);
         $fallbackRows = array_merge(array_slice($fallbackRows, $offset), array_slice($fallbackRows, 0, $offset));
     }

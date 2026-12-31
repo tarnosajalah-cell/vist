@@ -3887,17 +3887,20 @@ selectRegion(el.getAttribute('data-arch-id'));
 })();
 
 (function initEditorialTrendsAutoRefresh() {
-  if (!document.getElementById('jurnalVist')) return;
+  var onHome = !!document.getElementById('jurnalVist');
+  var onArtikel = window.location && typeof window.location.pathname === 'string' && window.location.pathname.indexOf('/artikel') === 0;
+  if (!onHome && !onArtikel) return;
+  var todayKey = 'vist_editorial_bg_ping_' + (new Date()).toISOString().slice(0, 10);
   try {
-    if (sessionStorage.getItem('vist_editorial_bg_ping')) return;
-    sessionStorage.setItem('vist_editorial_bg_ping', '1');
+    if (sessionStorage.getItem(todayKey)) return;
+    sessionStorage.setItem(todayKey, '1');
   } catch (e) {}
   var run = function () {
     fetch('/artikel?auto_refresh=1', { method: 'GET', credentials: 'same-origin', keepalive: true }).catch(function () {});
   };
   if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(run, { timeout: 5000 });
+    window.requestIdleCallback(run, { timeout: 4000 });
   } else {
-    setTimeout(run, 3500);
+    setTimeout(run, 2500);
   }
 })();
