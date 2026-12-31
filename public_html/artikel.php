@@ -94,22 +94,6 @@ if ($article) {
 .art-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:.86rem;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:1200}
 .art-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .art-hp-field{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
-.med-progress-track{position:fixed;top:0;left:0;right:0;height:3px;z-index:1300;background:transparent;pointer-events:none}
-.med-progress-bar{height:100%;width:0;background:var(--accent);transition:width .08s linear}
-.med-article-shell{max-width:860px;margin:0 auto;overflow:hidden}
-.med-prose-wrap{max-width:700px;margin:0 auto}
-.med-byline{display:flex;align-items:center;gap:12px;padding:12px 0 18px;margin-bottom:22px;border-bottom:1px solid var(--line)}
-.med-avatar{width:40px;height:40px;border-radius:999px;background:rgba(13,148,136,.14);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.95rem;flex-shrink:0}
-.med-toc{margin:0 0 26px;padding:16px 18px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--line)}
-.med-toc-title{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin:0 0 10px}
-.med-toc-list{margin:0;padding-left:18px;display:grid;gap:6px;font-size:.92rem}
-.med-toc-list a{color:var(--ink);text-decoration:none;transition:color .15s ease}
-.med-toc-list a:hover{color:var(--accent);text-decoration:underline}
-.editorial-pro-body{font-size:clamp(1.04rem,1.25vw,1.14rem);line-height:1.88;color:var(--ink);display:grid;gap:20px;letter-spacing:-0.003em}
-.editorial-pro-body h2{margin:22px 0 0;font-size:clamp(1.28rem,2.3vw,1.56rem);line-height:1.3;letter-spacing:-0.018em;scroll-margin-top:86px;color:var(--ink)}
-.editorial-pro-body h3{margin:14px 0 0;font-size:clamp(1.08rem,2vw,1.26rem);line-height:1.36;letter-spacing:-0.01em;color:var(--ink)}
-.editorial-pro-body p{margin:0;text-wrap:pretty}
-.med-quote{margin:8px 0;padding:16px 20px;border-left:3px solid var(--accent);background:var(--surface-alt);border-radius:0 12px 12px 0;font-size:clamp(1.06rem,1.4vw,1.18rem);line-height:1.7;font-style:italic;color:var(--ink)}
 </style>
 </head>
 <body class="has-bottom-nav">
@@ -133,69 +117,34 @@ if ($article) {
       <span><?= e($catBadge) ?></span>
     </nav>
 
-    <div class="med-progress-track" aria-hidden="true"><div class="med-progress-bar" id="artReadProgress"></div></div>
-    <?php
-      $tocItems = [];
-      $secCounter = 0;
-      foreach ($paragraphs as $pCheck) {
-          if (str_starts_with($pCheck, '## ')) {
-              $secCounter++;
-              $tocItems[] = ['id' => 'bagian-' . $secCounter, 'label' => trim(substr($pCheck, 3))];
-          }
-      }
-      $artCharCount = editorial_strlen($artBody);
-      $readMinutesDisp = max((int)$article['read_minutes'], editorial_calc_read_minutes($artBody));
-    ?>
-    <article class="card med-article-shell" id="medArticleRoot">
-      <div style="aspect-ratio:16/9;max-height:440px;overflow:hidden;background:var(--surface-alt);">
+    <article class="card" style="max-width:860px;margin:0 auto;overflow:hidden;">
+      <div style="aspect-ratio:16/9;max-height:420px;overflow:hidden;background:var(--surface-alt);">
         <img src="<?= e((string)$article['cover_image']) ?>" alt="<?= e($artTitle) ?>" width="960" height="540" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
-      <div class="card-body" style="padding:clamp(22px,4.5vw,48px);">
-        <div class="med-prose-wrap">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
-            <span class="pill pill-ok"><?= e($catBadge) ?></span>
-            <?php if (!empty($article['trend_keyword'])): ?>
-              <span class="pill" style="background:rgba(13,148,136,.08);color:var(--accent);">
-                <?= $lang === 'en' ? 'Topic:' : 'Topik:' ?> <?= e((string)$article['trend_keyword']) ?>
-              </span>
-            <?php endif; ?>
-          </div>
-
-          <h1 style="font-size:clamp(1.65rem,3.4vw,2.35rem);line-height:1.22;letter-spacing:-0.022em;margin:0 0 14px;text-wrap:balance;"><?= e($artTitle) ?></h1>
-          <p style="font-size:clamp(1.04rem,1.4vw,1.16rem);line-height:1.65;color:var(--muted);margin:0 0 18px;font-weight:400;"><?= e($artExcerpt) ?></p>
-
-          <div class="med-byline">
-            <div class="med-avatar" aria-hidden="true">V</div>
-            <div style="font-size:.86rem;line-height:1.45;">
-              <div style="font-weight:700;color:var(--ink);"><?= $lang === 'en' ? 'VIST Editorial' : 'Redaksi VIST' ?></div>
-              <div style="color:var(--muted);"><?= e($pubDate) ?> · <?= $readMinutesDisp ?> <?= $lang === 'en' ? 'min read' : 'mnt baca' ?> · <?= number_format($artCharCount, 0, ',', '.') ?> <?= $lang === 'en' ? 'chars' : 'karakter' ?></div>
-            </div>
-          </div>
-
-          <?php if (count($tocItems) >= 3): ?>
-            <nav class="med-toc" aria-label="<?= $lang === 'en' ? 'Table of contents' : 'Daftar isi artikel' ?>">
-              <div class="med-toc-title"><?= $lang === 'en' ? 'In this essay' : 'Dalam esai ini' ?></div>
-              <ol class="med-toc-list">
-                <?php foreach ($tocItems as $ti): ?>
-                  <li><a href="#<?= e($ti['id']) ?>"><?= e($ti['label']) ?></a></li>
-                <?php endforeach; ?>
-              </ol>
-            </nav>
+      <div class="card-body" style="padding:clamp(20px,4vw,38px);">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
+          <span class="pill pill-ok"><?= e($catBadge) ?></span>
+          <?php if (!empty($article['trend_keyword'])): ?>
+            <span class="pill" style="background:rgba(13,148,136,.08);color:var(--accent);">
+              <?= $lang === 'en' ? 'Trending Topic:' : 'Topik Populer:' ?> <?= e((string)$article['trend_keyword']) ?>
+            </span>
           <?php endif; ?>
+          <span style="font-size:.84rem;color:var(--muted);"><?= e($pubDate) ?> · <?= (int)$article['read_minutes'] ?> <?= $lang === 'en' ? 'min read' : 'mnt baca' ?></span>
+        </div>
 
-          <div class="editorial-pro-body">
-            <?php $h2Idx = 0; foreach ($paragraphs as $para): ?>
-              <?php if (str_starts_with($para, '### ')): ?>
-                <h3><?= e(trim(substr($para, 4))) ?></h3>
-              <?php elseif (str_starts_with($para, '## ')): $h2Idx++; ?>
-                <h2 id="bagian-<?= $h2Idx ?>"><?= e(trim(substr($para, 3))) ?></h2>
-              <?php elseif (str_starts_with($para, '> ')): ?>
-                <blockquote class="med-quote"><?= nl2br(e(trim(substr($para, 2)))) ?></blockquote>
-              <?php else: ?>
-                <p><?= nl2br(e($para)) ?></p>
-              <?php endif; ?>
-            <?php endforeach; ?>
-          </div>
+        <h1 style="font-size:clamp(1.5rem,3vw,2.15rem);line-height:1.25;margin:0 0 14px;"><?= e($artTitle) ?></h1>
+        <p style="font-size:1.05rem;line-height:1.65;color:var(--muted);margin:0 0 22px;font-weight:500;"><?= e($artExcerpt) ?></p>
+
+        <div class="editorial-pro-body" style="font-size:1.02rem;line-height:1.82;color:var(--ink);display:grid;gap:16px;">
+          <?php foreach ($paragraphs as $para): ?>
+            <?php if (str_starts_with($para, '### ')): ?>
+              <h3 style="margin:12px 0 0;font-size:clamp(1.05rem,2vw,1.22rem);line-height:1.35;letter-spacing:-0.01em;"><?= e(trim(substr($para, 4))) ?></h3>
+            <?php elseif (str_starts_with($para, '## ')): ?>
+              <h2 style="margin:18px 0 2px;font-size:clamp(1.2rem,2.3vw,1.46rem);line-height:1.3;letter-spacing:-0.015em;"><?= e(trim(substr($para, 3))) ?></h2>
+            <?php else: ?>
+              <p style="margin:0;"><?= nl2br(e($para)) ?></p>
+            <?php endif; ?>
+          <?php endforeach; ?>
         </div>
 
         <div class="art-social-dock" id="artSocialDock"
@@ -621,20 +570,6 @@ if ($article) {
         });
       }
 
-      var progBar = document.getElementById('artReadProgress');
-      var artRoot = document.getElementById('medArticleRoot');
-      if (progBar && artRoot) {
-        var syncProg = function() {
-          var rect = artRoot.getBoundingClientRect();
-          var total = Math.max(1, artRoot.offsetHeight - window.innerHeight * 0.6);
-          var passed = Math.max(0, -rect.top);
-          var pct = Math.max(0, Math.min(100, (passed / total) * 100));
-          progBar.style.width = pct.toFixed(1) + '%';
-        };
-        window.addEventListener('scroll', syncProg, { passive: true });
-        syncProg();
-      }
-
       loadSummary();
       loadComments(1);
       apiPost({ action: 'track_view' }).catch(function(){});
@@ -646,7 +581,7 @@ if ($article) {
       <div>
         <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'VIST Editorial · Indonesia Trends' : 'Artikel VIST · Tren Nusantara' ?></span>
         <h1 class="section-title" style="font-size:clamp(1.45rem,3vw,2rem);"><?= $lang === 'en' ? 'VIST Travel &amp; Living Articles' : 'Artikel Wisata, Hunian &amp; Gaya Hidup VIST' ?></h1>
-        <p class="section-sub"><?= $lang === 'en' ? 'Long-form essays, travel dispatches, and urban living analyses crafted by VIST Editorial.' : 'Esai mendalam, laporan perjalanan, dan analisis gaya hidup Nusantara dari Redaksi VIST.' ?></p>
+        <p class="section-sub"><?= $lang === 'en' ? 'Practical stories written in a natural editorial voice covering travel, stays, local culinary, and mobility across Indonesia.' : 'Bacaan ringan dan praktis dari Redaksi VIST seputar liburan, kos, kuliner daerah, dan transportasi Nusantara.' ?></p>
       </div>
     </div>
     <div class="grid-3">
