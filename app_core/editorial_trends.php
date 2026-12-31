@@ -366,23 +366,83 @@ function editorial_today_wib(): string {
     }
 }
 
-function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, string $preferredModel, array $picked, string $todayIso, string $todayLabel): array {
+function editorial_pro_tiers(): array {
+    return [
+        'regular' => [
+            'min_chars' => 3000,
+            'target_min' => 5000,
+            'target_max' => 7000,
+            'sections' => '5 sampai 6 bagian dengan subjudul (awalan ## )',
+            'max_tokens' => 6144,
+        ],
+        'premium' => [
+            'min_chars' => 3000,
+            'target_min' => 8000,
+            'target_max' => 12000,
+            'sections' => '7 sampai 8 bagian mendalam dengan subjudul (awalan ## )',
+            'max_tokens' => 8192,
+        ],
+        'comprehensive' => [
+            'min_chars' => 3000,
+            'target_min' => 12000,
+            'target_max' => 15000,
+            'sections' => '8 sampai 10 bagian panduan komprehensif dengan subjudul (awalan ## )',
+            'max_tokens' => 8192,
+        ],
+    ];
+}
+
+function editorial_pick_tier_for_trend(array $picked, string $overrideTier = ''): string {
+    $tiers = editorial_pro_tiers();
+    if ($overrideTier !== '' && isset($tiers[$overrideTier])) {
+        return $overrideTier;
+    }
+    $kw = strtolower((string)($picked['keyword'] ?? '') . ' ' . (string)($picked['news_title'] ?? ''));
+    $traffic = strtolower((string)($picked['traffic'] ?? ''));
+    if (preg_match('/(panduan|lengkap|rute|mudik|road\s*trip|libur\s*panjang|long\s*weekend)/i', $kw)) {
+        return 'comprehensive';
+    }
+    if (preg_match('/(50k|100k|200k|500k|1m|50\.000|100\.000)/i', $traffic)
+        || preg_match('/(wisata|liburan|bali|yogyakarta|jogja|bandung|kos|apartemen|padel|laundry)/i', $kw)) {
+        return 'premium';
+    }
+    return 'regular';
+}
+
+function editorial_strlen(string $s): int {
+    return function_exists('mb_strlen') ? mb_strlen($s, 'UTF-8') : strlen($s);
+}
+
+function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, string $preferredModel, array $picked, string $todayIso, string $todayLabel, string $tierOverride = ''): array {
     $kw = (string)($picked['keyword'] ?? '');
     $traffic = (string)(($picked['traffic'] ?? '') ?: 'Trending ID');
     $newsTitle = (string)($picked['news_title'] ?? '');
     $newsSource = (string)(($picked['news_source'] ?? '') ?: 'Google Trends Indonesia');
 
+    $tierKey = editorial_pick_tier_for_trend($picked, $tierOverride);
+    $tiers = editorial_pro_tiers();
+    $spec = $tiers[$tierKey];
+    $minFloor = (int)$spec['min_chars'];
+    $targetMin = (int)$spec['target_min'];
+    $targetMax = (int)$spec['target_max'];
+    $sectionsRule = (string)$spec['sections'];
+    $maxTokens = (int)$spec['max_tokens'];
+
     $sysPrompt = "Kamu adalah editor senior majalah gaya hidup, perjalanan, dan hunian Indonesia untuk situs VIST (vist.my.id - direktori hunian, kos, apartemen, homestay, penginapan, oleh-oleh, rental kendaraan, olahraga urban, dan laundry di Indonesia).\n"
-        . "ATURAN GAYA PENULISAN EDITOR PROFESIONAL (WAJIB):\n"
-        . "1. Tulis artikel yang hangat, tajam, konkret, dan terasa 100% ditulis oleh editor manusia berpengalaman.\n"
-        . "2. DILARANG KERAS memakai klise AI seperti 'Dalam era digital saat ini', 'Tidak dapat dipungkiri', 'Kesimpulannya', 'Sebagai AI', atau daftar bernomor yang kaku.\n"
-        . "3. DILARANG KERAS memakai tanda em-dash (—). Gunakan koma, titik, atau tanda hubung biasa (-) saja.\n"
-        . "4. Gunakan 4 sampai 5 paragraf mengalir yang informatif dan kaya wawasan praktis (~240-340 kata per bahasa), hubungkan secara natural antara topik Google Trends Indonesia hari ini dengan pengalaman wisata, hunian, kuliner/oleh-oleh, transportasi, olahraga urban, atau kebutuhan harian di Indonesia.\n"
-        . "5. JANGAN mengarang angka statistik atau berita palsu di luar data tren yang diberikan.\n"
-        . "6. Buat versi Bahasa Indonesia (EYD V) dan versi Bahasa Inggris yang sama-sama natural.\n"
-        . 'Balas HANYA JSON murni valid dengan kunci: {"title_id":"...","title_en":"...","excerpt_id":"1-2 kalimat maks 180 karakter","excerpt_en":"1-2 sentences max 180 chars","body_id":"4 paragraf dipisah \\n\\n","body_en":"4 paragraphs separated by \\n\\n","category_tag":"wisata|hunian|kuliner|rental|olahraga|laundry|tips","read_minutes":3}';
+        . "STANDAR PRODUKSI EDITORIAL PRO VIST INDONESIA (WAJIB DIPATUHI):\n"
+        . "1. Standar minimum mutlak body_id: minimal {$minFloor} karakter. Untuk edisi kelas '{$tierKey}' ini, target panjang ideal body_id adalah {$targetMin} sampai {$targetMax} karakter (maksimal 15.000 karakter) agar seimbang antara kedalaman informasi, keterbacaan, dan kualitas SEO.\n"
+        . "2. Susun isi artikel menjadi {$sectionsRule} yang mengalir seperti tulisan editor manusia berpengalaman. Gunakan awalan '## ' untuk setiap subjudul bagian, dipisahkan baris kosong (\\n\\n).\n"
+        . "3. DILARANG KERAS memakai klise AI seperti 'Dalam era digital saat ini', 'Tidak dapat dipungkiri', 'Kesimpulannya', 'Sebagai AI', atau pengulangan kalimat basa-basi sekadar memperpanjang tulisan.\n"
+        . "4. DILARANG KERAS memakai tanda em-dash (—). Gunakan koma, titik, atau tanda hubung biasa (-) saja.\n"
+        . "5. Setiap bagian wajib berisi wawasan konkret, konteks lokal Indonesia, tips praktis yang bisa langsung diterapkan pembaca, dan tautan natural antara topik Google Trends Indonesia hari ini dengan kebutuhan wisata, hunian, kuliner/oleh-oleh, rental, olahraga urban, atau laundry.\n"
+        . "6. JANGAN mengarang angka statistik atau berita palsu di luar data tren yang diberikan.\n"
+        . "7. Sertakan juga versi Bahasa Inggris (body_en) yang rapi, informatif, dan terstruktur dengan subjudul '## '.\n"
+        . 'Balas HANYA JSON murni valid dengan kunci: {"title_id":"...","title_en":"...","excerpt_id":"1-2 kalimat maks 180 karakter","excerpt_en":"1-2 sentences max 180 chars","body_id":"artikel panjang terstruktur dengan ## Subjudul dipisah \\n\\n","body_en":"structured English version with ## Headings separated by \\n\\n","category_tag":"wisata|hunian|kuliner|rental|olahraga|laundry|tips","read_minutes":6}';
 
     $userData = "DATA_GOOGLE_TRENDS_INDONESIA ({$todayLabel}):\n" . json_encode([
+        'editorial_tier' => $tierKey,
+        'target_chars_id' => "{$targetMin}-{$targetMax}",
+        'min_chars_id' => $minFloor,
         'trend_keyword' => $kw,
         'approx_traffic' => $traffic,
         'related_headline' => $newsTitle,
@@ -394,7 +454,7 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         'contents' => [['role' => 'user', 'parts' => [['text' => $userData]]]],
         'generationConfig' => [
             'temperature' => 0.65,
-            'maxOutputTokens' => 2400,
+            'maxOutputTokens' => $maxTokens,
             'responseMimeType' => 'application/json',
         ],
     ];
@@ -402,11 +462,11 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
     $validator = static fn ($obj): bool => is_array($obj)
         && !empty($obj['title_id']) && is_string($obj['title_id'])
         && !empty($obj['body_id']) && is_string($obj['body_id'])
-        && strlen(trim($obj['body_id'])) >= 180;
+        && editorial_strlen(trim((string)$obj['body_id'])) >= $minFloor;
 
-    $res = call_gemini_free_cascade($apiKey, $preferredModel, $payload, microtime(true) + 12.0, 6, $validator);
+    $res = call_gemini_free_cascade($apiKey, $preferredModel, $payload, microtime(true) + 22.0, 12, $validator);
     if (empty($res['ok']) || !is_array($res['parsed'])) {
-        return ['ok' => false, 'error' => 'Gemini belum dapat menyusun artikel saat ini.'];
+        return ['ok' => false, 'error' => 'Gemini belum dapat menyusun artikel sesuai standar minimum 3.000 karakter saat ini.'];
     }
 
     $p = $res['parsed'];
@@ -417,13 +477,14 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
     $titleEn = editorial_safe_substr($cleanHuman((string)($p['title_en'] ?? $titleId)), 190);
     $excerptId = editorial_safe_substr($cleanHuman((string)($p['excerpt_id'] ?? '')), 300);
     $excerptEn = editorial_safe_substr($cleanHuman((string)($p['excerpt_en'] ?? $excerptId)), 300);
-    $bodyId = $cleanHuman((string)$p['body_id']);
-    $bodyEn = $cleanHuman((string)($p['body_en'] ?? $bodyId));
+    $bodyId = editorial_safe_substr($cleanHuman((string)$p['body_id']), 15500);
+    $bodyEn = editorial_safe_substr($cleanHuman((string)($p['body_en'] ?? $bodyId)), 15500);
     $catTag = strtolower(trim((string)($p['category_tag'] ?? 'wisata')));
     if (!in_array($catTag, ['wisata', 'hunian', 'kuliner', 'rental', 'olahraga', 'laundry', 'tips'], true)) {
         $catTag = 'wisata';
     }
-    $readMin = max(2, min(8, (int)($p['read_minutes'] ?? 3)));
+    $wordCount = str_word_count(preg_replace('/[#*_`]+/', ' ', $bodyId) ?? $bodyId);
+    $readMin = max(3, min(20, (int)ceil($wordCount / 200)));
     if ($excerptId === '') {
         $excerptId = editorial_safe_substr(preg_replace('/\s+/', ' ', $bodyId) ?? $bodyId, 175) . '...';
     }
@@ -444,14 +505,15 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
 
     $cover = editorial_cover_for_category($catTag);
     $srcRef = 'Google Trends ID · ' . $todayLabel;
+    $modelLabel = editorial_safe_substr('gemini-editorial-pro:' . $tierKey, 80);
     $ins = $pdo->prepare(
         "INSERT INTO vist_editorial_articles
-        (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, status, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', NOW())"
+        (slug, trend_keyword, trend_traffic, trend_source_ref, category_tag, title_id, title_en, excerpt_id, excerpt_en, body_id, body_en, cover_image, read_minutes, model_used, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', NOW())"
     );
     $ins->execute([
         $slug, $kw, $traffic, $srcRef, $catTag,
-        $titleId, $titleEn, $excerptId, $excerptEn, $bodyId, $bodyEn, $cover, $readMin,
+        $titleId, $titleEn, $excerptId, $excerptEn, $bodyId, $bodyEn, $cover, $readMin, $modelLabel,
     ]);
 
     return [
@@ -460,16 +522,17 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         'slug' => $slug,
         'title_id' => $titleId,
         'trend_keyword' => $kw,
+        'tier' => $tierKey,
+        'chars_id' => editorial_strlen($bodyId),
     ];
 }
 
-function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxPerCall = 2): array {
+function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxPerCall = 1, string $tierOverride = ''): array {
     ensure_editorial_articles_table($pdo);
     $todayIso = editorial_today_wib();
     $todayLabel = date('d M Y');
     $targetDaily = 10;
 
-    // Count how many Gemini Google Trends articles have already been created today (WIB)
     $stToday = $pdo->prepare(
         "SELECT trend_keyword FROM vist_editorial_articles
          WHERE status = 'published' AND trend_source_ref LIKE 'Google Trends ID%' AND DATE(created_at) = ?"
@@ -485,7 +548,6 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxP
         return ['ok' => true, 'skipped' => true, 'today_count' => $alreadyToday, 'notice' => '10 artikel tren Gemini hari ini sudah lengkap.'];
     }
 
-    // Cooldown 45s between incremental batch calls so visitors never trigger overlapping Gemini bursts
     $lastCallTs = (int)cms_get_setting($pdo, 'editorial_last_batch_ts', '0');
     if (!$force && $lastCallTs > 0 && (time() - $lastCallTs) < 45) {
         return ['ok' => true, 'skipped' => true, 'today_count' => $alreadyToday, 'notice' => 'Batch artikel harian sedang diperbarui.'];
@@ -515,7 +577,7 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxP
         if ($normKw === '' || isset($todayKeywords[$normKw])) {
             continue;
         }
-        $one = editorial_generate_single_trend_article($pdo, $apiKey, $preferred, $cand, $todayIso, $todayLabel);
+        $one = editorial_generate_single_trend_article($pdo, $apiKey, $preferred, $cand, $todayIso, $todayLabel, $tierOverride);
         if (!empty($one['ok'])) {
             $created[] = $one;
             $todayKeywords[$normKw] = true;

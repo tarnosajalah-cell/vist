@@ -15,11 +15,11 @@ if (isset($_GET['auto_refresh']) && (string)$_GET['auto_refresh'] === '1') {
     header('Content-Type: application/json; charset=UTF-8');
     header('Cache-Control: no-store, max-age=0');
     $ip = client_ip();
-    if (!check_rate_limit('editorial_bg_refresh', $ip, 6, 3600)) {
+    if (!check_rate_limit('editorial_bg_refresh', $ip, 12, 3600)) {
         echo json_encode(['ok' => true, 'skipped' => true]);
         exit;
     }
-    $res = editorial_generate_from_trends($pdo, false, 2);
+    $res = editorial_generate_from_trends($pdo, false, 1);
     echo json_encode(['ok' => !empty($res['ok']), 'skipped' => !empty($res['skipped'])], JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -135,9 +135,15 @@ if ($article) {
         <h1 style="font-size:clamp(1.5rem,3vw,2.15rem);line-height:1.25;margin:0 0 14px;"><?= e($artTitle) ?></h1>
         <p style="font-size:1.05rem;line-height:1.65;color:var(--muted);margin:0 0 22px;font-weight:500;"><?= e($artExcerpt) ?></p>
 
-        <div style="font-size:1.02rem;line-height:1.82;color:var(--ink);display:grid;gap:16px;">
+        <div class="editorial-pro-body" style="font-size:1.02rem;line-height:1.82;color:var(--ink);display:grid;gap:16px;">
           <?php foreach ($paragraphs as $para): ?>
-            <p style="margin:0;"><?= nl2br(e($para)) ?></p>
+            <?php if (str_starts_with($para, '### ')): ?>
+              <h3 style="margin:12px 0 0;font-size:clamp(1.05rem,2vw,1.22rem);line-height:1.35;letter-spacing:-0.01em;"><?= e(trim(substr($para, 4))) ?></h3>
+            <?php elseif (str_starts_with($para, '## ')): ?>
+              <h2 style="margin:18px 0 2px;font-size:clamp(1.2rem,2.3vw,1.46rem);line-height:1.3;letter-spacing:-0.015em;"><?= e(trim(substr($para, 3))) ?></h2>
+            <?php else: ?>
+              <p style="margin:0;"><?= nl2br(e($para)) ?></p>
+            <?php endif; ?>
           <?php endforeach; ?>
         </div>
 
