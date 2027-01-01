@@ -1939,26 +1939,26 @@ $destShowAllLabel = match ($cat) {
       <a class="btn btn-sm" href="/artikel"><?= $lang === 'en' ? 'All Articles →' : 'Semua Artikel →' ?></a>
     </div>
     <div class="grid-3 m-rail" data-mobile-carousel="auto">
-      <?php foreach ($editorialArticles as $ea):
+      <?php $homeUsedArtCovers = []; foreach ($editorialArticles as $ea):
         $eaTitle = ($lang === 'en' && !empty($ea['title_en'])) ? (string)$ea['title_en'] : (string)$ea['title_id'];
         $eaEx = ($lang === 'en' && !empty($ea['excerpt_en'])) ? (string)$ea['excerpt_en'] : (string)$ea['excerpt_id'];
         $eaTag = editorial_category_badge((string)($ea['category_tag'] ?? 'wisata'), $lang);
         $eaUrl = '/artikel/' . (string)$ea['slug'];
+        $eaCov = editorial_resolve_article_cover($ea, $homeUsedArtCovers);
+        $eaCleanKw = editorial_clean_trend_badge((string)($ea['trend_keyword'] ?? ''), (string)($ea['category_tag'] ?? 'wisata'), $lang);
       ?>
-      <article class="card">
+      <article class="card" style="display:flex;flex-direction:column;">
         <a href="<?= e($eaUrl) ?>" class="card-media" style="display:block;aspect-ratio:16/10;overflow:hidden;">
-          <img src="<?= e((string)$ea['cover_image']) ?>" alt="<?= e($eaTitle) ?>" width="640" height="400" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">
+          <img src="<?= e($eaCov) ?>" alt="<?= e($eaTitle) ?>" width="640" height="400" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">
         </a>
-        <div class="card-body">
-          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">
-            <span class="fac-tag"><?= e($eaTag) ?></span>
-            <?php if (!empty($ea['trend_keyword'])): ?>
-              <span style="font-size:.76rem;color:var(--accent);font-weight:600;">↗ <?= e((string)$ea['trend_keyword']) ?></span>
-            <?php endif; ?>
+        <div class="card-body" style="display:flex;flex-direction:column;flex:1;">
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;min-width:0;">
+            <span class="fac-tag" style="flex-shrink:0;"><?= e($eaTag) ?></span>
+            <span style="font-size:.76rem;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">↗ <?= e($eaCleanKw) ?></span>
           </div>
           <h3 class="card-title"><a href="<?= e($eaUrl) ?>"><?= e($eaTitle) ?></a></h3>
           <p style="font-size:.88rem;color:var(--muted);margin:8px 0 12px;line-height:1.58;"><?= e($eaEx) ?></p>
-          <div class="card-foot" style="font-size:.82rem;color:var(--muted);">
+          <div class="card-foot" style="font-size:.82rem;color:var(--muted);margin-top:auto;padding-top:8px;">
             <span><?= (int)($ea['read_minutes'] ?? 3) ?> <?= $lang === 'en' ? 'min read' : 'mnt baca' ?></span>
             <a href="<?= e($eaUrl) ?>" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read story →' : 'Baca artikel →' ?></a>
           </div>

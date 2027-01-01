@@ -171,7 +171,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
     ?>
     <article class="card med-article-shell" id="medArticleRoot">
       <div style="aspect-ratio:16/9;max-height:440px;overflow:hidden;background:var(--surface-alt);">
-        <img src="<?= e((string)$article['cover_image']) ?>" alt="<?= e($artTitle) ?>" width="960" height="540" style="width:100%;height:100%;object-fit:cover;display:block;">
+        <?php $detailUsedCovers = []; $detailCover = editorial_resolve_article_cover($article, $detailUsedCovers); ?><img src="<?= e($detailCover) ?>" alt="<?= e($artTitle) ?>" width="960" height="540" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
       <div class="card-body" style="padding:clamp(22px,4.5vw,48px);">
         <div class="med-prose-wrap">
@@ -179,7 +179,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
             <span class="pill pill-ok"><?= e($catBadge) ?></span>
             <?php if (!empty($article['trend_keyword'])): ?>
               <span class="pill" style="background:rgba(13,148,136,.08);color:var(--accent);">
-                <?= $lang === 'en' ? 'Topic:' : 'Topik:' ?> <?= e((string)$article['trend_keyword']) ?>
+                <?= $lang === 'en' ? 'Topic:' : 'Topik:' ?> <?= e(editorial_clean_trend_badge((string)$article['trend_keyword'], (string)($article['category_tag'] ?? 'wisata'), $lang)) ?>
               </span>
             <?php endif; ?>
           </div>
@@ -347,7 +347,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
         ?>
           <article class="card">
             <a href="/artikel/<?= e((string)$rel['slug']) ?>" style="display:block;aspect-ratio:16/10;overflow:hidden;">
-              <img src="<?= e((string)$rel['cover_image']) ?>" alt="<?= e($rt) ?>" width="640" height="400" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">
+              <?php $relCov = editorial_resolve_article_cover($rel, $detailUsedCovers); ?><img src="<?= e($relCov) ?>" alt="<?= e($rt) ?>" width="640" height="400" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">
             </a>
             <div class="card-body">
               <span class="fac-tag"><?= e(editorial_category_badge((string)$rel['category_tag'], $lang)) ?></span>
@@ -713,18 +713,11 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
     <div class="grid-3">
       <?php
         $usedCovers = [];
-        $coverPool = ['/assets/dest/yogyakarta.webp', '/assets/dest/bandung.webp', '/assets/dest/ubud.webp', '/assets/dest/kuliner-kopi-nusantara.webp', '/assets/dest/danau-toba.webp', '/assets/dest/labuan-bajo.webp', '/assets/dest/bromo.webp', '/assets/dest/raja-ampat.webp'];
-        $poolIdx = 0;
         foreach ($latestList as $art):
           $at = ($lang === 'en' && !empty($art['title_en'])) ? (string)$art['title_en'] : (string)$art['title_id'];
           $ae = ($lang === 'en' && !empty($art['excerpt_en'])) ? (string)$art['excerpt_en'] : (string)$art['excerpt_id'];
-          $cov = trim((string)($art['cover_image'] ?? ''));
-          if ($cov === '' || isset($usedCovers[$cov])) {
-              while ($poolIdx < count($coverPool) && isset($usedCovers[$coverPool[$poolIdx]])) { $poolIdx++; }
-              $cov = $coverPool[$poolIdx % count($coverPool)];
-              $poolIdx++;
-          }
-          $usedCovers[$cov] = true;
+          $cov = editorial_resolve_article_cover($art, $usedCovers);
+          $cleanKw = editorial_clean_trend_badge((string)($art['trend_keyword'] ?? ''), (string)($art['category_tag'] ?? 'wisata'), $lang);
       ?>
         <article class="card" style="display:flex;flex-direction:column;">
           <a href="/artikel/<?= e((string)$art['slug']) ?>" style="display:block;aspect-ratio:16/10;overflow:hidden;">
@@ -734,7 +727,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
             <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;min-width:0;">
               <span class="fac-tag" style="flex-shrink:0;"><?= e(editorial_category_badge((string)$art['category_tag'], $lang)) ?></span>
               <?php if (!empty($art['trend_keyword'])): ?>
-                <span style="font-size:.76rem;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">↗ <?= e((string)$art['trend_keyword']) ?></span>
+                <span style="font-size:.76rem;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">↗ <?= e($cleanKw) ?></span>
               <?php endif; ?>
             </div>
             <h2 class="card-title"><a href="/artikel/<?= e((string)$art['slug']) ?>"><?= e($at) ?></a></h2>

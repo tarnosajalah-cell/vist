@@ -666,3 +666,65 @@ function editorial_category_badge(string $tag, string $lang = 'id'): string {
         default => $lang === 'en' ? 'Destinations' : 'Wisata Nusantara',
     };
 }
+
+function editorial_clean_trend_badge(string $kw, string $catTag = 'wisata', string $lang = 'id'): string {
+    $t = trim(strip_tags($kw));
+    $low = strtolower($t);
+    $offTopic = ['waktu jumat', 'jadwal sholat', 'jadwal salat', 'sholat', 'imsak', 'togel', 'slot', 'gacor', 'skor bola', 'prediksi bola', 'live score', 'gempa hari ini'];
+    foreach ($offTopic as $bad) {
+        if (str_contains($low, $bad)) {
+            $t = '';
+            break;
+        }
+    }
+    if ($t === '') {
+        return $lang === 'en' ? 'VIST Editorial Pick' : 'Pilihan Redaksi VIST';
+    }
+    return $t;
+}
+
+function editorial_resolve_article_cover(array $art, array &$usedCovers = []): string {
+    $cat = strtolower(trim((string)($art['category_tag'] ?? 'wisata')));
+    $slug = strtolower(trim((string)($art['slug'] ?? '')));
+    $title = strtolower(trim((string)($art['title_id'] ?? '') . ' ' . (string)($art['trend_keyword'] ?? '')));
+    $hay = $slug . ' ' . $title;
+
+    $pools = [
+        'rental' => ['/assets/cat-rental-mpv-bali.webp', '/assets/cat-rental-hiace-wisata.webp', '/assets/cat-rental-motor-scooter.webp', '/assets/dest/bogor-sentul.webp'],
+        'hunian' => ['/assets/card-kos.webp', '/assets/dest/apt-bsd.webp', '/assets/dest/apt-scbd.webp', '/assets/dest/apt-kcic-bandung.webp', '/assets/dest/apt-kuningan.webp', '/assets/card-homestay.webp'],
+        'kuliner' => ['/assets/cat-oleholeh-kopi-batik.webp', '/assets/cat-oleholeh-bakpia.webp', '/assets/cat-oleholeh-kue-tradisional.webp'],
+        'wisata' => ['/assets/dest/bali.webp', '/assets/dest/bromo.webp', '/assets/dest/danau-toba.webp', '/assets/dest/bali-nusa-penida.webp', '/assets/dest/bogor-kebun-raya.webp', '/assets/dest/belitung.webp', '/assets/dest/banyuwangi.webp', '/assets/dest/bali-tanah-lot.webp', '/assets/dest/banda-neira.webp'],
+        'tips' => ['/assets/dest/bogor-sentul.webp', '/assets/card-homestay.webp', '/assets/dest/bali-tanah-lot.webp', '/assets/dest/banyuwangi.webp', '/assets/dest/belitung.webp'],
+    ];
+
+    $chosenPool = $pools[$cat] ?? $pools['wisata'];
+    if (preg_match('/(road\s*trip|rental|mobil|kendaraan|roda|motor)/i', $hay)) {
+        $chosenPool = $pools['rental'];
+    } elseif (preg_match('/(oleh-?oleh|kopi|bakpia|kuliner|batik|wastra)/i', $hay)) {
+        $chosenPool = $pools['kuliner'];
+    } elseif (preg_match('/(kos|apartemen|hunian|kontrakan|pindah\s*kos)/i', $hay)) {
+        $chosenPool = $pools['hunian'];
+    } elseif (preg_match('/(tahun\s*baru|new\s*year|kembang\s*api)/i', $hay) && empty($usedCovers['/assets/artikel-tahun-baru-fireworks.webp'])) {
+        $chosenPool = array_merge(['/assets/artikel-tahun-baru-fireworks.webp'], $chosenPool);
+    }
+
+    $pubDir = dirname(__DIR__) . '/public_html';
+    $validPool = array_values(array_filter($chosenPool, static fn (string $p): bool => is_file($pubDir . $p)));
+    if (empty($validPool)) {
+        $validPool = ['/assets/dest/bali.webp', '/assets/card-homestay.webp', '/assets/card-kos.webp'];
+    }
+
+    $seed = abs(crc32($slug !== '' ? $slug : $title));
+    $n = count($validPool);
+    for ($i = 0; $i < $n; $i++) {
+        $cand = $validPool[($seed + $i) % $n];
+        if (empty($usedCovers[$cand])) {
+            $usedCovers[$cand] = true;
+            return $cand;
+        }
+    }
+    $fallback = $validPool[$seed % $n];
+    $usedCovers[$fallback] = true;
+    return $fallback;
+}
+

@@ -13,7 +13,7 @@ function editorial_medium_seed_catalog(): array {
             'title_en' => 'Why Indonesian Travelers Are Trading City Hotels for Tourism Villages in Yogyakarta and Bali',
             'excerpt_id' => 'Pergeseran gaya berlibur menuju perjalanan yang lebih pelan, intim, dan hemat biaya lewat desa wisata di Sleman, Kulon Progo, hingga dataran tinggi Bali.',
             'excerpt_en' => 'How slow travel is reshaping weekend getaways through community-run tourism villages across Sleman, Kulon Progo, and highland Bali.',
-            'cover_image' => '/assets/dest/desa-wisata-pancoh-sleman.webp',
+            'cover_image' => '/assets/dest/pancoh-sleman.webp',
             'body_id' => <<<'ARTICLE_ID'
 Pukul enam pagi di sebuah beranda rumah limasan di utara Sleman, suara yang paling dulu terdengar bukan klakson bus pariwisata atau dengung pendingin ruangan koridor hotel, melainkan gemericik saluran irigasi dan langkah petani yang mulai menyusuri pematang. Pemandangan sederhana seperti ini justru menjadi barang paling dicari oleh pekerja urban Indonesia dalam dua tahun terakhir. Setelah bertahun-tahun liburan identik dengan daftar panjang destinasi populer yang harus dikejar dalam dua hari, kelelahan baru pun muncul: orang pulang dari liburan dengan tubuh lebih letih daripada saat berangkat.
 

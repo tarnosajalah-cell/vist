@@ -237,8 +237,8 @@ function seo_category_default_cover(string $cat, int $seed = 0): string {
             '/assets/sport-minisoccer-turf.webp',
         ],
         'laundry' => [
-            '/assets/laundry-hero-studio.webp',
-            '/assets/laundry-steam-press.webp',
+            '/assets/laundry-dryclean-studio.webp',
+            '/assets/card-homestay.webp',
             '/assets/laundry-sneaker-spa.webp',
         ],
         'kos' => ['/assets/card-kos.webp'],

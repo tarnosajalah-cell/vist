@@ -161,6 +161,13 @@ gr_audit = (ROOT / 'android_owner_app/app/build.gradle.kts').read_text(encoding=
 check('UX & Interaction', 'VIST Owner APK v2.5.0 Direct Partner Share (Image + Link)', 'pendingSharePhotoB64' in kt_audit and 'pendingOpenPartner' in kt_audit and 'affSharedPhotoB64' in kt_audit and 'versionCode = 18' in gr_audit, 'APK v2.5.0 (vc 18) handles image/* + text/plain share directly to tab=partner with auto-filled URL & screenshot')
 seo_trust = (ROOT / 'app_core/seo.php').read_text(encoding='utf-8')
 check('Technical & Security', 'On-Site Trust & Reputation Signals (Organization JSON-LD + humans.txt)', "'@id' => $base . '/#organization'" in seo_trust and 'publishingPrinciples' in seo_trust and (ROOT / 'public_html/humans.txt').is_file(), 'Organization JSON-LD trust schema + humans.txt verified')
+missing_assets = []
+for php_f in list((ROOT / 'app_core').glob('*.php')) + list((ROOT / 'public_html').glob('*.php')):
+    txt_f = php_f.read_text(encoding='utf-8', errors='ignore')
+    for m_a in re.findall(r'/assets/[a-zA-Z0-9_./-]+\.webp', txt_f):
+        if not (ROOT / 'public_html' / m_a.lstrip('/')).is_file():
+            missing_assets.append(f"{php_f.name}:{m_a}")
+check('Performance & CWV', 'Zero Broken Static /assets/*.webp References Across Codebase', len(missing_assets) == 0, 'All static .webp references verified on disk' if not missing_assets else 'Missing: ' + ', '.join(missing_assets[:5]))
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
