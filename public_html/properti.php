@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $inqBody = "Halo " . (string)$owRow['name'] . ",
 
 "
-                        . "Anda menerima pertanyaan baru untuk properti "" . (string)$prop['title'] . "".
+                        . "Anda menerima pertanyaan baru untuk properti \"" . (string)$prop['title'] . "\".
 "
                         . "Pengirim: " . $gName . "
 
@@ -135,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $repBody = "Halo " . (string)$owRow['name'] . ",
 
 "
-                        . "Calon tamu mengirim balasan lanjutan untuk properti "" . (string)$prop['title'] . "".
+                        . "Calon tamu mengirim balasan lanjutan untuk properti \"" . (string)$prop['title'] . "\".
 
 "
                         . "Isi Balasan:

@@ -13,6 +13,7 @@ require_once dirname(__DIR__) . '/app_core/totp.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
 require_once dirname(__DIR__) . '/app_core/newsletter.php';
+require_once dirname(__DIR__) . '/app_core/error_monitor.php';
 $usCoreFile = dirname(__DIR__) . '/app_core/urban_sports.php';
 if (is_file($usCoreFile)) {
     require_once $usCoreFile;
@@ -331,7 +332,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'Properti Anda Terverifikasi di VIST',
                         "Halo " . (string)$vpRow['name'] . ",
 
-Selamat! Pengajuan verifikasi untuk properti "" . (string)$vpRow['title'] . "" telah disetujui.
+Selamat! Pengajuan verifikasi untuk properti \"" . (string)$vpRow['title'] . "\" telah disetujui.
 Lencana Terverifikasi kini aktif di halaman properti Anda.
 
 Kelola properti Anda di: " . $dashUrl . "
@@ -366,7 +367,7 @@ Catatan Admin: " . $vnote . "
                         'Pembaruan Verifikasi Properti VIST',
                         "Halo " . (string)$vpRow['name'] . ",
 
-Pengajuan verifikasi untuk properti "" . (string)$vpRow['title'] . "" belum dapat disetujui saat ini." . $reasonTxt . "
+Pengajuan verifikasi untuk properti \"" . (string)$vpRow['title'] . "\" belum dapat disetujui saat ini." . $reasonTxt . "
 Anda dapat melengkapi dokumen dan mengajukan ulang melalui Dasbor Mitra:
 " . $dashUrl . "
 
@@ -2707,7 +2708,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <?php elseif ($tab === 'pantau-artikel'): ?>
       <?php
         ec_require_platform_owner();
-        $ecDays = in_array((int)($_GET['ec_days'] ?? 30), [7, 30, 90, 180], true) ? (int)$_GET['ec_days'] : 30;
+        $ecDays = in_array((int)($_GET['ec_days'] ?? 30), [7, 30, 90, 180], true) ? (int)($_GET['ec_days'] ?? 30) : 30;
         $ecSummary = ec_admin_analytics_summary($pdo, ['days' => $ecDays]);
       ?>
       <div class="section-head" style="margin-bottom:16px;">
@@ -2721,7 +2722,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             <a class="btn btn-sm <?= $ecDays === $dOpt ? 'btn-primary' : '' ?>" href="<?= e($adminPath) ?>?tab=pantau-artikel&amp;ec_days=<?= $dOpt ?>"><?= $dOpt ?> Hari</a>
           <?php endforeach; ?>
           <form method="post" action="<?= e($adminPath) ?>?tab=pantau-artikel&amp;ec_days=<?= $ecDays ?>" style="display:inline;">
-            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="test_generate_editorial_article">
             <button type="submit" class="btn btn-sm btn-primary">Uji Generate 1 Artikel (Gemini 4)</button>
           </form>
@@ -2816,7 +2817,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       </div>
 
       <?php
-        $ecDays = in_array((int)($_GET['ec_days'] ?? 30), [7, 30, 90, 180], true) ? (int)$_GET['ec_days'] : 30;
+        $ecDays = in_array((int)($_GET['ec_days'] ?? 30), [7, 30, 90, 180], true) ? (int)($_GET['ec_days'] ?? 30) : 30;
         $ecSummary = ec_is_platform_owner($adminUser ?? null) ? ec_admin_analytics_summary($pdo, ['days' => $ecDays]) : ['confirmed_commission_idr'=>0,'estimated_commission_idr'=>0,'total_views'=>0,'total_reads'=>0,'read_ratio_pct'=>0,'total_clicks'=>0,'ctr_pct'=>0,'rpm_idr'=>0];
       ?>
       <section class="panel" style="margin-bottom:20px;">
