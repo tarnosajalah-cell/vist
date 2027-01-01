@@ -29,11 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'forgot') {
         $mode = 'forgot';
-        $wa = sanitize_whatsapp((string)($_POST['whatsapp'] ?? ''));
         if (!check_rate_limit('forgot_pw', client_ip(), 5, 900)) {
             $error = $lang === 'en' ? 'Too many requests. Please try again in 15 minutes.' : 'Terlalu banyak permintaan. Coba 15 menit lagi.';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($wa) < 10) {
-            $error = $lang === 'en' ? 'Enter your registered email and active WhatsApp number.' : 'Masukkan email terdaftar dan nomor WhatsApp aktif Anda.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = $lang === 'en' ? 'Please enter your registered email address.' : 'Masukkan alamat email yang terdaftar pada akun Anda.';
         } else {
             $pdo = db();
             $pdo->exec('CREATE TABLE IF NOT EXISTS password_resets (
@@ -46,35 +45,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 UNIQUE KEY uq_pr_token (token_hash),
                 KEY idx_pr_user (user_id, expires_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-            $uStmt = $pdo->prepare('SELECT id, name, email, whatsapp FROM users WHERE LOWER(email) = ? LIMIT 1');
+            $uStmt = $pdo->prepare('SELECT id, name, email FROM users WHERE LOWER(email) = ? LIMIT 1');
             $uStmt->execute([$email]);
             $uRow = $uStmt->fetch();
-            $mailSent = false;
             if ($uRow) {
-                $dbWa = sanitize_whatsapp((string)($uRow['whatsapp'] ?? ''));
-                $waMatched = ($dbWa === '' || $dbWa === $wa || substr($dbWa, -8) === substr($wa, -8));
-                if ($waMatched) {
-                    $rawToken = bin2hex(random_bytes(32));
-                    $tokenHash = hash('sha256', $rawToken);
-                    $pdo->prepare('DELETE FROM password_resets WHERE user_id = ? OR expires_at < NOW()')->execute([(int)$uRow['id']]);
-                    $insPr = $pdo->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))');
-                    $insPr->execute([(int)$uRow['id'], $tokenHash]);
-                    $resetUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/') . '/masuk?mode=reset&token=' . rawurlencode($rawToken);
-                    $mailSubj = $lang === 'en' ? 'VIST Password Recovery Link' : 'Tautan Pemulihan Kata Sandi VIST';
-                    $mailBody = $lang === 'en'
-                        ? "Hello " . (string)$uRow['name'] . ",\n\nWe received a password recovery request for your VIST account.\nClick the link below within 30 minutes to set a new password:\n\n" . $resetUrl . "\n\nIf you did not request this, you can safely ignore this email.\n\nVIST Team"
-                        : "Halo " . (string)$uRow['name'] . ",\n\nKami menerima permintaan pemulihan kata sandi untuk akun VIST Anda.\nBuka tautan berikut dalam 30 menit untuk membuat kata sandi baru:\n\n" . $resetUrl . "\n\nJika Anda tidak merasa meminta ini, abaikan saja email ini.\n\nTim VIST";
-                    $mailSent = vist_send_email((string)$uRow['email'], $mailSubj, $mailBody);
-                    log_security_event((int)$uRow['id'], $mailSent ? 'password_reset_sent' : 'password_reset_mail_failed', $email . ' | WA ' . $wa);
-                } else {
-                    log_security_event((int)$uRow['id'], 'password_reset_wa_mismatch', $email . ' | WA ' . $wa);
-                }
+                $rawToken = bin2hex(random_bytes(32));
+                $tokenHash = hash('sha256', $rawToken);
+                $pdo->prepare('DELETE FROM password_resets WHERE user_id = ? OR expires_at < NOW()')->execute([(int)$uRow['id']]);
+                $insPr = $pdo->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))');
+                $insPr->execute([(int)$uRow['id'], $tokenHash]);
+                $resetUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/') . '/masuk?mode=reset&token=' . rawurlencode($rawToken);
+                $mailSubj = $lang === 'en' ? 'VIST Password Recovery Link' : 'Tautan Pemulihan Kata Sandi VIST';
+                $mailBody = $lang === 'en'
+                    ? "Hello " . (string)$uRow['name'] . ",\n\nWe received a password recovery request for your VIST account.\nClick the link below within 30 minutes to set a new password:\n\n" . $resetUrl . "\n\nIf you did not request this, you can safely ignore this email.\n\nVIST Team"
+                    : "Halo " . (string)$uRow['name'] . ",\n\nKami menerima permintaan pemulihan kata sandi untuk akun VIST Anda.\nBuka tautan berikut dalam 30 menit untuk membuat kata sandi baru:\n\n" . $resetUrl . "\n\nJika Anda tidak merasa meminta ini, abaikan saja email ini.\n\nTim VIST";
+                $mailSent = vist_send_email((string)$uRow['email'], $mailSubj, $mailBody);
+                log_security_event((int)$uRow['id'], $mailSent ? 'password_reset_sent' : 'password_reset_mail_failed', $email);
             } else {
                 log_security_event(null, 'password_reset_unknown_email', $email);
             }
             $okMsg = $lang === 'en'
-                ? 'If your email and WhatsApp number match our records, a password recovery link has been sent to your email (valid for 30 minutes). Please check your Inbox or Spam folder.'
-                : 'Jika email dan nomor WhatsApp cocok dengan data akun Anda, tautan pemulihan kata sandi sudah dikirim ke email Anda (berlaku 30 menit). Silakan cek Kotak Masuk atau folder Spam.';
+                ? 'If your email is registered with VIST, a password recovery link has been sent to your email (valid for 30 minutes). Please check your Inbox or Spam folder.'
+                : 'Jika email Anda terdaftar di VIST, tautan pemulihan kata sandi sudah dikirim ke email Anda (berlaku 30 menit). Silakan cek Kotak Masuk atau folder Spam.';
         }
     } elseif ($action === 'reset') {
         $mode = 'reset';
@@ -255,7 +247,7 @@ Tim VIST";
       </div>
       <?php endif; ?>
 
-      <?php if ($mode === 'register' || $mode === 'forgot'): ?>
+      <?php if ($mode === 'register'): ?>
       <div>
         <label class="stat-label" for="authWa"><?= $lang === 'en' ? 'Registered Active WhatsApp Number' : 'Nomor WhatsApp Aktif Terdaftar' ?></label>
         <div class="field-wrap">

@@ -246,7 +246,7 @@ app_57 = (ROOT / 'public_html' / 'assets' / 'app.js').read_text(encoding='utf-8'
 auth_57 = (ROOT / 'public_html' / 'auth.php').read_text(encoding='utf-8', errors='ignore')
 nav_ok_57 = ('v10.88.0: Mobile Topbar Zero-Overflow Guard' in nav_m_txt and nav_m_txt.count('{') == nav_m_txt.count('}'))
 exp_ok_57 = ('data-no-auto-loading="1"' in dash_57 and 'ob_end_clean()' in dash_57 and 'value*="export"' in app_57)
-fp_ok_57 = ("$mode === 'register' || $mode === 'forgot'" in auth_57 and "$mode !== 'forgot'" in auth_57)
+fp_ok_57 = ("$action === 'forgot'" in auth_57 and "$mode !== 'forgot'" in auth_57 and 'password_reset_sent' in auth_57)
 check('UX & Interaction', 'Mobile Topbar Zero-Overflow, Non-Blocking Export Download & Working Forgot-Password', nav_ok_57 and exp_ok_57 and fp_ok_57, f"nav_overflow_fix={nav_ok_57} export_download_fix={exp_ok_57} forgot_pw_fix={fp_ok_57}")
 
 
