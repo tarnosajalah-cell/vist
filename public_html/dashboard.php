@@ -822,8 +822,8 @@ $recentLogs = $logStmt->fetchAll();
     <?php if (!empty($cfData['prop_matrix'])): ?>
       <div class="cf-card" style="margin-top:16px;">
         <h3><?= $lang === 'en' ? 'Property Performance & SEO Health Matrix' : 'Matriks Performa & Skor SEO Per Properti' ?></h3>
-        <div style="overflow-x:auto;">
-          <table class="owner-perf-table">
+        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+          <table class="owner-perf-table" style="min-width:600px;">
             <thead>
               <tr>
                 <th><?= $lang === 'en' ? 'Listing' : 'Properti' ?></th>

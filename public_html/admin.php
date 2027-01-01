@@ -1101,7 +1101,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       <form method="post" action="<?= e($adminPath . '?tab=' . $tab) ?>" style="margin:0;">
         <?= csrf_field() ?>
         <input type="hidden" name="act" value="ping_all_indexnow">
-        <button type="submit" class="btn btn-sm">Perbarui Indeks</button>
+        <button type="submit" class="btn btn-sm" title="Perbarui Indeks"><span class="desktop-only">Perbarui </span>Indeks</button>
       </form>
       <button type="button" id="themeToggleBtn" class="btn btn-icon" aria-label="Theme">☾</button>
       <a class="btn btn-sm" href="/" target="_blank" rel="noopener noreferrer">Situs</a>
@@ -1432,7 +1432,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 
         <?php if (!empty($nlStats['recent'])): ?>
           <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+            <table style="width:100%;min-width:500px;border-collapse:collapse;font-size:0.84rem;">
               <thead>
                 <tr style="text-align:left;border-bottom:1px solid var(--border);">
                   <th style="padding:6px 8px;">Kampanye</th>
@@ -1514,85 +1514,67 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         <?php if (empty($errStats['issues'])): ?>
           <div class="small" style="padding:14px;border-radius:12px;border:1px dashed var(--border);text-align:center;color:var(--muted);">Belum ada error yang tercatat. Situs berjalan stabil.</div>
         <?php else: ?>
-          <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;font-size:0.86rem;">
-              <thead>
-                <tr style="border-bottom:1px solid var(--border);text-align:left;">
-                  <th style="padding:7px 8px;">Tingkat &amp; Sumber</th>
-                  <th style="padding:7px 8px;">Pesan &amp; Lokasi</th>
-                  <th style="padding:7px 8px;">Kejadian</th>
-                  <th style="padding:7px 8px;">Status</th>
-                  <th style="padding:7px 8px;">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php foreach ($errStats['issues'] as $ei):
-                  $eLvl = (string)$ei['level'];
-                  $eSrc = ((string)$ei['source'] === 'js') ? 'Browser (JS)' : 'Server (PHP)';
-                  $eSt = (string)$ei['status'];
-                  $lvlBg = in_array($eLvl, ['fatal', 'exception'], true) ? 'rgba(239,68,68,.18)' : ($eLvl === 'warning' ? 'rgba(245,158,11,.18)' : 'rgba(249,115,22,.18)');
-                  $lvlFg = in_array($eLvl, ['fatal', 'exception'], true) ? '#ef4444' : ($eLvl === 'warning' ? '#f59e0b' : '#f97316');
-                ?>
-                  <tr style="border-bottom:1px solid var(--border);vertical-align:top;">
-                    <td style="padding:8px;white-space:nowrap;">
-                      <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.75rem;font-weight:700;background:<?= $lvlBg ?>;color:<?= $lvlFg ?>;"><?= e(strtoupper($eLvl)) ?></span>
-                      <div class="small" style="color:var(--muted);margin-top:4px;"><?= e($eSrc) ?></div>
-                    </td>
-                    <td style="padding:8px;max-width:420px;">
-                      <div style="font-weight:700;word-break:break-word;"><?= e((string)$ei['message']) ?></div>
-                      <div class="small" style="color:var(--muted);margin-top:3px;word-break:break-all;">
-                        <?= e((string)$ei['file_path']) ?><?= (int)$ei['line_no'] > 0 ? ':' . (int)$ei['line_no'] : '' ?>
-                        <?php if (!empty($ei['request_url'])): ?> &middot; <?= e((string)$ei['request_url']) ?><?php endif; ?>
-                      </div>
-                      <?php if (!empty($ei['stack_trace'])): ?>
-                        <details style="margin-top:6px;">
-                          <summary class="small" style="cursor:pointer;color:var(--accent,#0D9488);">Lihat rincian jejak error</summary>
-                          <pre style="margin:6px 0 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.22);font-size:0.74rem;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;"><?= e((string)$ei['stack_trace']) ?></pre>
-                        </details>
-                      <?php endif; ?>
-                    </td>
-                    <td style="padding:8px;white-space:nowrap;">
-                      <strong><?= (int)$ei['occurrences'] ?>&times;</strong>
-                      <div class="small" style="color:var(--muted);"><?= e(substr((string)$ei['last_seen'], 0, 16)) ?></div>
-                    </td>
-                    <td style="padding:8px;white-space:nowrap;">
-                      <span class="small" style="font-weight:700;color:<?= $eSt === 'resolved' ? '#10b981' : ($eSt === 'ignored' ? 'var(--muted)' : '#ef4444') ?>;"><?= e($eSt === 'resolved' ? 'Selesai' : ($eSt === 'ignored' ? 'Diabaikan' : 'Aktif')) ?></span>
-                    </td>
-                    <td style="padding:8px;white-space:nowrap;">
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        <?php if ($eSt !== 'resolved'): ?>
-                          <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="act" value="err_monitor_action">
-                            <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
-                            <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
-                            <input type="hidden" name="mode" value="resolve">
-                            <button class="btn btn-sm" type="submit">Selesai</button>
-                          </form>
-                        <?php else: ?>
-                          <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="act" value="err_monitor_action">
-                            <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
-                            <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
-                            <input type="hidden" name="mode" value="reopen">
-                            <button class="btn btn-sm" type="submit">Buka Lagi</button>
-                          </form>
-                        <?php endif; ?>
-                        <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
-                          <?= csrf_field() ?>
-                          <input type="hidden" name="act" value="err_monitor_action">
-                          <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
-                          <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
-                          <input type="hidden" name="mode" value="delete">
-                          <button class="btn btn-sm" type="submit">Hapus</button>
-                        </form>
-                      </div>
-                    </td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <?php foreach ($errStats['issues'] as $ei):
+              $eLvl = (string)$ei['level'];
+              $eSrc = ((string)$ei['source'] === 'js') ? 'Browser (JS)' : 'Server (PHP)';
+              $eSt = (string)$ei['status'];
+              $lvlBg = in_array($eLvl, ['fatal', 'exception'], true) ? 'rgba(239,68,68,.18)' : ($eLvl === 'warning' ? 'rgba(245,158,11,.18)' : 'rgba(249,115,22,.18)');
+              $lvlFg = in_array($eLvl, ['fatal', 'exception'], true) ? '#ef4444' : ($eLvl === 'warning' ? '#f59e0b' : '#f97316');
+            ?>
+              <article style="padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--surface-soft,rgba(255,255,255,.03));">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:0.74rem;font-weight:700;background:<?= $lvlBg ?>;color:<?= $lvlFg ?>;"><?= e(strtoupper($eLvl)) ?></span>
+                    <span class="small" style="color:var(--muted);font-weight:600;"><?= e($eSrc) ?></span>
+                    <span class="small" style="font-weight:700;color:<?= $eSt === 'resolved' ? '#10b981' : ($eSt === 'ignored' ? 'var(--muted)' : '#ef4444') ?>;">&middot; <?= e($eSt === 'resolved' ? 'Selesai' : ($eSt === 'ignored' ? 'Diabaikan' : 'Aktif')) ?></span>
+                  </div>
+                  <div class="small" style="color:var(--muted);white-space:nowrap;">
+                    <strong style="color:var(--ink,#fff);"><?= (int)$ei['occurrences'] ?>&times;</strong> &middot; <?= e(substr((string)$ei['last_seen'], 0, 16)) ?>
+                  </div>
+                </div>
+                <div style="font-weight:700;font-size:0.94rem;line-height:1.45;word-break:break-word;margin-bottom:4px;"><?= e((string)$ei['message']) ?></div>
+                <div class="small" style="color:var(--muted);line-height:1.45;word-break:break-word;margin-bottom:8px;">
+                  <?= e((string)$ei['file_path']) ?><?= (int)$ei['line_no'] > 0 ? ':' . (int)$ei['line_no'] : '' ?>
+                  <?php if (!empty($ei['request_url'])): ?> &middot; <?= e((string)$ei['request_url']) ?><?php endif; ?>
+                </div>
+                <?php if (!empty($ei['stack_trace'])): ?>
+                  <details style="margin-bottom:10px;">
+                    <summary class="small" style="cursor:pointer;color:var(--accent,#0D9488);font-weight:600;">Lihat rincian jejak error</summary>
+                    <pre style="margin:8px 0 0;padding:10px;border-radius:10px;background:rgba(0,0,0,.28);font-size:0.78rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow:auto;"><?= e((string)$ei['stack_trace']) ?></pre>
+                  </details>
+                <?php endif; ?>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);">
+                  <?php if ($eSt !== 'resolved'): ?>
+                    <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="err_monitor_action">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
+                      <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
+                      <input type="hidden" name="mode" value="resolve">
+                      <button class="btn btn-sm btn-primary" type="submit">Tandai Selesai</button>
+                    </form>
+                  <?php else: ?>
+                    <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="act" value="err_monitor_action">
+                      <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
+                      <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
+                      <input type="hidden" name="mode" value="reopen">
+                      <button class="btn btn-sm" type="submit">Buka Lagi</button>
+                    </form>
+                  <?php endif; ?>
+                  <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="act" value="err_monitor_action">
+                    <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
+                    <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
+                    <input type="hidden" name="mode" value="delete">
+                    <button class="btn btn-sm" type="submit">Hapus</button>
+                  </form>
+                </div>
+              </article>
+            <?php endforeach; ?>
           </div>
         <?php endif; ?>
       </section>
