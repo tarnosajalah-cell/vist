@@ -122,7 +122,7 @@ function verify_entrypoint_integrity(): void {
     $allowedScripts = [
         'index.php', 'properti.php', 'artikel.php', 'olahraga.php', 'api_urban_sports.php', 'laundry.php', 'api_laundry.php', 'auth.php', '2fa.php', 'dashboard.php', 'admin.php',
         'logout.php', 'legal.php', 'upload_photo.php', 'delete_photo.php', 'track.php', 'api_interactions.php', 'api_bot.php', 'api_owner_widget.php', 'api_owner_native.php',
-        'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php', 'go.php', 'api_article_telemetry.php',
+        'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php', 'go.php', 'api_article_telemetry.php', 'newsletter.php', 'error_404.php',
     ];
     if ($script !== '' && !in_array($script, $allowedScripts, true)) {
         http_response_code(403);

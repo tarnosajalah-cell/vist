@@ -291,7 +291,9 @@ leg_61 = (ROOT / 'public_html' / 'legal.php').read_text(encoding='utf-8', errors
 adm_61 = (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
 nl_ok = ('CREATE TABLE IF NOT EXISTS newsletter_subscribers' in nl_core and 'vist_newsletter_unsubscribe' in nl_pub and 'send_newsletter_broadcast' in adm_61 and 'vistFooterNewsForm' in seo_61)
 cookie_ok = ('vist_cookie_consent_v1' in pro_js and 'vistOpenCookieSettings' in pro_js and 'data-open-cookie-settings="1"' in seo_61 and pro_css.count('{') == pro_css.count('}'))
-contact_404_ok = ('ErrorDocument 404 /error_404.php' in ht_61 and 'http_response_code(404)' in err_404 and "elseif ($page === 'kontak'" in leg_61 and 'autoSubj' in leg_61)
+sec_61 = (ROOT / 'app_core' / 'security.php').read_text(encoding='utf-8', errors='ignore')
+allow_61 = ("'newsletter.php'" in sec_61 and "'error_404.php'" in sec_61 and 'newsletter\.php' in ht_61 and 'error_404\.php' in ht_61)
+contact_404_ok = (allow_61 and 'ErrorDocument 404 /error_404.php' in ht_61 and 'http_response_code(404)' in err_404 and "elseif ($page === 'kontak'" in leg_61 and 'autoSubj' in leg_61)
 check('UX & Interaction', 'Professional Web Suite (Auto Newsletter Subscribe/Unsubscribe & Admin Broadcast, Cookie Consent Preferences, Official Contact Auto-Reply & Branded 404)', nl_ok and cookie_ok and contact_404_ok, f"newsletter={nl_ok} cookie_consent={cookie_ok} contact_and_404={contact_404_ok}")
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
