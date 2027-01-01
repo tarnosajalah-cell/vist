@@ -170,7 +170,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
       $readMinutesDisp = max((int)$article['read_minutes'], editorial_calc_read_minutes($artBody));
     ?>
     <article class="card med-article-shell" id="medArticleRoot">
-      <div style="aspect-ratio:16/9;max-height:440px;overflow:hidden;background:var(--surface-alt);">
+      <div style="width:100%;height:clamp(220px,38vw,440px);overflow:hidden;background:var(--surface-alt);">
         <?php $detailUsedCovers = []; $detailCover = editorial_resolve_article_cover($article, $detailUsedCovers); ?><img src="<?= e($detailCover) ?>" alt="<?= e($artTitle) ?>" width="960" height="540" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
       <div class="card-body" style="padding:clamp(22px,4.5vw,48px);">

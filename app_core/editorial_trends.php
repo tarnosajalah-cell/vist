@@ -695,6 +695,8 @@ function editorial_resolve_article_cover(array $art, array &$usedCovers = []): s
             '/assets/laundry-folded-linen.webp',
             '/assets/laundry-wash-machines.webp',
             '/assets/laundry-courier-delivery.webp',
+        ],
+        'laundry_sneaker' => [
             '/assets/laundry-sneaker-spa.webp',
         ],
         'olahraga' => [
@@ -716,15 +718,15 @@ function editorial_resolve_article_cover(array $art, array &$usedCovers = []): s
         ],
         'hunian' => [
             '/assets/card-kos.webp',
+            '/assets/hero-bedroom.webp',
+            '/assets/hero-apartemen-skyline.webp',
+            '/assets/card-homestay.webp',
+            '/assets/hero-homestay-terrace.webp',
             '/assets/dest/apt-scbd.webp',
-            '/assets/dest/apt-bsd.webp',
             '/assets/dest/apt-kcic-bandung.webp',
             '/assets/dest/apt-kuningan.webp',
-            '/assets/card-homestay.webp',
             '/assets/dest/apt-dukuh-atas.webp',
             '/assets/dest/apt-tunjungan.webp',
-            '/assets/dest/kos-ugm.webp',
-            '/assets/dest/kos-ui.webp',
         ],
         'kuliner' => [
             '/assets/cat-oleholeh-kopi-batik.webp',
@@ -761,8 +763,8 @@ function editorial_resolve_article_cover(array $art, array &$usedCovers = []): s
 
     $chosenPool = $pools['wisata'];
     // 1. Respect explicit vertical categories first (prevents slug keywords from hijacking category)
-    if ($cat === 'laundry' || preg_match('/\b(laundry|setrika|dry\s*clean|cuci\s*pakaian|usia\s*pakaian)\b/i', $title)) {
-        $chosenPool = $pools['laundry'];
+    if ($cat === 'laundry' || preg_match('/\b(laundry|setrika|dry\s*clean|cuci\s*pakaian|usia\s*pakaian|sneaker\s*spa)\b/i', $title)) {
+        $chosenPool = preg_match('/\b(sepatu|sneaker|tas\s*kulit)\b/i', $title) ? $pools['laundry_sneaker'] : $pools['laundry'];
     } elseif ($cat === 'olahraga' || preg_match('/\b(padel|mini\s*soccer|olahraga\s*urban|badminton|tenis|futsal|lapangan)\b/i', $title)) {
         $chosenPool = $pools['olahraga'];
     } elseif ($cat === 'kuliner' || preg_match('/\b(oleh-?oleh|kopi|bakpia|kuliner|batik|wastra)\b/i', $title)) {
