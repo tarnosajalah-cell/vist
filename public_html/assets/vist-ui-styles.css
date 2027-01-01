@@ -854,3 +854,171 @@ html[data-theme="dark"][data-ui-style="skeuomorphism"] :is(input:not([type="chec
     transition: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   11. 60-30-10 CURATED COLOR PALETTES (Integrated in Existing Style Studio)
+   -------------------------------------------------------------------------- */
+.vist-palette-section {
+  margin-bottom: 14px;
+}
+.vist-style-section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  margin: 0 0 8px;
+}
+html[data-theme="dark"] .vist-style-section-label {
+  color: #94a3b8;
+}
+.vist-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .vist-palette-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.vist-palette-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(148, 163, 184, 0.32);
+  background: rgba(148, 163, 184, 0.06);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background-color 0.16s ease;
+}
+.vist-palette-option:hover {
+  transform: translateY(-1px);
+  border-color: #0d9488;
+}
+.vist-palette-option[aria-pressed="true"] {
+  border-color: #0d9488;
+  background: rgba(13, 148, 136, 0.12);
+  box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.24);
+}
+.vist-palette-option:focus-visible {
+  outline: 2.5px solid #0d9488;
+  outline-offset: 2px;
+}
+.vist-palette-bar {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+}
+.vist-palette-bar i {
+  display: block;
+  height: 100%;
+}
+.vist-palette-name {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Palette 1: Deep Plum (60%) + Muted Mauve (30%) + Vivid Rose (10%) */
+html[data-ui-palette="plum-rose"] {
+  --bg: #1C0D17;
+  --surface: #2B1524;
+  --surface-alt: #4A2545;
+  --glass: rgba(28, 13, 23, 0.88);
+  --glass-strong: rgba(43, 21, 36, 0.96);
+  --ink: #FBF5F9;
+  --muted: #DFC5D8;
+  --line: rgba(232, 67, 147, 0.26);
+  --line-strong: rgba(232, 67, 147, 0.48);
+  --accent: #E84393;
+  --accent-hover: #F472B6;
+  --accent-soft: rgba(232, 67, 147, 0.18);
+  --clay-bg: #1C0D17;
+  --clay-surface: #2B1524;
+  --clay-surface-soft: #3B1D34;
+  --neu-bg: #261220;
+  --neu-light: #3A1C32;
+  --neu-dark: #12070F;
+}
+
+/* Palette 2: Dark Brown (60%) + Classic Gold (30%) + Bright Gold (10% #F5BA45) */
+html[data-ui-palette="gold-calm"] {
+  --bg: #2B1F16;
+  --surface: #3A2A1E;
+  --surface-alt: #5A4933;
+  --glass: rgba(43, 31, 22, 0.88);
+  --glass-strong: rgba(58, 42, 30, 0.96);
+  --ink: #FAF5EC;
+  --muted: #DFD2BC;
+  --line: rgba(143, 121, 76, 0.45);
+  --line-strong: rgba(245, 186, 69, 0.55);
+  --accent: #F5BA45;
+  --accent-hover: #FACC6B;
+  --accent-soft: rgba(245, 186, 69, 0.18);
+  --clay-bg: #2B1F16;
+  --clay-surface: #3A2A1E;
+  --clay-surface-soft: #4B3727;
+  --neu-bg: #312319;
+  --neu-light: #443123;
+  --neu-dark: #1D140E;
+}
+
+/* Palette 3: Matte Black (60% #151516) + Stone Gray (30% #5D5F65) + Neon Red (10% #F73138) */
+html[data-ui-palette="neon-stride"] {
+  --bg: #151516;
+  --surface: #222326;
+  --surface-alt: #34363B;
+  --glass: rgba(21, 21, 22, 0.88);
+  --glass-strong: rgba(34, 35, 38, 0.96);
+  --ink: #F8FAFC;
+  --muted: #C8CBD2;
+  --line: rgba(93, 95, 101, 0.55);
+  --line-strong: rgba(247, 49, 56, 0.52);
+  --accent: #F73138;
+  --accent-hover: #FF555B;
+  --accent-soft: rgba(247, 49, 56, 0.18);
+  --clay-bg: #151516;
+  --clay-surface: #222326;
+  --clay-surface-soft: #2D2F34;
+  --neu-bg: #1D1E20;
+  --neu-light: #2C2E32;
+  --neu-dark: #0E0E0F;
+}
+
+html[data-ui-palette] body {
+  background: var(--bg);
+  color: var(--ink);
+}
+html[data-ui-palette] :is(.card, .listing-card, .dest-card, .cms-card, .partner-card, .aff-card, .search-panel, .filter-bar, .trust-card, .detail-card, .stat-card, .topbar, #mobileAppNav, #vistFloatingDock, .footer) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-ui-palette="gold-calm"] :is(.btn-primary, button[type="submit"]) {
+  background: #F5BA45;
+  color: #1C130C;
+  border-color: #F5BA45;
+}
+html[data-ui-palette="plum-rose"] :is(.btn-primary, button[type="submit"]) {
+  background: #E84393;
+  color: #FFFFFF;
+  border-color: #E84393;
+}
+html[data-ui-palette="neon-stride"] :is(.btn-primary, button[type="submit"]) {
+  background: #F73138;
+  color: #FFFFFF;
+  border-color: #F73138;
+}
+html[data-ui-palette] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: var(--surface-alt);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}

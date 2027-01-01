@@ -2,7 +2,9 @@
   'use strict';
 
   var STORAGE_KEY = 'vist_ui_style_v1';
+  var PALETTE_KEY = 'vist_ui_palette_v1';
   var DEFAULT_STYLE = 'claymorphism';
+  var DEFAULT_PALETTE = 'default';
   var lastFocusedElement = null;
   var prevOverflow = '';
 
@@ -19,9 +21,20 @@
     { id: 'skeuomorphism', name: 'Skeuomorphism', idDesc: 'Tekstur nyata & tombol glossy', enDesc: 'Realistic bevels & depth' }
   ];
 
+  var PALETTES = [
+    { id: 'default', name: 'Bawaan Style', enName: 'Style Default', c60: '#0F766E', c30: '#E2E8F0', c10: '#14B8A6' },
+    { id: 'plum-rose', name: 'Plum Rose', enName: 'Plum Rose', c60: '#1C0D17', c30: '#4A2545', c10: '#E84393' },
+    { id: 'gold-calm', name: 'Gold Calm', enName: 'Gold Calm', c60: '#2B1F16', c30: '#8F794C', c10: '#F5BA45' },
+    { id: 'neon-stride', name: 'Neon Stride', enName: 'Neon Stride', c60: '#151516', c30: '#5D5F65', c10: '#F73138' }
+  ];
+
   var VALID_IDS = {};
   for (var i = 0; i < STYLES.length; i++) {
     VALID_IDS[STYLES[i].id] = STYLES[i];
+  }
+  var VALID_PALETTES = {};
+  for (var p = 0; p < PALETTES.length; p++) {
+    VALID_PALETTES[PALETTES[p].id] = PALETTES[p];
   }
 
   function isEnglish() {
@@ -39,25 +52,35 @@
     return DEFAULT_STYLE;
   }
 
+  function getSavedPalette() {
+    try {
+      var saved = localStorage.getItem(PALETTE_KEY);
+      if (saved && VALID_PALETTES[saved]) return saved;
+    } catch (e) {}
+    var attr = document.documentElement.getAttribute('data-ui-palette');
+    if (attr && VALID_PALETTES[attr]) return attr;
+    return DEFAULT_PALETTE;
+  }
+
+  function runWithTransition(fn, animate) {
+    if (animate && document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      try {
+        document.startViewTransition(fn);
+        return;
+      } catch (e) {}
+    }
+    fn();
+  }
+
   function applyStyle(styleId, notify) {
     if (!VALID_IDS[styleId]) styleId = DEFAULT_STYLE;
-    var applyNow = function () {
+    runWithTransition(function () {
       document.documentElement.setAttribute('data-ui-style', styleId);
       try {
         localStorage.setItem(STORAGE_KEY, styleId);
       } catch (e) {}
-      syncActiveButtons(styleId);
-    };
-
-    if (notify && document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      try {
-        document.startViewTransition(applyNow);
-      } catch (e) {
-        applyNow();
-      }
-    } else {
-      applyNow();
-    }
+      syncActiveButtons(styleId, getSavedPalette());
+    }, notify);
 
     if (notify) {
       var info = VALID_IDS[styleId];
@@ -68,12 +91,40 @@
     }
   }
 
-  function syncActiveButtons(styleId) {
+  function applyPalette(paletteId, notify) {
+    if (!VALID_PALETTES[paletteId]) paletteId = DEFAULT_PALETTE;
+    runWithTransition(function () {
+      if (paletteId === DEFAULT_PALETTE) {
+        document.documentElement.removeAttribute('data-ui-palette');
+      } else {
+        document.documentElement.setAttribute('data-ui-palette', paletteId);
+      }
+      try {
+        localStorage.setItem(PALETTE_KEY, paletteId);
+      } catch (e) {}
+      syncActiveButtons(getSavedStyle(), paletteId);
+    }, notify);
+
+    if (notify) {
+      var info = VALID_PALETTES[paletteId];
+      var pname = isEnglish() ? info.enName : info.name;
+      var msg = (isEnglish() ? 'Color Palette: ' : 'Palet Warna: ') + pname;
+      if (typeof window.vistToast === 'function') {
+        window.vistToast(msg, 'success');
+      }
+    }
+  }
+
+  function syncActiveButtons(styleId, paletteId) {
     var options = document.querySelectorAll('.vist-style-option');
     for (var j = 0; j < options.length; j++) {
       var btn = options[j];
-      var isActive = btn.getAttribute('data-style-id') === styleId;
-      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-style-id') === styleId ? 'true' : 'false');
+    }
+    var palBtns = document.querySelectorAll('.vist-palette-option');
+    for (var q = 0; q < palBtns.length; q++) {
+      var pbtn = palBtns[q];
+      pbtn.setAttribute('aria-pressed', pbtn.getAttribute('data-palette-id') === paletteId ? 'true' : 'false');
     }
     var trigger = document.getElementById('vistStyleToggleBtn');
     if (trigger && VALID_IDS[styleId]) {
@@ -137,12 +188,12 @@
     var title = document.createElement('h2');
     title.id = 'vistStyleTitle';
     title.className = 'vist-style-title';
-    title.textContent = en ? 'Choose UI Style (10 Themes)' : 'Pilih Gaya Tampilan (10 Style UI)';
+    title.textContent = en ? 'UI Style & 60-30-10 Palette' : 'Gaya UI & Palet Warna 60-30-10';
     var sub = document.createElement('p');
     sub.className = 'vist-style-sub';
     sub.textContent = en
-      ? 'Pick the look you enjoy most. Saved automatically on your device.'
-      : 'Bebas pilih gaya tampilan favoritmu. Tersimpan otomatis di perangkat ini.';
+      ? 'Mix 10 UI styles with 3 curated 60-30-10 palettes. Saved automatically.'
+      : 'Padukan 10 gaya tampilan dengan 3 palet warna 60-30-10. Tersimpan otomatis.';
     titleWrap.appendChild(title);
     titleWrap.appendChild(sub);
 
@@ -154,6 +205,47 @@
 
     header.appendChild(titleWrap);
     header.appendChild(closeBtn);
+
+    var palSection = document.createElement('div');
+    palSection.className = 'vist-palette-section';
+    var palLabel = document.createElement('div');
+    palLabel.className = 'vist-style-section-label';
+    palLabel.textContent = en ? 'Color Palette (60% Main / 30% Sec / 10% Accent)' : 'Palet Warna (60% Utama / 30% Sekunder / 10% Aksen)';
+    palSection.appendChild(palLabel);
+
+    var palGrid = document.createElement('div');
+    palGrid.className = 'vist-palette-grid';
+    var currentPal = getSavedPalette();
+    for (var m = 0; m < PALETTES.length; m++) {
+      (function (pal) {
+        var pbtn = document.createElement('button');
+        pbtn.type = 'button';
+        pbtn.className = 'vist-palette-option';
+        pbtn.setAttribute('data-palette-id', pal.id);
+        pbtn.setAttribute('aria-pressed', pal.id === currentPal ? 'true' : 'false');
+
+        var bar = document.createElement('span');
+        bar.className = 'vist-palette-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        bar.innerHTML = '<i style="width:60%;background:' + pal.c60 + '"></i><i style="width:30%;background:' + pal.c30 + '"></i><i style="width:10%;background:' + pal.c10 + '"></i>';
+
+        var pname = document.createElement('span');
+        pname.className = 'vist-palette-name';
+        pname.textContent = en ? pal.enName : pal.name;
+
+        pbtn.appendChild(bar);
+        pbtn.appendChild(pname);
+        pbtn.addEventListener('click', function () {
+          applyPalette(pal.id, true);
+        });
+        palGrid.appendChild(pbtn);
+      })(PALETTES[m]);
+    }
+    palSection.appendChild(palGrid);
+
+    var styleLabel = document.createElement('div');
+    styleLabel.className = 'vist-style-section-label';
+    styleLabel.textContent = en ? 'UI Surface Style (10 Themes)' : 'Gaya Permukaan UI (10 Style)';
 
     var grid = document.createElement('div');
     grid.className = 'vist-style-grid';
@@ -210,12 +302,15 @@
     resetBtn.className = 'vist-style-reset';
     resetBtn.textContent = en ? 'Reset Default' : 'Reset Default';
     resetBtn.addEventListener('click', function () {
+      applyPalette(DEFAULT_PALETTE, false);
       applyStyle(DEFAULT_STYLE, true);
     });
     footer.appendChild(hint);
     footer.appendChild(resetBtn);
 
     sheet.appendChild(header);
+    sheet.appendChild(palSection);
+    sheet.appendChild(styleLabel);
     sheet.appendChild(grid);
     sheet.appendChild(footer);
     backdrop.appendChild(sheet);
@@ -271,7 +366,7 @@
   function openModal() {
     lastFocusedElement = document.activeElement;
     var backdrop = buildModal();
-    syncActiveButtons(getSavedStyle());
+    syncActiveButtons(getSavedStyle(), getSavedPalette());
     prevOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     backdrop.classList.add('is-open');
@@ -321,10 +416,14 @@
   window.vistSetUIStyle = function (id) {
     applyStyle(id, true);
   };
+  window.vistSetUIPalette = function (id) {
+    applyPalette(id, true);
+  };
   window.vistOpenStylePicker = openModal;
 
   function init() {
     applyStyle(getSavedStyle(), false);
+    applyPalette(getSavedPalette(), false);
     mountTrigger();
   }
 
