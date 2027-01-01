@@ -104,6 +104,33 @@ function seo_render_head(array $meta): string {
             }
         }
     }
+    $orgSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        '@id' => $base . '/#organization',
+        'name' => (string)($cfg['app_name'] ?? 'VIST'),
+        'alternateName' => ['Kunjungi Indonesiaku', 'Visit My Indonesia'],
+        'url' => $base . '/',
+        'logo' => $base . '/assets/apple-touch-icon.png',
+        'description' => (string)($cfg['app_tagline'] ?? 'Direktori wisata, penginapan, homestay, kos, apartemen, dan gaya hidup Nusantara.'),
+        'areaServed' => ['@type' => 'Country', 'name' => 'Indonesia'],
+        'publishingPrinciples' => $base . '/disclaimer',
+        'termsOfService' => $base . '/syarat-ketentuan',
+        'privacyPolicy' => $base . '/kebijakan-privasi',
+        'contactPoint' => [[
+            '@type' => 'ContactPoint',
+            'contactType' => 'customer support',
+            'url' => $base . '/tentang',
+            'availableLanguage' => ['Indonesian', 'English'],
+        ]],
+    ];
+    if (!empty($cfg['social_same_as']) && is_array($cfg['social_same_as'])) {
+        $sameAs = array_values(array_filter(array_map('strval', $cfg['social_same_as'])));
+        if (!empty($sameAs)) {
+            $orgSchema['sameAs'] = $sameAs;
+        }
+    }
+    $html .= '<script type="application/ld+json" nonce="' . e(csp_nonce()) . '">' . json_encode($orgSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>' . "\n";
     return $html;
 }
 

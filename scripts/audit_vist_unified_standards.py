@@ -159,6 +159,8 @@ check('UX & Interaction', 'Zero-Empty Destination Tabs, Penginapan Grouping, Cle
 kt_audit = (ROOT / 'android_owner_app/app/src/main/java/id/my/vist/owner/MainActivity.kt').read_text(encoding='utf-8')
 gr_audit = (ROOT / 'android_owner_app/app/build.gradle.kts').read_text(encoding='utf-8')
 check('UX & Interaction', 'VIST Owner APK v2.5.0 Direct Partner Share (Image + Link)', 'pendingSharePhotoB64' in kt_audit and 'pendingOpenPartner' in kt_audit and 'affSharedPhotoB64' in kt_audit and 'versionCode = 18' in gr_audit, 'APK v2.5.0 (vc 18) handles image/* + text/plain share directly to tab=partner with auto-filled URL & screenshot')
+seo_trust = (ROOT / 'app_core/seo.php').read_text(encoding='utf-8')
+check('Technical & Security', 'On-Site Trust & Reputation Signals (Organization JSON-LD + humans.txt)', "'@id' => $base . '/#organization'" in seo_trust and 'publishingPrinciples' in seo_trust and (ROOT / 'public_html/humans.txt').is_file(), 'Organization JSON-LD trust schema + humans.txt verified')
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

@@ -1,0 +1,11 @@
+/* TEAM */
+Platform: VIST (Kunjungi Indonesiaku / Visit My Indonesia)
+Site: https://vist.my.id/
+Location: Indonesia
+Policy: https://vist.my.id/kebijakan-privasi
+Disclosure: https://vist.my.id/disclaimer
+Security: https://vist.my.id/.well-known/security.txt
+
+/* STANDARDS */
+Standards: HTML5, CSS3, WCAG 2.2 AA, RFC 9110 i18n, RFC 9116 security.txt, UU PDP
+Stack: PHP 8 Native, MySQL PDO, Cloudflare TLS 1.3 + DNSSEC + HSTS Preload
