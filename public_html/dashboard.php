@@ -293,7 +293,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $uProps->execute([(int)$user['id']]);
         $exportPayload = [
             'exported_at' => date('c'),
-            'standard' => 'UU No. 27 Tahun 2022 (UU PDP Pasal 13) & ISO/IEC 27701',
+            'standard' => 'Ekspor Data Akun VIST',
             'account' => [
                 'name' => (string)$user['name'],
                 'email' => (string)$user['email'],
@@ -303,6 +303,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'properties' => $uProps->fetchAll() ?: [],
         ];
         log_security_event((int)$user['id'], 'tenant_data_exported', 'self');
+        while (ob_get_level() > 0) { @ob_end_clean(); }
+        header('Cache-Control: no-store, no-cache, must-revalidate');
         header('Content-Type: application/json; charset=UTF-8');
         header('Content-Disposition: attachment; filename="vist-data-akun-' . date('Y-m-d') . '.json"');
         echo json_encode($exportPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
@@ -1309,15 +1311,15 @@ $recentLogs = $logStmt->fetchAll();
   </section>
 
   <section class="panel" id="privasiAkunPemilik" style="margin-top:22px;">
-    <h2 class="section-title" style="font-size:1.1rem;margin-bottom:6px;">Privasi &amp; Hak Data Akun (Standar ISO &amp; UU PDP)</h2>
-    <p class="section-sub" style="margin-bottom:14px;">Anda memiliki kendali penuh atas data akun dan iklan properti Anda sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
+    <h2 class="section-title" style="font-size:1.1rem;margin-bottom:6px;">Privasi &amp; Data Akun</h2>
+    <p class="section-sub" style="margin-bottom:14px;">Anda memiliki kendali penuh atas data akun dan daftar iklan properti Anda.</p>
     <div style="display:grid;gap:14px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;">
         <div>
           <strong>Unduh Salinan Data Saya</strong>
           <div class="meta-text" style="font-size:.86rem;">Simpan salinan profil akun dan daftar properti Anda dalam format berkas terstruktur.</div>
         </div>
-        <form method="post" action="/dashboard" style="margin:0;">
+        <form method="post" action="/dashboard" style="margin:0;" data-no-auto-loading="1">
           <?= csrf_field() ?>
           <input type="hidden" name="act" value="export_my_data">
           <button class="btn btn-sm" type="submit">Unduh Data Saya</button>
@@ -1342,7 +1344,7 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=107" defer></script>
+<script src="/assets/app.js?v=108" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
 </script>

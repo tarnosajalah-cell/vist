@@ -22,7 +22,7 @@
   ];
 
   var PALETTES = [
-    { id: 'default', name: 'Bawaan Style', enName: 'Style Default', c60: '#0F766E', c30: '#E2E8F0', c10: '#14B8A6' },
+    { id: 'default', name: 'Warna Bawaan', enName: 'Style Default', c60: '#0F766E', c30: '#E2E8F0', c10: '#14B8A6' },
     { id: 'plum-rose', name: 'Plum Rose', enName: 'Plum Rose', c60: '#1C0D17', c30: '#4A2545', c10: '#E84393' },
     { id: 'gold-calm', name: 'Gold Calm', enName: 'Gold Calm', c60: '#2B1F16', c30: '#8F794C', c10: '#F5BA45' },
     { id: 'neon-stride', name: 'Neon Stride', enName: 'Neon Stride', c60: '#151516', c30: '#5D5F65', c10: '#F73138' }
@@ -84,7 +84,7 @@
 
     if (notify) {
       var info = VALID_IDS[styleId];
-      var msg = (isEnglish() ? 'UI Style: ' : 'Gaya UI: ') + info.name;
+      var msg = (isEnglish() ? 'Visual Style: ' : 'Gaya Tampilan: ') + info.name;
       if (typeof window.vistToast === 'function') {
         window.vistToast(msg, 'success');
       }
@@ -140,7 +140,7 @@
         }
       }
       var pSuffix = (paletteId && paletteId !== DEFAULT_PALETTE && VALID_PALETTES[paletteId]) ? (' · ' + VALID_PALETTES[paletteId].name) : '';
-      trigger.setAttribute('title', (isEnglish() ? 'UI Style: ' : 'Gaya UI: ') + VALID_IDS[styleId].name + pSuffix);
+      trigger.setAttribute('title', (isEnglish() ? 'Visual Style: ' : 'Gaya Tampilan: ') + VALID_IDS[styleId].name + pSuffix);
     }
   }
 
@@ -198,7 +198,7 @@
     var title = document.createElement('h2');
     title.id = 'vistStyleTitle';
     title.className = 'vist-style-title';
-    title.textContent = en ? 'UI Style & 60-30-10 Palette' : 'Gaya UI & Palet Warna 60-30-10';
+    title.textContent = en ? 'Visual Style & Color Palette' : 'Gaya Tampilan & Palet Warna';
     var sub = document.createElement('p');
     sub.className = 'vist-style-sub';
     sub.textContent = en
@@ -255,7 +255,7 @@
 
     var styleLabel = document.createElement('div');
     styleLabel.className = 'vist-style-section-label';
-    styleLabel.textContent = en ? 'UI Surface Style (10 Themes)' : 'Gaya Permukaan UI (10 Style)';
+    styleLabel.textContent = en ? 'Visual Style (10 Themes)' : 'Gaya Tampilan (10 Pilihan)';
 
     var grid = document.createElement('div');
     grid.className = 'vist-style-grid';
@@ -310,7 +310,7 @@
     var resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 'vist-style-reset';
-    resetBtn.textContent = en ? 'Reset Default' : 'Reset Default';
+    resetBtn.textContent = en ? 'Reset Default' : 'Kembalikan Bawaan';
     resetBtn.addEventListener('click', function () {
       applyPalette(DEFAULT_PALETTE, false);
       applyStyle(DEFAULT_STYLE, true);
@@ -411,7 +411,7 @@
     btn.id = 'vistStyleToggleBtn';
     btn.setAttribute('aria-haspopup', 'dialog');
     btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-label', en ? 'Choose UI Style' : 'Pilih Gaya UI');
+    btn.setAttribute('aria-label', en ? 'Choose Visual Style' : 'Pilih Gaya Tampilan');
     btn.appendChild(createPaletteIcon());
 
     var dot = document.createElement('span');

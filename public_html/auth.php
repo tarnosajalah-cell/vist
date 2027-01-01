@@ -137,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <main id="mainContent" class="container section" style="max-width:460px;">
   <div class="panel">
-      <h1 class="section-title" style="margin-bottom:6px;"><?= $mode === 'register' ? 'Daftar Akun Mitra VIST' : 'Masuk ke Akun VIST' ?></h1>
+      <h1 class="section-title" style="margin-bottom:6px;"><?= $mode === 'register' ? ($lang === 'en' ? 'Register VIST Partner Account' : 'Daftar Akun Mitra VIST') : ($mode === 'forgot' ? ($lang === 'en' ? 'Recover Your Password' : 'Pulihkan Kata Sandi VIST') : ($lang === 'en' ? 'Sign In to VIST' : 'Masuk ke Akun VIST')) ?></h1>
     <div style="display:flex;gap:8px;margin-bottom:20px;">
       <a class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : '' ?>" style="flex:1;" href="/masuk"><?= $lang === 'en' ? 'Sign In' : 'Masuk' ?></a>
       <a class="btn btn-sm <?= $mode === 'register' ? 'btn-primary' : '' ?>" style="flex:1;" href="/daftar"><?= $lang === 'en' ? 'Register Host' : 'Daftar Pemilik' ?></a>
@@ -150,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="alert alert-ok" role="status" aria-live="polite"><?= e($okMsg) ?></div>
     <?php endif; ?>
 
-    <form method="post" action="<?= $mode === 'register' ? '/daftar' : '/masuk' ?>" style="display:flex;flex-direction:column;gap:14px;">
+    <form method="post" action="<?= $mode === 'register' ? '/daftar' : ($mode === 'forgot' ? '/masuk?mode=forgot' : '/masuk') ?>" style="display:flex;flex-direction:column;gap:14px;">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="<?= e($mode) ?>">
       <?= honeypot_field() ?><?= turnstile_widget() ?>
@@ -163,10 +163,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <button type="button" class="clear-btn hidden" data-clear-target="authName" aria-label="Bersihkan isian">×</button>
         </div>
       </div>
+      <?php endif; ?>
+
+      <?php if ($mode === 'register' || $mode === 'forgot'): ?>
       <div>
-        <label class="stat-label" for="authWa"><?= $lang === 'en' ? 'Active WhatsApp Number' : 'Nomor WhatsApp Aktif' ?></label>
+        <label class="stat-label" for="authWa"><?= $lang === 'en' ? 'Registered Active WhatsApp Number' : 'Nomor WhatsApp Aktif Terdaftar' ?></label>
         <div class="field-wrap">
-          <input id="authWa" class="input" type="tel" name="whatsapp" required placeholder="0812xxxxxxxx">
+          <input id="authWa" class="input" type="tel" name="whatsapp" required autocomplete="tel" value="<?= e((string)($_POST['whatsapp'] ?? '')) ?>" placeholder="0812xxxxxxxx">
           <button type="button" class="clear-btn hidden" data-clear-target="authWa" aria-label="Bersihkan isian">×</button>
         </div>
       </div>
@@ -175,15 +178,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div>
         <label class="stat-label" for="authEmail">Email</label>
         <div class="field-wrap">
-          <input id="authEmail" class="input" type="email" name="email" required autocomplete="email" placeholder="<?= $lang === 'en' ? 'name@email.com' : 'nama@email.com' ?>">
+          <input id="authEmail" class="input" type="email" name="email" required autocomplete="email" value="<?= e((string)($_POST['email'] ?? '')) ?>" placeholder="<?= $lang === 'en' ? 'name@email.com' : 'nama@email.com' ?>">
           <button type="button" class="clear-btn hidden" data-clear-target="authEmail" aria-label="Bersihkan isian">×</button>
         </div>
       </div>
 
+      <?php if ($mode !== 'forgot'): ?>
       <div>
         <label class="stat-label" for="authPass"><?= $lang === 'en' ? 'Password' : 'Kata Sandi' ?></label>
-        <input id="authPass" class="input" type="password" name="password" <?= $mode === "forgot" ? "" : "required" ?> minlength="8" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" placeholder="<?= $lang === 'en' ? 'Minimum 8 characters' : 'Minimal 8 karakter' ?>">
+        <input id="authPass" class="input" type="password" name="password" required minlength="8" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" placeholder="<?= $lang === 'en' ? 'Minimum 8 characters' : 'Minimal 8 karakter' ?>">
       </div>
+      <?php endif; ?>
 
       <?php if ($mode === 'register'): ?>
       <label class="consent-box">
@@ -211,6 +216,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 </main>
-<script src="/assets/app.js?v=107" defer></script>
+<script src="/assets/app.js?v=108" defer></script>
 </body>
 </html>

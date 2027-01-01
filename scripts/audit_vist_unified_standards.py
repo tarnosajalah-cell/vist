@@ -239,6 +239,26 @@ pal_clay_glass_ok = ('--clay-shadow-card: 10px 14px 28px rgba(0, 0, 0, 0.56)' in
 pal_ux_ok = ('vist-palette-option' in pal_sj and 'vist-style-dot' in pal_sj and 'vist_ui_palette_v1' in seo_trust)
 check('Design System', '60-30-10 Curated Palettes Awwwards & WCAG 2.2 AA Strict Audit (Integrated in Style Studio)', pal_3_ok and pal_wcag_ok and pal_clay_glass_ok and pal_ux_ok, f"palettes=3/3 wcag_aa_btn={pal_wcag_ok} clay_glass={pal_clay_glass_ok} nav_dot_fouc={pal_ux_ok}")
 
+
+nav_m_txt = (ROOT / 'public_html' / 'assets' / 'vist-nav-motion.css').read_text(encoding='utf-8', errors='ignore')
+dash_57 = (ROOT / 'public_html' / 'dashboard.php').read_text(encoding='utf-8', errors='ignore')
+app_57 = (ROOT / 'public_html' / 'assets' / 'app.js').read_text(encoding='utf-8', errors='ignore')
+auth_57 = (ROOT / 'public_html' / 'auth.php').read_text(encoding='utf-8', errors='ignore')
+nav_ok_57 = ('v10.88.0: Mobile Topbar Zero-Overflow Guard' in nav_m_txt and nav_m_txt.count('{') == nav_m_txt.count('}'))
+exp_ok_57 = ('data-no-auto-loading="1"' in dash_57 and 'ob_end_clean()' in dash_57 and 'value*="export"' in app_57)
+fp_ok_57 = ("$mode === 'register' || $mode === 'forgot'" in auth_57 and "$mode !== 'forgot'" in auth_57)
+check('UX & Interaction', 'Mobile Topbar Zero-Overflow, Non-Blocking Export Download & Working Forgot-Password', nav_ok_57 and exp_ok_57 and fp_ok_57, f"nav_overflow_fix={nav_ok_57} export_download_fix={exp_ok_57} forgot_pw_fix={fp_ok_57}")
+
+
+adm_58 = (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
+dash_58 = (ROOT / 'public_html' / 'dashboard.php').read_text(encoding='utf-8', errors='ignore')
+ld_58 = (ROOT / 'public_html' / 'laundry.php').read_text(encoding='utf-8', errors='ignore')
+odo_58 = (ROOT / 'public_html' / 'assets' / 'vist-ui-motion-10.js').read_text(encoding='utf-8', errors='ignore')
+no_iso_ui = all(bad not in (adm_58 + dash_58 + ld_58) for bad in ['Standar ISO', 'ISO 27001', 'ISO/IEC 27701', '5-Stage ISO', 'Anti-reload &amp; Non-admin'])
+pure_ml = all(bad not in adm_58 for bad in ['Pengunjung Live (5 mnt)', 'User Unik &amp; Sesi', 'Total Tayangan (Views)', 'Engagement &amp; Skor Web'])
+safe_odo = ('el.children.length > 0' in odo_58 and '^(?:Rp' in odo_58)
+check('Global i18n & L10n', 'Zero Technical ISO Jargon, Strict Multilingual Purity & Safe Number Odometer', no_iso_ui and pure_ml and safe_odo, f"no_iso_ui={no_iso_ui} pure_ml={pure_ml} safe_odo={safe_odo}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

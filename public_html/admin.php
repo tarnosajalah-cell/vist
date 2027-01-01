@@ -1050,7 +1050,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 
       <div class="adm-kpi-grid">
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>Pengunjung Aktif (Live)</span><span class="adm-status-dot"></span></div>
+          <div class="adm-kpi-head"><span>Pengunjung Aktif</span><span class="adm-status-dot"></span></div>
           <div class="adm-kpi-val" style="color:var(--ok);"><?= number_format((int)$ga['online_now'], 0, ',', '.') ?></div>
           <div class="adm-kpi-sub">5 menit terakhir · Hari ini: <strong><?= number_format((int)$ga['today_uv'], 0, ',', '.') ?></strong> unik</div>
         </div>
@@ -1067,12 +1067,12 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Properti Tayang</span><span class="adm-status-dot"></span></div>
           <div class="adm-kpi-val"><?= $kpiPublished ?> <small style="font-size:.82rem;color:var(--muted);font-weight:600;">/ <?= $kpiProps ?></small></div>
-          <div class="adm-kpi-sub"><?= $kpiVerified ?> Verified · <?= $kpiFeatured ?> Unggulan · <?= $kpiPending ?> Pending</div>
+          <div class="adm-kpi-sub"><?= $kpiVerified ?> Terverifikasi · <?= $kpiFeatured ?> Unggulan · <?= $kpiPending ?> Menunggu</div>
         </div>
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>Total Tayangan (Views)</span></div>
+          <div class="adm-kpi-head"><span>Total Tayangan</span></div>
           <div class="adm-kpi-val"><?= number_format($kpiViews, 0, ',', '.') ?></div>
-          <div class="adm-kpi-sub">Rata-rata <?= $kpiAvgViews ?> views per properti</div>
+          <div class="adm-kpi-sub">Rata-rata <?= $kpiAvgViews ?> tayangan per properti</div>
         </div>
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Konversi Klik WhatsApp</span></div>
@@ -1249,7 +1249,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <select class="select" style="max-width:170px;" name="status">
             <option value="all" <?= $propFilter === 'all' ? 'selected' : '' ?>>Semua Status</option>
             <option value="published" <?= $propFilter === 'published' ? 'selected' : '' ?>>Published</option>
-            <option value="pending" <?= $propFilter === 'pending' ? 'selected' : '' ?>>Pending</option>
+            <option value="pending" <?= $propFilter === 'pending' ? 'selected' : '' ?>>Menunggu</option>
             <option value="rejected" <?= $propFilter === 'rejected' ? 'selected' : '' ?>>Rejected</option>
             <option value="featured" <?= $propFilter === 'featured' ? 'selected' : '' ?>>Unggulan</option>
             <option value="verified" <?= $propFilter === 'verified' ? 'selected' : '' ?>>Terverifikasi</option>
@@ -1422,7 +1422,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         <div class="adm-kpi"><span class="adm-kpi-lbl">Order Aktif (ISO)</span><strong class="adm-kpi-val"><?= $kpiLaundryOrders ?></strong><span class="adm-kpi-sub">Kurir terkunci anti-bentrok</span></div>
         <div class="adm-kpi"><span class="adm-kpi-lbl">Daftar Tunggu Kurir</span><strong class="adm-kpi-val"><?= $kpiLaundryWaitlist ?></strong><span class="adm-kpi-sub">Antrean penjemputan</span></div>
         <div class="adm-kpi"><span class="adm-kpi-lbl">Ulasan Laundry</span><strong class="adm-kpi-val"><?= $kpiLaundryReviews ?></strong><span class="adm-kpi-sub">Rating kualitas cuci</span></div>
-        <div class="adm-kpi"><span class="adm-kpi-lbl">Hub Tersertifikasi</span><strong class="adm-kpi-val">8</strong><span class="adm-kpi-sub">Standar ISO 3758</span></div>
+        <div class="adm-kpi"><span class="adm-kpi-lbl">Hub Tersertifikasi</span><strong class="adm-kpi-val">8</strong><span class="adm-kpi-sub">Standar Kualitas 3758</span></div>
       </section>
 
       <section class="panel" style="margin-bottom:18px;">
@@ -2043,19 +2043,19 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 
       <div class="adm-kpi-grid" style="margin-bottom:20px;">
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>Pengunjung Live (5 mnt)</span><span class="adm-status-dot"></span></div>
+          <div class="adm-kpi-head"><span>Pengunjung Aktif (5 mnt)</span><span class="adm-status-dot"></span></div>
           <div class="adm-kpi-val" style="color:var(--ok);"><?= number_format((int)$ga['online_now'], 0, ',', '.') ?></div>
           <div class="adm-kpi-sub">Hari ini: <?= number_format((int)$ga['today_uv'], 0, ',', '.') ?> user · <?= number_format((int)($ga['today_sessions'] ?? 0), 0, ',', '.') ?> sesi · <?= number_format((int)$ga['today_pv'], 0, ',', '.') ?> views</div>
         </div>
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>User Unik &amp; Sesi (30h)</span></div>
+          <div class="adm-kpi-head"><span>Pengunjung Unik &amp; Sesi (30h)</span></div>
           <div class="adm-kpi-val"><?= number_format((int)$ga['uv_30d'], 0, ',', '.') ?></div>
-          <div class="adm-kpi-sub">Sesi (30 mnt): <strong><?= number_format((int)($ga['sessions_30d'] ?? 0), 0, ',', '.') ?></strong> · Views: <strong><?= number_format((int)$ga['pv_30d'], 0, ',', '.') ?></strong></div>
+          <div class="adm-kpi-sub">Sesi (30 mnt): <strong><?= number_format((int)($ga['sessions_30d'] ?? 0), 0, ',', '.') ?></strong> · Tayangan: <strong><?= number_format((int)$ga['pv_30d'], 0, ',', '.') ?></strong></div>
         </div>
         <div class="adm-kpi">
-          <div class="adm-kpi-head"><span>Engagement &amp; Skor Web</span></div>
+          <div class="adm-kpi-head"><span>Interaksi &amp; Skor Situs</span></div>
           <div class="adm-kpi-val" style="color:var(--accent);"><?= (int)($ga['engagement_rate'] ?? 0) ?>% <small style="font-size:.82rem;color:var(--muted);font-weight:600;">· <?= number_format((float)($ga['pages_per_session'] ?? 0), 1, ',', '.') ?> hal/sesi</small></div>
-          <div class="adm-kpi-sub">Skor Popularitas: <strong><?= (int)$ga['popularity_score'] ?>/100</strong> · Anti-reload &amp; Non-admin</div>
+          <div class="adm-kpi-sub">Skor Popularitas: <strong><?= (int)$ga['popularity_score'] ?>/100</strong> · Data Kunjungan Nyata</div>
         </div>
         <div class="adm-kpi">
           <div class="adm-kpi-head"><span>Indeks Mesin Pencari (30h)</span></div>
@@ -2239,10 +2239,10 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       <section class="panel" style="margin-bottom:18px;">
         <div class="section-head" style="margin-bottom:12px;">
           <div>
-            <h2 class="section-title" style="font-size:1.12rem;">Intelijen Perangkat, Prosesor &amp; Kepatuhan ISO (30 Hari)</h2>
-            <p class="section-sub">Berjalan senyap di latar belakang secara anonim (tanpa data pribadi) sesuai Pasal 20 UU PDP &amp; ISO/IEC 27701 untuk optimasi kecepatan dan keamanan.</p>
+            <h2 class="section-title" style="font-size:1.12rem;">Statistik Perangkat Pengunjung (30 Hari)</h2>
+            <p class="section-sub">Mencatat ringkasan perangkat secara anonim tanpa data pribadi untuk membantu mengoptimalkan kecepatan dan tampilan situs.</p>
           </div>
-          <span class="pill" style="background:rgba(16,185,129,.14);color:#047857;font-weight:700;">ISO 27001 · 27701 · 25010 Aktif</span>
+          <span class="pill" style="background:rgba(16,185,129,.14);color:#047857;font-weight:700;">Perlindungan Data Aktif</span>
         </div>
 
         <div class="kpi-grid" style="margin-bottom:16px;">
@@ -2262,9 +2262,9 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             <div class="kpi-sub">Profil performa perangkat pengunjung</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">Status Privasi &amp; Hukum</div>
-            <div class="kpi-val" style="font-size:1.05rem;color:#047857;">Patuh UU PDP</div>
-            <div class="kpi-sub">Hash harian · Tanpa PII · Hak Hapus Mandiri</div>
+            <div class="kpi-label">Status Privasi</div>
+            <div class="kpi-val" style="font-size:1.05rem;color:#047857;">Privasi Terjaga</div>
+            <div class="kpi-sub">Anonim · Tanpa Data Pribadi · Hapus Mandiri</div>
           </div>
         </div>
 
@@ -2375,7 +2375,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
         <div class="grid-4">
           <div class="card" style="padding:14px;"><div class="stat-label">Komisi Terkonfirmasi (Aktual)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['confirmed_commission_idr'], 0, ',', '.') ?></div></div>
-          <div class="card" style="padding:14px;"><div class="stat-label">Estimasi Komisi (Pending)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['estimated_commission_idr'], 0, ',', '.') ?></div></div>
+          <div class="card" style="padding:14px;"><div class="stat-label">Estimasi Komisi (Menunggu)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['estimated_commission_idr'], 0, ',', '.') ?></div></div>
           <div class="card" style="padding:14px;"><div class="stat-label">Klik Affiliate / CTR / CR</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['total_clicks'], 0, ',', '.') ?> · <?= e((string)$ecSummary['ctr_pct']) ?>% · <?= e((string)$ecSummary['conversion_rate_pct']) ?>%</div></div>
           <div class="card" style="padding:14px;"><div class="stat-label">RPM (Komisi / 1.000 Views)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['rpm_idr'], 0, ',', '.') ?></div></div>
         </div>
@@ -2429,7 +2429,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             <input class="input" type="number" min="0" name="estimated_commission_idr" placeholder="Estimasi Komisi (Rp)">
             <input class="input" type="number" min="0" name="confirmed_commission_idr" placeholder="Komisi Terkonfirmasi (Rp)">
             <select class="select" name="status">
-              <option value="pending">Pending (Estimasi)</option>
+              <option value="pending">Menunggu (Estimasi)</option>
               <option value="confirmed">Confirmed (Terkonfirmasi)</option>
               <option value="reversed">Reversed (Dibatalkan)</option>
             </select>
@@ -2471,7 +2471,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
         <div class="grid-4" style="margin-bottom:14px;">
           <div class="card" style="padding:12px;"><div class="stat-label">Komisi Terkonfirmasi (Aktual)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['confirmed_commission_idr'], 0, ',', '.') ?></div></div>
-          <div class="card" style="padding:12px;"><div class="stat-label">Estimasi Komisi (Pending)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['estimated_commission_idr'], 0, ',', '.') ?></div></div>
+          <div class="card" style="padding:12px;"><div class="stat-label">Estimasi Komisi (Menunggu)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['estimated_commission_idr'], 0, ',', '.') ?></div></div>
           <div class="card" style="padding:12px;"><div class="stat-label">Views / Reads (Rasio Baca)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['total_views'], 0, ',', '.') ?> / <?= number_format((int)$ecSummary['total_reads'], 0, ',', '.') ?> (<?= e((string)$ecSummary['read_ratio_pct']) ?>%)</div></div>
           <div class="card" style="padding:12px;"><div class="stat-label">Klik Affiliate / CTR / RPM</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['total_clicks'], 0, ',', '.') ?> · <?= e((string)$ecSummary['ctr_pct']) ?>% · Rp <?= number_format((int)$ecSummary['rpm_idr'], 0, ',', '.') ?></div></div>
         </div>
@@ -2490,7 +2490,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
               <input class="input" type="number" min="0" name="estimated_commission_idr" placeholder="Estimasi Komisi (Rp)">
               <input class="input" type="number" min="0" name="confirmed_commission_idr" placeholder="Komisi Terkonfirmasi (Rp)">
               <select class="select" name="status">
-                <option value="pending">Pending (Estimasi)</option>
+                <option value="pending">Menunggu (Estimasi)</option>
                 <option value="confirmed">Confirmed (Terkonfirmasi)</option>
                 <option value="reversed">Reversed (Dibatalkan)</option>
               </select>
@@ -2828,7 +2828,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       <div class="section-head" style="margin-bottom:16px;">
         <div>
           <h1 class="section-title">Laporan Pengguna & Kepatuhan</h1>
-          <p class="section-sub">Antrean laporan pelanggaran publik dan arsip bukti persetujuan Syarat & Ketentuan (UU PDP).</p>
+          <p class="section-sub">Antrean laporan pelanggaran dan arsip persetujuan Syarat & Ketentuan.</p>
         </div>
       </div>
 

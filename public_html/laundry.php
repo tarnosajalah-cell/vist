@@ -345,18 +345,18 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     </div>
   </section>
 
-  <section class="us-community-grid" aria-label="<?= $lang === 'en' ? 'ISO Laundry standards and customer reviews' : 'Standar ISO laundry dan ulasan pelanggan' ?>">
+  <section class="us-community-grid" aria-label="<?= $lang === 'en' ? 'Garment care standards and customer reviews' : 'Standar perawatan pakaian dan ulasan pelanggan' ?>">
     <div class="us-panel-box">
       <div class="us-panel-head">
-        <h3><?= $lang === 'en' ? '5-Stage ISO Garment Protocol' : 'Protokol 5 Tahap Standar ISO' ?></h3>
-        <span class="us-iso-tag">Standar Perawatan Kain</span>
+        <h3><?= $lang === 'en' ? '5-Stage Garment Care Process' : 'Proses Perawatan 5 Tahap' ?></h3>
+        <span class="us-iso-tag"><?= $lang === 'en' ? 'Garment Care Standard' : 'Standar Perawatan Kain' ?></span>
       </div>
       <ol class="ld-protocol-list">
         <li><strong>01 · <?= $lang === 'en' ? 'Atomic Pickup Lock' : 'Jemput Terjadwal Anti-Bentrok' ?>:</strong> <?= $lang === 'en' ? 'Courier arrives within your locked 2-hour WIB window with digital weight check.' : 'Kurir datang tepat dalam jendela 2 jam WIB yang terkunci dengan timbangan digital.' ?></li>
-        <li><strong>02 · <?= $lang === 'en' ? 'Barcode Tagging & Sorting' : 'Tag Barcode & Sortir Kain' ?>:</strong> <?= $lang === 'en' ? 'Separated by color, fiber type, and Standar Perawatan Kain care symbol.' : 'Dipisah menurut warna, jenis serat, dan simbol perawatan Standar Perawatan Kain.' ?></li>
+        <li><strong>02 · <?= $lang === 'en' ? 'Barcode Tagging & Sorting' : 'Tag Barcode & Sortir Kain' ?>:</strong> <?= $lang === 'en' ? 'Separated by color, fiber type, and garment care symbol.' : 'Dipisah menurut warna, jenis serat, dan simbol perawatan Standar Perawatan Kain.' ?></li>
         <li><strong>03 · <?= $lang === 'en' ? '1-Machine-1-Customer Wash' : 'Cuci 1 Mesin 1 Pelanggan' ?>:</strong> <?= $lang === 'en' ? 'Zero cross-mixing with RO water & selected hypoallergenic detergent.' : 'Bebas campur pelanggan lain memakai air filtrasi dan deterjen pilihan.' ?></li>
         <li><strong>04 · <?= $lang === 'en' ? 'Boiler Steam & QC Check' : 'Setrika Uap Boiler & QC' ?>:</strong> <?= $lang === 'en' ? 'Anti-creasing steam finish and stain inspection before sealed packing.' : 'Finishing uap anti-kusut dan inspeksi noda sebelum dikemas segel.' ?></li>
-        <li><strong>05 · <?= $lang === 'en' ? 'Auto-Scheduled Door Delivery' : 'Pengantaran Otomatis ke Pintu' ?>:</strong> <?= $lang === 'en' ? 'Delivered on your auto-calculated ISO return slot with Kalender reminder.' : 'Diantar sesuai slot pengantaran otomatis lengkap dengan pengingat Kalender.' ?></li>
+        <li><strong>05 · <?= $lang === 'en' ? 'Auto-Scheduled Door Delivery' : 'Pengantaran Otomatis ke Pintu' ?>:</strong> <?= $lang === 'en' ? 'Delivered on your scheduled return slot with Calendar reminder.' : 'Diantar sesuai slot pengantaran otomatis lengkap dengan pengingat Kalender.' ?></li>
       </ol>
     </div>
 

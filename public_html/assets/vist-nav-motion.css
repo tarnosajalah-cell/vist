@@ -397,3 +397,62 @@
     transform: none !important;
   }
 }
+
+/* v10.88.0: Mobile Topbar Zero-Overflow Guard */
+.topbar .topbar-inner {
+  max-width: min(1180px, 100%);
+  overflow: hidden;
+}
+.topbar .nav-actions {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.topbar .nav-actions::-webkit-scrollbar {
+  display: none;
+}
+.topbar .nav-actions > * {
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .topbar {
+    padding: 8px 8px 0;
+  }
+  .topbar .topbar-inner {
+    height: 52px;
+    padding: 0 8px 0 12px !important;
+    gap: 6px;
+  }
+  .topbar .brand {
+    font-size: 1.08rem;
+    gap: 6px;
+  }
+  .topbar .brand-dot {
+    width: 22px;
+    height: 22px;
+  }
+  .topbar .nav-actions {
+    gap: 4px;
+    padding: 2px;
+  }
+  .topbar .nav-actions .btn-sm {
+    padding: 6px 9px;
+    font-size: 0.72rem;
+    min-height: 34px;
+  }
+  .topbar .nav-actions .lang-pill a {
+    padding: 4px 6px;
+    font-size: 0.68rem;
+  }
+  .topbar .nav-actions .btn-icon,
+  .topbar .nav-actions .vist-style-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+  }
+}

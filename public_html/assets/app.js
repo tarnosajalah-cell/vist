@@ -3961,12 +3961,17 @@ selectRegion(el.getAttribute('data-arch-id'));
     var form = ev.target;
     if (!form || form.tagName !== 'FORM') return;
     if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
-    if (form.dataset.noAutoLoading === '1') return;
+    if (form.dataset.noAutoLoading === '1' || form.dataset.download === '1') return;
+    if (form.querySelector('input[name="act"][value*="export"], input[name="act"][value*="download"]')) return;
     if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
     var btn = ev.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
     if (!btn || btn.classList.contains('is-loading')) return;
     btn.classList.add('is-loading');
     btn.setAttribute('aria-busy', 'true');
+    setTimeout(function () {
+      btn.classList.remove('is-loading');
+      btn.removeAttribute('aria-busy');
+    }, 10000);
   });
   window.addEventListener('pageshow', function () {
     document.querySelectorAll('.is-loading[aria-busy="true"]').forEach(function (el) {

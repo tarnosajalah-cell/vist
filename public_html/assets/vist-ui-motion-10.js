@@ -69,8 +69,9 @@
   /* 02 | Number Odometer — vertical rolling digits on KPI & counters */
   function animateOdometer(el) {
     if (!el || el.dataset.odoDone === '1' || prefersReduced) return;
+    if (el.children && el.children.length > 0) return;
     var raw = (el.textContent || '').trim();
-    if (!raw || !/\d/.test(raw) || raw.length > 18) return;
+    if (!raw || raw.length > 16 || !/^(?:Rp\s*)?[\d.,]+(?:\s*%)?$/.test(raw)) return;
     el.dataset.odoDone = '1';
 
     var frag = document.createDocumentFragment();
