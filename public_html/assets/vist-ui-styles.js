@@ -3,6 +3,8 @@
 
   var STORAGE_KEY = 'vist_ui_style_v1';
   var DEFAULT_STYLE = 'claymorphism';
+  var lastFocusedElement = null;
+  var prevOverflow = '';
 
   var STYLES = [
     { id: 'minimalism', name: 'Minimalism', idDesc: 'Bersih, datar, garis tipis', enDesc: 'Clean, flat, hairline borders' },
@@ -94,8 +96,29 @@
     return svg;
   }
 
+  function getFocusable(container) {
+    return Array.prototype.slice.call(
+      container.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    );
+  }
+
+  function closeModal() {
+    var backdrop = document.getElementById('vistStyleBackdrop');
+    if (!backdrop || !backdrop.classList.contains('is-open')) return;
+    backdrop.classList.remove('is-open');
+    document.documentElement.style.overflow = prevOverflow;
+    var trigger = document.getElementById('vistStyleToggleBtn');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+      lastFocusedElement.focus();
+    } else if (trigger) {
+      trigger.focus();
+    }
+  }
+
   function buildModal() {
-    if (document.getElementById('vistStyleBackdrop')) return document.getElementById('vistStyleBackdrop');
+    var existing = document.getElementById('vistStyleBackdrop');
+    if (existing) return existing;
     var en = isEnglish();
     var backdrop = document.createElement('div');
     backdrop.id = 'vistStyleBackdrop';
@@ -142,10 +165,12 @@
         opt.type = 'button';
         opt.className = 'vist-style-option';
         opt.setAttribute('data-style-id', st.id);
+        opt.setAttribute('data-style-idx', String(idx));
         opt.setAttribute('aria-pressed', st.id === current ? 'true' : 'false');
 
         var swatch = document.createElement('span');
         swatch.className = 'vist-style-swatch swatch-' + st.id;
+        swatch.setAttribute('aria-hidden', 'true');
         swatch.textContent = String(idx + 1);
 
         var meta = document.createElement('span');
@@ -175,34 +200,89 @@
       })(STYLES[k], k);
     }
 
+    var footer = document.createElement('div');
+    footer.className = 'vist-style-footer';
+    var hint = document.createElement('span');
+    hint.className = 'vist-style-hint';
+    hint.textContent = en ? 'Tip: Use Arrow keys or Esc' : 'Tips: Gunakan panah atau Esc';
+    var resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'vist-style-reset';
+    resetBtn.textContent = en ? 'Reset Default' : 'Reset Default';
+    resetBtn.addEventListener('click', function () {
+      applyStyle(DEFAULT_STYLE, true);
+    });
+    footer.appendChild(hint);
+    footer.appendChild(resetBtn);
+
     sheet.appendChild(header);
     sheet.appendChild(grid);
+    sheet.appendChild(footer);
     backdrop.appendChild(sheet);
     document.body.appendChild(backdrop);
-
-    function closeModal() {
-      backdrop.classList.remove('is-open');
-      var trigger = document.getElementById('vistStyleToggleBtn');
-      if (trigger) trigger.setAttribute('aria-expanded', 'false');
-    }
 
     closeBtn.addEventListener('click', closeModal);
     backdrop.addEventListener('click', function (ev) {
       if (ev.target === backdrop) closeModal();
     });
-    document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && backdrop.classList.contains('is-open')) closeModal();
+
+    backdrop.addEventListener('keydown', function (ev) {
+      if (!backdrop.classList.contains('is-open')) return;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeModal();
+        return;
+      }
+      if (ev.key === 'Tab') {
+        var focusables = getFocusable(sheet);
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault();
+          last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'Home' || ev.key === 'End') {
+        var activeEl = document.activeElement;
+        if (!activeEl || !activeEl.classList.contains('vist-style-option')) return;
+        ev.preventDefault();
+        var opts = Array.prototype.slice.call(grid.querySelectorAll('.vist-style-option'));
+        var idx = opts.indexOf(activeEl);
+        var cols = window.innerWidth <= 420 ? 1 : 2;
+        var nextIdx = idx;
+        if (ev.key === 'ArrowRight') nextIdx = (idx + 1) % opts.length;
+        else if (ev.key === 'ArrowLeft') nextIdx = (idx - 1 + opts.length) % opts.length;
+        else if (ev.key === 'ArrowDown') nextIdx = Math.min(opts.length - 1, idx + cols);
+        else if (ev.key === 'ArrowUp') nextIdx = Math.max(0, idx - cols);
+        else if (ev.key === 'Home') nextIdx = 0;
+        else if (ev.key === 'End') nextIdx = opts.length - 1;
+        if (opts[nextIdx]) opts[nextIdx].focus();
+      }
     });
 
     return backdrop;
   }
 
   function openModal() {
+    lastFocusedElement = document.activeElement;
     var backdrop = buildModal();
     syncActiveButtons(getSavedStyle());
+    prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
     backdrop.classList.add('is-open');
     var trigger = document.getElementById('vistStyleToggleBtn');
     if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    var activeOpt = backdrop.querySelector('.vist-style-option[aria-pressed="true"]') || backdrop.querySelector('.vist-style-close');
+    if (activeOpt && typeof activeOpt.focus === 'function') {
+      setTimeout(function () {
+        activeOpt.focus();
+      }, 40);
+    }
   }
 
   function mountTrigger() {

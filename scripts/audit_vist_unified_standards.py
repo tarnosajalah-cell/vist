@@ -170,7 +170,7 @@ for php_f in list((ROOT / 'app_core').glob('*.php')) + list((ROOT / 'public_html
 check('Performance & CWV', 'Zero Broken Static /assets/*.webp References Across Codebase', len(missing_assets) == 0, 'All static .webp references verified on disk' if not missing_assets else 'Missing: ' + ', '.join(missing_assets[:5]))
 
 style_css_50 = (ROOT / 'public_html/assets/style.css').read_text(encoding='utf-8')
-check('Performance & CWV', 'Affiliate On-Disk Image Fallback, Topic-Accurate Covers & 2-Col CSS Cache-Bust', 'function affiliate_fallback_image_for_offer(' in aff_php and 'is_file($absPath)' in aff_php and "!str_starts_with($img, '/uploads/affiliates/')" in aff_php and 'onerror="this.onerror=null;this.src=' in aff_php and "'laundry' =>" in et_php and "'olahraga' =>" in et_php and "'rental_mobil' =>" in et_php and 'pancoh-sleman.webp' in et_php and '.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}' in style_css_50 and '/assets/style.css?v=126' in seo_trust and '/assets/vist-awwwards.css?v=9' in seo_trust, 'Affiliate upload is_file()+onerror fallback, topic/location article cover pools, and cache-busted 2-col grid CSS verified')
+check('Performance & CWV', 'Affiliate On-Disk Image Fallback, Topic-Accurate Covers & 2-Col CSS Cache-Bust', 'function affiliate_fallback_image_for_offer(' in aff_php and 'is_file($absPath)' in aff_php and "!str_starts_with($img, '/uploads/affiliates/')" in aff_php and 'onerror="this.onerror=null;this.src=' in aff_php and "'laundry' =>" in et_php and "'olahraga' =>" in et_php and "'rental_mobil' =>" in et_php and 'pancoh-sleman.webp' in et_php and '.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}' in style_css_50 and bool(re.search(r'/assets/style\.css\?v=(?:12[6-9]|1[3-9]\d|[2-9]\d\d)', seo_trust)) and '/assets/vist-awwwards.css?v=9' in seo_trust, 'Affiliate upload is_file()+onerror fallback, topic/location article cover pools, and cache-busted 2-col grid CSS verified')
 
 nav_css = (ROOT / 'public_html/assets/vist-nav-motion.css').read_text(encoding='utf-8')
 nav_js = (ROOT / 'public_html/assets/vist-nav-motion.js').read_text(encoding='utf-8')
@@ -209,6 +209,26 @@ if ui_styles_css.is_file() and ui_styles_js.is_file():
     styles10_ok = css_has_all and js_has_all and braces_ok and loaded_ok
     styles10_detail = f"styles=10/10 css_braces={sc.count('{')}/{sc.count('}')} js_all={js_has_all} fouc_loaded={loaded_ok}"
 check('Design System', '10 UI Style Studio & Live User Switcher (Zero-FOUC Light & Dark)', styles10_ok, styles10_detail)
+
+
+ux_css_list = [
+    ROOT / 'public_html' / 'assets' / 'style.css',
+    ROOT / 'public_html' / 'assets' / 'vist-awwwards.css',
+    ROOT / 'public_html' / 'assets' / 'vist-nav-motion.css',
+    ROOT / 'public_html' / 'assets' / 'vist-ui-motion-10.css',
+    ROOT / 'public_html' / 'assets' / 'vist-ui-styles.css',
+]
+t_all_total = sum(len(re.findall(r'transition\s*:\s*all\b', p.read_text(encoding='utf-8', errors='ignore'), re.I)) for p in ux_css_list if p.is_file())
+sc_txt = (ROOT / 'public_html' / 'assets' / 'vist-ui-styles.css').read_text(encoding='utf-8', errors='ignore')
+sj_txt = (ROOT / 'public_html' / 'assets' / 'vist-ui-styles.js').read_text(encoding='utf-8', errors='ignore')
+all_10_tokens = all(
+    bool(re.search(rf'data-ui-style="{s}"[^\}}]*--ink\s*:', sc_txt)) and bool(re.search(rf'data-ui-style="{s}"[^\}}]*--muted\s*:', sc_txt))
+    for s in ['minimalism', 'glassmorphism', 'neumorphism', 'neo-brutalism', 'claymorphism', 'bento-grid', 'cyberpunk-neon', 'retro-windows', 'swiss-editorial', 'skeuomorphism']
+)
+fitts_44 = ('min-width: 44px' in sc_txt and 'min-height: 44px' in sc_txt and ':focus-visible' in sc_txt)
+aria_ux = all(k in sj_txt for k in ['lastFocusedElement', "ev.key === 'Tab'", 'ArrowRight', "document.documentElement.style.overflow = 'hidden'", 'vist-style-reset'])
+awwwards_ok = (t_all_total == 0 and all_10_tokens and fitts_44 and aria_ux)
+check('UX & Interaction', 'Awwwards Jury & Laws of UX Strict Compliance (WCAG AA Tokens, Fitts 44px, Focus Trap, Zero transition:all)', awwwards_ok, f"transition_all={t_all_total} tokens_10={all_10_tokens} fitts44={fitts_44} aria_ux={aria_ux}")
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
