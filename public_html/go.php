@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
+require_once dirname(__DIR__) . '/app_core/editorial_commerce.php';
 boot_security();
 
 header('X-Robots-Tag: noindex, nofollow, noarchive');
@@ -35,5 +36,6 @@ if ($target === null) {
 }
 
 $pdo->prepare('UPDATE affiliate_offers SET clicks_count = clicks_count + 1 WHERE id = ?')->execute([(int)$row['id']]);
+ec_log_click_event($pdo, (int)$row['id'], $_GET);
 header('Location: ' . $target, true, 302);
 exit;

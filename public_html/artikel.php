@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app_core/security.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/editorial_trends.php';
+require_once dirname(__DIR__) . '/app_core/editorial_commerce.php';
 
 boot_security();
 $pdo = db();
@@ -200,6 +201,7 @@ body.art-fireworks-mode .section-head .section-sub{color:rgba(226,232,240,.84)}
             </nav>
           <?php endif; ?>
 
+          <?= ec_render_article_disclosure($lang) ?>
           <div class="editorial-pro-body">
             <?php $h2Idx = 0; foreach ($paragraphs as $para): ?>
               <?php if (str_starts_with($para, '### ')): ?>
@@ -214,6 +216,8 @@ body.art-fireworks-mode .section-head .section-sub{color:rgba(226,232,240,.84)}
             <?php endforeach; ?>
           </div>
         </div>
+
+        <?= ec_render_article_commerce($pdo, $article, $lang) ?>
 
         <div class="art-social-dock" id="artSocialDock"
              data-card-key="<?= e($cardKey) ?>"
@@ -655,6 +659,41 @@ body.art-fireworks-mode .section-head .section-sub{color:rgba(226,232,240,.84)}
       loadSummary();
       loadComments(1);
       apiPost({ action: 'track_view' }).catch(function(){});
+      (function(){
+        var artSlug = <?= json_encode((string)($article['slug'] ?? '')) ?>;
+        if (!artSlug || !navigator.sendBeacon) return;
+        var startedAt = Date.now();
+        var maxScroll = 0;
+        var sent = false;
+        var visitKey = 'vist_ec_seen_' + artSlug;
+        var isReturning = false;
+        try {
+          isReturning = localStorage.getItem(visitKey) === '1';
+          localStorage.setItem(visitKey, '1');
+        } catch (e) {}
+        function trackScroll(){
+          var h = document.documentElement;
+          var maxY = Math.max(1, h.scrollHeight - window.innerHeight);
+          var pct = Math.min(100, Math.max(0, Math.round((window.scrollY / maxY) * 100)));
+          if (pct > maxScroll) maxScroll = pct;
+        }
+        window.addEventListener('scroll', trackScroll, { passive: true });
+        function flushTelemetry(){
+          if (sent) return;
+          sent = true;
+          trackScroll();
+          var sec = Math.min(1800, Math.max(1, Math.round((Date.now() - startedAt) / 1000)));
+          var payload = JSON.stringify({
+            slug: artSlug,
+            read_seconds: sec,
+            max_scroll_pct: maxScroll,
+            is_returning: isReturning
+          });
+          navigator.sendBeacon('/api_article_telemetry.php', new Blob([payload], { type: 'application/json' }));
+        }
+        window.addEventListener('pagehide', flushTelemetry);
+        document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') flushTelemetry(); });
+      })();
     })();
     </script>
 

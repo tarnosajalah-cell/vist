@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
+require_once dirname(__DIR__) . '/app_core/editorial_commerce.php';
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
 require_once dirname(__DIR__) . '/app_core/inquiries.php';
@@ -109,7 +110,7 @@ $pdo = db();
 ensure_property_plan_columns($pdo);
 $flashOk = '';
 $flashErr = '';
-$allowedTabs = ['overview', 'properti', 'olahraga', 'laundry', 'konten', 'interaksi', 'analitik', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
+$allowedTabs = ['overview', 'properti', 'olahraga', 'laundry', 'konten', 'interaksi', 'analitik', 'pantau-artikel', 'partner', 'pengguna', 'laporan', 'keamanan', 'sistem'];
 $cmsFormErrors = [];
 $cmsFormData = [];
 $tab = sanitize_url_slug((string)($_GET['tab'] ?? 'overview'));
@@ -144,6 +145,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         log_security_event((int)$admin['id'], 'admin_gemini_copy', 'mode=' . ($aiRes['mode'] ?? 'err'));
         echo json_encode($aiRes, JSON_UNESCAPED_UNICODE);
         exit;
+    }
+    if ($act === 'add_affiliate_conversion') {
+        ec_require_platform_owner();
+        ec_ensure_tables($pdo);
+        $convMerchant = trim((string)($_POST['merchant_name'] ?? ''));
+        $convCat = trim((string)($_POST['category'] ?? 'travel'));
+        $convArt = preg_replace('/[^a-z0-9-]/', '', strtolower(trim((string)($_POST['article_slug'] ?? '')))) ?? '';
+        $convCountry = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string)($_POST['country_code'] ?? 'ID')) ?: 'ID', 0, 2));
+        $convOrderVal = max(0, (int)($_POST['order_value_idr'] ?? 0));
+        $convEst = max(0, (int)($_POST['estimated_commission_idr'] ?? 0));
+        $convConf = max(0, (int)($_POST['confirmed_commission_idr'] ?? 0));
+        $convStatus = in_array((string)($_POST['status'] ?? 'pending'), ['pending', 'confirmed', 'reversed'], true) ? (string)$_POST['status'] : 'pending';
+        $convRef = substr(trim((string)($_POST['merchant_ref'] ?? '')), 0, 120);
+        $convDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_POST['event_date'] ?? '')) ? (string)$_POST['event_date'] : gmdate('Y-m-d');
+        if ($convMerchant !== '') {
+            $stmtConv = $pdo->prepare('INSERT INTO affiliate_conversions (offer_id, article_slug, merchant_name, category, country_code, order_value_idr, estimated_commission_idr, confirmed_commission_idr, status, merchant_ref, event_date, reconciled_at) VALUES (0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $stmtConv->execute([
+                $convArt,
+                substr($convMerchant, 0, 120),
+                substr($convCat, 0, 60),
+                $convCountry,
+                $convOrderVal,
+                $convEst,
+                $convConf,
+                $convStatus,
+                $convRef,
+                $convDate,
+                $convStatus === 'confirmed' ? gmdate('Y-m-d H:i:s') : null,
+            ]);
+            log_security_event((int)$admin['id'], 'admin_reconcile_affiliate', $convMerchant . ':' . $convStatus);
+            $flashOk = 'Catatan konversi dan rekonsiliasi komisi berhasil disimpan.';
+        }
     }
     if ($act === 'add_affiliate') {
         $validUrl = validate_affiliate_url((string)($_POST['affiliate_url'] ?? ''));
@@ -927,6 +960,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     <a class="adm-nav-item <?= $tab === 'konten' ? 'active' : '' ?>"<?= $tab === 'konten' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=konten"><span>Konten (CMS)</span><span class="adm-nav-badge"><?= $kpiCms ?></span></a>
     <a class="adm-nav-item <?= $tab === 'interaksi' ? 'active' : '' ?>"<?= $tab === 'interaksi' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=interaksi"><span>Interaksi &amp; Komentar</span><span class="adm-nav-badge"><?= $kpiInteraksiComments ?></span></a>
     <a class="adm-nav-item <?= $tab === 'analitik' ? 'active' : '' ?>"<?= $tab === 'analitik' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=analitik"><span>Statistik & Destinasi</span><span class="adm-nav-badge"><?= $kpiLocations ?></span></a>
+    <a class="adm-nav-item <?= $tab === 'pantau-artikel' ? 'active' : '' ?>"<?= $tab === 'pantau-artikel' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=pantau-artikel">Pantau Artikel (Owner)</a>
     <a class="adm-nav-item <?= $tab === 'partner' ? 'active' : '' ?>"<?= $tab === 'partner' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=partner"><span>Partner & AI</span><span class="adm-nav-badge"><?= $kpiAffiliates ?></span></a>
     <a class="adm-nav-item <?= $tab === 'pengguna' ? 'active' : '' ?>"<?= $tab === 'pengguna' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=pengguna"><span>Pemilik</span><span class="adm-nav-badge"><?= $kpiUsers ?></span></a>
     <a class="adm-nav-item <?= $tab === 'laporan' ? 'active' : '' ?>"<?= $tab === 'laporan' ? ' aria-current="page"' : '' ?> href="<?= e($adminPath) ?>?tab=laporan"><span>Laporan & Legal</span><span class="adm-nav-badge"><?= $kpiReports ?></span></a>
@@ -2295,6 +2329,102 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
       </section>
 
+    <?php elseif ($tab === 'pantau-artikel'): ?>
+      <?php
+        ec_require_platform_owner();
+        $ecDays = in_array((int)($_GET['ec_days'] ?? 30), [7, 30, 90, 180], true) ? (int)$_GET['ec_days'] : 30;
+        $ecSummary = ec_admin_analytics_summary($pdo, ['days' => $ecDays]);
+      ?>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <span class="pill pill-ok" style="margin-bottom:6px;">Khusus Owner · 2FA Terverifikasi</span>
+          <h1 class="section-title">Dashboard Pantau Artikel &amp; Editorial Commerce</h1>
+          <p class="section-sub">Akses eksklusif pemilik platform VIST untuk memantau performa baca ala Medium, klik afiliasi, CTR, RPM, serta rekonsiliasi komisi estimasi vs terkonfirmasi.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <?php foreach ([7, 30, 90] as $dOpt): ?>
+            <a class="btn btn-sm <?= $ecDays === $dOpt ? 'btn-primary' : '' ?>" href="<?= e($adminPath) ?>?tab=pantau-artikel&amp;ec_days=<?= $dOpt ?>"><?= $dOpt ?> Hari</a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+
+      <section class="panel" style="margin-bottom:20px;">
+        <div class="grid-4" style="margin-bottom:12px;">
+          <div class="card" style="padding:14px;"><div class="stat-label">Total Views / Unik</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['total_views'], 0, ',', '.') ?> / <?= number_format((int)$ecSummary['unique_visitors'], 0, ',', '.') ?></div></div>
+          <div class="card" style="padding:14px;"><div class="stat-label">Reads &amp; Rasio Baca</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['total_reads'], 0, ',', '.') ?> (<?= e((string)$ecSummary['read_ratio_pct']) ?>%)</div></div>
+          <div class="card" style="padding:14px;"><div class="stat-label">Rata-Rata Baca &amp; Scroll</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= (int)$ecSummary['avg_read_seconds'] ?> dtk · <?= (int)$ecSummary['avg_scroll_pct'] ?>%</div></div>
+          <div class="card" style="padding:14px;"><div class="stat-label">Pembaca Kembali</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['returning_visitors'], 0, ',', '.') ?></div></div>
+        </div>
+        <div class="grid-4">
+          <div class="card" style="padding:14px;"><div class="stat-label">Komisi Terkonfirmasi (Aktual)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['confirmed_commission_idr'], 0, ',', '.') ?></div></div>
+          <div class="card" style="padding:14px;"><div class="stat-label">Estimasi Komisi (Pending)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['estimated_commission_idr'], 0, ',', '.') ?></div></div>
+          <div class="card" style="padding:14px;"><div class="stat-label">Klik Affiliate / CTR / CR</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['total_clicks'], 0, ',', '.') ?> · <?= e((string)$ecSummary['ctr_pct']) ?>% · <?= e((string)$ecSummary['conversion_rate_pct']) ?>%</div></div>
+          <div class="card" style="padding:14px;"><div class="stat-label">RPM (Komisi / 1.000 Views)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['rpm_idr'], 0, ',', '.') ?></div></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-bottom:20px;">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:10px;">Performa Per Artikel &amp; Sinyal Optimasi</h2>
+        <?php if (empty($ecSummary['top_articles'])): ?>
+          <p class="section-sub">Belum ada data telemetri baca artikel dalam <?= $ecDays ?> hari terakhir. Data akan masuk otomatis saat pembaca non-bot membuka artikel VIST.</p>
+        <?php else: ?>
+          <div class="vist-ec-table-scroll">
+            <table class="vist-ec-compare-table">
+              <thead><tr><th>Artikel</th><th>Views</th><th>Reads</th><th>Rasio Baca</th><th>Rata Baca</th><th>Scroll</th><th>Klik</th><th>CTR</th><th>Sinyal</th></tr></thead>
+              <tbody>
+                <?php foreach ($ecSummary['top_articles'] as $ra):
+                  $v = max(1, (int)$ra['views']);
+                  $rRatio = round(((int)$ra['reads_cnt'] / $v) * 100, 1);
+                  $ctr = round(((int)$ra['clicks'] / $v) * 100, 2);
+                  $sigLbl = ($v >= 100 && $ctr < 1.0) ? 'High Traffic / Low CTR' : ($rRatio >= 45 ? 'Engagement Kuat' : 'Pantau');
+                ?>
+                <tr>
+                  <td><a href="/artikel/<?= e((string)$ra['article_slug']) ?>" target="_blank" rel="noopener"><?= e((string)$ra['article_slug']) ?></a></td>
+                  <td><?= number_format((int)$ra['views'], 0, ',', '.') ?></td>
+                  <td><?= number_format((int)$ra['reads_cnt'], 0, ',', '.') ?></td>
+                  <td><?= e((string)$rRatio) ?>%</td>
+                  <td><?= (int)$ra['avg_sec'] ?> dtk</td>
+                  <td><?= (int)$ra['avg_scroll'] ?>%</td>
+                  <td><?= number_format((int)$ra['clicks'], 0, ',', '.') ?></td>
+                  <td><?= e((string)$ctr) ?>%</td>
+                  <td><span class="pill"><?= e($sigLbl) ?></span></td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </section>
+
+      <section class="panel" style="margin-bottom:20px;">
+        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:10px;">Rekonsiliasi Komisi Merchant (Khusus Owner)</h2>
+        <form method="post" action="<?= e($adminPath) ?>?tab=pantau-artikel&amp;ec_days=<?= $ecDays ?>" style="display:grid;gap:10px;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="add_affiliate_conversion">
+          <div class="grid-3">
+            <input class="input" type="text" name="merchant_name" required placeholder="Nama Merchant (mis. Agoda, Tiket.com)">
+            <input class="input" type="text" name="category" value="travel" placeholder="Kategori (travel, hotel, oleh-oleh)">
+            <input class="input" type="text" name="article_slug" placeholder="Slug Artikel Sumber (opsional)">
+          </div>
+          <div class="grid-4">
+            <input class="input" type="number" min="0" name="order_value_idr" placeholder="Nilai Transaksi (Rp)">
+            <input class="input" type="number" min="0" name="estimated_commission_idr" placeholder="Estimasi Komisi (Rp)">
+            <input class="input" type="number" min="0" name="confirmed_commission_idr" placeholder="Komisi Terkonfirmasi (Rp)">
+            <select class="select" name="status">
+              <option value="pending">Pending (Estimasi)</option>
+              <option value="confirmed">Confirmed (Terkonfirmasi)</option>
+              <option value="reversed">Reversed (Dibatalkan)</option>
+            </select>
+          </div>
+          <div class="grid-3">
+            <input class="input" type="text" name="country_code" value="ID" maxlength="2" placeholder="Kode Negara (ID/US/SG)">
+            <input class="input" type="text" name="merchant_ref" placeholder="ID Referensi Laporan Merchant">
+            <input class="input" type="date" name="event_date" value="<?= e(gmdate('Y-m-d')) ?>">
+          </div>
+          <div><button type="submit" class="btn btn-primary btn-sm">Simpan Rekonsiliasi Komisi</button></div>
+        </form>
+      </section>
+
     <?php elseif ($tab === 'partner'): ?>
       <?php $hasGeminiKey = trim((string)($cfg['gemini_api_key'] ?? '')) !== ''; ?>
       <div class="section-head" style="margin-bottom:16px;">
@@ -2304,6 +2434,58 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
         </div>
         <span class="pill <?= $hasGeminiKey ? 'pill-ok' : '' ?>">Gemini AI: <?= $hasGeminiKey ? 'Aktif' : 'Draft Otomatis Aktif' ?></span>
       </div>
+
+      <?php
+        $ecDays = in_array((int)($_GET['ec_days'] ?? 30), [7, 30, 90, 180], true) ? (int)$_GET['ec_days'] : 30;
+        $ecSummary = ec_is_platform_owner($adminUser ?? null) ? ec_admin_analytics_summary($pdo, ['days' => $ecDays]) : ['confirmed_commission_idr'=>0,'estimated_commission_idr'=>0,'total_views'=>0,'total_reads'=>0,'read_ratio_pct'=>0,'total_clicks'=>0,'ctr_pct'=>0,'rpm_idr'=>0];
+      ?>
+      <section class="panel" style="margin-bottom:20px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+          <div>
+            <h2 class="section-title" style="font-size:1.1rem;margin:0;">Analitik Editorial Commerce &amp; Rekonsiliasi Komisi</h2>
+            <p class="section-sub" style="margin:4px 0 0;">Memisahkan angka estimasi (pending) dan komisi terkonfirmasi (aktual) dengan filter bot otomatis.</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <?php foreach ([7, 30, 90] as $dOpt): ?>
+              <a class="btn btn-sm <?= $ecDays === $dOpt ? 'btn-primary' : '' ?>" href="<?= e($adminPath) ?>?tab=partner&amp;ec_days=<?= $dOpt ?>"><?= $dOpt ?> Hari</a>
+            <?php endforeach; ?>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-bottom:14px;">
+          <div class="card" style="padding:12px;"><div class="stat-label">Komisi Terkonfirmasi (Aktual)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['confirmed_commission_idr'], 0, ',', '.') ?></div></div>
+          <div class="card" style="padding:12px;"><div class="stat-label">Estimasi Komisi (Pending)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;">Rp <?= number_format((int)$ecSummary['estimated_commission_idr'], 0, ',', '.') ?></div></div>
+          <div class="card" style="padding:12px;"><div class="stat-label">Views / Reads (Rasio Baca)</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['total_views'], 0, ',', '.') ?> / <?= number_format((int)$ecSummary['total_reads'], 0, ',', '.') ?> (<?= e((string)$ecSummary['read_ratio_pct']) ?>%)</div></div>
+          <div class="card" style="padding:12px;"><div class="stat-label">Klik Affiliate / CTR / RPM</div><div class="stat-val" style="font-variant-numeric:tabular-nums;"><?= number_format((int)$ecSummary['total_clicks'], 0, ',', '.') ?> · <?= e((string)$ecSummary['ctr_pct']) ?>% · Rp <?= number_format((int)$ecSummary['rpm_idr'], 0, ',', '.') ?></div></div>
+        </div>
+        <details class="vist-disclosure" style="margin-top:8px;">
+          <summary>Catat atau Rekonsiliasi Laporan Komisi Merchant</summary>
+          <form method="post" action="<?= e($adminPath) ?>?tab=partner&amp;ec_days=<?= $ecDays ?>" style="display:grid;gap:10px;margin-top:12px;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="add_affiliate_conversion">
+            <div class="grid-3">
+              <input class="input" type="text" name="merchant_name" required placeholder="Nama Merchant (mis. Agoda, Tiket.com)">
+              <input class="input" type="text" name="category" value="travel" placeholder="Kategori (travel, hotel, oleh-oleh)">
+              <input class="input" type="text" name="article_slug" placeholder="Slug Artikel Sumber (opsional)">
+            </div>
+            <div class="grid-4">
+              <input class="input" type="number" min="0" name="order_value_idr" placeholder="Nilai Transaksi (Rp)">
+              <input class="input" type="number" min="0" name="estimated_commission_idr" placeholder="Estimasi Komisi (Rp)">
+              <input class="input" type="number" min="0" name="confirmed_commission_idr" placeholder="Komisi Terkonfirmasi (Rp)">
+              <select class="select" name="status">
+                <option value="pending">Pending (Estimasi)</option>
+                <option value="confirmed">Confirmed (Terkonfirmasi)</option>
+                <option value="reversed">Reversed (Dibatalkan)</option>
+              </select>
+            </div>
+            <div class="grid-3">
+              <input class="input" type="text" name="country_code" value="ID" maxlength="2" placeholder="Kode Negara (ID/US/SG)">
+              <input class="input" type="text" name="merchant_ref" placeholder="ID Referensi Laporan Merchant">
+              <input class="input" type="date" name="event_date" value="<?= e(gmdate('Y-m-d')) ?>">
+            </div>
+            <div><button type="submit" class="btn btn-primary btn-sm">Simpan Rekonsiliasi Komisi</button></div>
+          </form>
+        </details>
+      </section>
 
       <section class="panel" style="margin-bottom:20px;">
         <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Tambah Kartu Partner + Teks Otomatis Gemini AI</h2>
