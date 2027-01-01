@@ -585,11 +585,7 @@ function affiliate_safe_image_path(string $raw): string {
     return '';
 }
 
-function affiliate_smart_image_for_offer(array $ao): string {
-    $own = affiliate_safe_image_path((string)($ao['image_url'] ?? ''));
-    if ($own !== '') {
-        return $own;
-    }
+function affiliate_fallback_image_for_offer(array $ao): string {
     $hay = strtolower(trim(
         (string)($ao['title'] ?? '') . ' ' .
         (string)($ao['subtitle'] ?? '') . ' ' .
@@ -621,8 +617,13 @@ function affiliate_smart_image_for_offer(array $ao): string {
         'kipas' => '/assets/dest/hunian-elektronik.webp',
         'rice cooker' => '/assets/dest/hunian-elektronik.webp',
         'elektronik' => '/assets/dest/hunian-elektronik.webp',
+        'laundry' => '/assets/laundry-dryclean-studio.webp',
+        'padel' => '/assets/sport-padel-jakarta.webp',
+        'mini soccer' => '/assets/sport-minisoccer-turf.webp',
         'jogja' => '/assets/dest/jogja-prambanan.webp',
         'yogyakarta' => '/assets/dest/jogja-prambanan.webp',
+        'uluwatu' => '/assets/hero-ubud-villa.webp',
+        'ubud' => '/assets/hero-ubud-villa.webp',
         'bali' => '/assets/dest/bali-tanah-lot.webp',
         'lombok' => '/assets/dest/lombok-gili.webp',
         'labuan bajo' => '/assets/dest/labuan-bajo.webp',
@@ -640,9 +641,20 @@ function affiliate_smart_image_for_offer(array $ao): string {
         'keperluan-hunian' => '/assets/dest/hunian-tidur.webp',
         'atraksi' => '/assets/dest/bali-tanah-lot.webp',
         'hotel' => '/assets/dest/outing-resort.webp',
-        'bus', 'pesawat', 'kereta', 'sewa-mobil' => '/assets/dest/labuan-bajo.webp',
+        'bus', 'pesawat', 'kereta', 'sewa-mobil' => '/assets/cat-rental-mpv-bali.webp',
         default => '/assets/dest/yogyakarta.webp',
     };
+}
+
+function affiliate_smart_image_for_offer(array $ao): string {
+    $own = affiliate_safe_image_path((string)($ao['image_url'] ?? ''));
+    if ($own !== '') {
+        $absPath = dirname(__DIR__) . '/public_html' . $own;
+        if (is_file($absPath) && (@filesize($absPath) ?: 0) > 100) {
+            return $own;
+        }
+    }
+    return affiliate_fallback_image_for_offer($ao);
 }
 
 function affiliate_resolve_url(string $cand, string $baseUrl): string {
@@ -1477,7 +1489,7 @@ function affiliate_fetch_photo_smart(string $url, string $titleHint = '', string
 
 function affiliate_is_poster_mode(array $ao): bool {
     $img = affiliate_smart_image_for_offer($ao);
-    if ($img === '') {
+    if ($img === '' || !str_starts_with($img, '/uploads/affiliates/')) {
         return false;
     }
     if (!empty($ao['has_image_text'])) {
@@ -1774,7 +1786,8 @@ function affiliate_clean_share_noise(string $text): string {
     $t = preg_replace('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', '', $t) ?? $t;
     $t = preg_replace('/\s{2,}/', ' ', $t) ?? $t;
     return trim($t, " 	
- .,-");
+
+ .,-");
 }
 
 function affiliate_distinct_offer_title(array $ao, string $lang = 'id'): string {
@@ -1928,11 +1941,12 @@ function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array
 
     $html = '<article class="' . $cardClass . '" data-aff-scope="' . e($geoMeta['scope']) . '" data-aff-city="' . e($geoMeta['city']) . '" data-aff-region="' . e($geoMeta['region']) . '">';
     $html .= '<a class="vist-partner-media" href="' . e($href) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($aoPartner) . '" tabindex="-1" aria-hidden="true">';
+    $aoFallbackImg = affiliate_fallback_image_for_offer($ao);
     if ($aoImg !== '') {
         if ($aoPoster) {
-            $html .= '<img class="vist-partner-poster-bg" src="' . e($aoImg) . '" alt="" loading="lazy" decoding="async" aria-hidden="true">';
+            $html .= '<img class="vist-partner-poster-bg" src="' . e($aoImg) . '" alt="" loading="lazy" decoding="async" aria-hidden="true" onerror="this.onerror=null;this.style.display=\'none\';">';
         }
-        $html .= '<img class="vist-partner-img" src="' . e($aoImg) . '" alt="' . e($aoTitle) . '" loading="lazy" decoding="async" width="640" height="400">';
+        $html .= '<img class="vist-partner-img" src="' . e($aoImg) . '" alt="' . e($aoTitle) . '" loading="lazy" decoding="async" width="640" height="400" onerror="this.onerror=null;this.src=\'' . e($aoFallbackImg) . '\';">';
     } else {
         $html .= '<div class="vist-partner-media-fallback" aria-hidden="true">' . e($monogram) . '</div>';
     }

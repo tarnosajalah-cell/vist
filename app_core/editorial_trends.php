@@ -687,24 +687,113 @@ function editorial_resolve_article_cover(array $art, array &$usedCovers = []): s
     $cat = strtolower(trim((string)($art['category_tag'] ?? 'wisata')));
     $slug = strtolower(trim((string)($art['slug'] ?? '')));
     $title = strtolower(trim((string)($art['title_id'] ?? '') . ' ' . (string)($art['trend_keyword'] ?? '')));
-    $hay = $slug . ' ' . $title;
+    $hay = $title . ' ' . $slug;
 
     $pools = [
-        'rental' => ['/assets/cat-rental-mpv-bali.webp', '/assets/cat-rental-hiace-wisata.webp', '/assets/cat-rental-motor-scooter.webp', '/assets/dest/bogor-sentul.webp'],
-        'hunian' => ['/assets/card-kos.webp', '/assets/dest/apt-bsd.webp', '/assets/dest/apt-scbd.webp', '/assets/dest/apt-kcic-bandung.webp', '/assets/dest/apt-kuningan.webp', '/assets/card-homestay.webp'],
-        'kuliner' => ['/assets/cat-oleholeh-kopi-batik.webp', '/assets/cat-oleholeh-bakpia.webp', '/assets/cat-oleholeh-kue-tradisional.webp'],
-        'wisata' => ['/assets/dest/bali.webp', '/assets/dest/bromo.webp', '/assets/dest/danau-toba.webp', '/assets/dest/bali-nusa-penida.webp', '/assets/dest/bogor-kebun-raya.webp', '/assets/dest/belitung.webp', '/assets/dest/banyuwangi.webp', '/assets/dest/bali-tanah-lot.webp', '/assets/dest/banda-neira.webp'],
-        'tips' => ['/assets/dest/bogor-sentul.webp', '/assets/card-homestay.webp', '/assets/dest/bali-tanah-lot.webp', '/assets/dest/banyuwangi.webp', '/assets/dest/belitung.webp'],
+        'laundry' => [
+            '/assets/laundry-dryclean-studio.webp',
+            '/assets/laundry-folded-linen.webp',
+            '/assets/laundry-wash-machines.webp',
+            '/assets/laundry-courier-delivery.webp',
+            '/assets/laundry-sneaker-spa.webp',
+        ],
+        'olahraga' => [
+            '/assets/sport-padel-jakarta.webp',
+            '/assets/sport-minisoccer-turf.webp',
+            '/assets/sport-padel-indoor-bsd.webp',
+            '/assets/sport-padel-bali.webp',
+            '/assets/sport-badminton-hall.webp',
+            '/assets/sport-tennis-bali.webp',
+            '/assets/sport-bouldering-gym.webp',
+        ],
+        'rental_mobil' => [
+            '/assets/cat-rental-mpv-bali.webp',
+            '/assets/cat-rental-hiace-wisata.webp',
+            '/assets/dest/bogor-sentul.webp',
+        ],
+        'rental_motor' => [
+            '/assets/cat-rental-motor-scooter.webp',
+        ],
+        'hunian' => [
+            '/assets/card-kos.webp',
+            '/assets/dest/apt-scbd.webp',
+            '/assets/dest/apt-bsd.webp',
+            '/assets/dest/apt-kcic-bandung.webp',
+            '/assets/dest/apt-kuningan.webp',
+            '/assets/card-homestay.webp',
+            '/assets/dest/apt-dukuh-atas.webp',
+            '/assets/dest/apt-tunjungan.webp',
+            '/assets/dest/kos-ugm.webp',
+            '/assets/dest/kos-ui.webp',
+        ],
+        'kuliner' => [
+            '/assets/cat-oleholeh-kopi-batik.webp',
+            '/assets/cat-oleholeh-bakpia.webp',
+            '/assets/cat-oleholeh-kue-tradisional.webp',
+            '/assets/dest/kuliner-kopi-nusantara.webp',
+            '/assets/dest/kuliner-bakpia.webp',
+            '/assets/dest/oleh-batik.webp',
+            '/assets/dest/kuliner-pie-susu.webp',
+            '/assets/dest/kuliner-bika-ambon.webp',
+        ],
+        'wisata' => [
+            '/assets/dest/bali.webp',
+            '/assets/dest/bromo.webp',
+            '/assets/dest/yogyakarta.webp',
+            '/assets/dest/bali-nusa-penida.webp',
+            '/assets/dest/danau-toba.webp',
+            '/assets/dest/bogor-kebun-raya.webp',
+            '/assets/dest/belitung.webp',
+            '/assets/dest/banyuwangi.webp',
+            '/assets/dest/bali-tanah-lot.webp',
+            '/assets/dest/banda-neira.webp',
+            '/assets/dest/labuan-bajo.webp',
+            '/assets/dest/raja-ampat.webp',
+        ],
+        'tips' => [
+            '/assets/dest/bogor-sentul.webp',
+            '/assets/card-homestay.webp',
+            '/assets/dest/bali-tanah-lot.webp',
+            '/assets/dest/banyuwangi.webp',
+            '/assets/dest/belitung.webp',
+        ],
     ];
 
-    $chosenPool = $pools[$cat] ?? $pools['wisata'];
-    if (preg_match('/(road\s*trip|rental|mobil|kendaraan|roda|motor)/i', $hay)) {
-        $chosenPool = $pools['rental'];
-    } elseif (preg_match('/(oleh-?oleh|kopi|bakpia|kuliner|batik|wastra)/i', $hay)) {
+    $chosenPool = $pools['wisata'];
+    // 1. Respect explicit vertical categories first (prevents slug keywords from hijacking category)
+    if ($cat === 'laundry' || preg_match('/\b(laundry|setrika|dry\s*clean|cuci\s*pakaian|usia\s*pakaian)\b/i', $title)) {
+        $chosenPool = $pools['laundry'];
+    } elseif ($cat === 'olahraga' || preg_match('/\b(padel|mini\s*soccer|olahraga\s*urban|badminton|tenis|futsal|lapangan)\b/i', $title)) {
+        $chosenPool = $pools['olahraga'];
+    } elseif ($cat === 'kuliner' || preg_match('/\b(oleh-?oleh|kopi|bakpia|kuliner|batik|wastra)\b/i', $title)) {
         $chosenPool = $pools['kuliner'];
-    } elseif (preg_match('/(kos|apartemen|hunian|kontrakan|pindah\s*kos)/i', $hay)) {
+    } elseif ($cat === 'rental' || preg_match('/\b(road\s*trip|sewa\s*mobil|rental\s*mobil|lepas\s*kunci|pengemudi|supir|roda|sewa\s*motor|skuter)\b/i', $title)) {
+        if (preg_match('/\b(motor|skuter|scooter|vespa)\b/i', $title) && !preg_match('/\b(mobil|hiace|mpv|pengemudi|supir|keluarga)\b/i', $title)) {
+            $chosenPool = $pools['rental_motor'];
+        } else {
+            $chosenPool = $pools['rental_mobil'];
+        }
+    } elseif ($cat === 'hunian' || preg_match('/\b(kos|apartemen|hunian|kontrakan|pindah\s*kos|ruang\s*hidup)\b/i', $title)) {
         $chosenPool = $pools['hunian'];
-    } elseif (preg_match('/(tahun\s*baru|new\s*year|kembang\s*api)/i', $hay) && empty($usedCovers['/assets/artikel-tahun-baru-fireworks.webp'])) {
+    } elseif (preg_match('/\b(desa\s*wisata|pancoh|yogyakarta|jogja|sleman|malioboro|prambanan)\b/i', $hay)) {
+        $chosenPool = ['/assets/dest/pancoh-sleman.webp', '/assets/dest/yogyakarta.webp', '/assets/dest/jogja-prambanan.webp', '/assets/dest/bali.webp'];
+    } elseif (preg_match('/\b(bali|ubud|uluwatu|nusa\s*penida|tanah\s*lot)\b/i', $hay)) {
+        $chosenPool = ['/assets/dest/bali.webp', '/assets/hero-ubud-villa.webp', '/assets/dest/bali-tanah-lot.webp', '/assets/dest/bali-nusa-penida.webp'];
+    } elseif (preg_match('/\b(bromo|malang|batu)\b/i', $hay)) {
+        $chosenPool = ['/assets/dest/bromo.webp', '/assets/dest/banyuwangi.webp'];
+    } elseif (preg_match('/\b(lombok|gili)\b/i', $hay)) {
+        $chosenPool = ['/assets/dest/lombok.webp', '/assets/dest/lombok-gili.webp'];
+    } elseif (preg_match('/\b(labuan\s*bajo|komodo)\b/i', $hay)) {
+        $chosenPool = ['/assets/dest/labuan-bajo.webp'];
+    } elseif (preg_match('/\b(raja\s*ampat|papua)\b/i', $hay)) {
+        $chosenPool = ['/assets/dest/raja-ampat.webp'];
+    } elseif (preg_match('/\b(danau\s*toba|toba|samosir)\b/i', $hay)) {
+        $chosenPool = ['/assets/dest/danau-toba.webp'];
+    } elseif (isset($pools[$cat])) {
+        $chosenPool = $pools[$cat];
+    }
+
+    if (preg_match('/(tahun\s*baru|new\s*year|kembang\s*api)/i', $title) && empty($usedCovers['/assets/artikel-tahun-baru-fireworks.webp']) && $cat === 'wisata') {
         $chosenPool = array_merge(['/assets/artikel-tahun-baru-fireworks.webp'], $chosenPool);
     }
 

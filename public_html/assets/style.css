@@ -24,6 +24,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .cms-announce-bar{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
 .cms-announce-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:#F0FDFA;border:1px solid #99F6E4;color:#115E59;font-size:.9rem}
 .cms-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cms-card{display:flex;flex-direction:column;overflow:hidden;padding:0}
 .cms-card-media{aspect-ratio:16/9;overflow:hidden;background:#F1F5F9}
 .cms-card-media img{width:100%;height:100%;object-fit:cover;display:block}

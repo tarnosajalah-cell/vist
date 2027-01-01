@@ -169,6 +169,9 @@ for php_f in list((ROOT / 'app_core').glob('*.php')) + list((ROOT / 'public_html
             missing_assets.append(f"{php_f.name}:{m_a}")
 check('Performance & CWV', 'Zero Broken Static /assets/*.webp References Across Codebase', len(missing_assets) == 0, 'All static .webp references verified on disk' if not missing_assets else 'Missing: ' + ', '.join(missing_assets[:5]))
 
+style_css_50 = (ROOT / 'public_html/assets/style.css').read_text(encoding='utf-8')
+check('Performance & CWV', 'Affiliate On-Disk Image Fallback, Topic-Accurate Covers & 2-Col CSS Cache-Bust', 'function affiliate_fallback_image_for_offer(' in aff_php and 'is_file($absPath)' in aff_php and "!str_starts_with($img, '/uploads/affiliates/')" in aff_php and 'onerror="this.onerror=null;this.src=' in aff_php and "'laundry' =>" in et_php and "'olahraga' =>" in et_php and "'rental_mobil' =>" in et_php and 'pancoh-sleman.webp' in et_php and '.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}' in style_css_50 and '/assets/style.css?v=126' in seo_trust and '/assets/vist-awwwards.css?v=9' in seo_trust, 'Affiliate upload is_file()+onerror fallback, topic/location article cover pools, and cache-busted 2-col grid CSS verified')
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")
