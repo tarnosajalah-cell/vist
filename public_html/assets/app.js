@@ -1285,12 +1285,25 @@ card.classList.add('hidden');
 return;
 }
 totalMatch++;
-const shouldHide = currentFilter === 'all' && !expanded && shown >= 5;
+const shouldHide = currentFilter === 'all' && !expanded && shown >= 6;
 card.classList.toggle('hidden', shouldHide);
 if (!shouldHide) shown++;
 });
+let emptyEl = document.getElementById('destEmptyState');
+if (totalMatch === 0) {
+if (!emptyEl) {
+emptyEl = document.createElement('p');
+emptyEl.id = 'destEmptyState';
+emptyEl.className = 'section-sub';
+emptyEl.style.gridColumn = '1 / -1';
+emptyEl.textContent = (document.documentElement.lang || 'id').startsWith('en') ? 'No destinations matched this region filter.' : 'Belum ada destinasi pada kategori wilayah ini.';
+grid.appendChild(emptyEl);
+}
+} else if (emptyEl) {
+emptyEl.remove();
+}
 if (moreWrap) {
-moreWrap.classList.toggle('hidden', !(currentFilter === 'all' && !expanded && totalMatch > 5));
+moreWrap.classList.toggle('hidden', !(currentFilter === 'all' && !expanded && totalMatch > 6));
 }
 }
 btns.forEach((btn) => {
@@ -2658,6 +2671,7 @@ selectRegion(el.getAttribute('data-arch-id'));
           const uLat = pos.coords.latitude;
           const uLon = pos.coords.longitude;
           const sortedCount = sortVistDestinations(uLat, uLon);
+        if (typeof window.vistApplyPartnerGeo === "function") window.vistApplyPartnerGeo(uLat, uLon);
           statusEl.textContent = isEn
             ? 'Sorted ' + sortedCount + ' VIST destinations by distance. Scanning nearby spots within ' + radiusKm + ' km...'
             : sortedCount + ' destinasi VIST sudah diurutkan dari yang terdekat. Memindai wisata sekitar radius ' + radiusKm + ' km...';
@@ -3986,5 +4000,105 @@ selectRegion(el.getAttribute('data-arch-id'));
         waBtn.setAttribute('href', url.toString());
       } catch (e) {}
     });
+  });
+})();
+
+(() => {
+  const VIST_GEO_REGIONS = [
+    { city: 'Tangerang', region: 'banten', lat: -6.1783, lon: 106.6319, maxKm: 55 },
+    { city: 'Jakarta', region: 'jakarta', lat: -6.2088, lon: 106.8456, maxKm: 45 },
+    { city: 'Bogor', region: 'jawa-barat', lat: -6.5971, lon: 106.8060, maxKm: 55 },
+    { city: 'Bandung', region: 'jawa-barat', lat: -6.9175, lon: 107.6191, maxKm: 95 },
+    { city: 'Yogyakarta', region: 'diy-jateng', lat: -7.7956, lon: 110.3695, maxKm: 130 },
+    { city: 'Surabaya', region: 'jawa-timur', lat: -7.2575, lon: 112.7521, maxKm: 160 },
+    { city: 'Bali', region: 'bali', lat: -8.4095, lon: 115.1889, maxKm: 95 },
+    { city: 'Lombok', region: 'ntb-ntt', lat: -8.6500, lon: 116.3249, maxKm: 130 },
+    { city: 'Medan', region: 'sumatra', lat: 3.5952, lon: 98.6722, maxKm: 250 },
+    { city: 'Makassar', region: 'sulawesi', lat: -5.1477, lon: 119.4327, maxKm: 250 },
+    { city: 'Balikpapan', region: 'kalimantan', lat: -1.2379, lon: 116.8529, maxKm: 250 }
+  ];
+
+  const distKm = (lat1, lon1, lat2, lon2) => {
+    const r = (d) => (d * Math.PI) / 180;
+    const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+    return 12742 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+
+  const resolveRegionFromCoord = (lat, lon) => {
+    let best = null;
+    for (const reg of VIST_GEO_REGIONS) {
+      const km = distKm(lat, lon, reg.lat, reg.lon);
+      if (km <= reg.maxKm && (!best || km < best.km)) {
+        best = { city: reg.city, region: reg.region, km };
+      }
+    }
+    return best;
+  };
+
+  const applyPartnerGeoFilter = (detected) => {
+    if (!detected || !detected.region) return;
+    const rails = document.querySelectorAll('[data-geo-filter="1"]');
+    if (!rails.length) return;
+    const isEn = (document.documentElement.getAttribute('lang') || 'id').toLowerCase().startsWith('en');
+    rails.forEach((rail) => {
+      if ((rail.getAttribute('data-active-city') || '').trim() !== '') return;
+      const cards = Array.from(rail.querySelectorAll('.vist-partner-card'));
+      if (!cards.length) return;
+      let shown = 0;
+      cards.forEach((card) => {
+        const scope = (card.getAttribute('data-aff-scope') || 'national').toLowerCase();
+        const region = (card.getAttribute('data-aff-region') || '').toLowerCase();
+        const keep = scope === 'national' || region === detected.region;
+        card.hidden = !keep;
+        if (keep) shown += 1;
+      });
+      const sec = rail.closest('#penginapanPartnerSection');
+      if (sec && shown === 0) {
+        sec.hidden = true;
+      }
+      const existingEmpty = rail.parentElement ? rail.parentElement.querySelector('.vist-partner-geo-empty') : null;
+      if (existingEmpty) existingEmpty.remove();
+      if (!sec && shown === 0 && rail.parentElement) {
+        const note = document.createElement('p');
+        note.className = 'vist-partner-geo-empty section-sub';
+        note.style.marginTop = '8px';
+        note.textContent = isEn
+          ? ('No local partner offers are active for ' + detected.city + ' yet. Showing zero out-of-area ads to keep recommendations relevant.')
+          : ('Belum ada promo partner lokal aktif untuk area ' + detected.city + '. Penawaran dari provinsi lain disembunyikan agar rekomendasi tetap relevan.');
+        rail.parentElement.appendChild(note);
+      }
+    });
+    const hint = document.getElementById('partnerGeoHint');
+    if (hint) {
+      hint.textContent = isEn
+        ? ('Compact partner recommendations matched for ' + detected.city + ' & nationwide services.')
+        : ('Rekomendasi partner ringkas khusus area ' + detected.city + ' dan layanan nasional.');
+    }
+  };
+
+  window.vistApplyPartnerGeo = (lat, lon) => {
+    const det = resolveRegionFromCoord(lat, lon);
+    if (det) {
+      try { sessionStorage.setItem('vist_geo_region_v1', JSON.stringify(det)); } catch (_) {}
+      applyPartnerGeoFilter(det);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('vist_geo_region_v1') || 'null');
+      if (cached && cached.region) applyPartnerGeoFilter(cached);
+    } catch (_) {}
+    if (navigator.permissions && navigator.permissions.query && navigator.geolocation) {
+      navigator.permissions.query({ name: 'geolocation' }).then((st) => {
+        if (st.state === 'granted') {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => window.vistApplyPartnerGeo(pos.coords.latitude, pos.coords.longitude),
+            () => {},
+            { maximumAge: 600000, timeout: 3500 }
+          );
+        }
+      }).catch(() => {});
+    }
   });
 })();

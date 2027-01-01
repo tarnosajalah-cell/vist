@@ -129,8 +129,12 @@ if ($q !== '') {
     array_push($params, $like, $like, $like, $like, $like);
 }
 if ($cat !== '') {
-    $where[] = 'p.category = ?';
-    $params[] = $cat;
+    if ($cat === 'penginapan') {
+        $where[] = "p.category IN ('penginapan', 'homestay')";
+    } else {
+        $where[] = 'p.category = ?';
+        $params[] = $cat;
+    }
 }
 if ($citySlug !== '') {
     $where[] = 'p.city_slug = ?';
@@ -755,7 +759,7 @@ $schemas = [
           <p class="section-sub"><?= $lang === 'en' ? 'Handpicked stays and promos from our team.' : 'Unit dan promo pilihan langsung dari tim VIST.' ?></p>
         </div>
       </div>
-      <div class="cms-card-grid">
+      <div class="cms-card-grid<?= count($cmsCurated) === 2 ? ' is-2col' : '' ?>">
         <?php foreach ($cmsCurated as $cc): ?>
           <article class="card cms-card">
             <?php if (!empty($cc['image_path'])): ?>
@@ -769,6 +773,8 @@ $schemas = [
               <?php if (!empty($cc['subtitle'])): ?><p><?= e((string)$cc['subtitle']) ?></p><?php endif; ?>
               <?php if (!empty($cc['cta_url']) && !empty($cc['cta_label'])): ?>
                 <a class="btn btn-sm" href="<?= e((string)$cc['cta_url']) ?>"><?= e((string)$cc['cta_label']) ?></a>
+              <?php else: ?>
+                <a class="btn btn-sm" href="/#partnerHub"><?= $lang === 'en' ? 'Explore Selection →' : 'Jelajahi Pilihan →' ?></a>
               <?php endif; ?>
             </div>
           </article>
@@ -1192,16 +1198,8 @@ $schemas = [
         $txt = strtolower((string)($ao['title'] ?? '') . ' ' . (string)($ao['subtitle'] ?? '') . ' ' . (string)($ao['badge_text'] ?? ''));
         return $c === 'hotel' || str_contains($c, 'hotel') || str_contains($txt, 'hotel') || str_contains($txt, 'glamping') || str_contains($txt, 'resort') || str_contains($txt, 'villa') || str_contains($txt, 'penginapan');
     }));
+    $hotelPartnerOffers = affiliate_filter_for_context($hotelPartnerOffers, (string)$activeCityName, !empty($activeCityName), 4);
     if (!empty($hotelPartnerOffers)):
-      if (!empty($activeCityName)) {
-          $cityNeedle = strtolower((string)$activeCityName);
-          usort($hotelPartnerOffers, static function (array $a, array $b) use ($cityNeedle): int {
-              $aHit = str_contains(strtolower((string)($a['title'] ?? '') . ' ' . (string)($a['target_city'] ?? '') . ' ' . (string)($a['subtitle'] ?? '')), $cityNeedle) ? 1 : 0;
-              $bHit = str_contains(strtolower((string)($b['title'] ?? '') . ' ' . (string)($b['target_city'] ?? '') . ' ' . (string)($b['subtitle'] ?? '')), $cityNeedle) ? 1 : 0;
-              return $bHit <=> $aHit;
-          });
-      }
-      $hotelPartnerOffers = array_slice($hotelPartnerOffers, 0, 6);
   ?>
   <section class="section reveal vist-cat-partner-section" id="penginapanPartnerSection" aria-labelledby="penginapanPartnerHeading">
     <div class="section-head" style="margin-bottom:14px;">
@@ -1219,7 +1217,7 @@ $schemas = [
         </p>
       </div>
     </div>
-    <div class="vist-partner-grid<?= count($hotelPartnerOffers) === 1 ? ' is-single' : '' ?>">
+    <div class="vist-partner-grid vist-partner-rail<?= count($hotelPartnerOffers) === 1 ? ' is-single' : '' ?>" data-geo-filter="1" data-active-city="<?= e($activeCityName) ?>">
       <?php foreach ($hotelPartnerOffers as $idxHp => $hp):
         $hpCard = affiliate_render_marketplace_card($hp, $lang, ['is_popular' => ($idxHp === 0 && (int)($hp['clicks_count'] ?? 0) > 0)]);
         $qHp = http_build_query([
@@ -1431,7 +1429,7 @@ $destShowAllLabel = match ($cat) {
           $k = strtolower((string)($x['photo'] ?? $x['city_slug'] ?? ''));
           return $k === '' || empty($storyShownSlugs[$k]);
       }));
-      $destDisplay = count($destFresh) >= 4 ? array_slice($destFresh, 0, 6) : array_slice($recPack['items'], 0, 6);
+      $destDisplay = $recPack['items'];
       foreach ($destDisplay as $dIdx => $sp):
         $osmUrl = 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$sp['lat']) . '&mlon=' . rawurlencode((string)$sp['lon']) . '#map=15/' . rawurlencode((string)$sp['lat']) . '/' . rawurlencode((string)$sp['lon']);
         $stayHref = '/?cat=' . rawurlencode((string)$recPack['target_cat']) . '&city_slug=' . rawurlencode((string)$sp['city_slug']);
@@ -1446,7 +1444,7 @@ $destShowAllLabel = match ($cat) {
         }
         $hasMultiSlide = count($destSlides) > 1;
       ?>
-      <article class="guide-card dest-card" data-region="<?= e($sp['region']) ?>" data-lat="<?= e((string)$sp['lat']) ?>" data-lon="<?= e((string)$sp['lon']) ?>" data-name="<?= e((string)$sp['name']) ?>" data-city="<?= e((string)$sp['city']) ?>" data-province="<?= e((string)$sp['province']) ?>" data-photo="/assets/dest/<?= e($photoSlug) ?>.webp" data-stay-href="<?= e($stayHref) ?>">
+      <article class="guide-card dest-card<?= $dIdx >= 6 ? ' hidden' : '' ?>" data-region="<?= e($sp['region']) ?>" data-lat="<?= e((string)$sp['lat']) ?>" data-lon="<?= e((string)$sp['lon']) ?>" data-name="<?= e((string)$sp['name']) ?>" data-city="<?= e((string)$sp['city']) ?>" data-province="<?= e((string)$sp['province']) ?>" data-photo="/assets/dest/<?= e($photoSlug) ?>.webp" data-stay-href="<?= e($stayHref) ?>">
         <div class="dest-media<?= $hasMultiSlide ? ' dest-slider' : '' ?>"<?= $hasMultiSlide ? ' data-dest-slider data-slide-count="' . count($destSlides) . '" role="region" aria-roledescription="carousel" aria-label="' . e($sp['name']) . '" tabindex="0"' : '' ?>>
           <?php if ($hasMultiSlide): ?>
           <div class="dest-track">
@@ -1749,28 +1747,22 @@ $destShowAllLabel = match ($cat) {
               $topTravelId = (int)$candAff['id'];
           }
       }
-      $orderedTravel = $travelAffiliateOffers;
+      $orderedTravel = affiliate_filter_for_context($travelAffiliateOffers, (string)$activeCityName, false, 6);
       usort($orderedTravel, static function (array $a, array $b) use ($topTravelId): int {
           if ((int)$a['id'] === $topTravelId) return -1;
           if ((int)$b['id'] === $topTravelId) return 1;
           return ((int)($b['clicks_count'] ?? 0)) <=> ((int)($a['clicks_count'] ?? 0));
       });
-      $hasTravelSpotlight = count($orderedTravel) > 2;
     ?>
     <div class="vist-hub-panel" id="partnerOffersSection" role="tabpanel" aria-labelledby="tab-partner-tiket" data-hub-panel="tiket">
       <div class="vist-hub-subbar">
-        <p class="vist-hub-subtext"><?= $lang === 'en' ? 'Flights, intercity trains, curated hotels, and attraction passes from official travel partners.' : 'Tiket pesawat, kereta antarkota, hotel terkurasi, dan tiket wisata dari partner perjalanan resmi.' ?></p>
+        <p class="vist-hub-subtext" id="partnerGeoHint"><?= $lang === 'en'
+          ? ('Compact partner recommendations' . ($activeCityName !== '' ? ' matched for ' . e($activeCityName) : ' (automatically matched to your location when GPS is active).'))
+          : ('Rekomendasi partner ringkas' . ($activeCityName !== '' ? ' sesuai area ' . e($activeCityName) : ' (otomatis menyesuaikan kota saat lokasi GPS aktif).')) ?></p>
       </div>
-      <?php if ($hasTravelSpotlight):
-        $spotOffer = array_shift($orderedTravel);
-      ?>
-        <div class="vist-partner-spotlight">
-          <?= affiliate_render_marketplace_card($spotOffer, $lang, ['is_popular' => true, 'is_featured' => true]) ?>
-        </div>
-      <?php endif; ?>
-      <div class="vist-partner-grid<?= count($orderedTravel) === 1 ? ' is-single' : '' ?>" id="affStageRail" aria-label="<?= $lang === 'en' ? 'Official travel partner offers' : 'Penawaran partner perjalanan resmi' ?>">
+      <div class="vist-partner-grid vist-partner-rail<?= count($orderedTravel) === 1 ? ' is-single' : '' ?>" id="affStageRail" data-geo-filter="1" data-active-city="<?= e($activeCityName) ?>" aria-label="<?= $lang === 'en' ? 'Official travel partner recommendations' : 'Rekomendasi partner perjalanan resmi' ?>">
         <?php foreach ($orderedTravel as $ao): ?>
-          <?= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => (!$hasTravelSpotlight && (int)$ao['id'] === $topTravelId && $topTravelClicks > 0)]) ?>
+          <?= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => ((int)$ao['id'] === $topTravelId && $topTravelClicks > 0)]) ?>
         <?php endforeach; ?>
       </div>
     </div>
@@ -1794,7 +1786,7 @@ $destShowAllLabel = match ($cat) {
             }
         }
       ?>
-      <div class="vist-partner-grid<?= count($souvenirAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="souvenirAffStageRail" aria-label="<?= $lang === 'en' ? 'Regional souvenirs and culinary partner offers' : 'Penawaran partner oleh-oleh, kuliner, dan wastra daerah' ?>">
+      <div class="vist-partner-grid vist-partner-rail<?= count($souvenirAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="souvenirAffStageRail" data-geo-filter="1" data-active-city="<?= e($activeCityName) ?>" aria-label="<?= $lang === 'en' ? 'Regional souvenirs and culinary partner offers' : 'Penawaran partner oleh-oleh, kuliner, dan wastra daerah' ?>">
         <?php foreach ($souvenirAffiliateOffers as $ao): ?>
           <?= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => ($topSouvenirAffId > 0 && (int)$ao['id'] === $topSouvenirAffId)]) ?>
         <?php endforeach; ?>
@@ -1806,7 +1798,7 @@ $destShowAllLabel = match ($cat) {
         <button type="button" class="chip" data-souvenir-filter="wastra"><?= $lang === 'en' ? 'Batik, Kebaya & Crafts (' . $wastraCount . ')' : 'Batik, Kebaya & Wastra (' . $wastraCount . ')' ?></button>
       </div>
       <div class="grid-4 m-rail" id="souvenirGrid" data-mobile-carousel="auto">
-        <?php foreach (array_slice($souvenirList, 0, 4) as $sv):
+        <?php foreach ($souvenirList as $sv):
           $matchedAff = match_souvenir_affiliate($sv, $affiliateOffers);
           $svGroup = (string)($sv['group'] ?? 'kuliner');
         ?>
@@ -1855,7 +1847,7 @@ $destShowAllLabel = match ($cat) {
             }
         }
       ?>
-      <div class="vist-partner-grid<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
+      <div class="vist-partner-grid vist-partner-rail<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" data-geo-filter="1" data-active-city="<?= e($activeCityName) ?>" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
         <?php foreach ($livingAffiliateOffers as $ao): ?>
           <?= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => ($topLivingAffId > 0 && (int)$ao['id'] === $topLivingAffId)]) ?>
         <?php endforeach; ?>
@@ -1877,7 +1869,7 @@ $destShowAllLabel = match ($cat) {
             <?php if ($matchedLiving !== null): ?>
               <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedLiving['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedLiving['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedLiving, $lang)) ?> ↗</a>
             <?php else: ?>
-              <a class="btn btn-sm" href="/?cat=<?= e($le['fallback_cat']) ?>"><?= $le['fallback_cat'] === 'kos' ? ($lang === 'en' ? 'Browse Boarding Rooms' : 'Lihat Daftar Kos') : ($lang === 'en' ? 'Browse Apartments' : 'Lihat Apartemen') ?></a>
+              <a class="btn btn-sm" href="/?cat=<?= e($le['fallback_cat']) ?>"><?= $le['fallback_cat'] === 'kos' ? ($lang === 'en' ? 'Room Essentials Guide' : 'Panduan Perlengkapan Kos') : ($lang === 'en' ? 'Apartment Gear Guide' : 'Panduan Perlengkapan Apartemen') ?></a>
             <?php endif; ?>
           </div>
         </article>

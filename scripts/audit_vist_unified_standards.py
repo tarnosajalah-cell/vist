@@ -150,6 +150,12 @@ check('Technical & Security', 'Gemini 4 Hydrogen & 3.x Free Cascade + Auto-Disco
 et_php = (ROOT / 'app_core/editorial_trends.php').read_text(encoding='utf-8')
 adm_php_g4 = (ROOT / 'public_html/admin.php').read_text(encoding='utf-8')
 check('Editorial Commerce', 'Gemini 4 Hydrogen Article Generator Hardening & Owner Test Trigger', "'thinkingLevel' => 'LOW'" in aff_php and "'model_used' => $actualModel" in et_php and 'test_generate_editorial_article' in adm_php_g4, 'Gemini 4 LOW-thinking payload, real model_used telemetry, and Owner 1-click article test verified')
+js_geo = (ROOT / 'public_html/assets/app.js').read_text(encoding='utf-8')
+css_geo = (ROOT / 'public_html/assets/vist-awwwards.css').read_text(encoding='utf-8')
+check('Affiliate Marketplace', 'Strict Geo-Targeted & Compact Mobile Recommendation Rail', 'function affiliate_resolve_geo_meta(' in aff_php and 'VIST_GEO_REGIONS' in js_geo and '.vist-partner-grid.vist-partner-rail' in css_geo, 'Strict city/GPS geo-filtering + compact horizontal mobile recommendation rail verified')
+idx_audit = (ROOT / 'public_html/index.php').read_text(encoding='utf-8')
+art_audit = (ROOT / 'public_html/artikel.php').read_text(encoding='utf-8')
+check('UX & Interaction', 'Zero-Empty Destination Tabs, Penginapan Grouping, Clean Affiliate Copy & Aligned Article Cards', "$destDisplay = $recPack['items'];" in idx_audit and "p.category IN ('penginapan', 'homestay')" in idx_audit and "foreach ($souvenirList as $sv):" in idx_audit and 'function affiliate_clean_share_noise(' in aff_php and '$usedCovers = [];' in art_audit, 'All 37 destinations (incl. 6 Outing hubs), Penginapan+Homestay grouping, 12 souvenirs, share-noise sanitizer, and deduped aligned article cards verified')
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

@@ -1262,7 +1262,7 @@ function contextual_recommendation_pack(string $cat, string $citySlug, string $l
         'title' => $lang === 'en' ? 'Real Destinations Across Indonesia' : 'Rekomendasi Destinasi Wisata Nusantara',
         'sub' => $lang === 'en'
             ? $destCount . ' curated real destinations across Indonesia-including Bogor, Sleman Kaliurang (Merapi Jeep), Jogja, Bali, Lombok, and 6 large-scale corporate outing hubs.'
-            : $destCount . ' destinasi nyata dari Sumatera hingga Papua-termasuk Bogor, Sleman Kaliurang (Jeep Merapi), Jogja, Bali, Lombok, dan 6 kawasan outing karyawan hingga ribuan orang.',
+            : $destCount . ' destinasi nyata dari Sumatera hingga Papua, termasuk Bogor, Sleman Kaliurang (Jeep Merapi), Jogja, Bali, Lombok, dan 6 kawasan outing karyawan hingga ribuan orang.',
         'cta' => $lang === 'en' ? 'Find Stays' : 'Cari Penginapan',
         'target_cat' => $cat !== '' ? $cat : 'penginapan',
         'tabs' => [

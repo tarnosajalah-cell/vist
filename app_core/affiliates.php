@@ -1765,6 +1765,18 @@ function affiliate_category_fallback_desc(string $cat, string $partnerName, stri
 }
 
 
+
+function affiliate_clean_share_noise(string $text): string {
+    $t = trim(strip_tags($text));
+    if ($t === '') return '';
+    $t = preg_replace('/lihat\s+detailnya\s+di\s+[^\s,]+,?\s*yuk\.?/iu', '', $t) ?? $t;
+    $t = preg_replace('/buka\s+link-?nya,?\s*deh\.?/iu', '', $t) ?? $t;
+    $t = preg_replace('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', '', $t) ?? $t;
+    $t = preg_replace('/\s{2,}/', ' ', $t) ?? $t;
+    return trim($t, " 	
+ .,-");
+}
+
 function affiliate_distinct_offer_title(array $ao, string $lang = 'id'): string {
     $aoTitle = trim((string)($ao['title'] ?? ''));
     $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
@@ -1795,6 +1807,89 @@ function affiliate_distinct_offer_title(array $ao, string $lang = 'id'): string 
     return $aoCtaText . ' · ' . $aoPartner . ($id > 0 ? ' #' . $id : '');
 }
 
+
+function affiliate_geo_catalog(): array {
+    return [
+        ['city' => 'Tangerang', 'region' => 'banten', 'lat' => -6.1783, 'lon' => 106.6319, 'kw' => ['tangerang', 'banten', 'serpong', 'bsd', 'karawaci', 'ganda sari', 'bintaro', 'alam sutera', 'cikupa', 'cilegon', 'serang', 'anyer', 'carita', 'soekarno hatta']],
+        ['city' => 'Jakarta', 'region' => 'jakarta', 'lat' => -6.2088, 'lon' => 106.8456, 'kw' => ['jakarta', 'tmii', 'taman mini', 'ancol', 'dufan', 'monas', 'kemang', 'senayan', 'sudirman', 'scbd', 'pik', 'pantai indah kapuk', 'menteng', 'tebet', 'kelapa gading', 'bekasi', 'depok']],
+        ['city' => 'Bogor', 'region' => 'jawa-barat', 'lat' => -6.5971, 'lon' => 106.8060, 'kw' => ['bogor', 'puncak', 'cisarua', 'sentul', 'cipanas', 'megamendung', 'taman safari', 'ciawi']],
+        ['city' => 'Bandung', 'region' => 'jawa-barat', 'lat' => -6.9175, 'lon' => 107.6191, 'kw' => ['bandung', 'lembang', 'ciwidey', 'dago', 'cihampelas', 'pangalengan', 'garut', 'cirebon', 'pangandaran', 'sukabumi', 'tasikmalaya']],
+        ['city' => 'Yogyakarta', 'region' => 'diy-jateng', 'lat' => -7.7956, 'lon' => 110.3695, 'kw' => ['yogyakarta', 'jogja', 'sleman', 'bantul', 'malioboro', 'gunungkidul', 'kulon progo', 'prambanan', 'borobudur', 'magelang', 'solo', 'surakarta', 'semarang', 'dieng', 'karimunjawa']],
+        ['city' => 'Surabaya', 'region' => 'jawa-timur', 'lat' => -7.2575, 'lon' => 112.7521, 'kw' => ['surabaya', 'malang', 'batu', 'bromo', 'banyuwangi', 'sidoarjo', 'kediri', 'pacitan', 'blitar']],
+        ['city' => 'Bali', 'region' => 'bali', 'lat' => -8.4095, 'lon' => 115.1889, 'kw' => ['bali', 'denpasar', 'kuta', 'seminyak', 'ubud', 'canggu', 'nusa dua', 'sanur', 'jimbaran', 'uluwatu', 'klungkung', 'tamansari jivva', 'wyndham tamansari', 'gianyar', 'tabanan', 'lovina', 'nusa penida']],
+        ['city' => 'Lombok', 'region' => 'ntb-ntt', 'lat' => -8.6500, 'lon' => 116.3249, 'kw' => ['lombok', 'mataram', 'mandalika', 'gili', 'senggigi', 'labuan bajo', 'komodo', 'flores', 'sumba']],
+        ['city' => 'Medan', 'region' => 'sumatra', 'lat' => 3.5952, 'lon' => 98.6722, 'kw' => ['medan', 'danau toba', 'berastagi', 'padang', 'bukittinggi', 'palembang', 'batam', 'bintan', 'lampung', 'pekanbaru', 'aceh', 'sabang']],
+        ['city' => 'Makassar', 'region' => 'sulawesi', 'lat' => -5.1477, 'lon' => 119.4327, 'kw' => ['makassar', 'manado', 'bunaken', 'toraja', 'wakatobi', 'likupang']],
+        ['city' => 'Balikpapan', 'region' => 'kalimantan', 'lat' => -1.2379, 'lon' => 116.8529, 'kw' => ['balikpapan', 'samarinda', 'banjarmasin', 'pontianak', 'derawan', 'ikn', 'nusantara']],
+    ];
+}
+
+function affiliate_resolve_geo_meta(array $ao): array {
+    $rawCity = trim((string)($ao['target_city'] ?? ''));
+    $hay = strtolower($rawCity . ' ' . (string)($ao['title'] ?? '') . ' ' . (string)($ao['subtitle'] ?? '') . ' ' . (string)($ao['badge_text'] ?? '') . ' ' . (string)($ao['affiliate_url'] ?? ''));
+    foreach (affiliate_geo_catalog() as $g) {
+        foreach ($g['kw'] as $kw) {
+            if ($kw !== '' && str_contains($hay, $kw)) {
+                return [
+                    'scope' => 'local',
+                    'city' => $rawCity !== '' ? $rawCity : $g['city'],
+                    'region' => $g['region'],
+                ];
+            }
+        }
+    }
+    if ($rawCity !== '' && !in_array(strtolower($rawCity), ['indonesia', 'nasional', 'semua', 'all', 'umum'], true)) {
+        return [
+            'scope' => 'local',
+            'city' => $rawCity,
+            'region' => strtolower(preg_replace('/[^a-z0-9]+/i', '-', $rawCity) ?: 'local'),
+        ];
+    }
+    return ['scope' => 'national', 'city' => '', 'region' => 'national'];
+}
+
+function affiliate_filter_for_context(array $offers, string $activeCityName = '', bool $strictCityOnly = false, int $maxItems = 4): array {
+    $cityNeedle = strtolower(trim($activeCityName));
+    $activeRegion = '';
+    if ($cityNeedle !== '') {
+        foreach (affiliate_geo_catalog() as $g) {
+            foreach ($g['kw'] as $kw) {
+                if (str_contains($cityNeedle, $kw) || str_contains($kw, $cityNeedle)) {
+                    $activeRegion = $g['region'];
+                    break 2;
+                }
+            }
+        }
+    }
+    $localMatches = [];
+    $nationalMatches = [];
+    $otherLocal = [];
+    foreach ($offers as $ao) {
+        $geo = affiliate_resolve_geo_meta($ao);
+        if ($cityNeedle !== '') {
+            $cityHit = $geo['city'] !== '' && (str_contains(strtolower($geo['city']), $cityNeedle) || str_contains($cityNeedle, strtolower($geo['city'])));
+            $regionHit = $activeRegion !== '' && $geo['region'] === $activeRegion;
+            if ($cityHit || $regionHit) {
+                $localMatches[] = $ao;
+            } elseif ($geo['scope'] === 'national' && !$strictCityOnly) {
+                $nationalMatches[] = $ao;
+            }
+        } else {
+            if ($geo['scope'] === 'national') {
+                $nationalMatches[] = $ao;
+            } else {
+                $otherLocal[] = $ao;
+            }
+        }
+    }
+    if ($cityNeedle !== '') {
+        $combined = array_merge($localMatches, $nationalMatches);
+        return $maxItems > 0 ? array_slice($combined, 0, $maxItems) : $combined;
+    }
+    $combined = array_merge($nationalMatches, $otherLocal);
+    return $maxItems > 0 ? array_slice($combined, 0, $maxItems) : $combined;
+}
+
 function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array $opts = []): string {
     $isEn = ($lang === 'en');
     $id = (int)($ao['id'] ?? 0);
@@ -1807,8 +1902,9 @@ function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array
     if ($aoPartner === '') {
         $aoPartner = $isEn ? 'Official Partner' : 'Partner Resmi';
     }
-    $aoTitle = affiliate_distinct_offer_title($ao, $lang);
-    $aoDesc = trim((string)($ao['subtitle'] ?? ''));
+    $aoTitle = affiliate_clean_share_noise(affiliate_distinct_offer_title($ao, $lang));
+    if ($aoTitle === '') { $aoTitle = $aoCtaText . ' · ' . $aoPartner; }
+    $aoDesc = affiliate_clean_share_noise((string)($ao['subtitle'] ?? ''));
     if ($aoDesc === '') {
         $aoDesc = affiliate_category_fallback_desc($aoEffCat, $aoPartner, $lang);
     }
@@ -1827,9 +1923,10 @@ function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array
     $extSr = $isEn ? 'opens external partner site in a new tab' : 'membuka situs eksternal partner di tab baru';
     $popularText = $isEn ? 'Most Visited' : 'Paling Ramai';
     $disclosureTag = $isEn ? 'Affiliate link' : 'Tautan afiliasi';
+    $geoMeta = affiliate_resolve_geo_meta($ao);
     $cardClass = 'vist-partner-card' . ($isFeatured ? ' is-featured' : '') . ($aoPoster ? ' is-poster' : '');
 
-    $html = '<article class="' . $cardClass . '">';
+    $html = '<article class="' . $cardClass . '" data-aff-scope="' . e($geoMeta['scope']) . '" data-aff-city="' . e($geoMeta['city']) . '" data-aff-region="' . e($geoMeta['region']) . '">';
     $html .= '<a class="vist-partner-media" href="' . e($href) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($aoPartner) . '" tabindex="-1" aria-hidden="true">';
     if ($aoImg !== '') {
         if ($aoPoster) {
@@ -1857,8 +1954,11 @@ function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array
     $html .= '<h3 class="vist-partner-title"><a href="' . e($href) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($aoPartner) . '">' . e($aoTitle) . '</a></h3>';
     $html .= '<p class="vist-partner-desc">' . e($aoDesc) . '</p>';
 
+    $locBadgeText = $geoMeta['scope'] === 'local' && $geoMeta['city'] !== ''
+        ? $geoMeta['city']
+        : ($isEn ? 'Indonesia-wide' : 'Nasional');
     $html .= '<div class="vist-partner-meta">';
-    $html .= '<span class="vist-partner-metric">' . e($visitsLabel) . '</span>';
+    $html .= '<span class="vist-partner-metric">' . e($locBadgeText) . ' · ' . e($visitsLabel) . '</span>';
     $html .= '<span class="vist-partner-tag">' . e($disclosureTag) . '</span>';
     $html .= '</div>';
 

@@ -711,24 +711,35 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
       </div>
     </div>
     <div class="grid-3">
-      <?php foreach ($latestList as $art):
-        $at = ($lang === 'en' && !empty($art['title_en'])) ? (string)$art['title_en'] : (string)$art['title_id'];
-        $ae = ($lang === 'en' && !empty($art['excerpt_en'])) ? (string)$art['excerpt_en'] : (string)$art['excerpt_id'];
+      <?php
+        $usedCovers = [];
+        $coverPool = ['/assets/dest/yogyakarta.webp', '/assets/dest/bandung.webp', '/assets/dest/ubud.webp', '/assets/dest/kuliner-kopi-nusantara.webp', '/assets/dest/danau-toba.webp', '/assets/dest/labuan-bajo.webp', '/assets/dest/bromo.webp', '/assets/dest/raja-ampat.webp'];
+        $poolIdx = 0;
+        foreach ($latestList as $art):
+          $at = ($lang === 'en' && !empty($art['title_en'])) ? (string)$art['title_en'] : (string)$art['title_id'];
+          $ae = ($lang === 'en' && !empty($art['excerpt_en'])) ? (string)$art['excerpt_en'] : (string)$art['excerpt_id'];
+          $cov = trim((string)($art['cover_image'] ?? ''));
+          if ($cov === '' || isset($usedCovers[$cov])) {
+              while ($poolIdx < count($coverPool) && isset($usedCovers[$coverPool[$poolIdx]])) { $poolIdx++; }
+              $cov = $coverPool[$poolIdx % count($coverPool)];
+              $poolIdx++;
+          }
+          $usedCovers[$cov] = true;
       ?>
-        <article class="card">
+        <article class="card" style="display:flex;flex-direction:column;">
           <a href="/artikel/<?= e((string)$art['slug']) ?>" style="display:block;aspect-ratio:16/10;overflow:hidden;">
-            <img src="<?= e((string)$art['cover_image']) ?>" alt="<?= e($at) ?>" width="640" height="400" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">
+            <img src="<?= e($cov) ?>" alt="<?= e($at) ?>" width="640" height="400" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">
           </a>
-          <div class="card-body">
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-              <span class="fac-tag"><?= e(editorial_category_badge((string)$art['category_tag'], $lang)) ?></span>
+          <div class="card-body" style="display:flex;flex-direction:column;flex:1;">
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;min-width:0;">
+              <span class="fac-tag" style="flex-shrink:0;"><?= e(editorial_category_badge((string)$art['category_tag'], $lang)) ?></span>
               <?php if (!empty($art['trend_keyword'])): ?>
-                <span style="font-size:.76rem;color:var(--accent);font-weight:600;">↗ <?= e((string)$art['trend_keyword']) ?></span>
+                <span style="font-size:.76rem;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">↗ <?= e((string)$art['trend_keyword']) ?></span>
               <?php endif; ?>
             </div>
             <h2 class="card-title"><a href="/artikel/<?= e((string)$art['slug']) ?>"><?= e($at) ?></a></h2>
             <p style="font-size:.88rem;color:var(--muted);margin:8px 0 12px;line-height:1.55;"><?= e($ae) ?></p>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--muted);">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--muted);margin-top:auto;padding-top:8px;">
               <span><?= (int)$art['read_minutes'] ?> <?= $lang === 'en' ? 'min read' : 'mnt baca' ?></span>
               <a href="/artikel/<?= e((string)$art['slug']) ?>" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read article →' : 'Baca selengkapnya →' ?></a>
             </div>
