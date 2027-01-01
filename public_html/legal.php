@@ -80,7 +80,7 @@ $reportError = '';
 
 if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    verify_honeypot('hp_website', true);
+    verify_honeypot('hp_website', false);
     if (!check_rate_limit('legal_report', client_ip(), 5, 1800)) {
         $reportError = $lang === 'en' ? 'You have sent several reports recently. Please try again in 30 minutes.' : 'Anda baru saja mengirim beberapa laporan. Silakan coba lagi dalam 30 menit.';
     } elseif (function_exists('verify_turnstile') && !verify_turnstile()) {
@@ -119,7 +119,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 } elseif ($page === 'kontak' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    verify_honeypot('hp_website', true);
+    verify_honeypot('hp_website', false);
     if (!check_rate_limit('contact_form', client_ip(), 5, 1800)) {
         $reportError = $lang === 'en' ? 'You have sent several messages recently. Please try again in 30 minutes.' : 'Anda baru saja mengirim beberapa pesan. Silakan coba lagi dalam 30 menit.';
     } elseif (function_exists('verify_turnstile') && !verify_turnstile()) {

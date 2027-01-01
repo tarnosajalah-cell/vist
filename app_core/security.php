@@ -344,8 +344,12 @@ function turnstile_widget(): string {
 }
 
 function verify_turnstile(): bool {
+    static $tsMemo = null;
+    if ($tsMemo !== null) {
+        return $tsMemo;
+    }
     if (!turnstile_enabled()) {
-        return true;
+        return $tsMemo = true;
     }
     $token = trim((string)($_POST['cf-turnstile-response'] ?? ''));
     if ($token === '') {
