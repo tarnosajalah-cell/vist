@@ -131,6 +131,12 @@ check('Editorial Commerce', 'Complete A-K Monetization Blueprint Documentation',
 sec_php = (CORE / 'security.php').read_text(encoding='utf-8')
 check('Editorial Commerce', 'Owner-Only Article Monitor RBAC & Telemetry Entrypoint', 'function ec_require_platform_owner' in ec_php and "'pantau-artikel'" in adm_php and 'ec_require_platform_owner()' in adm_php and "'api_article_telemetry.php'" in sec_php and 'pantau-artikel' not in dash_php, 'Dedicated 2FA owner-only tab + 403 guard + entrypoint allowlist verified')
 
+
+owner_kt = (ROOT / 'android_owner_app/app/src/main/java/id/my/vist/owner/MainActivity.kt').read_text(encoding='utf-8')
+owner_gradle = (ROOT / 'android_owner_app/app/build.gradle.kts').read_text(encoding='utf-8')
+owner_api = (PUB / 'api_owner_native.php').read_text(encoding='utf-8')
+check('Editorial Commerce', 'VIST Owner APK v2.4.0 Article Monitor Integration', 'action_pantau_artikel' in owner_kt and 'adminTabUrl("pantau-artikel")' in owner_kt and 'versionCode = 17' in owner_gradle and "$action === 'pantau_artikel'" in owner_api, 'APK v2.4.0 (vc 17) menu + route + native owner API verified')
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

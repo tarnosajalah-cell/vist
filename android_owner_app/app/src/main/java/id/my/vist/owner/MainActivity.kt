@@ -305,6 +305,10 @@ class MainActivity : AppCompatActivity() {
                     showIsoAuditDialog()
                     true
                 }
+                R.id.action_pantau_artikel -> {
+                    loadInternalUrl(adminTabUrl("pantau-artikel"))
+                    true
+                }
                 R.id.action_widget_sync -> {
                     showWidgetSyncDialog()
                     true
@@ -387,7 +391,7 @@ class MainActivity : AppCompatActivity() {
     private fun syncBottomNavSelection(url: String) {
         val targetId = when {
             url.contains("tab=properti") -> R.id.nav_properties
-            url.contains("tab=partner") -> R.id.nav_partner
+            url.contains("tab=partner") || url.contains("tab=pantau-artikel") -> R.id.nav_partner
             url.contains("tab=keamanan") || url.contains("tab=sistem") -> R.id.nav_security
             url.contains("/v-ctrl-") || url.contains("admin.php") -> R.id.nav_overview
             else -> R.id.nav_frontend
@@ -413,6 +417,7 @@ class MainActivity : AppCompatActivity() {
             "Artikel & Panduan Wisata" to "$PUBLIC_BASE_URL/artikel",
             "Admin: Moderasi Properti" to adminTabUrl("properti"),
             "Admin: Konten & Tampilan" to adminTabUrl("konten"),
+            "Owner: Pantau Artikel & Komisi" to adminTabUrl("pantau-artikel"),
             "Admin: Partner & Afiliasi" to adminTabUrl("partner"),
             "Admin: Interaksi & Komentar" to adminTabUrl("interaksi"),
             "Admin: Statistik & Destinasi" to adminTabUrl("analitik"),

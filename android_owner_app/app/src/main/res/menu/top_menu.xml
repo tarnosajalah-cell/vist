@@ -12,6 +12,10 @@
         android:title="@string/menu_lock"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/action_pantau_artikel"
+        android:title="Pantau Artikel &amp; Komisi"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_frontend_hub"
         android:title="@string/menu_frontend_hub"
         app:showAsAction="never" />

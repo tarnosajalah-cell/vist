@@ -6,6 +6,7 @@ waf_inspect_request();
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
+require_once dirname(__DIR__) . '/app_core/editorial_commerce.php';
 require_once dirname(__DIR__) . '/app_core/totp.php';
 if (is_file(dirname(__DIR__) . '/app_core/verification.php')) {
     require_once dirname(__DIR__) . '/app_core/verification.php';
@@ -422,6 +423,12 @@ try {
         }
         log_security_event($adminId, 'native_' . $action, 'cid=' . $cid);
         native_out(['ok' => true]);
+    }
+
+    if ($method === 'GET' && $action === 'pantau_artikel') {
+        $ecDays = in_array((int)($_GET['days'] ?? 30), [7, 30, 90, 180], true) ? (int)$_GET['days'] : 30;
+        $summary = ec_admin_analytics_summary($pdo, ['days' => $ecDays]);
+        json_out(['ok' => true, 'data' => $summary]);
     }
 
     if ($method === 'GET' && $action === 'analitik') {
