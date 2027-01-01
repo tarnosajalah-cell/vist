@@ -87,6 +87,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $res = create_property_inquiry($pdo, $prop, $_POST);
         if (!empty($res['ok'])) {
             record_property_daily_stat($pdo, (int)$prop['id'], 'inquiries');
+            try {
+                $owStmt = $pdo->prepare('SELECT email, name FROM users WHERE id = ? LIMIT 1');
+                $owStmt->execute([(int)$prop['owner_id']]);
+                $owRow = $owStmt->fetch();
+                if ($owRow && filter_var((string)$owRow['email'], FILTER_VALIDATE_EMAIL)) {
+                    $gName = trim((string)($_POST['guest_name'] ?? 'Calon Tamu'));
+                    $gMsg = trim((string)($_POST['message'] ?? ''));
+                    $dashUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/') . '/dashboard';
+                    $inqSubj = 'Pesan Baru untuk ' . (string)$prop['title'] . ' | VIST';
+                    $inqBody = "Halo " . (string)$owRow['name'] . ",
+
+"
+                        . "Anda menerima pertanyaan baru untuk properti "" . (string)$prop['title'] . "".
+"
+                        . "Pengirim: " . $gName . "
+
+"
+                        . "Isi Pesan:
+" . $gMsg . "
+
+"
+                        . "Balas pesan langsung melalui Dasbor Mitra VIST:
+" . $dashUrl . "
+";
+                    vist_send_email((string)$owRow['email'], $inqSubj, $inqBody);
+                }
+            } catch (Throwable $eInqMail) {
+                error_log('VIST inquiry mail error: ' . $eInqMail->getMessage());
+            }
             header('Location: /properti/' . rawurlencode((string)$prop['slug']) . '?pesan=' . rawurlencode((string)$res['thread_token']) . '&sent=1#tanyaPemilik');
             exit;
         }
@@ -95,6 +124,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $postTok = trim((string)($_POST['thread_token'] ?? ''));
         $res = add_guest_inquiry_reply($pdo, (int)$prop['id'], $postTok, (string)($_POST['reply_message'] ?? ''));
         if (!empty($res['ok'])) {
+            try {
+                $owStmt = $pdo->prepare('SELECT email, name FROM users WHERE id = ? LIMIT 1');
+                $owStmt->execute([(int)$prop['owner_id']]);
+                $owRow = $owStmt->fetch();
+                if ($owRow && filter_var((string)$owRow['email'], FILTER_VALIDATE_EMAIL)) {
+                    $gReply = trim((string)($_POST['reply_message'] ?? ''));
+                    $dashUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/') . '/dashboard';
+                    $repSubj = 'Balasan Tamu Baru di ' . (string)$prop['title'] . ' | VIST';
+                    $repBody = "Halo " . (string)$owRow['name'] . ",
+
+"
+                        . "Calon tamu mengirim balasan lanjutan untuk properti "" . (string)$prop['title'] . "".
+
+"
+                        . "Isi Balasan:
+" . $gReply . "
+
+"
+                        . "Buka Dasbor Mitra VIST untuk membalas:
+" . $dashUrl . "
+";
+                    vist_send_email((string)$owRow['email'], $repSubj, $repBody);
+                }
+            } catch (Throwable $eInqRepMail) {
+                error_log('VIST inquiry reply mail error: ' . $eInqRepMail->getMessage());
+            }
             header('Location: /properti/' . rawurlencode((string)$prop['slug']) . '?pesan=' . rawurlencode($postTok) . '&replied=1#tanyaPemilik');
             exit;
         }

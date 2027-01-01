@@ -279,6 +279,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$newHash, (int)$user['id']]);
             session_regenerate_id(true);
             log_security_event((int)$user['id'], 'owner_password_changed', 'self');
+            try {
+                if (filter_var((string)$user['email'], FILTER_VALIDATE_EMAIL)) {
+                    $secSubj = $lang === 'en' ? 'Your VIST Account Password Was Changed' : 'Kata Sandi Akun VIST Anda Berhasil Diubah';
+                    $secBody = $lang === 'en'
+                        ? "Hello " . (string)$user['name'] . ",
+
+Your VIST account password was just updated on " . date('d-m-Y H:i') . ".
+If you did not make this change, please recover your account immediately at " . rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/') . "/masuk?mode=forgot.
+
+VIST Team"
+                        : "Halo " . (string)$user['name'] . ",
+
+Kata sandi akun VIST Anda baru saja diperbarui pada " . date('d-m-Y H:i') . ".
+Jika Anda tidak merasa melakukan perubahan ini, segera pulihkan akun Anda di " . rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/') . "/masuk?mode=forgot.
+
+Tim VIST";
+                    vist_send_email((string)$user['email'], $secSubj, $secBody);
+                }
+            } catch (Throwable $ePwdMail) {
+                error_log('VIST password change mail error: ' . $ePwdMail->getMessage());
+            }
             $flashOk = 'Kata sandi akun berhasil diperbarui.';
         }
     } elseif ($act === 'toggle_rooms_full') {

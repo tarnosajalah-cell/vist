@@ -16,7 +16,8 @@ $lang = current_lang();
 $error = '';
 $okMsg = '';
 $rawMode = (string)($_GET['mode'] ?? 'login');
-$mode = in_array($rawMode, ['register', 'forgot'], true) ? $rawMode : 'login';
+$mode = in_array($rawMode, ['register', 'forgot', 'reset'], true) ? $rawMode : 'login';
+$resetToken = trim((string)($_GET['token'] ?? $_POST['token'] ?? ''));
 $dummyHash = '$2y$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -30,12 +31,79 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mode = 'forgot';
         $wa = sanitize_whatsapp((string)($_POST['whatsapp'] ?? ''));
         if (!check_rate_limit('forgot_pw', client_ip(), 5, 900)) {
-            $error = 'Terlalu banyak permintaan. Coba 15 menit lagi.';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $wa === '') {
-            $error = 'Masukkan email terdaftar dan nomor WhatsApp aktif Anda.';
+            $error = $lang === 'en' ? 'Too many requests. Please try again in 15 minutes.' : 'Terlalu banyak permintaan. Coba 15 menit lagi.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($wa) < 10) {
+            $error = $lang === 'en' ? 'Enter your registered email and active WhatsApp number.' : 'Masukkan email terdaftar dan nomor WhatsApp aktif Anda.';
         } else {
-            log_security_event(null, 'password_reset_request', $email . ' | WA ' . $wa);
-            $okMsg = 'Jika email terdaftar, permintaan pemulihan kata sandi telah dicatat. Admin akan memverifikasi via WhatsApp terdaftar.';
+            $pdo = db();
+            $pdo->exec('CREATE TABLE IF NOT EXISTS password_resets (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                user_id INT UNSIGNED NOT NULL,
+                token_hash CHAR(64) NOT NULL,
+                expires_at DATETIME NOT NULL,
+                used_at DATETIME NULL DEFAULT NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_pr_token (token_hash),
+                KEY idx_pr_user (user_id, expires_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+            $uStmt = $pdo->prepare('SELECT id, name, email, whatsapp FROM users WHERE LOWER(email) = ? LIMIT 1');
+            $uStmt->execute([$email]);
+            $uRow = $uStmt->fetch();
+            $mailSent = false;
+            if ($uRow) {
+                $dbWa = sanitize_whatsapp((string)($uRow['whatsapp'] ?? ''));
+                $waMatched = ($dbWa === '' || $dbWa === $wa || substr($dbWa, -8) === substr($wa, -8));
+                if ($waMatched) {
+                    $rawToken = bin2hex(random_bytes(32));
+                    $tokenHash = hash('sha256', $rawToken);
+                    $pdo->prepare('DELETE FROM password_resets WHERE user_id = ? OR expires_at < NOW()')->execute([(int)$uRow['id']]);
+                    $insPr = $pdo->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))');
+                    $insPr->execute([(int)$uRow['id'], $tokenHash]);
+                    $resetUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/') . '/masuk?mode=reset&token=' . rawurlencode($rawToken);
+                    $mailSubj = $lang === 'en' ? 'VIST Password Recovery Link' : 'Tautan Pemulihan Kata Sandi VIST';
+                    $mailBody = $lang === 'en'
+                        ? "Hello " . (string)$uRow['name'] . ",\n\nWe received a password recovery request for your VIST account.\nClick the link below within 30 minutes to set a new password:\n\n" . $resetUrl . "\n\nIf you did not request this, you can safely ignore this email.\n\nVIST Team"
+                        : "Halo " . (string)$uRow['name'] . ",\n\nKami menerima permintaan pemulihan kata sandi untuk akun VIST Anda.\nBuka tautan berikut dalam 30 menit untuk membuat kata sandi baru:\n\n" . $resetUrl . "\n\nJika Anda tidak merasa meminta ini, abaikan saja email ini.\n\nTim VIST";
+                    $mailSent = vist_send_email((string)$uRow['email'], $mailSubj, $mailBody);
+                    log_security_event((int)$uRow['id'], $mailSent ? 'password_reset_sent' : 'password_reset_mail_failed', $email . ' | WA ' . $wa);
+                } else {
+                    log_security_event((int)$uRow['id'], 'password_reset_wa_mismatch', $email . ' | WA ' . $wa);
+                }
+            } else {
+                log_security_event(null, 'password_reset_unknown_email', $email);
+            }
+            $okMsg = $lang === 'en'
+                ? 'If your email and WhatsApp number match our records, a password recovery link has been sent to your email (valid for 30 minutes). Please check your Inbox or Spam folder.'
+                : 'Jika email dan nomor WhatsApp cocok dengan data akun Anda, tautan pemulihan kata sandi sudah dikirim ke email Anda (berlaku 30 menit). Silakan cek Kotak Masuk atau folder Spam.';
+        }
+    } elseif ($action === 'reset') {
+        $mode = 'reset';
+        $newPass = (string)($_POST['password'] ?? '');
+        $confirmPass = (string)($_POST['password_confirm'] ?? '');
+        if (!check_rate_limit('reset_pw', client_ip(), 8, 900)) {
+            $error = $lang === 'en' ? 'Too many attempts. Please try again later.' : 'Terlalu banyak percobaan. Silakan coba beberapa saat lagi.';
+        } elseif ($resetToken === '' || strlen($resetToken) < 32) {
+            $error = $lang === 'en' ? 'Invalid or expired recovery link.' : 'Tautan pemulihan tidak valid atau sudah kedaluwarsa.';
+        } elseif (mb_strlen($newPass) < 8) {
+            $error = $lang === 'en' ? 'New password must be at least 8 characters.' : 'Kata sandi baru minimal 8 karakter.';
+        } elseif ($newPass !== $confirmPass) {
+            $error = $lang === 'en' ? 'Password confirmation does not match.' : 'Konfirmasi kata sandi tidak cocok.';
+        } else {
+            $pdo = db();
+            $prStmt = $pdo->prepare('SELECT id, user_id FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW() LIMIT 1');
+            $prStmt->execute([hash('sha256', $resetToken)]);
+            $prRow = $prStmt->fetch();
+            if (!$prRow) {
+                $error = $lang === 'en' ? 'Recovery link has expired or was already used. Please request a new one.' : 'Tautan pemulihan sudah kedaluwarsa atau pernah dipakai. Silakan ajukan ulang.';
+            } else {
+                $newHash = hash_password_secure($newPass);
+                $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ? LIMIT 1')->execute([$newHash, (int)$prRow['user_id']]);
+                $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE id = ? LIMIT 1')->execute([(int)$prRow['id']]);
+                log_security_event((int)$prRow['user_id'], 'password_reset_completed', 'self_email_token');
+                $okMsg = $lang === 'en' ? 'Your password has been updated. You can sign in with your new password now.' : 'Kata sandi Anda berhasil diperbarui. Silakan masuk menggunakan kata sandi baru.';
+                $mode = 'login';
+                $resetToken = '';
+            }
         }
     } elseif ($action === 'register') {
         $mode = 'register';
@@ -71,6 +139,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['_rotated_at'] = $now;
                 log_security_event($newId, 'register_success', $email);
                 log_security_event($newId, 'legal_consent', 'terms_v2026-12-25|email=' . $email);
+                try {
+                    $baseUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/');
+                    $wSubj = $lang === 'en' ? 'Welcome to VIST Partner Portal' : 'Selamat Datang di Portal Mitra VIST';
+                    $wBody = $lang === 'en'
+                        ? "Hello " . $name . ",
+
+Welcome to VIST! Your partner account is now active.
+Complete your 2-step security setup and start listing your property here:
+" . $baseUrl . "/dashboard
+
+VIST Team"
+                        : "Halo " . $name . ",
+
+Selamat datang di VIST! Akun mitra Anda telah aktif.
+Selesaikan pengaturan keamanan 2 langkah dan mulai pasang iklan properti Anda di:
+" . $baseUrl . "/dashboard
+
+Tim VIST";
+                    vist_send_email($email, $wSubj, $wBody);
+                } catch (Throwable $eRegMail) {
+                    error_log('VIST register welcome mail error: ' . $eRegMail->getMessage());
+                }
                 header('Location: /2fa');
                 exit;
             }
@@ -137,7 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <main id="mainContent" class="container section" style="max-width:460px;">
   <div class="panel">
-      <h1 class="section-title" style="margin-bottom:6px;"><?= $mode === 'register' ? ($lang === 'en' ? 'Register VIST Partner Account' : 'Daftar Akun Mitra VIST') : ($mode === 'forgot' ? ($lang === 'en' ? 'Recover Your Password' : 'Pulihkan Kata Sandi VIST') : ($lang === 'en' ? 'Sign In to VIST' : 'Masuk ke Akun VIST')) ?></h1>
+      <h1 class="section-title" style="margin-bottom:6px;"><?= $mode === 'register' ? ($lang === 'en' ? 'Register VIST Partner Account' : 'Daftar Akun Mitra VIST') : ($mode === 'forgot' ? ($lang === 'en' ? 'Recover Your Password' : 'Pulihkan Kata Sandi VIST') : ($mode === 'reset' ? ($lang === 'en' ? 'Create New Password' : 'Buat Kata Sandi Baru') : ($lang === 'en' ? 'Sign In to VIST' : 'Masuk ke Akun VIST'))) ?></h1>
     <div style="display:flex;gap:8px;margin-bottom:20px;">
       <a class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : '' ?>" style="flex:1;" href="/masuk"><?= $lang === 'en' ? 'Sign In' : 'Masuk' ?></a>
       <a class="btn btn-sm <?= $mode === 'register' ? 'btn-primary' : '' ?>" style="flex:1;" href="/daftar"><?= $lang === 'en' ? 'Register Host' : 'Daftar Pemilik' ?></a>
@@ -150,9 +240,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="alert alert-ok" role="status" aria-live="polite"><?= e($okMsg) ?></div>
     <?php endif; ?>
 
-    <form method="post" action="<?= $mode === 'register' ? '/daftar' : ($mode === 'forgot' ? '/masuk?mode=forgot' : '/masuk') ?>" style="display:flex;flex-direction:column;gap:14px;">
+    <form method="post" action="<?= $mode === 'register' ? '/daftar' : ($mode === 'forgot' ? '/masuk?mode=forgot' : ($mode === 'reset' ? '/masuk?mode=reset' : '/masuk')) ?>" style="display:flex;flex-direction:column;gap:14px;">
       <?= csrf_field() ?>
-      <input type="hidden" name="action" value="<?= e($mode) ?>">
+      <input type="hidden" name="action" value="<?= e($mode) ?>"><?php if ($mode === 'reset'): ?><input type="hidden" name="token" value="<?= e($resetToken) ?>"><?php endif; ?>
       <?= honeypot_field() ?><?= turnstile_widget() ?>
 
       <?php if ($mode === 'register'): ?>
@@ -175,6 +265,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </div>
       <?php endif; ?>
 
+      <?php if ($mode !== 'reset'): ?>
       <div>
         <label class="stat-label" for="authEmail">Email</label>
         <div class="field-wrap">
@@ -182,11 +273,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <button type="button" class="clear-btn hidden" data-clear-target="authEmail" aria-label="Bersihkan isian">×</button>
         </div>
       </div>
+      <?php endif; ?>
 
       <?php if ($mode !== 'forgot'): ?>
       <div>
-        <label class="stat-label" for="authPass"><?= $lang === 'en' ? 'Password' : 'Kata Sandi' ?></label>
-        <input id="authPass" class="input" type="password" name="password" required minlength="8" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" placeholder="<?= $lang === 'en' ? 'Minimum 8 characters' : 'Minimal 8 karakter' ?>">
+        <label class="stat-label" for="authPass"><?= $mode === 'reset' ? ($lang === 'en' ? 'New Password' : 'Kata Sandi Baru') : ($lang === 'en' ? 'Password' : 'Kata Sandi') ?></label>
+        <input id="authPass" class="input" type="password" name="password" required minlength="8" autocomplete="<?= ($mode === 'register' || $mode === 'reset') ? 'new-password' : 'current-password' ?>" placeholder="<?= $lang === 'en' ? 'Minimum 8 characters' : 'Minimal 8 karakter' ?>">
+      </div>
+      <?php endif; ?>
+
+      <?php if ($mode === 'reset'): ?>
+      <div>
+        <label class="stat-label" for="authPassConfirm"><?= $lang === 'en' ? 'Confirm New Password' : 'Ulangi Kata Sandi Baru' ?></label>
+        <input id="authPassConfirm" class="input" type="password" name="password_confirm" required minlength="8" autocomplete="new-password" placeholder="<?= $lang === 'en' ? 'Repeat new password' : 'Ulangi kata sandi baru' ?>">
       </div>
       <?php endif; ?>
 
@@ -198,14 +297,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php endif; ?>
 
       <button class="btn btn-primary" type="submit" style="margin-top:6px;">
-        <?= $mode === 'register' ? ($lang === 'en' ? 'Create Account & List Stay' : 'Buat Akun & Pasang Iklan') : ($mode === 'forgot' ? ($lang === 'en' ? 'Request Password Recovery' : 'Ajukan Pemulihan Sandi') : ($lang === 'en' ? 'Sign In to Dashboard' : 'Masuk ke Dashboard')) ?>
+        <?= $mode === 'register' ? ($lang === 'en' ? 'Create Account & List Stay' : 'Buat Akun & Pasang Iklan') : ($mode === 'forgot' ? ($lang === 'en' ? 'Send Recovery Link to Email' : 'Kirim Tautan Pemulihan ke Email') : ($mode === 'reset' ? ($lang === 'en' ? 'Save New Password' : 'Simpan Kata Sandi Baru') : ($lang === 'en' ? 'Sign In to Dashboard' : 'Masuk ke Dashboard'))) ?>
       </button>
     </form>
     <?php if ($mode === 'login'): ?>
     <div style="margin-top:12px;text-align:center;font-size:.82rem;">
       <a href="/masuk?mode=forgot" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Forgot password?' : 'Lupa kata sandi?' ?></a>
     </div>
-    <?php elseif ($mode === 'forgot'): ?>
+    <?php elseif ($mode === 'forgot' || $mode === 'reset'): ?>
     <div style="margin-top:12px;text-align:center;font-size:.82rem;">
       <a href="/masuk" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Back to Sign In' : 'Kembali ke Halaman Masuk' ?></a>
     </div>

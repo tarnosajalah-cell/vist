@@ -98,7 +98,9 @@ function seo_render_head(array $meta): string {
 <link rel="stylesheet" href="/assets/vist-ui-motion-10.css?v=1">
 <script src="/assets/vist-ui-motion-10.js?v=2" defer></script>
 <link rel="stylesheet" href="/assets/vist-ui-styles.css?v=5">
-<script src="/assets/vist-ui-styles.js?v=5" defer></script>' . "\n";
+<script src="/assets/vist-ui-styles.js?v=5" defer></script>
+<link rel="stylesheet" href="/assets/vist-pro-ux.css?v=1">
+<script src="/assets/vist-pro-ux.js?v=1" defer></script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;var ui=localStorage.getItem("vist_ui_style_v1")||"claymorphism";r.setAttribute("data-ui-style",ui);var pal=localStorage.getItem("vist_ui_palette_v1")||"default";if(pal!=="default")r.setAttribute("data-ui-palette",pal);if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
@@ -126,7 +128,7 @@ function seo_render_head(array $meta): string {
         'contactPoint' => [[
             '@type' => 'ContactPoint',
             'contactType' => 'customer support',
-            'url' => $base . '/tentang',
+            'url' => $base . '/kontak',
             'availableLanguage' => ['Indonesian', 'English'],
         ]],
     ];
@@ -409,6 +411,23 @@ function render_site_footer(string $lang = 'id', array $cfg = []): string {
     $html .= '<a class="footer-tag" href="/masuk" data-open-monetize-modal="1">' . ($isEn ? 'List Free' : 'Pasang Iklan Gratis') . '</a>';
     $html .= '<a class="footer-tag" href="/#pasangIklanSorotan" data-open-monetize-modal="1">' . ($isEn ? 'Featured Ads' : 'Iklan Sorotan') . '</a>';
     $html .= '</div></div>';
+    $nlTitle = $isEn ? 'Stay Updated with VIST' : 'Dapatkan Info & Kurasi Terbaru VIST';
+    $nlSub = $isEn
+        ? 'Curated Indonesian stays and travel guides in your inbox. One-click unsubscribe anytime.'
+        : 'Rekomendasi hunian dan destinasi pilihan Nusantara langsung ke email Anda. Bisa berhenti kapan saja dalam satu klik.';
+    $nlPlaceholder = $isEn ? 'Enter your email address...' : 'Masukkan alamat email Anda...';
+    $nlBtn = $isEn ? 'Subscribe' : 'Berlangganan';
+    $nlManage = $isEn ? 'Manage / Unsubscribe' : 'Kelola / Berhenti Langganan';
+    $html .= '<div class="container"><section class="vist-footer-newsletter" aria-label="' . e($nlTitle) . '">';
+    $html .= '<div class="vist-fn-copy"><h3 class="vist-fn-title">' . e($nlTitle) . '</h3><p class="vist-fn-sub">' . e($nlSub) . ' <a href="/newsletter?mode=unsubscribe" style="text-decoration:underline;">' . e($nlManage) . '</a></p></div>';
+    $html .= '<form id="vistFooterNewsForm" class="vist-fn-form" method="post" action="/newsletter" data-no-auto-loading="1">';
+    $html .= csrf_field() . honeypot_field();
+    $html .= '<input type="hidden" name="act" value="subscribe">';
+    $html .= '<label class="sr-only" for="vistFooterNewsEmail">' . e($nlPlaceholder) . '</label>';
+    $html .= '<input id="vistFooterNewsEmail" class="input" type="email" name="email" required maxlength="185" placeholder="' . e($nlPlaceholder) . '">';
+    $html .= '<button type="submit" class="btn btn-primary btn-sm">' . e($nlBtn) . '</button>';
+    $html .= '<div id="vistFooterNewsStatus" class="vist-fn-status" role="status" aria-live="polite"></div>';
+    $html .= '</form></section></div>';
     $html .= render_verified_security_emblems($lang);
     $html .= '<div class="container footer-share">';
     $html .= '<a class="social-pill" href="https://wa.me/?text=' . rawurlencode($shareText . $base . '/') . '" target="_blank" rel="noopener noreferrer">' . ($isEn ? 'Share on WhatsApp' : 'Bagikan ke WhatsApp') . '</a>';
@@ -423,7 +442,10 @@ function render_site_footer(string $lang = 'id', array $cfg = []): string {
     $html .= '<a href="/syarat-ketentuan">' . ($isEn ? 'Terms' : 'Syarat &amp; Ketentuan') . '</a>';
     $html .= '<a href="/kebijakan-privasi">' . ($isEn ? 'Privacy' : 'Privasi') . '</a>';
     $html .= '<a href="/disclaimer">Disclaimer</a>';
+    $html .= '<a href="/kontak">' . ($isEn ? 'Contact Us' : 'Hubungi Kami') . '</a>';
+    $html .= '<a href="/newsletter">' . ($isEn ? 'Newsletter' : 'Buletin') . '</a>';
     $html .= '<a href="/laporkan">' . ($isEn ? 'Report' : 'Laporkan') . '</a>';
+    $html .= '<a href="#cookie-settings" data-open-cookie-settings="1">' . ($isEn ? 'Cookie Settings' : 'Pengaturan Cookie') . '</a>';
     $html .= '<a href="/sitemap.xml">Sitemap</a>';
     $html .= '</nav></div></footer>';
     return $html;

@@ -30,6 +30,12 @@ $base = [
     'upload_dir' => dirname(__DIR__) . '/public_html/uploads/properti',
     'turnstile_site_key' => '',
     'turnstile_secret_key' => '',
+    'mail_from' => 'noreply@vist.my.id',
+    'mail_from_name' => 'VIST',
+    'smtp_host' => '',
+    'smtp_port' => 465,
+    'smtp_user' => '',
+    'smtp_pass' => '',
 ];
 
 $localPath = __DIR__ . '/config.local.php';

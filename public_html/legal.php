@@ -33,6 +33,11 @@ $docs = $lang === 'en' ? [
         'desc' => 'Official channel to report fake listings, suspected scams, copyright concerns, or personal data deletion requests on VIST (vist.my.id).',
         'updated' => '26-12-2026',
     ],
+    'kontak' => [
+        'title' => 'Contact Us',
+        'desc' => 'Reach the VIST team for partnerships, support, press inquiries, or general questions.',
+        'updated' => '01-01-2027',
+    ],
 ] : [
     'syarat-ketentuan' => [
         'title' => 'Syarat & Ketentuan Layanan',
@@ -53,6 +58,11 @@ $docs = $lang === 'en' ? [
         'title' => 'Laporan Pelanggaran & Keluhan Iklan',
         'desc' => 'Saluran resmi untuk melaporkan iklan palsu, dugaan penipuan, hak cipta foto, atau permintaan penghapusan data pribadi di VIST (vist.my.id).',
         'updated' => '26-12-2026',
+    ],
+    'kontak' => [
+        'title' => 'Hubungi Tim VIST',
+        'desc' => 'Saluran resmi untuk pertanyaan umum, kerja sama mitra, dukungan akun, atau masukan pengembangan VIST (vist.my.id).',
+        'updated' => '01-01-2027',
     ],
 ];
 
@@ -88,7 +98,71 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 'legal_takedown_report',
                 substr($rType . '|' . $rTarget . '|' . $rContact . '|' . $rDetail, 0, 250)
             );
+            try {
+                $admEmail = (string)(db()->query("SELECT email FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1")->fetchColumn() ?: '');
+                if ($admEmail !== '' && filter_var($admEmail, FILTER_VALIDATE_EMAIL)) {
+                    $repSubj = '[VIST Moderasi] Laporan Baru: ' . $rType;
+                    $repBody = "Laporan moderasi baru diterima di VIST.
+
+"
+                        . "Jenis Laporan: " . $rType . "
+"
+                        . "Target / Tautan: " . $rTarget . "
+"
+                        . "Kontak Pelapor: " . $rContact . "
+"
+                        . "Alamat IP: " . client_ip() . "
+"
+                        . "Waktu: " . date('d-m-Y H:i:s') . "
+
+"
+                        . "Detail Laporan:
+" . $rDetail . "
+";
+                    vist_send_email($admEmail, $repSubj, $repBody);
+                }
+            } catch (Throwable $eRepMail) {
+                error_log('VIST legal report mail error: ' . $eRepMail->getMessage());
+            }
             $reportSuccess = $lang === 'en' ? 'Thank you. Your report has been received and our team will review it within 1×24 business hours.' : 'Terima kasih. Laporan Anda telah kami terima dan akan ditinjau tim moderasi VIST dalam 1×24 jam kerja.';
+        }
+    }
+} elseif ($page === 'kontak' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    verify_honeypot('hp_website', true);
+    if (!check_rate_limit('contact_form', client_ip(), 5, 1800)) {
+        $reportError = $lang === 'en' ? 'You have sent several messages recently. Please try again in 30 minutes.' : 'Anda baru saja mengirim beberapa pesan. Silakan coba lagi dalam 30 menit.';
+    } elseif (function_exists('verify_turnstile') && !verify_turnstile()) {
+        $reportError = $lang === 'en' ? 'Please complete the security check before submitting.' : 'Mohon selesaikan verifikasi keamanan terlebih dahulu.';
+    } else {
+        $cName = trim(strip_tags((string)($_POST['contact_name'] ?? '')));
+        $cEmail = strtolower(trim((string)($_POST['contact_email'] ?? '')));
+        $cTopic = sanitize_url_slug((string)($_POST['contact_topic'] ?? 'umum'));
+        $cMsg = trim(strip_tags((string)($_POST['contact_message'] ?? '')));
+        if (mb_strlen($cName) < 2 || !filter_var($cEmail, FILTER_VALIDATE_EMAIL) || mb_strlen($cMsg) < 10) {
+            $reportError = $lang === 'en' ? 'Please enter your name, a valid email address, and a message of at least 10 characters.' : 'Mohon lengkapi nama, alamat email yang valid, serta pesan minimal 10 karakter.';
+        } else {
+            log_security_event(null, 'contact_message', substr($cTopic . '|' . $cEmail . '|' . $cName . '|' . $cMsg, 0, 250));
+            try {
+                $admEmail = (string)(db()->query("SELECT email FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1")->fetchColumn() ?: '');
+                if ($admEmail !== '' && filter_var($admEmail, FILTER_VALIDATE_EMAIL)) {
+                    vist_send_email(
+                        $admEmail,
+                        '[VIST Kontak] ' . $cTopic . ' dari ' . $cName,
+                        "Pesan baru dari halaman Hubungi Kami VIST.\n\nNama: " . $cName . "\nEmail: " . $cEmail . "\nTopik: " . $cTopic . "\nWaktu: " . date('d-m-Y H:i:s') . "\n\nPesan:\n" . $cMsg . "\n"
+                    );
+                }
+                $autoSubj = $lang === 'en' ? 'We Received Your Message | VIST' : 'Pesan Anda Telah Kami Terima | VIST';
+                $autoBody = $lang === 'en'
+                    ? "Hello " . $cName . ",\n\nThank you for contacting VIST. We have received your message regarding \"" . $cTopic . "\" and our team will reply as soon as possible.\n\nVIST Team"
+                    : "Halo " . $cName . ",\n\nTerima kasih telah menghubungi VIST. Pesan Anda mengenai \"" . $cTopic . "\" sudah kami terima dan tim kami akan segera membalas ke email ini.\n\nTim VIST";
+                vist_send_email($cEmail, $autoSubj, $autoBody);
+            } catch (Throwable $eContact) {
+                error_log('VIST contact mail error: ' . $eContact->getMessage());
+            }
+            $reportSuccess = $lang === 'en'
+                ? 'Thank you! Your message has been sent and an automatic confirmation email has been delivered to your inbox.'
+                : 'Terima kasih! Pesan Anda berhasil dikirim dan email konfirmasi otomatis telah masuk ke kotak masuk Anda.';
         }
     }
 }
@@ -117,6 +191,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <a class="chip <?= $page === 'kebijakan-privasi' ? 'active' : '' ?>" href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi (UU PDP)' ?></a>
     <a class="chip <?= $page === 'disclaimer' ? 'active' : '' ?>" href="/disclaimer"><?= $lang === 'en' ? 'Disclaimer & Safety' : 'Disclaimer & Transaksi Aman' ?></a>
     <a class="chip <?= $page === 'laporkan' ? 'active' : '' ?>" href="/laporkan"><?= $lang === 'en' ? 'Report Listing' : 'Laporkan Iklan' ?></a>
+    <a class="chip <?= $page === 'kontak' ? 'active' : '' ?>" href="/kontak"><?= $lang === 'en' ? 'Contact Us' : 'Hubungi Kami' ?></a>
   </div>
 
   <article class="panel legal-doc">
@@ -578,6 +653,42 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <button class="btn btn-primary" type="submit" style="align-self:flex-start;"><?= $lang === 'en' ? 'Send Official Report' : 'Kirim Laporan Resmi' ?></button>
+      </form>
+    <?php elseif ($page === 'kontak'): ?>
+      <p><?= $lang === 'en'
+        ? 'Have a question about listing your property, partnerships, or using VIST? Send us a message below and we will reply directly to your email.'
+        : 'Punya pertanyaan seputar pemasangan iklan properti, kerja sama mitra, atau penggunaan VIST? Kirim pesan Anda di bawah ini dan tim kami akan membalas langsung ke email Anda.' ?></p>
+      <?php if ($reportSuccess !== ''): ?>
+        <div class="alert alert-ok" role="status" style="margin:14px 0;"><?= e($reportSuccess) ?></div>
+      <?php endif; ?>
+      <?php if ($reportError !== ''): ?>
+        <div class="alert alert-err" role="alert" style="margin:14px 0;"><?= e($reportError) ?></div>
+      <?php endif; ?>
+      <form method="post" action="/kontak" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
+        <?= csrf_field() ?>
+        <?= honeypot_field() ?><?= turnstile_widget() ?>
+        <div>
+          <label class="stat-label" for="ctName"><?= $lang === 'en' ? 'Full Name' : 'Nama Lengkap' ?></label>
+          <input id="ctName" class="input" type="text" name="contact_name" required maxlength="80" placeholder="<?= $lang === 'en' ? 'Your name' : 'Nama lengkap Anda' ?>">
+        </div>
+        <div>
+          <label class="stat-label" for="ctEmail"><?= $lang === 'en' ? 'Email Address' : 'Alamat Email' ?></label>
+          <input id="ctEmail" class="input" type="email" name="contact_email" required maxlength="185" placeholder="nama@email.com">
+        </div>
+        <div>
+          <label class="stat-label" for="ctTopic"><?= $lang === 'en' ? 'Topic' : 'Topik Pesan' ?></label>
+          <select id="ctTopic" class="select" name="contact_topic">
+            <option value="umum"><?= $lang === 'en' ? 'General Question' : 'Pertanyaan Umum' ?></option>
+            <option value="kemitraan"><?= $lang === 'en' ? 'Property Partner / Advertising' : 'Kemitraan Pemilik / Pasang Iklan' ?></option>
+            <option value="dukungan"><?= $lang === 'en' ? 'Account & Technical Support' : 'Bantuan Akun & Layanan' ?></option>
+            <option value="masukan"><?= $lang === 'en' ? 'Feedback & Suggestions' : 'Saran & Masukan' ?></option>
+          </select>
+        </div>
+        <div>
+          <label class="stat-label" for="ctMsg"><?= $lang === 'en' ? 'Message' : 'Isi Pesan' ?></label>
+          <textarea id="ctMsg" class="textarea" name="contact_message" required maxlength="1500" placeholder="<?= $lang === 'en' ? 'Write your message here...' : 'Tulis pesan atau pertanyaan Anda di sini...' ?>"></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit" style="align-self:flex-start;"><?= $lang === 'en' ? 'Send Message' : 'Kirim Pesan' ?></button>
       </form>
     <?php endif; ?>
   </article>

@@ -12,6 +12,7 @@ require_once dirname(__DIR__) . '/app_core/property_suite.php';
 require_once dirname(__DIR__) . '/app_core/totp.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
+require_once dirname(__DIR__) . '/app_core/newsletter.php';
 $usCoreFile = dirname(__DIR__) . '/app_core/urban_sports.php';
 if (is_file($usCoreFile)) {
     require_once $usCoreFile;
@@ -319,6 +320,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($vres['ok'])) {
             $flashOk = (string)$vres['msg'];
             log_security_event((int)$admin['id'], 'admin_approve_verify', 'prop=' . (int)$targetId);
+            try {
+                $vpStmt = $pdo->prepare('SELECT p.title, u.email, u.name FROM properties p JOIN users u ON u.id = p.owner_id WHERE p.id = ? LIMIT 1');
+                $vpStmt->execute([(int)$targetId]);
+                $vpRow = $vpStmt->fetch();
+                if ($vpRow && filter_var((string)$vpRow['email'], FILTER_VALIDATE_EMAIL)) {
+                    $dashUrl = rtrim((string)(app_config()['app_url'] ?? 'https://vist.my.id'), '/') . '/dashboard';
+                    vist_send_email(
+                        (string)$vpRow['email'],
+                        'Properti Anda Terverifikasi di VIST',
+                        "Halo " . (string)$vpRow['name'] . ",
+
+Selamat! Pengajuan verifikasi untuk properti "" . (string)$vpRow['title'] . "" telah disetujui.
+Lencana Terverifikasi kini aktif di halaman properti Anda.
+
+Kelola properti Anda di: " . $dashUrl . "
+
+Tim VIST"
+                    );
+                }
+            } catch (Throwable $eVerMail) {
+                error_log('VIST approve_verify mail error: ' . $eVerMail->getMessage());
+            }
         } else {
             $flashErr = (string)($vres['error'] ?? 'Gagal memverifikasi.');
         }
@@ -328,6 +351,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($vres['ok'])) {
             $flashOk = (string)$vres['msg'];
             log_security_event((int)$admin['id'], 'admin_reject_verify', 'prop=' . (int)$targetId);
+            try {
+                $vpStmt = $pdo->prepare('SELECT p.title, u.email, u.name FROM properties p JOIN users u ON u.id = p.owner_id WHERE p.id = ? LIMIT 1');
+                $vpStmt->execute([(int)$targetId]);
+                $vpRow = $vpStmt->fetch();
+                if ($vpRow && filter_var((string)$vpRow['email'], FILTER_VALIDATE_EMAIL)) {
+                    $dashUrl = rtrim((string)(app_config()['app_url'] ?? 'https://vist.my.id'), '/') . '/dashboard';
+                    $reasonTxt = $vnote !== '' ? ("
+Catatan Admin: " . $vnote . "
+") : "
+";
+                    vist_send_email(
+                        (string)$vpRow['email'],
+                        'Pembaruan Verifikasi Properti VIST',
+                        "Halo " . (string)$vpRow['name'] . ",
+
+Pengajuan verifikasi untuk properti "" . (string)$vpRow['title'] . "" belum dapat disetujui saat ini." . $reasonTxt . "
+Anda dapat melengkapi dokumen dan mengajukan ulang melalui Dasbor Mitra:
+" . $dashUrl . "
+
+Tim VIST"
+                    );
+                }
+            } catch (Throwable $eRejMail) {
+                error_log('VIST reject_verify mail error: ' . $eRejMail->getMessage());
+            }
         } else {
             $flashErr = (string)($vres['error'] ?? 'Gagal menolak verifikasi.');
         }
@@ -351,7 +399,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ? AND role <> "admin"')->execute([hash_password_secure($tmpPass), $uid]);
             log_security_event((int)$admin['id'], 'admin_reset_password', 'uid=' . $uid);
-            $flashOk = 'Kata sandi sementara baru (salin & kirim privat ke pemilik): ' . $tmpPass;
+            $sentTmpMail = false;
+            try {
+                $tuStmt = $pdo->prepare('SELECT email, name FROM users WHERE id = ? AND role <> "admin" LIMIT 1');
+                $tuStmt->execute([$uid]);
+                $tuRow = $tuStmt->fetch();
+                if ($tuRow && filter_var((string)$tuRow['email'], FILTER_VALIDATE_EMAIL)) {
+                    $loginUrl = rtrim((string)(app_config()['app_url'] ?? 'https://vist.my.id'), '/') . '/masuk';
+                    $sentTmpMail = vist_send_email(
+                        (string)$tuRow['email'],
+                        'Kata Sandi Sementara Akun VIST Anda',
+                        "Halo " . (string)$tuRow['name'] . ",
+
+Admin VIST telah mengatur ulang kata sandi akun Anda.
+Kata sandi sementara Anda: " . $tmpPass . "
+
+Silakan masuk di " . $loginUrl . " lalu segera ganti kata sandi Anda melalui menu Profil & Keamanan di Dasbor.
+
+Tim VIST"
+                    );
+                }
+            } catch (Throwable $eTmpMail) {
+                error_log('VIST admin reset_password mail error: ' . $eTmpMail->getMessage());
+            }
+            $flashOk = $sentTmpMail
+                ? 'Kata sandi sementara baru berhasil dikirim ke email pemilik. Salinan darurat: ' . $tmpPass
+                : 'Kata sandi sementara baru (salin & kirim privat ke pemilik): ' . $tmpPass;
         } else {
             $flashErr = 'Tidak dapat mereset sandi akun admin aktif dari sini.';
         }
@@ -499,6 +572,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ping_indexnow_urls($urls);
         log_security_event((int)$admin['id'], 'admin_ping_indexnow', 'count=' . count($urls));
         $flashOk = count($urls) . ' halaman aktif berhasil diperbarui ke indeks pencarian.';
+    } elseif ($act === 'send_newsletter_broadcast' && verify_signed_action('send_newsletter_broadcast', 'nl', $sig)) {
+        $nlSubj = trim((string)($_POST['nl_subject'] ?? ''));
+        $nlBody = trim((string)($_POST['nl_body'] ?? ''));
+        $bres = vist_newsletter_broadcast($pdo, $nlSubj, $nlBody);
+        if (!empty($bres['ok'])) {
+            log_security_event((int)$admin['id'], 'admin_newsletter_broadcast', 'sent=' . (int)$bres['sent'] . '/' . (int)$bres['total']);
+            $flashOk = 'Buletin berhasil dikirim ke ' . (int)$bres['sent'] . ' dari ' . (int)$bres['total'] . ' pelanggan aktif (lengkap dengan tautan berhenti berlangganan 1 klik).';
+        } else {
+            $flashErr = (string)($bres['error'] ?? 'Gagal mengirim buletin.');
+        }
+    } elseif ($act === 'export_newsletter_csv') {
+        if (!verify_signed_action('export_newsletter_csv', 'nl', $sig)) {
+            http_response_code(403);
+            exit('Tanda tangan aksi tidak valid.');
+        }
+        ensure_newsletter_table($pdo);
+        $nlRows = $pdo->query('SELECT id, email, name, lang, status, subscribed_at, unsubscribed_at FROM newsletter_subscribers ORDER BY id DESC')->fetchAll();
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="vist-pelanggan-buletin-' . date('d-m-Y') . '.csv"');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        $out = fopen('php://output', 'w');
+        if ($out) {
+            fputcsv($out, ['ID', 'Email', 'Nama', 'Bahasa', 'Status', 'Tanggal Daftar', 'Tanggal Berhenti']);
+            foreach ($nlRows as $nr) {
+                fputcsv($out, [$nr['id'], $nr['email'], $nr['name'], $nr['lang'], $nr['status'], $nr['subscribed_at'], $nr['unsubscribed_at'] ?? '']);
+            }
+            fclose($out);
+        }
+        exit;
     } elseif ($act === 'export_csv') {
         if (!verify_signed_action('export_csv', 'props', $sig)) {
             http_response_code(403);
@@ -508,11 +613,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'SELECT p.id, p.title, p.category, p.city, p.province, p.price_amount, p.price_unit, p.status, p.is_verified, p.is_featured, p.views_count, p.wa_clicks, u.name AS owner_name, u.whatsapp, p.created_at
              FROM properties p JOIN users u ON u.id = p.owner_id ORDER BY p.id DESC'
         )->fetchAll();
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="vist-laporan-properti-' . date('d-m-Y') . '.csv"');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
         $out = fopen('php://output', 'w');
         if ($out) {
-            fputcsv($out, ['ID', 'Judul', 'Kategori', 'Kota', 'Provinsi', 'Tarif', 'Satuan', 'Status', 'Verified', 'Unggulan', 'Views', 'Klik WA', 'Pemilik', 'WhatsApp', 'Tanggal']);
+            fputcsv($out, ['ID', 'Judul', 'Kategori', 'Kota', 'Provinsi', 'Tarif', 'Satuan', 'Status', 'Terverifikasi', 'Unggulan', 'Tayangan', 'Klik WA', 'Pemilik', 'WhatsApp', 'Tanggal']);
             foreach ($rows as $r) {
                 fputcsv($out, [
                     $r['id'], $r['title'], $r['category'], $r['city'], $r['province'],
@@ -1039,7 +1148,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <h1 class="section-title">Ringkasan Eksekutif</h1>
           <p class="section-sub">Pantauan ringkas kinerja hunian, kunjungan wisatawan, pesan WhatsApp, dan perlindungan situs.</p>
         </div>
-        <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+        <form method="post" action="<?= e($adminPath) ?>" style="margin:0;" data-no-auto-loading="1">
           <?= csrf_field() ?>
           <input type="hidden" name="act" value="export_csv">
           <input type="hidden" name="target_id" value="props">
@@ -1233,6 +1342,32 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           </div>
         </section>
       </div>
+
+      <?php $nlStats = vist_newsletter_stats($pdo); ?>
+      <section class="panel" style="margin-top:18px;padding:20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+          <div>
+            <h2 style="margin:0 0 4px;font-size:1.15rem;">Buletin &amp; Pelanggan Newsletter</h2>
+            <p style="margin:0;color:var(--muted);font-size:0.88rem;">Pelanggan aktif: <strong><?= number_format((int)$nlStats['active'], 0, ',', '.') ?></strong> · Berhenti: <strong><?= number_format((int)$nlStats['unsubscribed'], 0, ',', '.') ?></strong></p>
+          </div>
+          <form method="post" action="<?= e($adminPath) ?>" style="margin:0;" data-no-auto-loading="1">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="export_newsletter_csv">
+            <input type="hidden" name="target_id" value="nl">
+            <input type="hidden" name="sig" value="<?= e(sign_action('export_newsletter_csv', 'nl')) ?>">
+            <button type="submit" class="btn btn-sm btn-ghost">Unduh Pelanggan (CSV)</button>
+          </form>
+        </div>
+        <form method="post" action="<?= e($adminPath) ?>" style="display:flex;flex-direction:column;gap:10px;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="send_newsletter_broadcast">
+          <input type="hidden" name="target_id" value="nl">
+          <input type="hidden" name="sig" value="<?= e(sign_action('send_newsletter_broadcast', 'nl')) ?>">
+          <input class="input" type="text" name="nl_subject" required maxlength="140" placeholder="Judul email buletin (misal: Rekomendasi Destinasi &amp; Hunian Pilihan Bulan Ini)">
+          <textarea class="textarea" name="nl_body" rows="4" required placeholder="Tulis isi buletin untuk seluruh pelanggan aktif. Tautan berhenti berlangganan otomatis ditambahkan di bagian bawah setiap email..."></textarea>
+          <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">Kirim Buletin ke Pelanggan Aktif</button>
+        </form>
+      </section>
 
     <?php elseif ($tab === 'properti'): ?>
       <div class="section-head" style="margin-bottom:14px;">

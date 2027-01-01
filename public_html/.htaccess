@@ -1,5 +1,6 @@
 Options -Indexes -MultiViews
 ServerSignature Off
+ErrorDocument 404 /error_404.php
 
 <IfModule mod_setenvif.c>
   SetEnvIf X-Forwarded-Proto "(?i)^https$" HTTPS=on
@@ -46,7 +47,7 @@ ServerSignature Off
   Require all denied
 </FilesMatch>
 
-<FilesMatch "^(?!index\.php$|properti\.php$|artikel\.php$|olahraga\.php$|api_urban_sports\.php$|laundry\.php$|api_laundry\.php$|auth\.php$|2fa\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|api_interactions\.php$|api_bot\.php$|api_owner_widget\.php$|api_owner_native\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$|go\.php$).*\.php$">
+<FilesMatch "^(?!index\.php$|properti\.php$|artikel\.php$|olahraga\.php$|api_urban_sports\.php$|laundry\.php$|api_laundry\.php$|auth\.php$|2fa\.php$|dashboard\.php$|admin\.php$|logout\.php$|legal\.php$|upload_photo\.php$|delete_photo\.php$|track\.php$|api_interactions\.php$|api_bot\.php$|api_owner_widget\.php$|api_owner_native\.php$|sitemap\.php$|robots\.php$|manifest\.php$|feed\.php$|indexnow_key\.php$|go\.php$|newsletter\.php$|error_404\.php$).*\.php$">
   Require all denied
 </FilesMatch>
 
@@ -95,6 +96,9 @@ ServerSignature Off
   RewriteRule ^kebijakan-privasi/?$ legal.php?doc=kebijakan-privasi [L,QSA]
   RewriteRule ^disclaimer/?$ legal.php?doc=disclaimer [L,QSA]
   RewriteRule ^laporkan/?$ legal.php?doc=laporkan [L,QSA]
+  RewriteRule ^kontak/?$ legal.php?doc=kontak [L,QSA]
+  RewriteRule ^newsletter/?$ newsletter.php [L,QSA]
+  RewriteRule ^berhenti-langganan/?$ newsletter.php?mode=unsubscribe [L,QSA]
   RewriteRule ^properti/([a-z0-9\-]+)/?$ properti.php?slug=$1 [L,QSA]
   RewriteRule ^artikel/?$ artikel.php [L,QSA]
   RewriteRule ^artikel/([a-z0-9\-]+)/?$ artikel.php?slug=$1 [L,QSA]

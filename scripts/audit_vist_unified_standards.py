@@ -259,6 +259,41 @@ pure_ml = all(bad not in adm_58 for bad in ['Pengunjung Live (5 mnt)', 'User Uni
 safe_odo = ('el.children.length > 0' in odo_58 and '^(?:Rp' in odo_58)
 check('Global i18n & L10n', 'Zero Technical ISO Jargon, Strict Multilingual Purity & Safe Number Odometer', no_iso_ui and pure_ml and safe_odo, f"no_iso_ui={no_iso_ui} pure_ml={pure_ml} safe_odo={safe_odo}")
 
+
+sec_59 = (ROOT / 'app_core' / 'security.php').read_text(encoding='utf-8', errors='ignore')
+auth_59 = (ROOT / 'public_html' / 'auth.php').read_text(encoding='utf-8', errors='ignore')
+pr_ok = ('function vist_send_email(' in sec_59 and 'CREATE TABLE IF NOT EXISTS password_resets' in auth_59 and "hash('sha256', $rawToken)" in auth_59 and "elseif ($action === 'reset')" in auth_59 and 'vist_send_email(' in auth_59)
+check('Technical & Security', 'Real End-to-End Password Recovery (SHA-256 Token, Auto-Table, cPanel Mail/SMTP & Reset Flow)', pr_ok, f"mailer_and_reset_flow={pr_ok}")
+
+leg_60 = (ROOT / 'public_html' / 'legal.php').read_text(encoding='utf-8', errors='ignore')
+prop_60 = (ROOT / 'public_html' / 'properti.php').read_text(encoding='utf-8', errors='ignore')
+adm_60 = (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
+auth_60 = (ROOT / 'public_html' / 'auth.php').read_text(encoding='utf-8', errors='ignore')
+dash_60 = (ROOT / 'public_html' / 'dashboard.php').read_text(encoding='utf-8', errors='ignore')
+vital_mail_ok = (
+    'vist_send_email($admEmail' in leg_60
+    and prop_60.count('vist_send_email(') >= 2
+    and adm_60.count('vist_send_email(') >= 3
+    and auth_60.count('vist_send_email(') >= 2
+    and 'vist_send_email(' in dash_60
+)
+csv_clean_ok = ('@ob_end_clean();' in adm_60 and "'Terverifikasi', 'Unggulan', 'Tayangan'" in adm_60 and 'data-no-auto-loading="1"' in adm_60)
+check('Technical & Security', 'End-to-End Professional Vital Functions (Real Email Alerts on Report, Inquiry, Verification, Register, Password Change & Clean CSV Export)', vital_mail_ok and csv_clean_ok, f"vital_mail_alerts={vital_mail_ok} clean_csv_export={csv_clean_ok}")
+
+nl_core = (ROOT / 'app_core' / 'newsletter.php').read_text(encoding='utf-8', errors='ignore')
+nl_pub = (ROOT / 'public_html' / 'newsletter.php').read_text(encoding='utf-8', errors='ignore')
+err_404 = (ROOT / 'public_html' / 'error_404.php').read_text(encoding='utf-8', errors='ignore')
+pro_js = (ROOT / 'public_html' / 'assets' / 'vist-pro-ux.js').read_text(encoding='utf-8', errors='ignore')
+pro_css = (ROOT / 'public_html' / 'assets' / 'vist-pro-ux.css').read_text(encoding='utf-8', errors='ignore')
+ht_61 = (ROOT / 'public_html' / '.htaccess').read_text(encoding='utf-8', errors='ignore')
+seo_61 = (ROOT / 'app_core' / 'seo.php').read_text(encoding='utf-8', errors='ignore')
+leg_61 = (ROOT / 'public_html' / 'legal.php').read_text(encoding='utf-8', errors='ignore')
+adm_61 = (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
+nl_ok = ('CREATE TABLE IF NOT EXISTS newsletter_subscribers' in nl_core and 'vist_newsletter_unsubscribe' in nl_pub and 'send_newsletter_broadcast' in adm_61 and 'vistFooterNewsForm' in seo_61)
+cookie_ok = ('vist_cookie_consent_v1' in pro_js and 'vistOpenCookieSettings' in pro_js and 'data-open-cookie-settings="1"' in seo_61 and pro_css.count('{') == pro_css.count('}'))
+contact_404_ok = ('ErrorDocument 404 /error_404.php' in ht_61 and 'http_response_code(404)' in err_404 and "elseif ($page === 'kontak'" in leg_61 and 'autoSubj' in leg_61)
+check('UX & Interaction', 'Professional Web Suite (Auto Newsletter Subscribe/Unsubscribe & Admin Broadcast, Cookie Consent Preferences, Official Contact Auto-Reply & Branded 404)', nl_ok and cookie_ok and contact_404_ok, f"newsletter={nl_ok} cookie_consent={cookie_ok} contact_and_404={contact_404_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

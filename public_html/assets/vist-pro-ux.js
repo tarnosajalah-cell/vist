@@ -1,0 +1,203 @@
+(function () {
+  'use strict';
+
+  var CONSENT_KEY = 'vist_cookie_consent_v1';
+  var isEn = (document.documentElement.lang || 'id').toLowerCase().indexOf('en') === 0;
+
+  var L = isEn ? {
+    title: 'Cookie Preferences',
+    desc: 'VIST uses essential cookies for login, language, and theme settings, plus optional analytics cookies to improve recommendations.',
+    acceptAll: 'Accept All',
+    essentialOnly: 'Essential Only',
+    customize: 'Cookie Settings',
+    modalTitle: 'Manage Your Cookie Preferences',
+    essTitle: 'Essential Cookies (Always Active)',
+    essDesc: 'Required for login sessions, security protection, chosen language, and display style.',
+    anaTitle: 'Analytics & Experience Cookies',
+    anaDesc: 'Helps us understand popular destinations and improve search relevance without selling your data.',
+    savePrefs: 'Save Preferences',
+    close: 'Close',
+    sending: 'Subscribing...',
+    netErr: 'Connection error. Please try again.'
+  } : {
+    title: 'Pengaturan Cookie',
+    desc: 'VIST menggunakan cookie wajib untuk sesi masuk, bahasa, dan gaya tampilan, serta cookie statistik opsional untuk meningkatkan kualitas layanan.',
+    acceptAll: 'Terima Semua',
+    essentialOnly: 'Hanya Penting',
+    customize: 'Atur Cookie',
+    modalTitle: 'Atur Preferensi Cookie Anda',
+    essTitle: 'Cookie Wajib (Selalu Aktif)',
+    essDesc: 'Diperlukan agar sesi masuk, keamanan formulir, pilihan bahasa, dan tema tampilan berjalan normal.',
+    anaTitle: 'Cookie Statistik & Pengalaman',
+    anaDesc: 'Membantu kami memahami destinasi populer dan menyempurnakan pencarian tanpa menjual data Anda.',
+    savePrefs: 'Simpan Pilihan',
+    close: 'Tutup',
+    sending: 'Mendaftarkan...',
+    netErr: 'Gangguan koneksi. Silakan coba lagi.'
+  };
+
+  function readConsent() {
+    try {
+      var raw = localStorage.getItem(CONSENT_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.analytics === 'boolean') return parsed;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function writeConsent(analyticsAllowed) {
+    var payload = { essential: true, analytics: !!analyticsAllowed, updatedAt: Date.now() };
+    window.__VIST_COOKIE_CONSENT__ = payload;
+    try {
+      localStorage.setItem(CONSENT_KEY, JSON.stringify(payload));
+    } catch (e) {}
+    var val = analyticsAllowed ? 'all' : 'essential';
+    var secure = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = 'vist_cookie_consent=' + val + '; Max-Age=15552000; Path=/; SameSite=Lax' + secure;
+    removeBanner();
+    removeModal();
+  }
+
+  function removeBanner() {
+    var el = document.getElementById('vistCookieBanner');
+    if (el) el.remove();
+  }
+
+  function removeModal() {
+    var el = document.getElementById('vistCookieBackdrop');
+    if (el) el.remove();
+  }
+
+  function openModal() {
+    removeModal();
+    var current = readConsent();
+    var anaChecked = current ? !!current.analytics : true;
+
+    var bd = document.createElement('div');
+    bd.id = 'vistCookieBackdrop';
+    bd.className = 'vist-cookie-backdrop';
+    bd.setAttribute('role', 'dialog');
+    bd.setAttribute('aria-modal', 'true');
+    bd.setAttribute('aria-labelledby', 'vistCookieModalTitle');
+
+    bd.innerHTML =
+      '<div class="vist-cookie-modal">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">' +
+          '<h2 id="vistCookieModalTitle" style="margin:0;font-size:1.1rem;">' + L.modalTitle + '</h2>' +
+          '<button type="button" id="vistCookieCloseBtn" class="btn btn-icon" aria-label="' + L.close + '">✕</button>' +
+        '</div>' +
+        '<div class="vist-cookie-opt">' +
+          '<div><div class="vist-cookie-opt-title">' + L.essTitle + '</div><div class="vist-cookie-opt-desc">' + L.essDesc + '</div></div>' +
+          '<label class="vist-cookie-switch"><input type="checkbox" checked disabled aria-label="' + L.essTitle + '"></label>' +
+        '</div>' +
+        '<div class="vist-cookie-opt">' +
+          '<div><div class="vist-cookie-opt-title">' + L.anaTitle + '</div><div class="vist-cookie-opt-desc">' + L.anaDesc + '</div></div>' +
+          '<label class="vist-cookie-switch"><input type="checkbox" id="vistCookieAnaToggle"' + (anaChecked ? ' checked' : '') + ' aria-label="' + L.anaTitle + '"></label>' +
+        '</div>' +
+        '<div class="vist-cookie-actions" style="margin-top:14px;justify-content:flex-end;">' +
+          '<button type="button" id="vistCookieEssBtn" class="btn btn-sm btn-ghost">' + L.essentialOnly + '</button>' +
+          '<button type="button" id="vistCookieSaveBtn" class="btn btn-sm btn-primary">' + L.savePrefs + '</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(bd);
+
+    bd.addEventListener('click', function (ev) {
+      if (ev.target === bd) removeModal();
+    });
+    document.getElementById('vistCookieCloseBtn').addEventListener('click', removeModal);
+    document.getElementById('vistCookieEssBtn').addEventListener('click', function () { writeConsent(false); });
+    document.getElementById('vistCookieSaveBtn').addEventListener('click', function () {
+      var cb = document.getElementById('vistCookieAnaToggle');
+      writeConsent(cb ? !!cb.checked : false);
+    });
+  }
+
+  function renderBanner() {
+    if (readConsent()) {
+      window.__VIST_COOKIE_CONSENT__ = readConsent();
+      return;
+    }
+    if (document.getElementById('vistCookieBanner')) return;
+    var b = document.createElement('aside');
+    b.id = 'vistCookieBanner';
+    b.className = 'vist-cookie-banner';
+    b.setAttribute('role', 'region');
+    b.setAttribute('aria-label', L.title);
+    b.innerHTML =
+      '<div class="vist-cookie-head">' + L.title + '</div>' +
+      '<p class="vist-cookie-text">' + L.desc + '</p>' +
+      '<div class="vist-cookie-actions">' +
+        '<button type="button" id="vistCookieAcceptAll" class="btn btn-sm btn-primary">' + L.acceptAll + '</button>' +
+        '<button type="button" id="vistCookieEssential" class="btn btn-sm btn-ghost">' + L.essentialOnly + '</button>' +
+        '<button type="button" id="vistCookieCustomize" class="btn btn-sm btn-ghost">' + L.customize + '</button>' +
+      '</div>';
+    document.body.appendChild(b);
+
+    document.getElementById('vistCookieAcceptAll').addEventListener('click', function () { writeConsent(true); });
+    document.getElementById('vistCookieEssential').addEventListener('click', function () { writeConsent(false); });
+    document.getElementById('vistCookieCustomize').addEventListener('click', openModal);
+  }
+
+  function bindFooterNewsletter() {
+    var form = document.getElementById('vistFooterNewsForm');
+    if (!form) return;
+    var statusEl = document.getElementById('vistFooterNewsStatus');
+    var btn = form.querySelector('button[type="submit"]');
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (btn) btn.disabled = true;
+      if (statusEl) {
+        statusEl.className = 'vist-fn-status';
+        statusEl.textContent = L.sending;
+      }
+      var fd = new FormData(form);
+      fetch('/newsletter', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch' },
+        body: fd,
+        credentials: 'same-origin'
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (statusEl) {
+          statusEl.className = 'vist-fn-status ' + (data && data.ok ? 'is-ok' : 'is-err');
+          statusEl.textContent = (data && data.message) ? data.message : L.netErr;
+        }
+        if (data && data.ok) {
+          var emailInput = form.querySelector('input[name="email"]');
+          if (emailInput) emailInput.value = '';
+        }
+      }).catch(function () {
+        if (statusEl) {
+          statusEl.className = 'vist-fn-status is-err';
+          statusEl.textContent = L.netErr;
+        }
+      }).finally(function () {
+        if (btn) btn.disabled = false;
+      });
+    });
+  }
+
+  function init() {
+    window.vistOpenCookieSettings = openModal;
+    document.addEventListener('click', function (ev) {
+      var trigger = ev.target && ev.target.closest ? ev.target.closest('[data-open-cookie-settings]') : null;
+      if (trigger) {
+        ev.preventDefault();
+        openModal();
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') removeModal();
+    });
+    renderBanner();
+    bindFooterNewsletter();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

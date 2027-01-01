@@ -676,3 +676,100 @@ function format_date_indo(?string $sqlDate): string {
 function format_rupiah(int $amount): string {
     return 'Rp' . number_format($amount, 0, ',', '.');
 }
+
+function vist_send_email(string $to, string $subject, string $bodyText): bool
+{
+    $cfg = app_config();
+    $to = trim($to);
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+    $fromEmail = trim((string)($cfg['mail_from'] ?? 'noreply@vist.my.id'));
+    if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
+        $fromEmail = 'noreply@vist.my.id';
+    }
+    $fromName = preg_replace('/[\r\n]+/', ' ', trim((string)($cfg['mail_from_name'] ?? ($cfg['app_name'] ?? 'VIST'))));
+    $cleanSubject = preg_replace('/[\r\n]+/', ' ', trim($subject));
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($cleanSubject) . '?=';
+    $smtpHost = trim((string)($cfg['smtp_host'] ?? ''));
+    $smtpPort = (int)($cfg['smtp_port'] ?? 465);
+    $smtpUser = trim((string)($cfg['smtp_user'] ?? ''));
+    $smtpPass = (string)($cfg['smtp_pass'] ?? '');
+
+    if ($smtpHost !== '' && $smtpUser !== '' && $smtpPass !== '') {
+        $transport = ($smtpPort === 465 ? 'ssl://' : 'tcp://') . $smtpHost . ':' . $smtpPort;
+        $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+        $fp = @stream_socket_client($transport, $errno, $errstr, 12, STREAM_CLIENT_CONNECT, $ctx);
+        if (is_resource($fp)) {
+            stream_set_timeout($fp, 12);
+            $read = static function ($s): string {
+                $out = '';
+                while (($line = fgets($s, 515)) !== false) {
+                    $out .= $line;
+                    if (strlen($line) >= 4 && $line[3] === ' ') {
+                        break;
+                    }
+                }
+                return $out;
+            };
+            $cmd = static function ($s, string $c) use ($read): string {
+                fwrite($s, $c . "\r\n");
+                return $read($s);
+            };
+            $ok = false;
+            $banner = $read($fp);
+            if (str_starts_with($banner, '220')) {
+                $ehlo = $cmd($fp, 'EHLO vist.my.id');
+                if ($smtpPort === 587 && stripos($ehlo, 'STARTTLS') !== false) {
+                    $st = $cmd($fp, 'STARTTLS');
+                    if (str_starts_with($st, '220') && @stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                        $cmd($fp, 'EHLO vist.my.id');
+                    }
+                }
+                $r1 = $cmd($fp, 'AUTH LOGIN');
+                $r2 = str_starts_with($r1, '334') ? $cmd($fp, base64_encode($smtpUser)) : '';
+                $r3 = str_starts_with($r2, '334') ? $cmd($fp, base64_encode($smtpPass)) : '';
+                if (str_starts_with($r3, '235')) {
+                    $m1 = $cmd($fp, 'MAIL FROM:<' . $fromEmail . '>');
+                    $m2 = str_starts_with($m1, '250') ? $cmd($fp, 'RCPT TO:<' . $to . '>') : '';
+                    $m3 = (str_starts_with($m2, '250') || str_starts_with($m2, '251')) ? $cmd($fp, 'DATA') : '';
+                    if (str_starts_with($m3, '354')) {
+                        $rawHeaders = "From: {$fromName} <{$fromEmail}>\r\n"
+                            . "To: <{$to}>\r\n"
+                            . "Reply-To: {$fromEmail}\r\n"
+                            . "Subject: {$encodedSubject}\r\n"
+                            . "MIME-Version: 1.0\r\n"
+                            . "Content-Type: text/plain; charset=UTF-8\r\n"
+                            . "Content-Transfer-Encoding: 8bit\r\n"
+                            . "Date: " . date('r') . "\r\n";
+                        $safeBody = str_replace(["\r\n", "\r"], "\n", $bodyText);
+                        $safeBody = str_replace("\n.", "\n..", $safeBody);
+                        $safeBody = str_replace("\n", "\r\n", $safeBody);
+                        fwrite($fp, $rawHeaders . "\r\n" . $safeBody . "\r\n.\r\n");
+                        $done = $read($fp);
+                        $ok = str_starts_with($done, '250');
+                    }
+                }
+                $cmd($fp, 'QUIT');
+            }
+            fclose($fp);
+            if ($ok) {
+                return true;
+            }
+        }
+    }
+
+    $headers = [
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: 8bit',
+        'From: ' . $fromName . ' <' . $fromEmail . '>',
+        'Reply-To: ' . $fromEmail,
+        'X-Mailer: VIST-Mail',
+    ];
+    $headerStr = implode("\r\n", $headers);
+    if (@mail($to, $encodedSubject, $bodyText, $headerStr, '-f' . $fromEmail)) {
+        return true;
+    }
+    return (bool)@mail($to, $encodedSubject, $bodyText, $headerStr);
+}
