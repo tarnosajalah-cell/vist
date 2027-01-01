@@ -312,8 +312,9 @@ function ec_render_article_commerce(PDO $pdo, array $article, string $lang = 'id
                 'utm_source' => 'vist_article',
                 'utm_campaign' => substr($slug, 0, 60),
             ]);
+            $offerLabel = function_exists('affiliate_distinct_offer_title') ? affiliate_distinct_offer_title($ao, $lang) : trim((string)($ao['title'] ?? $pName));
             $html .= '<tr>'
-                . '<td><strong>' . e($pName) . '</strong></td>'
+                . '<td><strong>' . e($offerLabel) . '</strong><div style="font-size:.74rem;color:var(--muted);">' . e($pName) . '</div></td>'
                 . '<td>' . e($catLbl) . '</td>'
                 . '<td>' . e($dom !== '' ? $dom : '-') . '</td>'
                 . '<td><a class="btn btn-sm btn-primary" href="/partner/' . (int)$ao['id'] . '?' . e($qTbl) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($pName) . '">' . e($cta) . ' ↗</a></td>'

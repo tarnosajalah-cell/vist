@@ -1698,6 +1698,37 @@ function affiliate_category_fallback_desc(string $cat, string $partnerName, stri
     };
 }
 
+
+function affiliate_distinct_offer_title(array $ao, string $lang = 'id'): string {
+    $aoTitle = trim((string)($ao['title'] ?? ''));
+    $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
+    $aoPartner = trim((string)($ao['partner_name'] ?? ''));
+    if ($aoPartner === '') {
+        $aoPartner = ($lang === 'en') ? 'Official Partner' : 'Partner Resmi';
+    }
+    if ($aoTitle !== '' && strcasecmp($aoTitle, $aoCtaText) !== 0 && strcasecmp($aoTitle, $aoCtaText . ' · ' . $aoPartner) !== 0) {
+        return $aoTitle;
+    }
+    $rawUrl = (string)($ao['affiliate_url'] ?? '');
+    if ($rawUrl !== '' && function_exists('extract_url_product_clues')) {
+        $clues = extract_url_product_clues($rawUrl);
+        $clueTitle = trim((string)($clues['product_hint'] ?? $clues['title'] ?? ''));
+        if ($clueTitle !== '' && strlen($clueTitle) >= 4) {
+            return $clueTitle;
+        }
+    }
+    $badge = trim((string)($ao['badge_text'] ?? ''));
+    $city = trim((string)($ao['target_city'] ?? ''));
+    if ($city !== '') {
+        return $aoCtaText . ' ' . $city;
+    }
+    if ($badge !== '' && stripos($badge, 'partner') === false) {
+        return $badge . ' · ' . $aoPartner;
+    }
+    $id = (int)($ao['id'] ?? 0);
+    return $aoCtaText . ' · ' . $aoPartner . ($id > 0 ? ' #' . $id : '');
+}
+
 function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array $opts = []): string {
     $isEn = ($lang === 'en');
     $id = (int)($ao['id'] ?? 0);
@@ -1710,10 +1741,7 @@ function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array
     if ($aoPartner === '') {
         $aoPartner = $isEn ? 'Official Partner' : 'Partner Resmi';
     }
-    $aoTitle = trim((string)($ao['title'] ?? ''));
-    if ($aoTitle === '') {
-        $aoTitle = $aoCtaText . ' · ' . $aoPartner;
-    }
+    $aoTitle = affiliate_distinct_offer_title($ao, $lang);
     $aoDesc = trim((string)($ao['subtitle'] ?? ''));
     if ($aoDesc === '') {
         $aoDesc = affiliate_category_fallback_desc($aoEffCat, $aoPartner, $lang);

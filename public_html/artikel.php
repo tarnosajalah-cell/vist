@@ -123,9 +123,14 @@ body.art-fireworks-mode{background:radial-gradient(circle at 50% 0%,#101d3a 0%,#
 .art-fw-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.92}
 body.art-fireworks-mode main,body.art-fireworks-mode footer,body.art-fireworks-mode .site-footer{position:relative;z-index:1}
 body.art-fireworks-mode .med-article-shell,body.art-fireworks-mode .art-discuss-card{box-shadow:0 24px 64px rgba(2,6,23,.58);border-color:rgba(255,209,102,.28)}
-body.art-fireworks-mode nav[aria-label="Breadcrumb"],body.art-fireworks-mode nav[aria-label="Breadcrumb"] a{color:rgba(241,245,249,.86)}
-body.art-fireworks-mode .section-head .section-title{color:#f8fafc;text-shadow:0 2px 18px rgba(2,6,23,.65)}
-body.art-fireworks-mode .section-head .section-sub{color:rgba(226,232,240,.84)}
+body.art-fireworks-mode nav[aria-label="Breadcrumb"],body.art-fireworks-mode nav[aria-label="Breadcrumb"] a,body.art-fireworks-mode nav[aria-label="Breadcrumb"] span{color:#f1f5f9 !important}
+body.art-fireworks-mode .us-subnav-tabs .search-tab{background:rgba(15,23,42,.78);color:#f8fafc;border-color:rgba(255,255,255,.24)}
+body.art-fireworks-mode .us-subnav-tabs .search-tab:hover{background:rgba(30,41,59,.92);color:#ffffff}
+body.art-fireworks-mode .us-subnav-tabs .search-tab.active{background:#0d9488;color:#ffffff;border-color:#14b8a6}
+body.art-fireworks-mode .section-head{background:rgba(7,13,29,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:18px 20px;border-radius:18px;border:1px solid rgba(255,255,255,.14)}
+body.art-fireworks-mode .section-head .pill{background:rgba(13,148,136,.32);color:#ccfbf1;border:1px solid rgba(153,246,228,.4)}
+body.art-fireworks-mode .section-head .section-title{color:#ffffff;text-shadow:0 2px 18px rgba(2,6,23,.75)}
+body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
 </style>
 </head>
 <body class="has-bottom-nav<?= $isFireworksEdition ? ' art-fireworks-mode' : '' ?>">
@@ -145,7 +150,7 @@ body.art-fireworks-mode .section-head .section-sub{color:rgba(226,232,240,.84)}
     $catBadge = editorial_category_badge((string)$article['category_tag'], $lang);
     $pubDate = date('d M Y', strtotime((string)$article['created_at']) ?: time());
   ?>
-    <nav aria-label="Breadcrumb" style="font-size:.86rem;color:var(--muted);margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;">
+    <nav aria-label="Breadcrumb" style="font-size:.86rem;margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;">
       <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a><span>/</span>
       <a href="/artikel"><?= $lang === 'en' ? 'VIST Articles' : 'Artikel VIST' ?></a><span>/</span>
       <span><?= e($catBadge) ?></span>

@@ -1081,3 +1081,40 @@ section.us-empty-state p {
 .vist-ec-compare-table tr:last-child td {
   border-bottom: none;
 }
+
+/* === LIVE UX POLISH (v10.78.3): Compare Bar & Partner Tab Skeleton === */
+.compare-bar {
+  position: fixed !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: max(18px, env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  width: fit-content !important;
+  max-width: calc(100vw - 24px) !important;
+  margin: 0 !important;
+  z-index: 950 !important;
+}
+
+body.has-bottom-nav .compare-bar {
+  bottom: 78px !important;
+}
+
+@keyframes vist-img-skeleton {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.vist-partner-media,
+#partnerHub .dest-media {
+  background: linear-gradient(110deg, var(--surface-alt) 25%, rgba(148, 163, 184, 0.16) 50%, var(--surface-alt) 75%);
+  background-size: 200% 100%;
+  animation: vist-img-skeleton 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vist-partner-media,
+  #partnerHub .dest-media {
+    animation: none;
+  }
+}

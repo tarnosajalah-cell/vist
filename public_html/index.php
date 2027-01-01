@@ -1186,6 +1186,60 @@ $schemas = [
   </section>
 
 
+  <?php if (in_array($cat, ['penginapan', 'homestay'], true) && !empty($affiliateOffers)):
+    $hotelPartnerOffers = array_values(array_filter($affiliateOffers, static function (array $ao): bool {
+        $c = affiliate_effective_category($ao);
+        $txt = strtolower((string)($ao['title'] ?? '') . ' ' . (string)($ao['subtitle'] ?? '') . ' ' . (string)($ao['badge_text'] ?? ''));
+        return $c === 'hotel' || str_contains($c, 'hotel') || str_contains($txt, 'hotel') || str_contains($txt, 'glamping') || str_contains($txt, 'resort') || str_contains($txt, 'villa') || str_contains($txt, 'penginapan');
+    }));
+    if (!empty($hotelPartnerOffers)):
+      if (!empty($activeCityName)) {
+          $cityNeedle = strtolower((string)$activeCityName);
+          usort($hotelPartnerOffers, static function (array $a, array $b) use ($cityNeedle): int {
+              $aHit = str_contains(strtolower((string)($a['title'] ?? '') . ' ' . (string)($a['target_city'] ?? '') . ' ' . (string)($a['subtitle'] ?? '')), $cityNeedle) ? 1 : 0;
+              $bHit = str_contains(strtolower((string)($b['title'] ?? '') . ' ' . (string)($b['target_city'] ?? '') . ' ' . (string)($b['subtitle'] ?? '')), $cityNeedle) ? 1 : 0;
+              return $bHit <=> $aHit;
+          });
+      }
+      $hotelPartnerOffers = array_slice($hotelPartnerOffers, 0, 6);
+  ?>
+  <section class="section reveal vist-cat-partner-section" id="penginapanPartnerSection" aria-labelledby="penginapanPartnerHeading">
+    <div class="section-head" style="margin-bottom:14px;">
+      <div>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Official Partner Recommendations (Affiliate)' : 'Rekomendasi Partner Resmi (Afiliasi)' ?></span>
+        <h2 class="section-title" id="penginapanPartnerHeading">
+          <?= $lang === 'en'
+            ? ('Partner Hotels &amp; Stays' . (!empty($activeCityName) ? ' Near ' . e((string)$activeCityName) : ''))
+            : ('Rekomendasi Hotel &amp; Penginapan Partner Resmi' . (!empty($activeCityName) ? ' di ' . e((string)$activeCityName) : '')) ?>
+        </h2>
+        <p class="section-sub">
+          <?= $lang === 'en'
+            ? 'Clearly separated from our 0% commission direct-owner listings above. Live rates and room availability follow official partner sites.'
+            : 'Terpisah dari daftar pemilik langsung (komisi 0%) di atas. Tarif dan ketersediaan kamar mengikuti pembaruan resmi di situs partner.' ?>
+        </p>
+      </div>
+    </div>
+    <div class="vist-partner-grid<?= count($hotelPartnerOffers) === 1 ? ' is-single' : '' ?>">
+      <?php foreach ($hotelPartnerOffers as $idxHp => $hp):
+        $hpCard = affiliate_render_marketplace_card($hp, $lang, ['is_popular' => ($idxHp === 0 && (int)($hp['clicks_count'] ?? 0) > 0)]);
+        $qHp = http_build_query([
+            'placement' => 'category_' . $cat,
+            'utm_source' => 'vist_category',
+            'utm_campaign' => $cat,
+        ]);
+        $hpCard = str_replace('href="/partner/' . (int)$hp['id'] . '"', 'href="/partner/' . (int)$hp['id'] . '?' . e($qHp) . '"', $hpCard);
+        echo $hpCard;
+      endforeach; ?>
+    </div>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:12px;">
+      <?= $lang === 'en'
+        ? 'Affiliate disclosure: bookings completed via Partner links may earn VIST a referral commission at zero extra cost to you. '
+        : 'Transparansi afiliasi: pemesanan melalui tautan Partner dapat memberi VIST komisi rujukan tanpa biaya tambahan bagi Anda. ' ?>
+      <a href="/disclaimer" style="color:var(--accent);font-weight:700;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
+    </p>
+  </section>
+  <?php endif; endif; ?>
+
   <section class="section reveal arch-section" id="archipelagoMapSection" aria-label="<?= $lang === 'en' ? 'Interactive Indonesian Archipelago Explorer' : 'Peta Eksplorasi Interaktif Nusantara' ?>">
     <div class="section-head">
       <div>
@@ -1853,7 +1907,10 @@ $destShowAllLabel = match ($cat) {
       panels.forEach(function(p){
         var match = p.getAttribute('data-hub-panel') === key;
         p.hidden = !match;
-        if (match) found = true;
+        if (match) {
+          found = true;
+          p.querySelectorAll('img[loading="lazy"]').forEach(function(im){ im.loading = 'eager'; });
+        }
       });
       if (!found && panels[0]) {
         panels[0].hidden = false;

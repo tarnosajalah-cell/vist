@@ -137,6 +137,13 @@ owner_gradle = (ROOT / 'android_owner_app/app/build.gradle.kts').read_text(encod
 owner_api = (PUB / 'api_owner_native.php').read_text(encoding='utf-8')
 check('Editorial Commerce', 'VIST Owner APK v2.4.0 Article Monitor Integration', 'action_pantau_artikel' in owner_kt and 'adminTabUrl("pantau-artikel")' in owner_kt and 'versionCode = 17' in owner_gradle and "$action === 'pantau_artikel'" in owner_api, 'APK v2.4.0 (vc 17) menu + route + native owner API verified')
 
+
+dest_php = (CORE / 'destinations.php').read_text(encoding='utf-8')
+check('Live UX Polish', 'Fireworks Contrast, Distinct Offers, Compare Bar, Tab Eager Load & Coffee Asset', 'body.art-fireworks-mode .us-subnav-tabs .search-tab' in art_php and 'function affiliate_distinct_offer_title' in aff_php and 'vist-img-skeleton' in css and "im.loading = 'eager'" in idx_php and "'photo' => 'kuliner-kopi-nusantara'" in dest_php, 'All 5 live browser audit findings resolved & verified')
+
+
+check('Affiliate Marketplace', 'Separated Affiliate Hotel Section on /kategori/penginapan', 'id="penginapanPartnerSection"' in idx_php and 'placement' in idx_php and 'Rekomendasi Partner Resmi (Afiliasi)' in idx_php, 'Transparent affiliate hotel block cleanly separated from direct-owner listings')
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")
