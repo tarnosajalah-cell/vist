@@ -573,15 +573,54 @@ Tim VIST"
         log_security_event((int)$admin['id'], 'admin_ping_indexnow', 'count=' . count($urls));
         $flashOk = count($urls) . ' halaman aktif berhasil diperbarui ke indeks pencarian.';
     } elseif ($act === 'send_newsletter_broadcast' && verify_signed_action('send_newsletter_broadcast', 'nl', $sig)) {
-        $nlSubj = trim((string)($_POST['nl_subject'] ?? ''));
-        $nlBody = trim((string)($_POST['nl_body'] ?? ''));
-        $bres = vist_newsletter_broadcast($pdo, $nlSubj, $nlBody);
+        $bres = vist_newsletter_send_campaign($pdo, [
+            'subject' => (string)($_POST['nl_subject'] ?? ''),
+            'preheader' => (string)($_POST['nl_preheader'] ?? ''),
+            'body_text' => (string)($_POST['nl_body'] ?? ''),
+            'cta_label' => (string)($_POST['nl_cta_label'] ?? ''),
+            'cta_url' => (string)($_POST['nl_cta_url'] ?? ''),
+            'segment' => (string)($_POST['nl_segment'] ?? 'all'),
+            'campaign_type' => 'manual',
+        ]);
         if (!empty($bres['ok'])) {
-            log_security_event((int)$admin['id'], 'admin_newsletter_broadcast', 'sent=' . (int)$bres['sent'] . '/' . (int)$bres['total']);
-            $flashOk = 'Buletin berhasil dikirim ke ' . (int)$bres['sent'] . ' dari ' . (int)$bres['total'] . ' pelanggan aktif (lengkap dengan tautan berhenti berlangganan 1 klik).';
+            log_security_event((int)$admin['id'], 'admin_newsletter_broadcast', 'cid=' . (int)($bres['campaign_id'] ?? 0) . ',sent=' . (int)$bres['sent'] . '/' . (int)$bres['total']);
+            $flashOk = 'Kampanye buletin HTML berhasil dikirim ke ' . (int)$bres['sent'] . ' dari ' . (int)$bres['total'] . ' pelanggan aktif (lengkap dengan pelacakan buka/klik & berhenti berlangganan 1 klik).';
         } else {
             $flashErr = (string)($bres['error'] ?? 'Gagal mengirim buletin.');
         }
+    } elseif ($act === 'run_auto_digest_now' && verify_signed_action('run_auto_digest_now', 'nl', $sig)) {
+        $dres = vist_newsletter_run_auto_digest($pdo, true);
+        if (!empty($dres['ok'])) {
+            log_security_event((int)$admin['id'], 'admin_newsletter_auto_digest', 'sent=' . (int)$dres['sent'] . '/' . (int)$dres['total']);
+            $flashOk = 'Auto-Digest Mingguan berhasil dibuat otomatis dari properti & artikel terbaru dan dikirim ke ' . (int)$dres['sent'] . ' dari ' . (int)$dres['total'] . ' pelanggan aktif.';
+        } else {
+            $flashErr = (string)($dres['error'] ?? 'Gagal menjalankan Auto-Digest.');
+        }
+    } elseif ($act === 'err_monitor_action' && verify_signed_action('err_monitor_action', 'errmon', $sig)) {
+        $eid = (int)($_POST['error_id'] ?? 0);
+        $eMode = trim((string)($_POST['mode'] ?? ''));
+        if (vist_error_monitor_update_status($pdo, $eid, $eMode)) {
+            log_security_event((int)$admin['id'], 'admin_error_monitor_' . $eMode, 'id=' . $eid);
+            $flashOk = 'Status laporan error #' . $eid . ' berhasil diperbarui.';
+        } else {
+            $flashErr = 'Gagal memperbarui status laporan error.';
+        }
+    } elseif ($act === 'err_monitor_purge' && verify_signed_action('err_monitor_purge', 'errmon', $sig)) {
+        $purged = vist_error_monitor_purge_resolved($pdo);
+        log_security_event((int)$admin['id'], 'admin_error_monitor_purge', 'deleted=' . $purged);
+        $flashOk = $purged . ' laporan error yang sudah selesai berhasil dibersihkan.';
+    } elseif ($act === 'err_monitor_test' && verify_signed_action('err_monitor_test', 'errmon', $sig)) {
+        vist_capture_error([
+            'source' => 'php',
+            'level' => 'error',
+            'message' => 'Uji Pemantau Error Mandiri VIST (' . date('H:i:s') . ')',
+            'file' => '/public_html/admin.php',
+            'line' => 1,
+            'trace' => 'Pengujian manual dari Panel Admin untuk memastikan pencatatan error dan notifikasi email berjalan normal.',
+            'url' => '/admin',
+            'method' => 'POST',
+        ]);
+        $flashOk = 'Uji error berhasil dicatat di Pemantau Error dan notifikasi email telah diproses.';
     } elseif ($act === 'export_newsletter_csv') {
         if (!verify_signed_action('export_newsletter_csv', 'nl', $sig)) {
             http_response_code(403);
@@ -1345,28 +1384,216 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
 
       <?php $nlStats = vist_newsletter_stats($pdo); ?>
       <section class="panel" style="margin-top:18px;padding:20px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
           <div>
-            <h2 style="margin:0 0 4px;font-size:1.15rem;">Buletin &amp; Pelanggan Newsletter</h2>
-            <p style="margin:0;color:var(--muted);font-size:0.88rem;">Pelanggan aktif: <strong><?= number_format((int)$nlStats['active'], 0, ',', '.') ?></strong> · Berhenti: <strong><?= number_format((int)$nlStats['unsubscribed'], 0, ',', '.') ?></strong></p>
+            <h2 style="margin:0 0 4px;font-size:1.15rem;">Pemasaran Email &amp; Auto-Digest Buletin</h2>
+            <p style="margin:0;color:var(--muted);font-size:0.86rem;">Pelanggan aktif: <strong><?= number_format((int)$nlStats['active'], 0, ',', '.') ?></strong> · Berhenti: <strong><?= number_format((int)$nlStats['unsubscribed'], 0, ',', '.') ?></strong> · Kampanye: <strong><?= (int)$nlStats['campaigns'] ?></strong> · Tingkat Buka: <strong><?= e((string)$nlStats['open_rate']) ?>%</strong> · Total Klik: <strong><?= number_format((int)$nlStats['total_clicks'], 0, ',', '.') ?></strong></p>
           </div>
-          <form method="post" action="<?= e($adminPath) ?>" style="margin:0;" data-no-auto-loading="1">
-            <?= csrf_field() ?>
-            <input type="hidden" name="act" value="export_newsletter_csv">
-            <input type="hidden" name="target_id" value="nl">
-            <input type="hidden" name="sig" value="<?= e(sign_action('export_newsletter_csv', 'nl')) ?>">
-            <button type="submit" class="btn btn-sm btn-ghost">Unduh Pelanggan (CSV)</button>
-          </form>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+              <?= csrf_field() ?>
+              <input type="hidden" name="act" value="run_auto_digest_now">
+              <input type="hidden" name="target_id" value="nl">
+              <input type="hidden" name="sig" value="<?= e(sign_action('run_auto_digest_now', 'nl')) ?>">
+              <button type="submit" class="btn btn-sm btn-primary">Kirim Auto-Digest Mingguan Sekarang</button>
+            </form>
+            <form method="post" action="<?= e($adminPath) ?>" style="margin:0;" data-no-auto-loading="1">
+              <?= csrf_field() ?>
+              <input type="hidden" name="act" value="export_newsletter_csv">
+              <input type="hidden" name="target_id" value="nl">
+              <input type="hidden" name="sig" value="<?= e(sign_action('export_newsletter_csv', 'nl')) ?>">
+              <button type="submit" class="btn btn-sm btn-ghost">Unduh Pelanggan (CSV)</button>
+            </form>
+          </div>
         </div>
-        <form method="post" action="<?= e($adminPath) ?>" style="display:flex;flex-direction:column;gap:10px;">
+
+        <form method="post" action="<?= e($adminPath) ?>" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
           <?= csrf_field() ?>
           <input type="hidden" name="act" value="send_newsletter_broadcast">
           <input type="hidden" name="target_id" value="nl">
           <input type="hidden" name="sig" value="<?= e(sign_action('send_newsletter_broadcast', 'nl')) ?>">
-          <input class="input" type="text" name="nl_subject" required maxlength="140" placeholder="Judul email buletin (misal: Rekomendasi Destinasi &amp; Hunian Pilihan Bulan Ini)">
-          <textarea class="textarea" name="nl_body" rows="4" required placeholder="Tulis isi buletin untuk seluruh pelanggan aktif. Tautan berhenti berlangganan otomatis ditambahkan di bagian bawah setiap email..."></textarea>
-          <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">Kirim Buletin ke Pelanggan Aktif</button>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+            <input class="input" type="text" name="nl_subject" required maxlength="140" placeholder="Judul kampanye email (misal: Promo Penginapan Pilihan)">
+            <input class="input" type="text" name="nl_preheader" maxlength="180" placeholder="Subjudul pratinjau di kotak masuk (opsional)">
+            <select class="select" name="nl_segment" aria-label="Segmen pelanggan">
+              <option value="all">Semua Pelanggan Aktif</option>
+              <option value="id">Segmen Bahasa Indonesia</option>
+              <option value="en">Segmen Bahasa Inggris</option>
+            </select>
+          </div>
+          <textarea class="textarea" name="nl_body" rows="4" required placeholder="Tulis isi kampanye pemasaran. Gunakan {{NAME}} untuk menyapa nama pelanggan secara otomatis..."></textarea>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+            <input class="input" type="text" name="nl_cta_label" maxlength="60" placeholder="Teks tombol aksi (opsional, misal: Lihat Promo)">
+            <input class="input" type="url" name="nl_cta_url" maxlength="240" placeholder="Tautan tombol aksi (misal: https://vist.my.id/kategori/homestay)">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">Kirim Kampanye Email HTML</button>
         </form>
+
+        <?php if (!empty($nlStats['recent'])): ?>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+              <thead>
+                <tr style="text-align:left;border-bottom:1px solid var(--border);">
+                  <th style="padding:6px 8px;">Kampanye</th>
+                  <th style="padding:6px 8px;">Jenis</th>
+                  <th style="padding:6px 8px;">Terkirim</th>
+                  <th style="padding:6px 8px;">Dibuka</th>
+                  <th style="padding:6px 8px;">Klik</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($nlStats['recent'] as $nc): ?>
+                  <?php $oPct = (int)$nc['sent_count'] > 0 ? round(((int)$nc['open_count'] / (int)$nc['sent_count']) * 100, 1) : 0; ?>
+                  <tr style="border-bottom:1px solid var(--border);">
+                    <td style="padding:6px 8px;font-weight:600;"><?= e((string)$nc['subject']) ?></td>
+                    <td style="padding:6px 8px;"><?= $nc['campaign_type'] === 'auto_digest' ? 'Auto-Digest' : 'Manual' ?></td>
+                    <td style="padding:6px 8px;"><?= (int)$nc['sent_count'] ?></td>
+                    <td style="padding:6px 8px;"><?= (int)$nc['open_count'] ?> (<?= e((string)$oPct) ?>%)</td>
+                    <td style="padding:6px 8px;"><?= (int)$nc['click_count'] ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </section>
+
+
+      <?php
+      $errStats = ['open' => 0, 'resolved' => 0, 'last_24h' => 0, 'php_open' => 0, 'js_open' => 0, 'issues' => []];
+      try {
+          $errStats = vist_error_monitor_stats($pdo, 15);
+      } catch (Throwable $eMon) {
+          error_log('Admin err_monitor panel: ' . $eMon->getMessage());
+      }
+      ?>
+      <section class="panel" style="margin-top:18px;padding:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0 0 4px;font-size:1.15rem;">Pemantau Error &amp; Stabilitas (Real-Time)</h2>
+            <p class="small" style="margin:0;color:var(--muted);">Menangkap otomatis error server (PHP) dan error browser pengunjung (JS), mengelompokkan error serupa, serta mengirim notifikasi email ke admin saat ada gangguan baru.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+              <?= csrf_field() ?>
+              <input type="hidden" name="act" value="err_monitor_test">
+              <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_test', 'errmon')) ?>">
+              <button class="btn btn-sm" type="submit">Uji Catat &amp; Email</button>
+            </form>
+            <form method="post" action="<?= e($adminPath) ?>" style="margin:0;" onsubmit="return confirm('Bersihkan semua error yang sudah berstatus selesai?');">
+              <?= csrf_field() ?>
+              <input type="hidden" name="act" value="err_monitor_purge">
+              <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_purge', 'errmon')) ?>">
+              <button class="btn btn-sm" type="submit">Bersihkan yang Selesai</button>
+            </form>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;">
+          <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft,rgba(255,255,255,.03));">
+            <div class="small" style="color:var(--muted);">Error Aktif</div>
+            <div style="font-size:1.25rem;font-weight:800;color:<?= (int)$errStats['open'] > 0 ? '#ef4444' : '#10b981' ?>;"><?= (int)$errStats['open'] ?></div>
+          </div>
+          <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft,rgba(255,255,255,.03));">
+            <div class="small" style="color:var(--muted);">Kejadian (24 Jam)</div>
+            <div style="font-size:1.25rem;font-weight:800;"><?= (int)$errStats['last_24h'] ?></div>
+          </div>
+          <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft,rgba(255,255,255,.03));">
+            <div class="small" style="color:var(--muted);">Server (PHP)</div>
+            <div style="font-size:1.25rem;font-weight:800;"><?= (int)$errStats['php_open'] ?></div>
+          </div>
+          <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft,rgba(255,255,255,.03));">
+            <div class="small" style="color:var(--muted);">Browser (JS)</div>
+            <div style="font-size:1.25rem;font-weight:800;"><?= (int)$errStats['js_open'] ?></div>
+          </div>
+          <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft,rgba(255,255,255,.03));">
+            <div class="small" style="color:var(--muted);">Terselesaikan</div>
+            <div style="font-size:1.25rem;font-weight:800;"><?= (int)$errStats['resolved'] ?></div>
+          </div>
+        </div>
+        <?php if (empty($errStats['issues'])): ?>
+          <div class="small" style="padding:14px;border-radius:12px;border:1px dashed var(--border);text-align:center;color:var(--muted);">Belum ada error yang tercatat. Situs berjalan stabil.</div>
+        <?php else: ?>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.86rem;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--border);text-align:left;">
+                  <th style="padding:7px 8px;">Tingkat &amp; Sumber</th>
+                  <th style="padding:7px 8px;">Pesan &amp; Lokasi</th>
+                  <th style="padding:7px 8px;">Kejadian</th>
+                  <th style="padding:7px 8px;">Status</th>
+                  <th style="padding:7px 8px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($errStats['issues'] as $ei):
+                  $eLvl = (string)$ei['level'];
+                  $eSrc = ((string)$ei['source'] === 'js') ? 'Browser (JS)' : 'Server (PHP)';
+                  $eSt = (string)$ei['status'];
+                  $lvlBg = in_array($eLvl, ['fatal', 'exception'], true) ? 'rgba(239,68,68,.18)' : ($eLvl === 'warning' ? 'rgba(245,158,11,.18)' : 'rgba(249,115,22,.18)');
+                  $lvlFg = in_array($eLvl, ['fatal', 'exception'], true) ? '#ef4444' : ($eLvl === 'warning' ? '#f59e0b' : '#f97316');
+                ?>
+                  <tr style="border-bottom:1px solid var(--border);vertical-align:top;">
+                    <td style="padding:8px;white-space:nowrap;">
+                      <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.75rem;font-weight:700;background:<?= $lvlBg ?>;color:<?= $lvlFg ?>;"><?= e(strtoupper($eLvl)) ?></span>
+                      <div class="small" style="color:var(--muted);margin-top:4px;"><?= e($eSrc) ?></div>
+                    </td>
+                    <td style="padding:8px;max-width:420px;">
+                      <div style="font-weight:700;word-break:break-word;"><?= e((string)$ei['message']) ?></div>
+                      <div class="small" style="color:var(--muted);margin-top:3px;word-break:break-all;">
+                        <?= e((string)$ei['file_path']) ?><?= (int)$ei['line_no'] > 0 ? ':' . (int)$ei['line_no'] : '' ?>
+                        <?php if (!empty($ei['request_url'])): ?> &middot; <?= e((string)$ei['request_url']) ?><?php endif; ?>
+                      </div>
+                      <?php if (!empty($ei['stack_trace'])): ?>
+                        <details style="margin-top:6px;">
+                          <summary class="small" style="cursor:pointer;color:var(--accent,#0D9488);">Lihat rincian jejak error</summary>
+                          <pre style="margin:6px 0 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.22);font-size:0.74rem;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;"><?= e((string)$ei['stack_trace']) ?></pre>
+                        </details>
+                      <?php endif; ?>
+                    </td>
+                    <td style="padding:8px;white-space:nowrap;">
+                      <strong><?= (int)$ei['occurrences'] ?>&times;</strong>
+                      <div class="small" style="color:var(--muted);"><?= e(substr((string)$ei['last_seen'], 0, 16)) ?></div>
+                    </td>
+                    <td style="padding:8px;white-space:nowrap;">
+                      <span class="small" style="font-weight:700;color:<?= $eSt === 'resolved' ? '#10b981' : ($eSt === 'ignored' ? 'var(--muted)' : '#ef4444') ?>;"><?= e($eSt === 'resolved' ? 'Selesai' : ($eSt === 'ignored' ? 'Diabaikan' : 'Aktif')) ?></span>
+                    </td>
+                    <td style="padding:8px;white-space:nowrap;">
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <?php if ($eSt !== 'resolved'): ?>
+                          <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="act" value="err_monitor_action">
+                            <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
+                            <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
+                            <input type="hidden" name="mode" value="resolve">
+                            <button class="btn btn-sm" type="submit">Selesai</button>
+                          </form>
+                        <?php else: ?>
+                          <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="act" value="err_monitor_action">
+                            <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
+                            <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
+                            <input type="hidden" name="mode" value="reopen">
+                            <button class="btn btn-sm" type="submit">Buka Lagi</button>
+                          </form>
+                        <?php endif; ?>
+                        <form method="post" action="<?= e($adminPath) ?>" style="margin:0;">
+                          <?= csrf_field() ?>
+                          <input type="hidden" name="act" value="err_monitor_action">
+                          <input type="hidden" name="sig" value="<?= e(sign_action('err_monitor_action', 'errmon')) ?>">
+                          <input type="hidden" name="error_id" value="<?= (int)$ei['id'] ?>">
+                          <input type="hidden" name="mode" value="delete">
+                          <button class="btn btn-sm" type="submit">Hapus</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
       </section>
 
     <?php elseif ($tab === 'properti'): ?>

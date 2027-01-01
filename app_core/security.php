@@ -122,7 +122,7 @@ function verify_entrypoint_integrity(): void {
     $allowedScripts = [
         'index.php', 'properti.php', 'artikel.php', 'olahraga.php', 'api_urban_sports.php', 'laundry.php', 'api_laundry.php', 'auth.php', '2fa.php', 'dashboard.php', 'admin.php',
         'logout.php', 'legal.php', 'upload_photo.php', 'delete_photo.php', 'track.php', 'api_interactions.php', 'api_bot.php', 'api_owner_widget.php', 'api_owner_native.php',
-        'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php', 'go.php', 'api_article_telemetry.php', 'newsletter.php', 'error_404.php',
+        'sitemap.php', 'robots.php', 'manifest.php', 'feed.php', 'indexnow_key.php', 'go.php', 'api_article_telemetry.php', 'newsletter.php', 'error_404.php', 'nl_track.php', 'err_beacon.php',
     ];
     if ($script !== '' && !in_array($script, $allowedScripts, true)) {
         http_response_code(403);
@@ -681,7 +681,212 @@ function format_rupiah(int $amount): string {
     return 'Rp' . number_format($amount, 0, ',', '.');
 }
 
+function vist_build_branded_email_html(array $opts): string
+{
+    $cfg = app_config();
+    $baseUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/');
+    $logoUrl = $baseUrl . '/assets/icon-192.png';
+    $year = date('Y');
+    $isEn = !empty($opts['is_en']);
+    $isNewsletter = !empty($opts['is_newsletter']);
+    $title = htmlspecialchars((string)($opts['title'] ?? 'VIST'), ENT_QUOTES, 'UTF-8');
+    $preheader = htmlspecialchars((string)($opts['preheader'] ?? ''), ENT_QUOTES, 'UTF-8');
+    $contentHtml = (string)($opts['content_html'] ?? '');
+    $ctaLabel = trim((string)($opts['cta_label'] ?? ''));
+    $ctaUrl = trim((string)($opts['cta_url'] ?? ''));
+    $unsubUrl = trim((string)($opts['unsub_url'] ?? ($baseUrl . '/newsletter?mode=unsubscribe')));
+    $openPixelUrl = trim((string)($opts['open_pixel_url'] ?? ''));
+
+    $brandSub = $isEn ? 'Visit My Indonesia' : 'Kunjungi Indonesiaku';
+    $tagline = $isEn
+        ? 'Direct Indonesian directory for stays, souvenirs, vehicle rentals, urban sports, and laundry across 38 provinces with 0% commission.'
+        : 'Direktori langsung hunian, oleh-oleh, rental kendaraan, olahraga urban, dan laundry di 38 provinsi Indonesia tanpa komisi perantara.';
+
+    $ctaBlock = '';
+    if ($ctaLabel !== '' && $ctaUrl !== '') {
+        $ctaBlock = '<div style="margin:24px 0 6px;text-align:center;">'
+            . '<a href="' . htmlspecialchars($ctaUrl, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#0D9488;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:999px;">'
+            . htmlspecialchars($ctaLabel, ENT_QUOTES, 'UTF-8') . '</a></div>';
+    }
+
+    $pixelTag = $openPixelUrl !== ''
+        ? '<img src="' . htmlspecialchars($openPixelUrl, ENT_QUOTES, 'UTF-8') . '" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px;">'
+        : '';
+
+    $catLinks = $isEn
+        ? [
+            [$baseUrl . '/kategori/kos', 'Boarding Rooms'],
+            [$baseUrl . '/kategori/apartemen', 'Apartments'],
+            [$baseUrl . '/kategori/homestay', 'Homestay'],
+            [$baseUrl . '/kategori/penginapan', 'Stays & Villas'],
+            [$baseUrl . '/kategori/oleh-oleh', 'Souvenirs'],
+            [$baseUrl . '/kategori/rental', 'Vehicle Rental'],
+            [$baseUrl . '/artikel', 'Articles'],
+        ]
+        : [
+            [$baseUrl . '/kategori/kos', 'Kos'],
+            [$baseUrl . '/kategori/apartemen', 'Apartemen'],
+            [$baseUrl . '/kategori/homestay', 'Homestay'],
+            [$baseUrl . '/kategori/penginapan', 'Penginapan'],
+            [$baseUrl . '/kategori/oleh-oleh', 'Oleh-Oleh'],
+            [$baseUrl . '/kategori/rental', 'Rental'],
+            [$baseUrl . '/artikel', 'Artikel'],
+        ];
+    $catHtmlParts = [];
+    foreach ($catLinks as $cl) {
+        $catHtmlParts[] = '<a href="' . htmlspecialchars($cl[0], ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;color:#CCFBF1;background:rgba(20,184,166,0.16);border:1px solid rgba(45,212,191,0.28);text-decoration:none;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;margin:3px 2px;">'
+            . htmlspecialchars($cl[1], ENT_QUOTES, 'UTF-8') . '</a>';
+    }
+    $catRowHtml = implode('', $catHtmlParts);
+
+    $legalLinks = $isEn
+        ? [
+            [$baseUrl . '/syarat-ketentuan', 'Terms'],
+            [$baseUrl . '/kebijakan-privasi', 'Privacy'],
+            [$baseUrl . '/kontak', 'Contact Us'],
+            [$baseUrl . '/newsletter', 'Newsletter'],
+            [$baseUrl . '/laporkan', 'Report'],
+        ]
+        : [
+            [$baseUrl . '/syarat-ketentuan', 'Syarat & Ketentuan'],
+            [$baseUrl . '/kebijakan-privasi', 'Privasi'],
+            [$baseUrl . '/kontak', 'Hubungi Kami'],
+            [$baseUrl . '/newsletter', 'Buletin'],
+            [$baseUrl . '/laporkan', 'Laporkan'],
+        ];
+    $legalParts = [];
+    foreach ($legalLinks as $ll) {
+        $legalParts[] = '<a href="' . htmlspecialchars($ll[0], ENT_QUOTES, 'UTF-8') . '" style="color:#94A3B8;text-decoration:none;font-size:12px;">'
+            . htmlspecialchars($ll[1], ENT_QUOTES, 'UTF-8') . '</a>';
+    }
+    $legalRowHtml = implode(' &nbsp;&middot;&nbsp; ', $legalParts);
+
+    $copyrightHtml = '&copy; ' . $year . ' <strong style="color:#F8FAFC;">VIST</strong>, '
+        . htmlspecialchars($brandSub, ENT_QUOTES, 'UTF-8') . ' (vist.my.id). '
+        . ($isEn ? 'All rights reserved.' : 'Seluruh hak cipta dilindungi.');
+
+    if ($isNewsletter) {
+        $noticeHtml = ($isEn
+            ? 'You received this email because you subscribed to the VIST newsletter.'
+            : 'Anda menerima email ini karena berlangganan buletin VIST (vist.my.id).')
+            . ' &middot; <a href="' . htmlspecialchars($unsubUrl, ENT_QUOTES, 'UTF-8') . '" style="color:#5EEAD4;text-decoration:underline;">'
+            . ($isEn ? 'Unsubscribe in 1 click' : 'Berhenti berlangganan (1 klik)') . '</a>';
+    } else {
+        $noticeHtml = $isEn
+            ? 'Official automated message from VIST (vist.my.id). Need help? Reach us via <a href="' . htmlspecialchars($baseUrl . '/kontak', ENT_QUOTES, 'UTF-8') . '" style="color:#5EEAD4;text-decoration:underline;">Contact Us</a>.'
+            : 'Email otomatis resmi dari sistem VIST (vist.my.id). Butuh bantuan? Hubungi tim kami melalui halaman <a href="' . htmlspecialchars($baseUrl . '/kontak', ENT_QUOTES, 'UTF-8') . '" style="color:#5EEAD4;text-decoration:underline;">Hubungi Kami</a>.';
+    }
+
+    return '<!DOCTYPE html><html lang="' . ($isEn ? 'en' : 'id') . '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>' . $title . '</title></head>'
+        . '<body style="margin:0;padding:0;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0F172A;">'
+        . ($preheader !== '' ? '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">' . $preheader . '</div>' : '')
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F1F5F9;padding:24px 12px;"><tr><td align="center">'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid #E2E8F0;">'
+        . '<tr><td style="background-color:#0B1F1E;background-image:linear-gradient(135deg,#071918 0%,#0F3D39 58%,#0D9488 100%);padding:22px 26px;color:#FFFFFF;">'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>'
+        . '<td style="vertical-align:middle;">'
+        . '<a href="' . htmlspecialchars($baseUrl . '/', ENT_QUOTES, 'UTF-8') . '" style="text-decoration:none;color:#FFFFFF;">'
+        . '<table role="presentation" cellspacing="0" cellpadding="0"><tr>'
+        . '<td style="vertical-align:middle;padding-right:11px;"><img src="' . htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8') . '" width="36" height="36" alt="VIST" style="display:block;border-radius:10px;border:1px solid rgba(255,255,255,0.22);"></td>'
+        . '<td style="vertical-align:middle;"><div style="font-size:19px;font-weight:800;letter-spacing:0.4px;line-height:1.1;color:#FFFFFF;">VIST</div>'
+        . '<div style="font-size:12px;font-weight:500;color:#99F6E4;margin-top:2px;">' . htmlspecialchars($brandSub, ENT_QUOTES, 'UTF-8') . '</div></td>'
+        . '</tr></table></a></td>'
+        . '<td align="right" style="vertical-align:middle;">'
+        . '<a href="' . htmlspecialchars($baseUrl . '/', ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);color:#F0FDFA;text-decoration:none;font-size:12px;font-weight:600;padding:6px 13px;border-radius:999px;">vist.my.id</a>'
+        . '</td></tr></table>'
+        . '<div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.16);font-size:19px;font-weight:800;line-height:1.35;color:#FFFFFF;">' . $title . '</div>'
+        . '</td></tr>'
+        . '<tr><td style="padding:26px 26px 24px;font-size:15px;line-height:1.7;color:#1E293B;">'
+        . $contentHtml . $ctaBlock
+        . '</td></tr>'
+        . '<tr><td style="background:#0B1F1E;padding:24px 26px;border-top:3px solid #0D9488;color:#CBD5E1;text-align:center;">'
+        . '<div style="margin-bottom:8px;">'
+        . '<a href="' . htmlspecialchars($baseUrl . '/', ENT_QUOTES, 'UTF-8') . '" style="text-decoration:none;color:#FFFFFF;font-size:15px;font-weight:800;letter-spacing:0.3px;">'
+        . '<img src="' . htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8') . '" width="20" height="20" alt="VIST" style="vertical-align:middle;border-radius:6px;margin-right:7px;border:0;">'
+        . 'VIST</a> <span style="color:#5EEAD4;font-size:12px;font-weight:600;">&middot; ' . htmlspecialchars($brandSub, ENT_QUOTES, 'UTF-8') . '</span>'
+        . '</div>'
+        . '<p style="margin:0 0 14px;font-size:12px;line-height:1.6;color:#94A3B8;">' . htmlspecialchars($tagline, ENT_QUOTES, 'UTF-8') . '</p>'
+        . '<div style="margin:0 0 16px;">' . $catRowHtml . '</div>'
+        . '<div style="padding-top:14px;border-top:1px solid rgba(255,255,255,0.12);margin-bottom:10px;line-height:1.8;">' . $legalRowHtml . '</div>'
+        . '<div style="font-size:11px;color:#94A3B8;line-height:1.6;margin-bottom:6px;">' . $copyrightHtml . '</div>'
+        . '<div style="font-size:11px;color:#64748B;line-height:1.6;">' . $noticeHtml . '</div>'
+        . $pixelTag
+        . '</td></tr></table></td></tr></table></body></html>';
+}
+
+function vist_format_plain_email_to_html(string $bodyText, bool $isEn = false): array
+{
+    $normalized = str_replace(["\r\n", "\r"], "\n", trim($bodyText));
+    $ctaUrl = '';
+    $ctaLabel = '';
+
+    if (preg_match('/https:\/\/vist\.my\.id[^\s<>"\']+/i', $normalized, $m)) {
+        $ctaUrl = rtrim($m[0], '.,;)');
+        if (str_contains($ctaUrl, 'mode=reset')) {
+            $ctaLabel = $isEn ? 'Reset Password Now' : 'Atur Ulang Kata Sandi';
+        } elseif (str_contains($ctaUrl, '/dashboard')) {
+            $ctaLabel = $isEn ? 'Open Owner Dashboard' : 'Buka Dasbor Pemilik';
+        } elseif (str_contains($ctaUrl, '/admin')) {
+            $ctaLabel = $isEn ? 'Open Admin Panel' : 'Buka Panel Admin';
+        } elseif (str_contains($ctaUrl, '/properti/')) {
+            $ctaLabel = $isEn ? 'View Property Listing' : 'Lihat Halaman Properti';
+        } elseif (str_contains($ctaUrl, '/uploads/laporan/')) {
+            $ctaLabel = $isEn ? 'View Attached Evidence' : 'Lihat Lampiran Bukti';
+        } else {
+            $ctaLabel = $isEn ? 'Visit VIST' : 'Buka VIST';
+        }
+    }
+
+    $blocks = preg_split("/\n{2,}/", $normalized) ?: [];
+    $htmlParts = [];
+    foreach ($blocks as $block) {
+        $block = trim($block);
+        if ($block === '') {
+            continue;
+        }
+        $lines = explode("\n", $block);
+        $renderedLines = [];
+        foreach ($lines as $line) {
+            $esc = htmlspecialchars($line, ENT_QUOTES, 'UTF-8');
+            $esc = preg_replace(
+                '/(https?:\/\/[^\s<]+)/i',
+                '<a href="$1" style="color:#0D9488;text-decoration:underline;word-break:break-all;">$1</a>',
+                $esc
+            );
+            $renderedLines[] = $esc;
+        }
+        $htmlParts[] = '<p style="margin:0 0 14px;">' . implode('<br>', $renderedLines) . '</p>';
+    }
+
+    return [
+        'content_html' => implode('', $htmlParts),
+        'cta_label' => $ctaLabel,
+        'cta_url' => $ctaUrl,
+    ];
+}
+
 function vist_send_email(string $to, string $subject, string $bodyText): bool
+{
+    $isEn = false;
+    if (function_exists('app_lang') && app_lang() === 'en') {
+        $isEn = true;
+    } elseif (preg_match('/\b(Welcome to|Password Reset|Thank you|Hello |Your message|Verification|Security Alert)\b/i', $subject . ' ' . $bodyText)) {
+        $isEn = true;
+    }
+    $formatted = vist_format_plain_email_to_html($bodyText, $isEn);
+    $htmlBody = vist_build_branded_email_html([
+        'title' => $subject,
+        'preheader' => mb_substr(preg_replace('/\s+/', ' ', trim($bodyText)), 0, 120),
+        'content_html' => $formatted['content_html'],
+        'cta_label' => $formatted['cta_label'],
+        'cta_url' => $formatted['cta_url'],
+        'is_en' => $isEn,
+        'is_newsletter' => false,
+    ]);
+    return vist_send_html_email($to, $subject, $htmlBody, $bodyText);
+}
+
+function vist_send_html_email(string $to, string $subject, string $htmlBody, string $plainText = '', string $listUnsubscribeUrl = ''): bool
 {
     $cfg = app_config();
     $to = trim($to);
@@ -695,6 +900,27 @@ function vist_send_email(string $to, string $subject, string $bodyText): bool
     $fromName = preg_replace('/[\r\n]+/', ' ', trim((string)($cfg['mail_from_name'] ?? ($cfg['app_name'] ?? 'VIST'))));
     $cleanSubject = preg_replace('/[\r\n]+/', ' ', trim($subject));
     $encodedSubject = '=?UTF-8?B?' . base64_encode($cleanSubject) . '?=';
+    if ($plainText === '') {
+        $plainText = trim(preg_replace('/\n{3,}/', "\n\n", html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</div>', '</tr>', '</li>'], "\n", $htmlBody)), ENT_QUOTES, 'UTF-8')));
+    }
+
+    $boundary = 'vist_alt_' . bin2hex(random_bytes(12));
+    $unsubHeader = '';
+    if ($listUnsubscribeUrl !== '' && str_starts_with($listUnsubscribeUrl, 'https://')) {
+        $safeU = preg_replace('/[\r\n]+/', '', $listUnsubscribeUrl);
+        $unsubHeader = "List-Unsubscribe: <{$safeU}>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n";
+    }
+
+    $mimeBody = "--{$boundary}\r\n"
+        . "Content-Type: text/plain; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: base64\r\n\r\n"
+        . chunk_split(base64_encode($plainText)) . "\r\n"
+        . "--{$boundary}\r\n"
+        . "Content-Type: text/html; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: base64\r\n\r\n"
+        . chunk_split(base64_encode($htmlBody)) . "\r\n"
+        . "--{$boundary}--\r\n";
+
     $smtpHost = trim((string)($cfg['smtp_host'] ?? ''));
     $smtpPort = (int)($cfg['smtp_port'] ?? 465);
     $smtpUser = trim((string)($cfg['smtp_user'] ?? ''));
@@ -743,12 +969,10 @@ function vist_send_email(string $to, string $subject, string $bodyText): bool
                             . "Reply-To: {$fromEmail}\r\n"
                             . "Subject: {$encodedSubject}\r\n"
                             . "MIME-Version: 1.0\r\n"
-                            . "Content-Type: text/plain; charset=UTF-8\r\n"
-                            . "Content-Transfer-Encoding: 8bit\r\n"
+                            . "Content-Type: multipart/alternative; boundary=\"{$boundary}\"\r\n"
+                            . $unsubHeader
                             . "Date: " . date('r') . "\r\n";
-                        $safeBody = str_replace(["\r\n", "\r"], "\n", $bodyText);
-                        $safeBody = str_replace("\n.", "\n..", $safeBody);
-                        $safeBody = str_replace("\n", "\r\n", $safeBody);
+                        $safeBody = str_replace("\r\n.", "\r\n..", $mimeBody);
                         fwrite($fp, $rawHeaders . "\r\n" . $safeBody . "\r\n.\r\n");
                         $done = $read($fp);
                         $ok = str_starts_with($done, '250');
@@ -763,17 +987,21 @@ function vist_send_email(string $to, string $subject, string $bodyText): bool
         }
     }
 
-    $headers = [
-        'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: 8bit',
-        'From: ' . $fromName . ' <' . $fromEmail . '>',
-        'Reply-To: ' . $fromEmail,
-        'X-Mailer: VIST-Mail',
-    ];
-    $headerStr = implode("\r\n", $headers);
-    if (@mail($to, $encodedSubject, $bodyText, $headerStr, '-f' . $fromEmail)) {
+    $headers = "MIME-Version: 1.0\r\n"
+        . "Content-Type: multipart/alternative; boundary=\"{$boundary}\"\r\n"
+        . "From: {$fromName} <{$fromEmail}>\r\n"
+        . "Reply-To: {$fromEmail}\r\n"
+        . $unsubHeader
+        . "X-Mailer: VIST-Mail\r\n";
+    if (@mail($to, $encodedSubject, $mimeBody, $headers, '-f' . $fromEmail)) {
         return true;
     }
-    return (bool)@mail($to, $encodedSubject, $bodyText, $headerStr);
+    return (bool)@mail($to, $encodedSubject, $mimeBody, $headers);
+}
+
+if (is_file(__DIR__ . '/error_monitor.php')) {
+    require_once __DIR__ . '/error_monitor.php';
+    if (function_exists('vist_register_error_monitor')) {
+        vist_register_error_monitor();
+    }
 }

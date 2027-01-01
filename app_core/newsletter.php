@@ -23,7 +23,43 @@ function ensure_newsletter_table(PDO $pdo): void {
             INDEX idx_nl_token (unsub_token)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
     );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS newsletter_campaigns (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            subject VARCHAR(190) NOT NULL,
+            preheader VARCHAR(220) NOT NULL DEFAULT "",
+            body_html MEDIUMTEXT NOT NULL,
+            cta_label VARCHAR(80) NOT NULL DEFAULT "",
+            cta_url VARCHAR(255) NOT NULL DEFAULT "",
+            segment VARCHAR(30) NOT NULL DEFAULT "all",
+            campaign_type VARCHAR(30) NOT NULL DEFAULT "manual",
+            total_recipients INT UNSIGNED NOT NULL DEFAULT 0,
+            sent_count INT UNSIGNED NOT NULL DEFAULT 0,
+            open_count INT UNSIGNED NOT NULL DEFAULT 0,
+            click_count INT UNSIGNED NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            sent_at DATETIME NULL DEFAULT NULL,
+            INDEX idx_nlc_type_sent (campaign_type, sent_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS newsletter_events (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            campaign_id BIGINT UNSIGNED NOT NULL,
+            subscriber_id BIGINT UNSIGNED NOT NULL,
+            event_type VARCHAR(16) NOT NULL,
+            target_url VARCHAR(255) NOT NULL DEFAULT "",
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_nle_camp (campaign_id, event_type),
+            INDEX idx_nle_unique (campaign_id, subscriber_id, event_type)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
     $done = true;
+}
+
+function vist_newsletter_build_html(array $opts): string {
+    $opts['is_newsletter'] = true;
+    return vist_build_branded_email_html($opts);
 }
 
 function vist_newsletter_subscribe(PDO $pdo, string $email, string $name = '', string $lang = 'id'): array {
@@ -76,16 +112,23 @@ function vist_newsletter_subscribe(PDO $pdo, string $email, string $name = '', s
     $cfg = app_config();
     $baseUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/');
     $unsubUrl = $baseUrl . '/newsletter?unsubscribe=' . rawurlencode($token);
-    $greet = $name !== '' ? $name : ($isEn ? 'Traveler' : 'Sahabat VIST');
+    $greet = htmlspecialchars($name !== '' ? $name : ($isEn ? 'Traveler' : 'Sahabat VIST'), ENT_QUOTES, 'UTF-8');
 
     try {
-        $subj = $isEn
-            ? 'Welcome to VIST Newsletter'
-            : 'Selamat Datang di Buletin VIST';
-        $body = $isEn
-            ? "Hello " . $greet . ",\n\nThank you for subscribing to the VIST newsletter.\nYou will receive curated Indonesian stays, destination guides, and travel tips straight to your inbox.\n\nExplore VIST anytime:\n" . $baseUrl . "\n\nWant to stop receiving these emails? Unsubscribe in one click:\n" . $unsubUrl . "\n\nVIST Team"
-            : "Halo " . $greet . ",\n\nTerima kasih telah berlangganan buletin VIST.\nAnda akan menerima rekomendasi hunian pilihan, panduan destinasi Nusantara, dan tips perjalanan terbaru langsung ke email Anda.\n\nJelajahi VIST kapan saja:\n" . $baseUrl . "\n\nIngin berhenti berlangganan kapan saja? Klik tautan berikut:\n" . $unsubUrl . "\n\nTim VIST";
-        vist_send_email($email, $subj, $body);
+        $subj = $isEn ? 'Welcome to VIST Newsletter' : 'Selamat Datang di Buletin VIST';
+        $contentHtml = $isEn
+            ? '<p style="margin:0 0 12px;">Hello <strong>' . $greet . '</strong>,</p><p style="margin:0 0 12px;">Thank you for subscribing to VIST. Every week, we automatically send curated Indonesian stays, destination guides, and travel tips straight to your inbox.</p>'
+            : '<p style="margin:0 0 12px;">Halo <strong>' . $greet . '</strong>,</p><p style="margin:0 0 12px;">Terima kasih telah berlangganan buletin VIST. Setiap pekan, kami otomatis mengirimkan kurasi hunian pilihan, panduan destinasi Nusantara, dan artikel terbaru langsung ke kotak masuk Anda.</p>';
+        $html = vist_newsletter_build_html([
+            'title' => $subj,
+            'preheader' => $isEn ? 'Curated Indonesian stays & weekly travel digest' : 'Kurasi hunian & destinasi pilihan Nusantara setiap pekan',
+            'content_html' => $contentHtml,
+            'cta_label' => $isEn ? 'Explore VIST Now' : 'Jelajahi VIST Sekarang',
+            'cta_url' => $baseUrl . '/',
+            'unsub_url' => $unsubUrl,
+            'is_en' => $isEn,
+        ]);
+        vist_send_html_email($email, $subj, $html, '', $unsubUrl);
     } catch (Throwable $eMail) {
         error_log('VIST newsletter welcome mail error: ' . $eMail->getMessage());
     }
@@ -95,8 +138,8 @@ function vist_newsletter_subscribe(PDO $pdo, string $email, string $name = '', s
         'ok' => true,
         'already' => false,
         'message' => $isEn
-            ? 'Subscribed! A confirmation email with a one-click unsubscribe link has been sent to your inbox.'
-            : 'Berhasil berlangganan! Email konfirmasi beserta tautan berhenti berlangganan telah dikirim ke kotak masuk Anda.',
+            ? 'Subscribed! A welcome email with a one-click unsubscribe link has been sent to your inbox.'
+            : 'Berhasil berlangganan! Email selamat datang beserta tautan berhenti berlangganan telah dikirim ke kotak masuk Anda.',
     ];
 }
 
@@ -128,8 +171,8 @@ function vist_newsletter_unsubscribe(PDO $pdo, string $token, string $lang = 'id
         $rowEn = ((string)$row['lang'] === 'en') || $isEn;
         $subj = $rowEn ? 'You Have Unsubscribed from VIST Newsletter' : 'Anda Berhasil Berhenti dari Buletin VIST';
         $body = $rowEn
-            ? "Hello,\n\nYour email (" . (string)$row['email'] . ") has been removed from the VIST newsletter list.\nYou will no longer receive promotional or digest emails from us.\n\nIf you ever change your mind, you can re-subscribe anytime at:\n" . $baseUrl . "/newsletter\n\nVIST Team"
-            : "Halo,\n\nAlamat email Anda (" . (string)$row['email'] . ") telah dihapus dari daftar buletin VIST.\nAnda tidak akan lagi menerima email buletin dari kami.\n\nJika suatu saat ingin berlangganan kembali, Anda dapat mendaftar ulang kapan saja di:\n" . $baseUrl . "/newsletter\n\nTim VIST";
+            ? "Hello,\n\nYour email (" . (string)$row['email'] . ") has been removed from the VIST newsletter list.\nYou will no longer receive digest or promotional emails from us.\n\nRe-subscribe anytime: " . $baseUrl . "/newsletter\n\nVIST Team"
+            : "Halo,\n\nAlamat email Anda (" . (string)$row['email'] . ") telah dihapus dari daftar buletin VIST.\nAnda tidak akan lagi menerima email buletin dari kami.\n\nIngin berlangganan lagi nanti? " . $baseUrl . "/newsletter\n\nTim VIST";
         vist_send_email((string)$row['email'], $subj, $body);
     } catch (Throwable $eU) {
         error_log('VIST newsletter unsubscribe mail error: ' . $eU->getMessage());
@@ -168,37 +211,165 @@ function vist_newsletter_unsubscribe_by_email(PDO $pdo, string $email, string $l
     return vist_newsletter_unsubscribe($pdo, (string)$row['unsub_token'], $lang);
 }
 
-function vist_newsletter_stats(PDO $pdo): array {
+function vist_newsletter_send_campaign(PDO $pdo, array $opts): array {
     ensure_newsletter_table($pdo);
-    $active = (int)($pdo->query("SELECT COUNT(*) FROM newsletter_subscribers WHERE status = 'active'")->fetchColumn() ?: 0);
-    $unsub = (int)($pdo->query("SELECT COUNT(*) FROM newsletter_subscribers WHERE status = 'unsubscribed'")->fetchColumn() ?: 0);
-    return ['active' => $active, 'unsubscribed' => $unsub, 'total' => $active + $unsub];
-}
+    $subject = trim(strip_tags((string)($opts['subject'] ?? '')));
+    $preheader = trim(strip_tags((string)($opts['preheader'] ?? '')));
+    $bodyHtml = trim((string)($opts['body_html'] ?? ''));
+    $bodyText = trim((string)($opts['body_text'] ?? ''));
+    $ctaLabel = trim(strip_tags((string)($opts['cta_label'] ?? '')));
+    $ctaUrl = trim((string)($opts['cta_url'] ?? ''));
+    $segment = in_array((string)($opts['segment'] ?? 'all'), ['all', 'id', 'en'], true) ? (string)$opts['segment'] : 'all';
+    $ctype = in_array((string)($opts['campaign_type'] ?? 'manual'), ['manual', 'auto_digest', 'auto_article'], true) ? (string)$opts['campaign_type'] : 'manual';
 
-function vist_newsletter_broadcast(PDO $pdo, string $subject, string $bodyText): array {
-    ensure_newsletter_table($pdo);
-    $subject = trim(strip_tags($subject));
-    $bodyText = trim($bodyText);
-    if (mb_strlen($subject) < 3 || mb_strlen($bodyText) < 10) {
-        return ['ok' => false, 'error' => 'Judul minimal 3 karakter dan isi buletin minimal 10 karakter.', 'sent' => 0, 'total' => 0];
+    if ($bodyHtml === '' && $bodyText !== '') {
+        $bodyHtml = '<p style="margin:0 0 12px;">' . nl2br(htmlspecialchars($bodyText, ENT_QUOTES, 'UTF-8')) . '</p>';
     }
-    $rows = $pdo->query("SELECT email, name, lang, unsub_token FROM newsletter_subscribers WHERE status = 'active' ORDER BY id ASC")->fetchAll();
+    if (mb_strlen($subject) < 3 || mb_strlen(strip_tags($bodyHtml)) < 10) {
+        return ['ok' => false, 'error' => 'Judul minimal 3 karakter dan isi kampanye minimal 10 karakter.', 'sent' => 0, 'total' => 0];
+    }
+
+    if ($segment === 'id' || $segment === 'en') {
+        $stmt = $pdo->prepare("SELECT id, email, name, lang, unsub_token FROM newsletter_subscribers WHERE status = 'active' AND lang = ? ORDER BY id ASC");
+        $stmt->execute([$segment]);
+        $rows = $stmt->fetchAll();
+    } else {
+        $rows = $pdo->query("SELECT id, email, name, lang, unsub_token FROM newsletter_subscribers WHERE status = 'active' ORDER BY id ASC")->fetchAll();
+    }
+
+    $insC = $pdo->prepare('INSERT INTO newsletter_campaigns (subject, preheader, body_html, cta_label, cta_url, segment, campaign_type, total_recipients, sent_count, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NOW())');
+    $insC->execute([$subject, $preheader, $bodyHtml, $ctaLabel, $ctaUrl, $segment, $ctype, count($rows)]);
+    $campaignId = (int)$pdo->lastInsertId();
+
     $cfg = app_config();
     $baseUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/');
     $sent = 0;
+
     foreach ($rows as $r) {
         $to = (string)$r['email'];
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
             continue;
         }
-        $unsubUrl = $baseUrl . '/newsletter?unsubscribe=' . rawurlencode((string)$r['unsub_token']);
+        $subId = (int)$r['id'];
         $isEn = ((string)$r['lang'] === 'en');
-        $footer = $isEn
-            ? "\n\n---\nYou received this email because you subscribed to VIST (" . $baseUrl . ").\nUnsubscribe anytime: " . $unsubUrl
-            : "\n\n---\nAnda menerima email ini karena berlangganan buletin VIST (" . $baseUrl . ").\nBerhenti berlangganan kapan saja: " . $unsubUrl;
-        if (vist_send_email($to, $subject, $bodyText . $footer)) {
+        $unsubUrl = $baseUrl . '/newsletter?unsubscribe=' . rawurlencode((string)$r['unsub_token']);
+        $openPixel = $baseUrl . '/nl-track?t=open&c=' . $campaignId . '&s=' . $subId;
+        $trackedCta = '';
+        if ($ctaUrl !== '') {
+            $trackedCta = $baseUrl . '/nl-track?t=click&c=' . $campaignId . '&s=' . $subId . '&u=' . rawurlencode($ctaUrl);
+        }
+        $personalizedHtml = str_replace('{{NAME}}', htmlspecialchars((string)($r['name'] !== '' ? $r['name'] : ($isEn ? 'Traveler' : 'Sahabat VIST')), ENT_QUOTES, 'UTF-8'), $bodyHtml);
+        $fullHtml = vist_newsletter_build_html([
+            'title' => $subject,
+            'preheader' => $preheader,
+            'content_html' => $personalizedHtml,
+            'cta_label' => $ctaLabel,
+            'cta_url' => $trackedCta,
+            'unsub_url' => $unsubUrl,
+            'open_pixel_url' => $openPixel,
+            'is_en' => $isEn,
+        ]);
+        if (vist_send_html_email($to, $subject, $fullHtml, '', $unsubUrl)) {
             $sent++;
         }
     }
-    return ['ok' => true, 'sent' => $sent, 'total' => count($rows)];
+
+    $pdo->prepare('UPDATE newsletter_campaigns SET sent_count = ?, sent_at = NOW() WHERE id = ?')->execute([$sent, $campaignId]);
+    return ['ok' => true, 'campaign_id' => $campaignId, 'sent' => $sent, 'total' => count($rows)];
+}
+
+function vist_newsletter_run_auto_digest(PDO $pdo, bool $force = false): array {
+    ensure_newsletter_table($pdo);
+    $activeCount = (int)($pdo->query("SELECT COUNT(*) FROM newsletter_subscribers WHERE status = 'active'")->fetchColumn() ?: 0);
+    if ($activeCount <= 0) {
+        return ['ok' => false, 'skipped' => true, 'error' => 'Belum ada pelanggan buletin aktif.', 'sent' => 0, 'total' => 0];
+    }
+
+    if (!$force) {
+        $lastSent = (string)($pdo->query("SELECT sent_at FROM newsletter_campaigns WHERE campaign_type = 'auto_digest' ORDER BY id DESC LIMIT 1")->fetchColumn() ?: '');
+        if ($lastSent !== '' && (time() - strtotime($lastSent)) < (7 * 86400)) {
+            return ['ok' => true, 'skipped' => true, 'message' => 'Auto-digest mingguan sudah terkirim dalam 7 hari terakhir.', 'sent' => 0, 'total' => $activeCount];
+        }
+    }
+
+    $cfg = app_config();
+    $baseUrl = rtrim((string)($cfg['app_url'] ?? 'https://vist.my.id'), '/');
+    $props = [];
+    try {
+        $props = $pdo->query("SELECT title, city, province, price_amount, price_unit, slug FROM properties WHERE status = 'published' ORDER BY is_featured DESC, id DESC LIMIT 3")->fetchAll();
+    } catch (Throwable $eP) {}
+
+    $articles = [];
+    try {
+        $articles = $pdo->query("SELECT title, slug FROM editorial_articles WHERE status = 'published' ORDER BY id DESC LIMIT 3")->fetchAll();
+    } catch (Throwable $eA) {}
+
+    $html = '<p style="margin:0 0 14px;">Halo <strong>{{NAME}}</strong>,</p>'
+        . '<p style="margin:0 0 16px;">Berikut rangkuman otomatis hunian pilihan dan bacaan destinasi terbaru minggu ini di <strong>VIST</strong>:</p>';
+
+    if (!empty($props)) {
+        $html .= '<h3 style="margin:18px 0 10px;font-size:15px;color:#0F172A;">Hunian &amp; Layanan Pilihan</h3><ul style="margin:0 0 16px;padding-left:18px;">';
+        foreach ($props as $pr) {
+            $pUrl = $baseUrl . '/properti/' . rawurlencode((string)$pr['slug']);
+            $priceTxt = 'Rp ' . number_format((int)$pr['price_amount'], 0, ',', '.') . '/' . htmlspecialchars((string)$pr['price_unit'], ENT_QUOTES, 'UTF-8');
+            $html .= '<li style="margin-bottom:8px;"><a href="' . htmlspecialchars($pUrl, ENT_QUOTES, 'UTF-8') . '" style="color:#0D9488;font-weight:700;text-decoration:none;">'
+                . htmlspecialchars((string)$pr['title'], ENT_QUOTES, 'UTF-8') . '</a> &mdash; '
+                . htmlspecialchars((string)$pr['city'], ENT_QUOTES, 'UTF-8') . ' (' . $priceTxt . ')</li>';
+        }
+        $html .= '</ul>';
+    }
+
+    if (!empty($articles)) {
+        $html .= '<h3 style="margin:18px 0 10px;font-size:15px;color:#0F172A;">Artikel &amp; Panduan Wisata Terbaru</h3><ul style="margin:0 0 16px;padding-left:18px;">';
+        foreach ($articles as $ar) {
+            $aUrl = $baseUrl . '/artikel/' . rawurlencode((string)$ar['slug']);
+            $html .= '<li style="margin-bottom:8px;"><a href="' . htmlspecialchars($aUrl, ENT_QUOTES, 'UTF-8') . '" style="color:#0D9488;font-weight:700;text-decoration:none;">'
+                . htmlspecialchars((string)$ar['title'], ENT_QUOTES, 'UTF-8') . '</a></li>';
+        }
+        $html .= '</ul>';
+    }
+
+    $subj = 'Kurasi Mingguan VIST: Hunian & Destinasi Pilihan (' . date('d M Y') . ')';
+    return vist_newsletter_send_campaign($pdo, [
+        'subject' => $subj,
+        'preheader' => 'Rekomendasi hunian dan panduan perjalanan pilihan minggu ini di VIST',
+        'body_html' => $html,
+        'cta_label' => 'Lihat Semua di VIST',
+        'cta_url' => $baseUrl . '/',
+        'segment' => 'all',
+        'campaign_type' => 'auto_digest',
+    ]);
+}
+
+function vist_newsletter_stats(PDO $pdo): array {
+    ensure_newsletter_table($pdo);
+    $active = (int)($pdo->query("SELECT COUNT(*) FROM newsletter_subscribers WHERE status = 'active'")->fetchColumn() ?: 0);
+    $unsub = (int)($pdo->query("SELECT COUNT(*) FROM newsletter_subscribers WHERE status = 'unsubscribed'")->fetchColumn() ?: 0);
+    $campaigns = (int)($pdo->query("SELECT COUNT(*) FROM newsletter_campaigns")->fetchColumn() ?: 0);
+    $totals = $pdo->query("SELECT COALESCE(SUM(sent_count),0) AS s, COALESCE(SUM(open_count),0) AS o, COALESCE(SUM(click_count),0) AS c FROM newsletter_campaigns")->fetch() ?: ['s' => 0, 'o' => 0, 'c' => 0];
+    $sentSum = (int)$totals['s'];
+    $openSum = (int)$totals['o'];
+    $clickSum = (int)$totals['c'];
+    $openRate = $sentSum > 0 ? round(($openSum / $sentSum) * 100, 1) : 0.0;
+    $lastDigest = (string)($pdo->query("SELECT sent_at FROM newsletter_campaigns WHERE campaign_type = 'auto_digest' ORDER BY id DESC LIMIT 1")->fetchColumn() ?: '');
+    $recent = $pdo->query("SELECT id, subject, segment, campaign_type, sent_count, open_count, click_count, sent_at FROM newsletter_campaigns ORDER BY id DESC LIMIT 5")->fetchAll();
+    return [
+        'active' => $active,
+        'unsubscribed' => $unsub,
+        'total' => $active + $unsub,
+        'campaigns' => $campaigns,
+        'open_rate' => $openRate,
+        'total_clicks' => $clickSum,
+        'last_digest' => $lastDigest,
+        'recent' => $recent,
+    ];
+}
+
+function vist_newsletter_broadcast(PDO $pdo, string $subject, string $bodyText): array {
+    return vist_newsletter_send_campaign($pdo, [
+        'subject' => $subject,
+        'body_text' => $bodyText,
+        'segment' => 'all',
+        'campaign_type' => 'manual',
+    ]);
 }

@@ -185,6 +185,51 @@
     });
   }
 
+
+  function bindErrorMonitor() {
+    var sentCount = 0;
+    var seenKeys = {};
+    function reportErr(payload) {
+      if (sentCount >= 5) return;
+      var key = (payload.level || '') + '|' + (payload.message || '') + '|' + (payload.file || '') + ':' + (payload.line || 0);
+      if (!payload.message || seenKeys[key]) return;
+      seenKeys[key] = true;
+      sentCount += 1;
+      try {
+        var body = JSON.stringify({
+          level: payload.level || 'error',
+          message: String(payload.message).slice(0, 480),
+          file: String(payload.file || '').slice(0, 240),
+          line: Number(payload.line || 0) || 0,
+          stack: String(payload.stack || '').slice(0, 2400),
+          url: String(window.location.href || '').slice(0, 240)
+        });
+        if (navigator.sendBeacon) {
+          var blob = new Blob([body], { type: 'application/json' });
+          navigator.sendBeacon('/err-beacon', blob);
+        } else if (window.fetch) {
+          fetch('/err-beacon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true, credentials: 'same-origin' }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+    window.addEventListener('error', function (ev) {
+      if (!ev || !ev.message) return;
+      reportErr({
+        level: 'error',
+        message: ev.message,
+        file: ev.filename || '',
+        line: ev.lineno || 0,
+        stack: (ev.error && ev.error.stack) ? ev.error.stack : ''
+      });
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      var reason = ev ? ev.reason : '';
+      var msg = (reason && reason.message) ? reason.message : String(reason || 'Unhandled Promise Rejection');
+      var stk = (reason && reason.stack) ? reason.stack : '';
+      reportErr({ level: 'unhandledrejection', message: msg, file: '', line: 0, stack: stk });
+    });
+  }
+
   function init() {
     window.vistOpenCookieSettings = openModal;
     document.addEventListener('click', function (ev) {
@@ -199,6 +244,7 @@
     });
     renderBanner();
     bindFooterNewsletter();
+    bindErrorMonitor();
   }
 
   if (document.readyState === 'loading') {

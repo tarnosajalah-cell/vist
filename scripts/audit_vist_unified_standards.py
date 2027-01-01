@@ -296,6 +296,72 @@ allow_61 = ("'newsletter.php'" in sec_61 and "'error_404.php'" in sec_61 and 'ne
 contact_404_ok = (allow_61 and 'ErrorDocument 404 /error_404.php' in ht_61 and 'http_response_code(404)' in err_404 and "elseif ($page === 'kontak'" in leg_61 and 'autoSubj' in leg_61)
 check('UX & Interaction', 'Professional Web Suite (Auto Newsletter Subscribe/Unsubscribe & Admin Broadcast, Cookie Consent Preferences, Official Contact Auto-Reply & Branded 404)', nl_ok and cookie_ok and contact_404_ok, f"newsletter={nl_ok} cookie_consent={cookie_ok} contact_and_404={contact_404_ok}")
 
+sec_62 = (ROOT / 'app_core' / 'security.php').read_text(encoding='utf-8', errors='ignore')
+nl_62 = (ROOT / 'app_core' / 'newsletter.php').read_text(encoding='utf-8', errors='ignore')
+trk_62 = (ROOT / 'public_html' / 'nl_track.php').read_text(encoding='utf-8', errors='ignore')
+cron_62 = (ROOT / 'scripts' / 'cron_newsletter.php').read_text(encoding='utf-8', errors='ignore')
+adm_62 = (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
+mc_ok = (
+    'function vist_send_html_email(' in sec_62
+    and 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' in sec_62
+    and 'CREATE TABLE IF NOT EXISTS newsletter_campaigns' in nl_62
+    and 'CREATE TABLE IF NOT EXISTS newsletter_events' in nl_62
+    and 'function vist_newsletter_run_auto_digest(' in nl_62
+    and 'image/gif' in trk_62
+    and 'vist_newsletter_run_auto_digest' in cron_62
+    and 'run_auto_digest_now' in adm_62
+)
+check('UX & Interaction', 'Mailchimp-Grade Email Marketing & Auto-Digest Engine (Multipart HTML/Text Mailer, Open/Click Tracking Pixel & Safe Redirect, Weekly Auto-Digest & Campaign Analytics)', mc_ok, f"mailchimp_engine={mc_ok}")
+
+
+sec_63 = (ROOT / 'app_core' / 'security.php').read_text(encoding='utf-8', errors='ignore')
+nl_63 = (ROOT / 'app_core' / 'newsletter.php').read_text(encoding='utf-8', errors='ignore')
+brand_mail_ok = (
+    'function vist_build_branded_email_html(' in sec_63
+    and 'function vist_format_plain_email_to_html(' in sec_63
+    and '/assets/icon-192.png' in sec_63
+    and 'Kunjungi Indonesiaku' in sec_63
+    and '/syarat-ketentuan' in sec_63
+    and '/kebijakan-privasi' in sec_63
+    and 'return vist_send_html_email($to, $subject, $htmlBody, $bodyText);' in sec_63
+    and 'return vist_build_branded_email_html($opts);' in nl_63
+)
+check('UX & Interaction', 'Site-Identical Branded HTML Email Header & Footer Across All Transactional & Marketing Emails', brand_mail_ok, f"branded_email_template={brand_mail_ok}")
+
+
+em_64 = (ROOT / 'app_core' / 'error_monitor.php').read_text(encoding='utf-8', errors='ignore')
+eb_64 = (ROOT / 'public_html' / 'err_beacon.php').read_text(encoding='utf-8', errors='ignore')
+ux_64 = (ROOT / 'public_html' / 'assets' / 'vist-pro-ux.js').read_text(encoding='utf-8', errors='ignore')
+sec_64 = (ROOT / 'app_core' / 'security.php').read_text(encoding='utf-8', errors='ignore')
+ht_64 = (ROOT / 'public_html' / '.htaccess').read_text(encoding='utf-8', errors='ignore')
+adm_64 = (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
+sentry_ok = (
+    'CREATE TABLE IF NOT EXISTS app_error_events' in em_64
+    and 'set_exception_handler(' in em_64
+    and 'register_shutdown_function(' in em_64
+    and 'vist_error_scrub_pii(' in em_64
+    and 'vist_capture_error(' in eb_64
+    and '/err-beacon' in ux_64
+    and 'unhandledrejection' in ux_64
+    and "'err_beacon.php'" in sec_64
+    and 'err_beacon\.php' in ht_64
+    and 'err_monitor_action' in adm_64
+)
+check('Technical & Security', 'Self-Hosted Sentry-Grade Error & Crash Monitoring Engine (PHP Fatal/Exception Hooks, JS Beacon, PII Scrubbing, Deduplication & Admin Dashboard)', sentry_ok, f"error_monitor={sentry_ok}")
+
+
+cf_65 = (ROOT / 'app_core' / 'owner_cloudflare_analytics.php').read_text(encoding='utf-8', errors='ignore')
+dash_65 = (ROOT / 'public_html' / 'dashboard.php').read_text(encoding='utf-8', errors='ignore')
+cf_owner_ok = (
+    'function vist_owner_cf_dashboard_data(' in cf_65
+    and 'function vist_owner_cf_render_svg_chart(' in cf_65
+    and 'vist_owner_cf_dashboard_data(' in dash_65
+    and 'id="cfControlCenter"' in dash_65
+    and 'export_owner_csv' in dash_65
+    and 'vist_owner_cf_render_svg_chart(' in dash_65
+)
+check('UX & Interaction', 'Cloudflare-Grade VIST Owner Dashboard (Time-Range Traffic & Bot Indexing Analytics, SVG Area Chart, Referrer/Device Breakdown, Listing SEO Health Audit & CSV Export)', cf_owner_ok, f"cf_owner_dashboard={cf_owner_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/app_core/verification.php';
 require_once dirname(__DIR__) . '/app_core/inquiries.php';
 require_once dirname(__DIR__) . '/app_core/property_suite.php';
 require_once dirname(__DIR__) . '/app_core/destinations.php';
+require_once dirname(__DIR__) . '/app_core/owner_cloudflare_analytics.php';
 boot_security();
 
 $user = require_auth();
@@ -309,6 +310,35 @@ Tim VIST";
         $pdo->prepare('UPDATE properties SET rooms_available = ? WHERE id = ? AND owner_id = ?')->execute([$nextRooms, $propId, (int)$user['id']]);
         log_security_event((int)$user['id'], 'property_rooms_toggled', 'id=' . $propId . ',rooms=' . $nextRooms);
         $flashOk = $nextRooms === 0 ? 'Status properti ditandai Penuh (0 kamar tersedia).' : 'Status properti dibuka kembali (1+ kamar tersedia).';
+    } elseif ($act === 'export_owner_csv') {
+        $uProps = $pdo->prepare('SELECT id, category, title, slug, status, views_count, wa_clicks, map_clicks, rooms_available, is_verified, created_at FROM properties WHERE owner_id = ? ORDER BY views_count DESC, id DESC');
+        $uProps->execute([(int)$user['id']]);
+        $rows = $uProps->fetchAll() ?: [];
+        while (ob_get_level() > 0) { @ob_end_clean(); }
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="vist-laporan-performa-pemilik-' . date('Y-m-d') . '.csv"');
+        $out = fopen('php://output', 'w');
+        if ($out) {
+            fputcsv($out, ['ID', 'Judul Properti', 'Kategori', 'Status', 'Tayangan', 'Klik WA', 'Klik Peta', 'Kamar Tersedia', 'Terverifikasi', 'Tautan', 'Tanggal Dibuat']);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r['id'],
+                    $r['title'],
+                    $r['category'],
+                    $r['status'],
+                    $r['views_count'],
+                    $r['wa_clicks'],
+                    $r['map_clicks'] ?? 0,
+                    $r['rooms_available'],
+                    !empty($r['is_verified']) ? 'Ya' : 'Belum',
+                    'https://vist.my.id/properti/' . $r['slug'],
+                    $r['created_at'],
+                ]);
+            }
+            fclose($out);
+        }
+        exit;
     } elseif ($act === 'export_my_data') {
         $uProps = $pdo->prepare('SELECT id, category, title, slug, short_slug, province, city, landmark, price_amount, price_unit, rooms_available, status, views_count, wa_clicks, created_at, updated_at FROM properties WHERE owner_id = ? ORDER BY id DESC');
         $uProps->execute([(int)$user['id']]);
@@ -502,6 +532,16 @@ try {
 ksort($acCitiesMap);
 $acLandmarkList = array_keys($acLandmarks);
 
+$cfRange = (string)($_GET['range'] ?? '7d');
+$cfTotpActive = false;
+try {
+    $tChk = $pdo->prepare('SELECT is_enabled FROM user_totp WHERE user_id = ? LIMIT 1');
+    $tChk->execute([(int)$user['id']]);
+    $cfTotpActive = (bool)($tChk->fetchColumn() ?: false);
+} catch (Throwable $e) {
+}
+$cfData = vist_owner_cf_dashboard_data($pdo, $user, $myProps, $myInquiries, $cfTotpActive, $cfRange);
+
 $logStmt = $pdo->prepare('SELECT event_type, ip_address, detail, created_at FROM security_logs WHERE user_id = ? AND event_type NOT LIKE "admin_%" ORDER BY id DESC LIMIT 8');
 $logStmt->execute([(int)$user['id']]);
 $recentLogs = $logStmt->fetchAll();
@@ -522,6 +562,25 @@ $recentLogs = $logStmt->fetchAll();
 .cat-mode-pill:hover{border-color:var(--accent)}
 .cat-mode-pill.is-active{background:var(--accent);border-color:var(--accent);color:#fff}
 .tier-price-3col .hidden{display:none!important}
+.cf-topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin-bottom:16px}
+.cf-range-group{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(15,23,42,.06);border:1px solid var(--line)}
+.cf-range-btn{padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:700;text-decoration:none;color:var(--muted);transition:background .15s,color .15s}
+.cf-range-btn.is-active{background:var(--accent);color:#fff}
+.cf-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-bottom:18px}
+.cf-kpi-card{padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:4px}
+.cf-kpi-label{font-size:.78rem;font-weight:600;color:var(--muted)}
+.cf-kpi-val{font-size:1.45rem;font-weight:800;line-height:1.15}
+.cf-kpi-sub{font-size:.76rem;color:var(--muted)}
+.cf-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px}
+.cf-card{padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.cf-card h3{margin:0 0 10px;font-size:.98rem;font-weight:800}
+.cf-bar-row{margin-bottom:10px}
+.cf-bar-meta{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:4px}
+.cf-bar-track{height:8px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden}
+.cf-bar-fill{height:100%;border-radius:999px;background:var(--accent)}
+.cf-rec-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);margin-bottom:8px;flex-wrap:wrap}
+.cf-dot{display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:5px}
+
 </style>
 </head>
 <body>
@@ -615,6 +674,213 @@ $recentLogs = $logStmt->fetchAll();
 
   <?php if ($flashOk !== ''): ?><div class="alert alert-ok"><?= e($flashOk) ?></div><?php endif; ?>
   <?php if ($flashErr !== ''): ?><div class="alert alert-err"><?= e($flashErr) ?></div><?php endif; ?>
+
+
+  <section id="cfControlCenter" style="margin-bottom:26px;" aria-labelledby="cfCenterHeading">
+    <div class="cf-topbar">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="pill pill-ok"><?= $lang === 'en' ? 'Active Account' : 'Akun Aktif' ?></span>
+          <span class="pill" style="<?= $cfTotpActive ? 'background:rgba(16,185,129,.15);color:#10b981;' : 'background:rgba(245,158,11,.15);color:#d97706;' ?>"><?= $cfTotpActive ? ($lang === 'en' ? '2FA Protected' : '2FA Aktif') : ($lang === 'en' ? '2FA Not Set' : '2FA Belum Aktif') ?></span>
+          <span class="small" style="color:var(--muted);"><?= (int)$cfData['published_count'] ?>/<?= count($myProps) ?> <?= $lang === 'en' ? 'Published' : 'Tayang' ?> &middot; <?= (int)$cfData['verified_count'] ?> <?= $lang === 'en' ? 'Verified' : 'Terverifikasi' ?></span>
+        </div>
+        <h2 id="cfCenterHeading" class="section-title" style="font-size:1.22rem;margin:6px 0 2px;"><?= $lang === 'en' ? 'Owner Traffic, SEO & Security Control Center' : 'Pusat Kontrol Trafik, SEO & Keamanan Pemilik' ?></h2>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="cf-range-group" role="group" aria-label="<?= $lang === 'en' ? 'Time range' : 'Rentang waktu' ?>">
+          <?php foreach (['24h' => ($lang === 'en' ? '24H' : '24 Jam'), '7d' => ($lang === 'en' ? '7D' : '7 Hari'), '30d' => ($lang === 'en' ? '30D' : '30 Hari'), 'all' => ($lang === 'en' ? 'All' : 'Semua')] as $rk => $rl): ?>
+            <a class="cf-range-btn <?= $cfData['range'] === $rk ? 'is-active' : '' ?>" href="?range=<?= e($rk) ?>#cfControlCenter"><?= e($rl) ?></a>
+          <?php endforeach; ?>
+        </div>
+        <form method="post" action="/dashboard" style="margin:0;" data-no-auto-loading="1">
+          <?= csrf_field() ?>
+          <input type="hidden" name="act" value="export_owner_csv">
+          <button class="btn btn-sm" type="submit"><?= $lang === 'en' ? 'Export CSV' : 'Ekspor CSV' ?></button>
+        </form>
+      </div>
+    </div>
+
+    <div class="cf-kpi-grid">
+      <div class="cf-kpi-card">
+        <div class="cf-kpi-label"><?= $lang === 'en' ? 'Human Pageviews' : 'Tayangan Pengunjung' ?></div>
+        <div class="cf-kpi-val" style="color:var(--accent);"><?= number_format((int)$cfData['human_views']) ?></div>
+        <div class="cf-kpi-sub"><?= $lang === 'en' ? 'All-time:' : 'Total semua:' ?> <?= number_format((int)$cfData['all_time_views']) ?>&times;</div>
+      </div>
+      <div class="cf-kpi-card">
+        <div class="cf-kpi-label"><?= $lang === 'en' ? 'Unique Visitors' : 'Pengunjung Unik' ?></div>
+        <div class="cf-kpi-val"><?= number_format((int)$cfData['unique_visitors']) ?></div>
+        <div class="cf-kpi-sub"><?= number_format((int)$cfData['sessions']) ?> <?= $lang === 'en' ? 'active sessions' : 'sesi kunjungan' ?></div>
+      </div>
+      <div class="cf-kpi-card">
+        <div class="cf-kpi-label"><?= $lang === 'en' ? 'WhatsApp & Map Clicks' : 'Klik WhatsApp & Peta' ?></div>
+        <div class="cf-kpi-val" style="color:var(--ok);"><?= number_format((int)$cfData['all_time_wa'] + (int)$cfData['all_time_map']) ?></div>
+        <div class="cf-kpi-sub">WA: <?= (int)$cfData['all_time_wa'] ?> &middot; <?= $lang === 'en' ? 'Maps' : 'Peta' ?>: <?= (int)$cfData['all_time_map'] ?> &middot; CTR <?= number_format((float)$cfData['intent_rate_pct'], 1) ?>%</div>
+      </div>
+      <div class="cf-kpi-card">
+        <div class="cf-kpi-label"><?= $lang === 'en' ? 'Inbox & Reply Rate' : 'Pesan Masuk & Balasan' ?></div>
+        <div class="cf-kpi-val"><?= (int)$cfData['total_inquiries'] ?></div>
+        <div class="cf-kpi-sub"><?= number_format((float)$cfData['reply_rate_pct'], 1) ?>% <?= $lang === 'en' ? 'replied' : 'terbalas' ?></div>
+      </div>
+      <div class="cf-kpi-card">
+        <div class="cf-kpi-label"><?= $lang === 'en' ? 'Listing SEO Health' : 'Skor Kesehatan & SEO' ?></div>
+        <div class="cf-kpi-val" style="color:<?= (int)$cfData['avg_health_score'] >= 75 ? '#10b981' : ((int)$cfData['avg_health_score'] >= 50 ? '#f59e0b' : '#ef4444') ?>;"><?= (int)$cfData['avg_health_score'] ?>/100</div>
+        <div class="cf-kpi-sub"><?= $lang === 'en' ? 'Photos, map, verified' : 'Foto, peta & verifikasi' ?></div>
+      </div>
+      <div class="cf-kpi-card">
+        <div class="cf-kpi-label"><?= $lang === 'en' ? 'Search Crawlers & Security' : 'Indeksasi Bot & Keamanan' ?></div>
+        <div class="cf-kpi-val" style="color:#818cf8;"><?= number_format((int)$cfData['bot_crawls']) ?></div>
+        <div class="cf-kpi-sub"><?= $lang === 'en' ? 'Security score:' : 'Skor keamanan:' ?> <?= (int)$cfData['security_score'] ?>/100</div>
+      </div>
+    </div>
+
+    <div class="cf-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <h3 style="margin:0;"><?= $lang === 'en' ? 'Traffic & Indexing Trend' : 'Grafik Tren Trafik & Indeksasi' ?></h3>
+        <div class="small" style="display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);">
+          <span><i class="cf-dot" style="background:#0D9488;"></i><?= $lang === 'en' ? 'Human Views' : 'Tayangan Manusia' ?></span>
+          <span><i class="cf-dot" style="background:#F59E0B;"></i><?= $lang === 'en' ? 'Unique Visitors' : 'Pengunjung Unik' ?></span>
+          <span><i class="cf-dot" style="background:#818CF8;"></i><?= $lang === 'en' ? 'Search Bots' : 'Bot Mesin Pencari' ?></span>
+        </div>
+      </div>
+      <?= vist_owner_cf_render_svg_chart($cfData['series'], $lang) ?>
+    </div>
+
+    <div class="cf-grid-2">
+      <div class="cf-card">
+        <h3><?= $lang === 'en' ? 'Traffic Sources' : 'Sumber Trafik Pengunjung' ?></h3>
+        <?php
+        $srcTotal = max(1, array_sum($cfData['sources']));
+        $srcLabels = $lang === 'en'
+            ? ['organic' => 'Organic Search', 'social' => 'Social Media', 'direct' => 'Direct Visit', 'referral' => 'Referral Links']
+            : ['organic' => 'Pencarian Organik (Google)', 'social' => 'Media Sosial', 'direct' => 'Kunjungan Langsung', 'referral' => 'Tautan Rujukan'];
+        foreach ($cfData['sources'] as $sk => $sv):
+            $spct = round(($sv / $srcTotal) * 100, 1);
+        ?>
+          <div class="cf-bar-row">
+            <div class="cf-bar-meta"><span><?= e($srcLabels[$sk] ?? $sk) ?></span><strong><?= (int)$sv ?> (<?= $spct ?>%)</strong></div>
+            <div class="cf-bar-track"><div class="cf-bar-fill" style="width:<?= min(100, $spct) ?>%;"></div></div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+
+      <div class="cf-card">
+        <h3><?= $lang === 'en' ? 'Visitor Devices' : 'Perangkat Pengunjung' ?></h3>
+        <?php
+        $devTotal = max(1, array_sum($cfData['devices']));
+        $devLabels = $lang === 'en'
+            ? ['mobile' => 'Mobile Phones', 'desktop' => 'Desktop / Laptop', 'tablet' => 'Tablets']
+            : ['mobile' => 'Ponsel (Mobile)', 'desktop' => 'Komputer / Laptop', 'tablet' => 'Tablet'];
+        foreach ($cfData['devices'] as $dk => $dv):
+            $dpct = round(($dv / $devTotal) * 100, 1);
+        ?>
+          <div class="cf-bar-row">
+            <div class="cf-bar-meta"><span><?= e($devLabels[$dk] ?? $dk) ?></span><strong><?= (int)$dv ?> (<?= $dpct ?>%)</strong></div>
+            <div class="cf-bar-track"><div class="cf-bar-fill" style="width:<?= min(100, $dpct) ?>%;background:#F59E0B;"></div></div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+
+      <div class="cf-card">
+        <h3><?= $lang === 'en' ? 'Top Referrers' : 'Domain Perujuk Teratas' ?></h3>
+        <?php if (empty($cfData['top_referrers'])): ?>
+          <div class="small" style="color:var(--muted);"><?= $lang === 'en' ? 'No referrer data in this window yet.' : 'Belum ada data perujuk pada rentang waktu ini.' ?></div>
+        <?php else: ?>
+          <?php
+          $maxRef = max(1, (int)($cfData['top_referrers'][0]['cnt'] ?? 1));
+          foreach ($cfData['top_referrers'] as $rf):
+              $rcnt = (int)($rf['cnt'] ?? 0);
+              $rpct = round(($rcnt / $maxRef) * 100);
+          ?>
+            <div class="cf-bar-row">
+              <div class="cf-bar-meta"><span style="word-break:break-all;"><?= e((string)$rf['ref_dom']) ?></span><strong><?= $rcnt ?>&times;</strong></div>
+              <div class="cf-bar-track"><div class="cf-bar-fill" style="width:<?= min(100, $rpct) ?>%;background:#10B981;"></div></div>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </div>
+
+      <div class="cf-card">
+        <h3><?= $lang === 'en' ? 'Search Engine Indexing (Bots)' : 'Indeksasi Mesin Pencari (Crawler)' ?></h3>
+        <?php if (empty($cfData['top_bots'])): ?>
+          <div class="small" style="color:var(--muted);"><?= $lang === 'en' ? 'No crawler visits recorded in this window yet.' : 'Belum ada kunjungan bot mesin pencari pada rentang waktu ini.' ?></div>
+        <?php else: ?>
+          <?php
+          $maxBot = max(1, (int)($cfData['top_bots'][0]['cnt'] ?? 1));
+          foreach ($cfData['top_bots'] as $bt):
+              $bcnt = (int)($bt['cnt'] ?? 0);
+              $bpct = round(($bcnt / $maxBot) * 100);
+          ?>
+            <div class="cf-bar-row">
+              <div class="cf-bar-meta"><span><?= e((string)$bt['bname']) ?></span><strong><?= $bcnt ?>&times;</strong></div>
+              <div class="cf-bar-track"><div class="cf-bar-fill" style="width:<?= min(100, $bpct) ?>%;background:#818CF8;"></div></div>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </div>
+    </div>
+
+    <?php if (!empty($cfData['prop_matrix'])): ?>
+      <div class="cf-card" style="margin-top:16px;">
+        <h3><?= $lang === 'en' ? 'Property Performance & SEO Health Matrix' : 'Matriks Performa & Skor SEO Per Properti' ?></h3>
+        <div style="overflow-x:auto;">
+          <table class="owner-perf-table">
+            <thead>
+              <tr>
+                <th><?= $lang === 'en' ? 'Listing' : 'Properti' ?></th>
+                <th><?= $lang === 'en' ? 'Views' : 'Tayangan' ?></th>
+                <th>WA</th>
+                <th><?= $lang === 'en' ? 'Maps' : 'Peta' ?></th>
+                <th><?= $lang === 'en' ? 'Inbox' : 'Pesan' ?></th>
+                <th>CTR</th>
+                <th><?= $lang === 'en' ? 'SEO Score' : 'Skor SEO' ?></th>
+                <th><?= $lang === 'en' ? 'Action' : 'Aksi' ?></th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($cfData['prop_matrix'] as $pm):
+                $hs = (int)$pm['health_score'];
+                $hCol = $hs >= 75 ? '#10b981' : ($hs >= 50 ? '#f59e0b' : '#ef4444');
+              ?>
+                <tr>
+                  <td>
+                    <a href="/properti/<?= e($pm['slug']) ?>" style="font-weight:700;text-decoration:underline;"><?= e($pm['title']) ?></a>
+                    <div class="small" style="color:var(--muted);"><?= (int)$pm['photos'] ?> foto &middot; <?= $pm['is_verified'] ? ($lang === 'en' ? 'Verified' : 'Terverifikasi') : ($lang === 'en' ? 'Unverified' : 'Belum Verifikasi') ?></div>
+                  </td>
+                  <td><?= number_format((int)$pm['views']) ?>&times;</td>
+                  <td style="color:var(--ok);font-weight:700;"><?= (int)$pm['wa'] ?></td>
+                  <td><?= (int)$pm['map'] ?></td>
+                  <td><?= (int)$pm['inquiries'] ?></td>
+                  <td><strong><?= number_format((float)$pm['ctr_pct'], 1) ?>%</strong></td>
+                  <td style="min-width:110px;">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <strong style="color:<?= $hCol ?>;font-size:.82rem;"><?= $hs ?>%</strong>
+                      <div class="cf-bar-track" style="flex:1;"><div class="cf-bar-fill" style="width:<?= $hs ?>%;background:<?= $hCol ?>;"></div></div>
+                    </div>
+                  </td>
+                  <td><a class="btn btn-sm" href="/dashboard?edit=<?= (int)$pm['id'] ?>#formPropertiPemilik"><?= $lang === 'en' ? 'Optimize' : 'Optimalkan' ?></a></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <?php endif; ?>
+
+    <?php if (!empty($cfData['recommendations'])): ?>
+      <div class="cf-card" style="margin-top:16px;">
+        <h3><?= $lang === 'en' ? 'Recommended Actions & Optimization' : 'Rekomendasi Optimasi & Keamanan' ?></h3>
+        <?php foreach ($cfData['recommendations'] as $rec): ?>
+          <div class="cf-rec-item">
+            <div>
+              <div style="font-weight:700;font-size:.9rem;"><?= e($rec['title']) ?></div>
+              <div class="small" style="color:var(--muted);"><?= e($rec['desc']) ?></div>
+            </div>
+            <a class="btn btn-sm btn-primary" href="<?= e($rec['url']) ?>"><?= e($rec['cta']) ?></a>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
 
   <section class="panel analytics-owner-panel" id="analitikPemilik" style="margin-bottom:26px;" aria-labelledby="analitikPemilikHeading">
     <div class="section-head" style="margin-bottom:14px;">
