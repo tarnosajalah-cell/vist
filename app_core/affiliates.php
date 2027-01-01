@@ -1651,3 +1651,130 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
         'source_image_url' => $sourceImg,
     ];
 }
+
+
+function affiliate_partner_domain(string $rawUrl): string {
+    $rawUrl = trim($rawUrl);
+    if ($rawUrl === '') {
+        return '';
+    }
+    $candidate = function_exists('unwrap_affiliate_query_url') ? unwrap_affiliate_query_url($rawUrl) : $rawUrl;
+    $host = strtolower((string)parse_url($candidate, PHP_URL_HOST));
+    if ($host === '') {
+        $host = strtolower((string)parse_url($rawUrl, PHP_URL_HOST));
+    }
+    $host = preg_replace('/^www\./i', '', $host) ?? $host;
+    return $host;
+}
+
+function affiliate_category_fallback_desc(string $cat, string $partnerName, string $lang = 'id'): string {
+    $isEn = ($lang === 'en');
+    $p = $partnerName !== '' ? $partnerName : ($isEn ? 'our official partner' : 'partner resmi kami');
+    return match ($cat) {
+        'pesawat' => $isEn
+            ? "Compare flight routes, schedules, and transparent fares directly on {$p}."
+            : "Bandingkan rute penerbangan, jadwal, dan tarif transparan langsung di {$p}.",
+        'kereta' => $isEn
+            ? "Check intercity rail schedules, seat availability, and official fares on {$p}."
+            : "Cek jadwal kereta antarkota, ketersediaan kursi, dan tarif resmi di {$p}.",
+        'hotel' => $isEn
+            ? "Explore curated stays, verified guest reviews, and flexible booking rates on {$p}."
+            : "Temukan pilihan menginap terkurasi, ulasan tamu, dan tarif fleksibel di {$p}.",
+        'wisata' => $isEn
+            ? "Book attraction passes, local tours, and instant e-tickets through {$p}."
+            : "Pesan tiket wisata, tur lokal, dan e-tiket instan melalui {$p}.",
+        'oleh-oleh', 'kuliner' => $isEn
+            ? "Order authentic regional treats, specialty coffee, and curated gift boxes via {$p}."
+            : "Pesan makanan khas daerah, kopi nusantara, dan paket oleh-oleh resmi melalui {$p}.",
+        'kerajinan' => $isEn
+            ? "Discover Indonesian batik, handwoven textiles, and local artisan crafts on {$p}."
+            : "Temukan batik, tenun, dan kerajinan tangan autentik perajin lokal di {$p}.",
+        'keperluan-hunian' => $isEn
+            ? "Browse practical room gear, bedding, and compact daily appliances on {$p}."
+            : "Lengkapi perlengkapan kamar, sprei, dan alat praktis harian langsung di {$p}.",
+        default => $isEn
+            ? "Explore curated travel and living offers directly on {$p} with transparent pricing."
+            : "Jelajahi penawaran perjalanan dan hunian terkurasi langsung di {$p} dengan harga transparan.",
+    };
+}
+
+function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array $opts = []): string {
+    $isEn = ($lang === 'en');
+    $id = (int)($ao['id'] ?? 0);
+    $aoImg = affiliate_smart_image_for_offer($ao);
+    $aoPoster = affiliate_is_poster_mode($ao);
+    $aoEffCat = affiliate_effective_category($ao);
+    $catLabel = $isEn ? affiliate_category_label_en($aoEffCat) : affiliate_category_label($aoEffCat);
+    $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
+    $aoPartner = trim((string)($ao['partner_name'] ?? ''));
+    if ($aoPartner === '') {
+        $aoPartner = $isEn ? 'Official Partner' : 'Partner Resmi';
+    }
+    $aoTitle = trim((string)($ao['title'] ?? ''));
+    if ($aoTitle === '') {
+        $aoTitle = $aoCtaText . ' · ' . $aoPartner;
+    }
+    $aoDesc = trim((string)($ao['subtitle'] ?? ''));
+    if ($aoDesc === '') {
+        $aoDesc = affiliate_category_fallback_desc($aoEffCat, $aoPartner, $lang);
+    }
+    $clicks = (int)($ao['clicks_count'] ?? 0);
+    $isPopular = !empty($opts['is_popular']);
+    $isFeatured = !empty($opts['is_featured']);
+    $domain = affiliate_partner_domain((string)($ao['affiliate_url'] ?? ''));
+    $monogram = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $aoPartner) ?: 'VP', 0, 2));
+    $href = '/partner/' . $id;
+    $clicksFormatted = function_exists('l10n_number')
+        ? l10n_number($clicks, 0, $lang)
+        : number_format($clicks, 0, $isEn ? '.' : ',', $isEn ? ',' : '.');
+    $visitsLabel = $clicks > 0
+        ? ($clicksFormatted . ' ' . ($isEn ? ($clicks === 1 ? 'visit' : 'visits') : 'kunjungan'))
+        : ($isEn ? 'Verified partner' : 'Partner terverifikasi');
+    $extSr = $isEn ? 'opens external partner site in a new tab' : 'membuka situs eksternal partner di tab baru';
+    $popularText = $isEn ? 'Most Visited' : 'Paling Ramai';
+    $disclosureTag = $isEn ? 'Affiliate link' : 'Tautan afiliasi';
+    $cardClass = 'vist-partner-card' . ($isFeatured ? ' is-featured' : '') . ($aoPoster ? ' is-poster' : '');
+
+    $html = '<article class="' . $cardClass . '">';
+    $html .= '<a class="vist-partner-media" href="' . e($href) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($aoPartner) . '" tabindex="-1" aria-hidden="true">';
+    if ($aoImg !== '') {
+        if ($aoPoster) {
+            $html .= '<img class="vist-partner-poster-bg" src="' . e($aoImg) . '" alt="" loading="lazy" decoding="async" aria-hidden="true">';
+        }
+        $html .= '<img class="vist-partner-img" src="' . e($aoImg) . '" alt="' . e($aoTitle) . '" loading="lazy" decoding="async" width="640" height="400">';
+    } else {
+        $html .= '<div class="vist-partner-media-fallback" aria-hidden="true">' . e($monogram) . '</div>';
+    }
+    $html .= '<span class="vist-partner-cat">' . e($catLabel) . '</span>';
+    if ($isPopular) {
+        $html .= '<span class="vist-partner-popular">' . e($popularText) . '</span>';
+    }
+    $html .= '</a>';
+
+    $html .= '<div class="vist-partner-body">';
+    $html .= '<div class="vist-partner-identity">';
+    $html .= '<span class="vist-partner-monogram" aria-hidden="true">' . e($monogram) . '</span>';
+    $html .= '<span class="vist-partner-name">' . e($aoPartner) . '</span>';
+    if ($domain !== '') {
+        $html .= '<span class="vist-partner-domain" title="' . e($domain) . '">' . e($domain) . ' ↗</span>';
+    }
+    $html .= '</div>';
+
+    $html .= '<h3 class="vist-partner-title"><a href="' . e($href) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($aoPartner) . '">' . e($aoTitle) . '</a></h3>';
+    $html .= '<p class="vist-partner-desc">' . e($aoDesc) . '</p>';
+
+    $html .= '<div class="vist-partner-meta">';
+    $html .= '<span class="vist-partner-metric">' . e($visitsLabel) . '</span>';
+    $html .= '<span class="vist-partner-tag">' . e($disclosureTag) . '</span>';
+    $html .= '</div>';
+
+    $html .= '<div class="vist-partner-foot">';
+    $html .= '<a class="vist-partner-cta" href="' . e($href) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($aoPartner) . '" aria-label="' . e($aoCtaText . ' - ' . $aoPartner . ' (' . $extSr . ')') . '">';
+    $html .= '<span>' . e($aoCtaText) . '</span>';
+    $html .= '<span class="vist-partner-arrow" aria-hidden="true">↗</span>';
+    $html .= '</a>';
+    $html .= '</div>';
+    $html .= '</div>';
+    $html .= '</article>';
+    return $html;
+}

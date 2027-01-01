@@ -1670,293 +1670,178 @@ $destShowAllLabel = match ($cat) {
       return !($c === 'keperluan-hunian' || str_contains($c, 'hunian')) && !in_array($c, $souvenirCats, true);
   }));
   ?>
-  <section class="section reveal" id="partnerHub" aria-labelledby="partnerHubHeading">
-    <div class="section-head" style="margin-bottom:14px;">
+  <section class="section reveal vist-partner-hub" id="partnerHub" aria-labelledby="partnerHubHeading">
+    <div class="section-head vist-partner-hub-head">
       <div>
         <span class="ed-num" aria-hidden="true">03</span>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel &amp; Living Partners' : 'Partner Perjalanan &amp; Hunian' ?></span>
+        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Curated Partner Marketplace' : 'Marketplace Partner Terkurasi' ?></span>
         <h2 class="section-title" id="partnerHubHeading"><?= $lang === 'en' ? 'Tickets, Local Treats &amp; Room Gear' : 'Tiket, Oleh-Oleh &amp; Keperluan Hunian' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Switch tabs below to browse without endless scrolling.' : 'Pilih tab di bawah agar lebih ringkas tanpa perlu menggulir panjang.' ?></p>
+        <p class="section-sub"><?= $lang === 'en' ? 'Verified travel, regional craft, and room-essential partners with transparent external links and zero added markup.' : 'Partner resmi perjalanan, oleh-oleh daerah, dan perlengkapan kamar dengan tautan eksternal transparan tanpa biaya tambahan.' ?></p>
       </div>
     </div>
-    <div class="chip-row" id="partnerHubTabs" role="tablist" style="margin-bottom:18px;">
-      <button type="button" class="chip active" role="tab" aria-selected="true" data-hub-tab="tiket"><?= $lang === 'en' ? 'Tickets &amp; Hotels' : 'Tiket &amp; Hotel' ?></button>
-      <button type="button" class="chip" role="tab" aria-selected="false" data-hub-tab="oleholeh"><?= $lang === 'en' ? 'Souvenirs &amp; Crafts' : 'Oleh-Oleh &amp; Wastra' ?></button>
-      <button type="button" class="chip" role="tab" aria-selected="false" data-hub-tab="hunian"><?= $lang === 'en' ? 'Room Essentials' : 'Keperluan Hunian' ?></button>
+    <div class="chip-row vist-partner-tabs" id="partnerHubTabs" role="tablist" aria-label="<?= $lang === 'en' ? 'Partner categories' : 'Kategori partner' ?>">
+      <button type="button" class="chip active" id="tab-partner-tiket" role="tab" aria-selected="true" aria-controls="partnerOffersSection" data-hub-tab="tiket"><?= $lang === 'en' ? 'Tickets &amp; Hotels' : 'Tiket &amp; Hotel' ?><?php if (!empty($travelAffiliateOffers)): ?> <span class="vist-tab-count"><?= count($travelAffiliateOffers) ?></span><?php endif; ?></button>
+      <button type="button" class="chip" id="tab-partner-oleholeh" role="tab" aria-selected="false" aria-controls="kulinerOlehOleh" data-hub-tab="oleholeh"><?= $lang === 'en' ? 'Souvenirs &amp; Crafts' : 'Oleh-Oleh &amp; Wastra' ?><?php if (!empty($souvenirAffiliateOffers)): ?> <span class="vist-tab-count"><?= count($souvenirAffiliateOffers) ?></span><?php endif; ?></button>
+      <button type="button" class="chip" id="tab-partner-hunian" role="tab" aria-selected="false" aria-controls="keperluanHunian" data-hub-tab="hunian"><?= $lang === 'en' ? 'Room Essentials' : 'Keperluan Hunian' ?><?php if (!empty($livingAffiliateOffers)): ?> <span class="vist-tab-count"><?= count($livingAffiliateOffers) ?></span><?php endif; ?></button>
     </div>
-    <?php if (($isTravelTab || $isAllTab) && !empty($travelAffiliateOffers)): ?>
-  <div class="vist-hub-panel" id="partnerOffersSection" data-hub-panel="tiket">
-    <div class="section-head">
-      <div>
-        
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Travel Partners' : 'Partner Perjalanan' ?></span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Book Tickets &amp; Hotels' : 'Sekalian Cek Tiket &amp; Hotel' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Flights, trains, hotels, and attraction tickets from our partners.' : 'Tiket pesawat, kereta, hotel, dan tiket wisata dari partner resmi.' ?></p>
-      </div>
-    </div>
-    <?php
-      $topAffOffer = null;
-      $bestAffClicks = -1;
+
+    <?php if (($isTravelTab || $isAllTab) && !empty($travelAffiliateOffers)):
+      $topTravelId = 0;
+      $topTravelClicks = -1;
       foreach ($travelAffiliateOffers as $candAff) {
           $cc = (int)($candAff['clicks_count'] ?? 0);
-          if ($cc > $bestAffClicks) {
-              $bestAffClicks = $cc;
-              $topAffOffer = $candAff;
+          if ($cc > $topTravelClicks) {
+              $topTravelClicks = $cc;
+              $topTravelId = (int)$candAff['id'];
           }
       }
-      if (is_array($topAffOffer) && count($travelAffiliateOffers) > 1):
-        $taImg = affiliate_smart_image_for_offer($topAffOffer);
-        $taPartner = (string)($topAffOffer['partner_name'] ?? 'Partner Resmi');
-        $taTitle = trim((string)($topAffOffer['title'] ?? ''));
-        $taSub = trim((string)($topAffOffer['subtitle'] ?? ''));
-        $taCta = affiliate_consistent_cta_label($topAffOffer, $lang);
-        $taClicks = (int)($topAffOffer['clicks_count'] ?? 0);
+      $orderedTravel = $travelAffiliateOffers;
+      usort($orderedTravel, static function (array $a, array $b) use ($topTravelId): int {
+          if ((int)$a['id'] === $topTravelId) return -1;
+          if ((int)$b['id'] === $topTravelId) return 1;
+          return ((int)($b['clicks_count'] ?? 0)) <=> ((int)($a['clicks_count'] ?? 0));
+      });
+      $hasTravelSpotlight = count($orderedTravel) > 2;
     ?>
-    <div class="auto-spot-grid is-single" style="margin-bottom:16px;">
-      <article class="auto-spot-card auto-spot-partner">
-        <div class="auto-spot-media ptz-stage" data-ptz-stage="1">
-          <?php if ($taImg !== ''): ?><img class="ptz-img" src="<?= e($taImg) ?>" alt="<?= e($taTitle !== '' ? $taTitle : $taCta) ?>" width="480" height="300" loading="lazy" decoding="async" draggable="false"><?php endif; ?>
-          <div class="ptz-controls" role="group" aria-label="<?= $lang === 'en' ? 'Image zoom controls' : 'Kontrol perbesar gambar' ?>">
-            <button type="button" class="ptz-btn" data-ptz-out aria-label="<?= $lang === 'en' ? 'Zoom out' : 'Perkecil' ?>">−</button>
-            <button type="button" class="ptz-btn ptz-reset" data-ptz-reset aria-label="<?= $lang === 'en' ? 'Reset zoom' : 'Ukuran normal' ?>">1×</button>
-            <button type="button" class="ptz-btn" data-ptz-in aria-label="<?= $lang === 'en' ? 'Zoom in' : 'Perbesar' ?>">+</button>
-            <button type="button" class="ptz-btn" data-ptz-full aria-label="<?= $lang === 'en' ? 'Full screen view' : 'Layar penuh' ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
-          </div>
-        </div>
-        <div class="auto-spot-body">
-          <span class="auto-spot-badge"><?= $lang === 'en' ? 'Most Visited Partner' : 'Sorotan Paling Ramai' ?> · <?= e($taPartner) ?></span>
-          <div class="auto-spot-meta">
-            <span>Partner · <?= e($taPartner) ?></span>
-            <?php if ($taClicks > 0): ?><span><?= number_format($taClicks, 0, ',', '.') ?> <?= $lang === 'en' ? 'visits' : 'kunjungan' ?></span><?php endif; ?>
-          </div>
-          <h3><a href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>"><?= e($taTitle !== '' ? $taTitle : $taCta) ?></a></h3>
-          <?php if ($taSub !== ''): ?><p class="auto-spot-sub"><?= e($taSub) ?></p><?php endif; ?>
-          <div class="auto-spot-foot">
-            <a class="btn btn-primary btn-sm" href="/partner/<?= (int)$topAffOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($taPartner) ?>"><?= e($taCta) ?> →</a>
-          </div>
-        </div>
-      </article>
-    </div>
-    <?php endif; ?>
-    <div class="aff-stage-rail<?= count($travelAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="affStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Official travel partner offers' : 'Penawaran partner perjalanan resmi' ?>">
-      <?php foreach ($travelAffiliateOffers as $ao):
-        $aoImg = affiliate_smart_image_for_offer($ao);
-        $aoPoster = affiliate_is_poster_mode($ao);
-        $aoEffCat = affiliate_effective_category($ao);
-        $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
-        $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
-        $aoTitle = trim((string)($ao['title'] ?? ''));
-      ?>
-      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' - ' . $aoCtaText) ?>">
-        <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' - ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
-        <?php endif; ?>
-        <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
-        <div class="aff-story-scrim">
-          <?php if (!$aoPoster && $aoTitle !== ''): ?>
-            <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
-          <?php endif; ?>
-          <span class="aff-story-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
-        </div>
-      </a>
-      <?php endforeach; ?>
-    </div>
-    <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
-      <?= $lang === 'en'
-        ? 'Partner links may earn us a commission at no extra cost to you. '
-        : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
-      <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
-    </p>
-  </div>
-  <?php endif; ?>
-
-  <?php if ($isTravelTab || $isAllTab):
-    $souvenirTotal = count($souvenirList);
-    $kulinerCount = count(array_filter($souvenirList, static fn(array $x): bool => ($x['group'] ?? 'kuliner') === 'kuliner'));
-    $wastraCount = count(array_filter($souvenirList, static fn(array $x): bool => ($x['group'] ?? 'kuliner') === 'wastra'));
-  ?>
-  <div class="vist-hub-panel" id="kulinerOlehOleh" data-hub-panel="oleholeh" hidden>
-    <div class="section-head">
-      <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= $lang === 'en' ? 'Local Food & Crafts' : 'Oleh-Oleh & Kerajinan' ?></span>
-        <h2 class="section-title"><?= $lang === 'en' ? 'Regional Treats, Coffee &amp; Batik' : 'Oleh-Oleh, Kopi &amp; Batik Khas Daerah' ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Order regional snacks, local coffee, batik, and handwoven crafts via partner stores.' : 'Bisa langsung pesan makanan khas, kopi lokal, batik, atau tenun lewat toko partner.' ?></p>
+    <div class="vist-hub-panel" id="partnerOffersSection" role="tabpanel" aria-labelledby="tab-partner-tiket" data-hub-panel="tiket">
+      <div class="vist-hub-subbar">
+        <p class="vist-hub-subtext"><?= $lang === 'en' ? 'Flights, intercity trains, curated hotels, and attraction passes from official travel partners.' : 'Tiket pesawat, kereta antarkota, hotel terkurasi, dan tiket wisata dari partner perjalanan resmi.' ?></p>
       </div>
-    </div>
-    <?php if (!empty($souvenirAffiliateOffers)):
-      $topSouvenirAffId = 0; $topSouvenirClicks = 0;
-      foreach ($souvenirAffiliateOffers as $sao) {
-          if ((int)($sao['clicks_count'] ?? 0) > $topSouvenirClicks) {
-              $topSouvenirClicks = (int)$sao['clicks_count'];
-              $topSouvenirAffId = (int)$sao['id'];
-          }
-      }
-    ?>
-    <div class="aff-stage-rail<?= count($souvenirAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="souvenirAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Regional souvenirs and culinary partner offers' : 'Penawaran partner oleh-oleh, kuliner, dan wastra daerah' ?>">
-      <?php foreach ($souvenirAffiliateOffers as $ao):
-        $aoImg = affiliate_smart_image_for_offer($ao);
-        $aoPoster = affiliate_is_poster_mode($ao);
-        $aoEffCat = affiliate_effective_category($ao);
-        $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
-        $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
-        $aoTitle = trim((string)($ao['title'] ?? ''));
+      <?php if ($hasTravelSpotlight):
+        $spotOffer = array_shift($orderedTravel);
       ?>
-      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' - ' . $aoCtaText) ?>">
-        <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' - ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
-        <?php endif; ?>
-        <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
-        <?php if ($topSouvenirAffId > 0 && (int)$ao['id'] === $topSouvenirAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
-        <div class="aff-story-scrim">
-          <?php if (!$aoPoster && $aoTitle !== ''): ?>
-            <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
-          <?php endif; ?>
-          <span class="aff-story-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
+        <div class="vist-partner-spotlight">
+          <?= affiliate_render_marketplace_card($spotOffer, $lang, ['is_popular' => true, 'is_featured' => true]) ?>
         </div>
-      </a>
-      <?php endforeach; ?>
-    </div>
-    <?php else: ?>
-    <div class="chip-row" id="souvenirTabs" style="margin-bottom:18px;">
-      <button type="button" class="chip active" data-souvenir-filter="all"><?= $lang === 'en' ? 'All (' . $souvenirTotal . ')' : 'Semua (' . $souvenirTotal . ')' ?></button>
-      <button type="button" class="chip" data-souvenir-filter="kuliner"><?= $lang === 'en' ? 'Food & Coffee (' . $kulinerCount . ')' : 'Kuliner & Minuman (' . $kulinerCount . ')' ?></button>
-      <button type="button" class="chip" data-souvenir-filter="wastra"><?= $lang === 'en' ? 'Batik, Kebaya & Crafts (' . $wastraCount . ')' : 'Batik, Kebaya & Wastra (' . $wastraCount . ')' ?></button>
-    </div>
-    <div class="grid-4 m-rail" id="souvenirGrid" data-mobile-carousel="auto">
-      <?php foreach (array_slice($souvenirList, 0, 4) as $sv):
-        $matchedAff = match_souvenir_affiliate($sv, $affiliateOffers);
-        $svGroup = (string)($sv['group'] ?? 'kuliner');
-      ?>
-      <article class="guide-card dest-card" data-souvenir-group="<?= e($svGroup) ?>">
-        <div class="dest-media">
-          <img src="/assets/dest/<?= e($sv['photo']) ?>.webp" alt="<?= e($sv['name'] . ' - ' . $sv['province']) ?>" loading="lazy" width="768" height="432">
-          <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
-          <?php if (!empty($sv['is_near_selected'])): ?>
-            <span class="dest-near-badge"><?= $lang === 'en' ? 'Local Match' : 'Khas Lokasi Ini' ?></span>
-          <?php endif; ?>
-        </div>
-        <span class="guide-meta"><?= e($lang === 'en' ? $sv['tag_en'] : $sv['tag_id']) ?></span>
-        <h3><?= e($sv['name']) ?></h3>
-        <div style="font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:4px;"><?= e($sv['city']) ?> · <?= e($sv['province']) ?></div>
-        <p><?= e($lang === 'en' ? $sv['desc_en'] : $sv['desc_id']) ?></p>
-        <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
-          <?php if ($matchedAff !== null): ?>
-            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedAff, $lang)) ?> ↗</a>
-          <?php else: ?>
-            <a class="btn btn-sm" href="/lokasi/<?= e($sv['city_slug']) ?>"><?= $lang === 'en' ? 'Explore ' . $sv['city'] : 'Jelajahi ' . $sv['city'] ?></a>
-          <?php endif; ?>
-        </div>
-      </article>
-      <?php endforeach; ?>
-    </div>
-    <div id="souvenirMoreWrap" style="text-align:center;margin-top:18px;">
-      <button type="button" id="souvenirShowAllBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Show All Specialties (' . $souvenirTotal . ')' : 'Tampilkan Semua Oleh-Oleh (' . $souvenirTotal . ')' ?></button>
-    </div>
-    <?php endif; ?>
-    <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
-      <?php if (!empty($souvenirAffiliateOffers)): ?>
-        <?= $lang === 'en'
-          ? 'Partner links may earn us a commission at no extra cost to you. '
-          : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
-        <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
-      <?php else: ?>
-        <?= $lang === 'en'
-          ? 'Regional culinary photos use open public sources. Partner links may earn us a commission at no extra cost to you. '
-          : 'Foto memakai sumber terbuka. Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
-        <a href="/disclaimer#spesifikasi-terbuka" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure &amp; open-source table' : 'Baca ketentuan &amp; tabel sumber terbuka' ?></a>
       <?php endif; ?>
-    </p>
-  </div>
-  <?php endif; ?>
-
-  <?php if ($isLivingTab || $isAllTab):
-    $livingEssentials = kos_apartemen_essentials();
-    $livingPill = match ($cat) {
-        'kos' => $lang === 'en' ? 'Boarding Room Gear' : 'Keperluan Kos',
-        'apartemen' => $lang === 'en' ? 'Apartment Gear' : 'Keperluan Apartemen',
-        default => $lang === 'en' ? 'Room & Apartment Gear' : 'Keperluan Kos & Apartemen',
-    };
-    $livingTitle = match ($cat) {
-        'kos' => $lang === 'en' ? 'Moving Into a Boarding Room?' : 'Baru Pindah Kos? Ini yang Biasa Dicari',
-        'apartemen' => $lang === 'en' ? 'Setting Up Your Apartment?' : 'Kebutuhan Harian Apartemen',
-        default => $lang === 'en' ? 'Room & Apartment Essentials' : 'Kebutuhan Harian Kos & Apartemen',
-    };
-  ?>
-  <div class="vist-hub-panel" id="keperluanHunian" data-hub-panel="hunian" hidden>
-    <div class="section-head">
-      <div>
-        <span class="pill pill-ok" style="margin-bottom:8px;"><?= e($livingPill) ?></span>
-        <h2 class="section-title"><?= e($livingTitle) ?></h2>
-        <p class="section-sub"><?= $lang === 'en' ? 'Bedding, low-watt cookers, folding desks, and smart-room gear from partner stores.' : 'Sprei, kasur lipat, rice cooker mini, sampai meja laptop dari toko partner.' ?></p>
+      <div class="vist-partner-grid<?= count($orderedTravel) === 1 ? ' is-single' : '' ?>" id="affStageRail" aria-label="<?= $lang === 'en' ? 'Official travel partner offers' : 'Penawaran partner perjalanan resmi' ?>">
+        <?php foreach ($orderedTravel as $ao): ?>
+          <?= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => (!$hasTravelSpotlight && (int)$ao['id'] === $topTravelId && $topTravelClicks > 0)]) ?>
+        <?php endforeach; ?>
       </div>
     </div>
-    <?php if (!empty($livingAffiliateOffers)):
-      $topLivingAffId = 0; $topLivingClicks = 0;
-      foreach ($livingAffiliateOffers as $lao) {
-          if ((int)($lao['clicks_count'] ?? 0) > $topLivingClicks) {
-              $topLivingClicks = (int)$lao['clicks_count'];
-              $topLivingAffId = (int)$lao['id'];
-          }
-      }
+    <?php endif; ?>
+
+    <?php if ($isTravelTab || $isAllTab):
+      $souvenirTotal = count($souvenirList);
+      $kulinerCount = count(array_filter($souvenirList, static fn(array $x): bool => ($x['group'] ?? 'kuliner') === 'kuliner'));
+      $wastraCount = count(array_filter($souvenirList, static fn(array $x): bool => ($x['group'] ?? 'kuliner') === 'wastra'));
     ?>
-    <div class="aff-stage-rail<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" data-mobile-carousel="auto" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
-      <?php foreach ($livingAffiliateOffers as $ao):
-        $aoImg = affiliate_smart_image_for_offer($ao);
-        $aoPoster = affiliate_is_poster_mode($ao);
-        $aoEffCat = affiliate_effective_category($ao);
-        $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
-        $aoPartner = (string)($ao['partner_name'] ?? 'Partner Resmi');
-        $aoTitle = trim((string)($ao['title'] ?? ''));
+    <div class="vist-hub-panel" id="kulinerOlehOleh" role="tabpanel" aria-labelledby="tab-partner-oleholeh" data-hub-panel="oleholeh" hidden>
+      <div class="vist-hub-subbar">
+        <p class="vist-hub-subtext"><?= $lang === 'en' ? 'Order authentic regional snacks, specialty coffee, batik, and handwoven crafts via official partner stores.' : 'Pesan makanan khas daerah, kopi lokal, batik, dan tenun autentik melalui toko partner resmi.' ?></p>
+      </div>
+      <?php if (!empty($souvenirAffiliateOffers)):
+        $topSouvenirAffId = 0; $topSouvenirClicks = 0;
+        foreach ($souvenirAffiliateOffers as $sao) {
+            if ((int)($sao['clicks_count'] ?? 0) > $topSouvenirClicks) {
+                $topSouvenirClicks = (int)$sao['clicks_count'];
+                $topSouvenirAffId = (int)$sao['id'];
+            }
+        }
       ?>
-      <a class="aff-story-card<?= $aoPoster ? ' is-poster' : '' ?>" href="/partner/<?= (int)$ao['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e($aoPartner) ?>" aria-label="<?= e($aoPartner . ' - ' . $aoCtaText) ?>">
-        <?php if ($aoImg !== ''): ?>
-          <img class="aff-story-img" src="<?= e($aoImg) ?>" alt="<?= e($aoTitle !== '' ? $aoTitle : ($aoCtaText . ' - ' . $aoPartner)) ?>" loading="lazy" decoding="async" width="640" height="400">
-        <?php endif; ?>
-        <span class="aff-hero-badge">Partner · <?= e($aoPartner) ?></span>
-        <?php if ($topLivingAffId > 0 && (int)$ao['id'] === $topLivingAffId): ?><span class="aff-top-pill"><?= $lang === 'en' ? 'Most Popular' : 'Paling Ramai' ?></span><?php endif; ?>
-        <div class="aff-story-scrim">
-          <?php if (!$aoPoster && $aoTitle !== ''): ?>
-            <h3 class="aff-story-title"><?= e($aoTitle) ?></h3>
-          <?php endif; ?>
-          <span class="aff-story-cta"><span><?= e($aoCtaText) ?></span><span class="aff-arrow" aria-hidden="true">→</span></span>
-        </div>
-      </a>
-      <?php endforeach; ?>
-    </div>
-    <?php else: ?>
-    <div class="grid-4 m-rail" data-mobile-carousel="auto">
-      <?php foreach (array_slice($livingEssentials, 0, 4) as $le):
-        $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
-      ?>
-      <article class="guide-card dest-card">
-        <div class="dest-media">
-          <img src="/assets/dest/<?= e($le['photo']) ?>.webp" alt="<?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?>" loading="lazy" width="768" height="432">
-          <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
-        </div>
-        <span class="guide-meta"><?= e($lang === 'en' ? $le['tag_en'] : $le['tag_id']) ?></span>
-        <h3><?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?></h3>
-        <p><?= e($lang === 'en' ? $le['desc_en'] : $le['desc_id']) ?></p>
-        <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
-          <?php if ($matchedLiving !== null): ?>
-            <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedLiving['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedLiving['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedLiving, $lang)) ?> ↗</a>
-          <?php else: ?>
-            <a class="btn btn-sm" href="/?cat=<?= e($le['fallback_cat']) ?>"><?= $le['fallback_cat'] === 'kos' ? ($lang === 'en' ? 'Browse Boarding Rooms' : 'Lihat Daftar Kos') : ($lang === 'en' ? 'Browse Apartments' : 'Lihat Apartemen') ?></a>
-          <?php endif; ?>
-        </div>
-      </article>
-      <?php endforeach; ?>
+      <div class="vist-partner-grid<?= count($souvenirAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="souvenirAffStageRail" aria-label="<?= $lang === 'en' ? 'Regional souvenirs and culinary partner offers' : 'Penawaran partner oleh-oleh, kuliner, dan wastra daerah' ?>">
+        <?php foreach ($souvenirAffiliateOffers as $ao): ?>
+          <?= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => ($topSouvenirAffId > 0 && (int)$ao['id'] === $topSouvenirAffId)]) ?>
+        <?php endforeach; ?>
+      </div>
+      <?php else: ?>
+      <div class="chip-row" id="souvenirTabs" style="margin-bottom:16px;">
+        <button type="button" class="chip active" data-souvenir-filter="all"><?= $lang === 'en' ? 'All (' . $souvenirTotal . ')' : 'Semua (' . $souvenirTotal . ')' ?></button>
+        <button type="button" class="chip" data-souvenir-filter="kuliner"><?= $lang === 'en' ? 'Food & Coffee (' . $kulinerCount . ')' : 'Kuliner & Minuman (' . $kulinerCount . ')' ?></button>
+        <button type="button" class="chip" data-souvenir-filter="wastra"><?= $lang === 'en' ? 'Batik, Kebaya & Crafts (' . $wastraCount . ')' : 'Batik, Kebaya & Wastra (' . $wastraCount . ')' ?></button>
+      </div>
+      <div class="grid-4 m-rail" id="souvenirGrid" data-mobile-carousel="auto">
+        <?php foreach (array_slice($souvenirList, 0, 4) as $sv):
+          $matchedAff = match_souvenir_affiliate($sv, $affiliateOffers);
+          $svGroup = (string)($sv['group'] ?? 'kuliner');
+        ?>
+        <article class="guide-card dest-card" data-souvenir-group="<?= e($svGroup) ?>">
+          <div class="dest-media">
+            <img src="/assets/dest/<?= e($sv['photo']) ?>.webp" alt="<?= e($sv['name'] . ' - ' . $sv['province']) ?>" loading="lazy" decoding="async" width="768" height="432">
+            <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
+            <?php if (!empty($sv['is_near_selected'])): ?>
+              <span class="dest-near-badge"><?= $lang === 'en' ? 'Local Match' : 'Khas Lokasi Ini' ?></span>
+            <?php endif; ?>
+          </div>
+          <span class="guide-meta"><?= e($lang === 'en' ? $sv['tag_en'] : $sv['tag_id']) ?></span>
+          <h3><?= e($sv['name']) ?></h3>
+          <div style="font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:4px;"><?= e($sv['city']) ?> · <?= e($sv['province']) ?></div>
+          <p><?= e($lang === 'en' ? $sv['desc_en'] : $sv['desc_id']) ?></p>
+          <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+            <?php if ($matchedAff !== null): ?>
+              <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedAff['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedAff['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedAff, $lang)) ?> ↗</a>
+            <?php else: ?>
+              <a class="btn btn-sm" href="/lokasi/<?= e($sv['city_slug']) ?>"><?= $lang === 'en' ? 'Explore ' . $sv['city'] : 'Jelajahi ' . $sv['city'] ?></a>
+            <?php endif; ?>
+          </div>
+        </article>
+        <?php endforeach; ?>
+      </div>
+      <div id="souvenirMoreWrap" style="text-align:center;margin-top:16px;">
+        <button type="button" id="souvenirShowAllBtn" class="btn btn-sm"><?= $lang === 'en' ? 'Show All Specialties (' . $souvenirTotal . ')' : 'Tampilkan Semua Oleh-Oleh (' . $souvenirTotal . ')' ?></button>
+      </div>
+      <?php endif; ?>
     </div>
     <?php endif; ?>
-    <p style="font-size:.76rem;color:var(--muted);margin-top:12px;">
-      <?= $lang === 'en'
-        ? 'Official partner links are clearly labeled and may earn a commission at no extra cost to you. '
-        : 'Tautan partner bisa memberi kami komisi tanpa biaya tambahan bagi Anda. ' ?>
-      <a href="/disclaimer" style="color:var(--accent);font-weight:600;"><?= $lang === 'en' ? 'Read disclosure' : 'Baca ketentuan' ?></a>
-    </p>
-  </div>
-  <?php endif; ?>
 
-  
+    <?php if ($isLivingTab || $isAllTab):
+      $livingEssentials = kos_apartemen_essentials();
+    ?>
+    <div class="vist-hub-panel" id="keperluanHunian" role="tabpanel" aria-labelledby="tab-partner-hunian" data-hub-panel="hunian" hidden>
+      <div class="vist-hub-subbar">
+        <p class="vist-hub-subtext"><?= $lang === 'en' ? 'Bedding, low-watt cookers, folding desks, and smart-room gear from verified partner stores.' : 'Sprei, kasur lipat, rice cooker hemat daya, dan perlengkapan kamar dari toko partner resmi.' ?></p>
+      </div>
+      <?php if (!empty($livingAffiliateOffers)):
+        $topLivingAffId = 0; $topLivingClicks = 0;
+        foreach ($livingAffiliateOffers as $lao) {
+            if ((int)($lao['clicks_count'] ?? 0) > $topLivingClicks) {
+                $topLivingClicks = (int)$lao['clicks_count'];
+                $topLivingAffId = (int)$lao['id'];
+            }
+        }
+      ?>
+      <div class="vist-partner-grid<?= count($livingAffiliateOffers) === 1 ? ' is-single' : '' ?>" id="livingAffStageRail" aria-label="<?= $lang === 'en' ? 'Boarding room and apartment partner offers' : 'Penawaran partner perlengkapan kos dan apartemen' ?>">
+        <?php foreach ($livingAffiliateOffers as $ao): ?>
+          <?= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => ($topLivingAffId > 0 && (int)$ao['id'] === $topLivingAffId)]) ?>
+        <?php endforeach; ?>
+      </div>
+      <?php else: ?>
+      <div class="grid-4 m-rail" data-mobile-carousel="auto">
+        <?php foreach (array_slice($livingEssentials, 0, 4) as $le):
+          $matchedLiving = match_living_essential_affiliate($le, $affiliateOffers);
+        ?>
+        <article class="guide-card dest-card">
+          <div class="dest-media">
+            <img src="/assets/dest/<?= e($le['photo']) ?>.webp" alt="<?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?>" loading="lazy" decoding="async" width="768" height="432">
+            <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
+          </div>
+          <span class="guide-meta"><?= e($lang === 'en' ? $le['tag_en'] : $le['tag_id']) ?></span>
+          <h3><?= e($lang === 'en' ? $le['name_en'] : $le['name_id']) ?></h3>
+          <p><?= e($lang === 'en' ? $le['desc_en'] : $le['desc_id']) ?></p>
+          <div class="guide-foot" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+            <?php if ($matchedLiving !== null): ?>
+              <a class="btn btn-sm btn-primary" href="/partner/<?= (int)$matchedLiving['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$matchedLiving['partner_name']) ?>"><?= e(affiliate_consistent_cta_label($matchedLiving, $lang)) ?> ↗</a>
+            <?php else: ?>
+              <a class="btn btn-sm" href="/?cat=<?= e($le['fallback_cat']) ?>"><?= $le['fallback_cat'] === 'kos' ? ($lang === 'en' ? 'Browse Boarding Rooms' : 'Lihat Daftar Kos') : ($lang === 'en' ? 'Browse Apartments' : 'Lihat Apartemen') ?></a>
+            <?php endif; ?>
+          </div>
+        </article>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+    <details class="vist-disclosure vist-partner-disclosure">
+      <summary><?= $lang === 'en' ? 'Affiliate transparency &amp; external link policy' : 'Transparansi afiliasi &amp; ketentuan tautan eksternal' ?></summary>
+      <p class="vist-partner-disclosure-body">
+        <?= $lang === 'en'
+          ? 'Partner cards open external official partner websites in a new tab after confirmation. VIST may earn a referral commission at zero extra cost to you, and partner rankings never alter our independent editorial listings. '
+          : 'Kartu partner akan membuka situs eksternal resmi partner di tab baru setelah konfirmasi. VIST dapat menerima komisi rujukan tanpa biaya tambahan bagi Anda, dan kerja sama partner tidak memengaruhi objektivitas listing direktori kami. ' ?>
+        <a href="/disclaimer"><?= $lang === 'en' ? 'Read full disclosure' : 'Baca ketentuan lengkap' ?></a>
+      </p>
+    </details>
   </section>
   <script nonce="<?= e(csp_nonce()) ?>">
   (function(){
