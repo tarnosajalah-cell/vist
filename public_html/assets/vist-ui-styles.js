@@ -130,7 +130,17 @@
     if (trigger && VALID_IDS[styleId]) {
       var lbl = trigger.querySelector('.vist-style-btn-label');
       if (lbl) lbl.textContent = VALID_IDS[styleId].name;
-      trigger.setAttribute('title', (isEnglish() ? 'UI Style: ' : 'Gaya UI: ') + VALID_IDS[styleId].name);
+      var dot = trigger.querySelector('.vist-style-dot');
+      if (dot) {
+        if (paletteId && paletteId !== DEFAULT_PALETTE && VALID_PALETTES[paletteId]) {
+          dot.style.background = VALID_PALETTES[paletteId].c10;
+          dot.classList.add('is-active');
+        } else {
+          dot.classList.remove('is-active');
+        }
+      }
+      var pSuffix = (paletteId && paletteId !== DEFAULT_PALETTE && VALID_PALETTES[paletteId]) ? (' · ' + VALID_PALETTES[paletteId].name) : '';
+      trigger.setAttribute('title', (isEnglish() ? 'UI Style: ' : 'Gaya UI: ') + VALID_IDS[styleId].name + pSuffix);
     }
   }
 
@@ -344,6 +354,18 @@
       }
       if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'Home' || ev.key === 'End') {
         var activeEl = document.activeElement;
+        if (activeEl && activeEl.classList.contains('vist-palette-option')) {
+          ev.preventDefault();
+          var pOpts = Array.prototype.slice.call(palGrid.querySelectorAll('.vist-palette-option'));
+          var pIdx = pOpts.indexOf(activeEl);
+          var pNext = pIdx;
+          if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') pNext = (pIdx + 1) % pOpts.length;
+          else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') pNext = (pIdx - 1 + pOpts.length) % pOpts.length;
+          else if (ev.key === 'Home') pNext = 0;
+          else if (ev.key === 'End') pNext = pOpts.length - 1;
+          if (pOpts[pNext]) pOpts[pNext].focus();
+          return;
+        }
         if (!activeEl || !activeEl.classList.contains('vist-style-option')) return;
         ev.preventDefault();
         var opts = Array.prototype.slice.call(grid.querySelectorAll('.vist-style-option'));
@@ -391,6 +413,11 @@
     btn.setAttribute('aria-expanded', 'false');
     btn.setAttribute('aria-label', en ? 'Choose UI Style' : 'Pilih Gaya UI');
     btn.appendChild(createPaletteIcon());
+
+    var dot = document.createElement('span');
+    dot.className = 'vist-style-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    btn.appendChild(dot);
 
     var label = document.createElement('span');
     label.className = 'vist-style-btn-label';

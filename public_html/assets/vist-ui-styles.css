@@ -1009,16 +1009,58 @@ html[data-ui-palette="gold-calm"] :is(.btn-primary, button[type="submit"]) {
 }
 html[data-ui-palette="plum-rose"] :is(.btn-primary, button[type="submit"]) {
   background: #E84393;
-  color: #FFFFFF;
+  color: #1C0D17;
+  font-weight: 800;
   border-color: #E84393;
 }
 html[data-ui-palette="neon-stride"] :is(.btn-primary, button[type="submit"]) {
   background: #F73138;
-  color: #FFFFFF;
+  color: #151516;
+  font-weight: 800;
   border-color: #F73138;
 }
 html[data-ui-palette] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   background: var(--surface-alt);
   color: var(--ink);
   border-color: var(--line-strong);
+}
+
+/* Awwwards Strict Polish: Dark-Safe Clay Shadows, Frosted Glass Compat, Status Dot & Reduced Motion */
+.vist-style-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: none;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+.vist-style-dot.is-active {
+  display: inline-block;
+}
+html[data-ui-palette] {
+  --clay-shadow-card: 10px 14px 28px rgba(0, 0, 0, 0.56), inset -4px -5px 10px rgba(0, 0, 0, 0.45), inset 4px 5px 10px rgba(255, 255, 255, 0.08);
+  --clay-shadow-btn: 6px 8px 16px rgba(0, 0, 0, 0.48), inset -3px -3px 6px rgba(0, 0, 0, 0.38), inset 3px 3px 6px rgba(255, 255, 255, 0.1);
+  --clay-shadow-primary: 8px 12px 24px rgba(0, 0, 0, 0.46), inset -3px -4px 8px rgba(0, 0, 0, 0.25), inset 3px 4px 8px rgba(255, 255, 255, 0.28);
+  --clay-shadow-inset: inset 4px 5px 10px rgba(0, 0, 0, 0.52), inset -3px -4px 8px rgba(255, 255, 255, 0.07);
+  --clay-shadow-pill: 5px 7px 14px rgba(0, 0, 0, 0.46), inset -2px -3px 5px rgba(0, 0, 0, 0.35), inset 2px 3px 5px rgba(255, 255, 255, 0.09);
+}
+html[data-ui-style="glassmorphism"][data-ui-palette="plum-rose"] :is(.card, .listing-card, .dest-card, .cms-card, .partner-card, .aff-card, .search-panel, .filter-bar, .trust-card, .detail-card, .stat-card, .topbar, #mobileAppNav, #vistFloatingDock) {
+  background: rgba(43, 21, 36, 0.66);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+html[data-ui-style="glassmorphism"][data-ui-palette="gold-calm"] :is(.card, .listing-card, .dest-card, .cms-card, .partner-card, .aff-card, .search-panel, .filter-bar, .trust-card, .detail-card, .stat-card, .topbar, #mobileAppNav, #vistFloatingDock) {
+  background: rgba(58, 42, 30, 0.68);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+html[data-ui-style="glassmorphism"][data-ui-palette="neon-stride"] :is(.card, .listing-card, .dest-card, .cms-card, .partner-card, .aff-card, .search-panel, .filter-bar, .trust-card, .detail-card, .stat-card, .topbar, #mobileAppNav, #vistFloatingDock) {
+  background: rgba(34, 35, 38, 0.68);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vist-palette-option {
+    transition: none;
+  }
 }

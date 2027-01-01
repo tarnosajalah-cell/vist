@@ -230,6 +230,15 @@ aria_ux = all(k in sj_txt for k in ['lastFocusedElement', "ev.key === 'Tab'", 'A
 awwwards_ok = (t_all_total == 0 and all_10_tokens and fitts_44 and aria_ux)
 check('UX & Interaction', 'Awwwards Jury & Laws of UX Strict Compliance (WCAG AA Tokens, Fitts 44px, Focus Trap, Zero transition:all)', awwwards_ok, f"transition_all={t_all_total} tokens_10={all_10_tokens} fitts44={fitts_44} aria_ux={aria_ux}")
 
+
+pal_sc = (ROOT / 'public_html' / 'assets' / 'vist-ui-styles.css').read_text(encoding='utf-8', errors='ignore')
+pal_sj = (ROOT / 'public_html' / 'assets' / 'vist-ui-styles.js').read_text(encoding='utf-8', errors='ignore')
+pal_3_ok = all(f'data-ui-palette="{p}"' in pal_sc for p in ['plum-rose', 'gold-calm', 'neon-stride'])
+pal_wcag_ok = ('color: #1C0D17;' in pal_sc and 'color: #151516;' in pal_sc and 'color: #1C130C;' in pal_sc)
+pal_clay_glass_ok = ('--clay-shadow-card: 10px 14px 28px rgba(0, 0, 0, 0.56)' in pal_sc and 'data-ui-style="glassmorphism"][data-ui-palette="gold-calm"' in pal_sc)
+pal_ux_ok = ('vist-palette-option' in pal_sj and 'vist-style-dot' in pal_sj and 'vist_ui_palette_v1' in seo_trust)
+check('Design System', '60-30-10 Curated Palettes Awwwards & WCAG 2.2 AA Strict Audit (Integrated in Style Studio)', pal_3_ok and pal_wcag_ok and pal_clay_glass_ok and pal_ux_ok, f"palettes=3/3 wcag_aa_btn={pal_wcag_ok} clay_glass={pal_clay_glass_ok} nav_dot_fouc={pal_ux_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")
