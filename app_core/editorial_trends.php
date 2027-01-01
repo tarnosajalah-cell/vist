@@ -327,7 +327,7 @@ function editorial_strlen(string $s): int {
 
 function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, string $preferredModel, array $picked, string $todayIso, string $todayLabel, string $tierOverride = '', ?array $moment = null): array {
     if (function_exists('set_time_limit')) {
-        @set_time_limit(60);
+        @set_time_limit(75);
     }
     $activeMoment = $moment ?? editorial_active_calendar_moment();
     $kw = (string)($picked['keyword'] ?? '');
@@ -390,9 +390,19 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         && !empty($obj['body_id']) && is_string($obj['body_id'])
         && editorial_strlen(trim((string)$obj['body_id'])) >= $minFloor;
 
-    $res = call_gemini_free_cascade($apiKey, $preferredModel, $payload, microtime(true) + 48.0, 28, $validator);
+    $res = call_gemini_free_cascade($apiKey, $preferredModel, $payload, microtime(true) + 55.0, 35, $validator);
     if (empty($res['ok']) || !is_array($res['parsed'])) {
-        return ['ok' => false, 'error' => 'Gemini belum dapat menyusun artikel sesuai standar minimum 3.000 karakter saat ini.'];
+        $httpCode = (int)($res['http_code'] ?? 0);
+        $errDetail = trim((string)($res['error'] ?? ''));
+        $triedStr = !empty($res['tried']) ? (' [' . implode(', ', (array)$res['tried']) . ']') : '';
+        return [
+            'ok' => false,
+            'http_code' => $httpCode,
+            'tried' => (array)($res['tried'] ?? []),
+            'error' => 'Gemini belum dapat menyusun artikel standar >= ' . number_format($minFloor, 0, ',', '.') . ' karakter'
+                . ($httpCode > 0 ? ' (HTTP ' . $httpCode . ($errDetail !== '' ? ': ' . $errDetail : '') . ')' : ($errDetail !== '' ? ' (' . $errDetail . ')' : ''))
+                . $triedStr,
+        ];
     }
 
     $p = $res['parsed'];
@@ -438,7 +448,8 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         ? (' · ' . (string)$activeMoment['moment_label_id'])
         : '';
     $srcRef = editorial_safe_substr('Google Trends ID' . $momentBadge . ' · ' . $todayLabel, 250);
-    $modelLabel = editorial_safe_substr('gemini-editorial-pro:' . $tierKey, 80);
+    $actualModel = trim((string)($res['model_used'] ?? '')) ?: 'gemini-4-hydrogen';
+    $modelLabel = editorial_safe_substr($actualModel . ':' . $tierKey, 80);
     $nowWibStr = editorial_now_wib()->format('Y-m-d H:i:s');
 
     $ins = $pdo->prepare(
@@ -460,6 +471,8 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         'trend_keyword' => $kw,
         'tier' => $tierKey,
         'chars_id' => editorial_strlen($bodyId),
+        'model_used' => $actualModel,
+        'tried' => (array)($res['tried'] ?? []),
         'moment' => (string)($activeMoment['moment_key'] ?? 'regular'),
     ];
 }
@@ -504,27 +517,40 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxP
 
     $trends = editorial_fetch_google_trends_id();
     $candidates = editorial_pick_relevant_trends($trends, 20, $activeMoment);
-    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash-lite'));
+    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-4-hydrogen'));
 
     $created = [];
-    $needed = max(1, min($maxPerCall, $targetDaily - $alreadyToday));
+    $lastError = '';
+    $lastTried = [];
+    $needed = $force ? max(1, $maxPerCall) : max(1, min($maxPerCall, $targetDaily - $alreadyToday));
     foreach ($candidates as $cand) {
         if (count($created) >= $needed) {
             break;
         }
         $normKw = strtolower(trim((string)($cand['keyword'] ?? '')));
-        if ($normKw === '' || isset($todayKeywords[$normKw])) {
+        if ($normKw === '' || (!$force && isset($todayKeywords[$normKw]))) {
             continue;
         }
         $one = editorial_generate_single_trend_article($pdo, $apiKey, $preferred, $cand, $todayIso, $todayLabel, $tierOverride, $activeMoment);
         if (!empty($one['ok'])) {
             $created[] = $one;
             $todayKeywords[$normKw] = true;
+        } else {
+            $lastError = (string)($one['error'] ?? '');
+            $lastTried = (array)($one['tried'] ?? []);
+            if ($force) {
+                break;
+            }
         }
     }
 
     if (empty($created)) {
-        return ['ok' => false, 'today_count' => $alreadyToday, 'error' => 'Belum ada artikel tren baru yang dapat dibuat saat ini.'];
+        return [
+            'ok' => false,
+            'today_count' => $alreadyToday,
+            'tried' => $lastTried,
+            'error' => $lastError !== '' ? $lastError : 'Belum ada artikel tren baru yang dapat dibuat saat ini.',
+        ];
     }
 
     if (function_exists('cms_set_setting')) {
@@ -541,6 +567,10 @@ function editorial_generate_from_trends(PDO $pdo, bool $force = false, int $maxP
         'title_id' => $created[0]['title_id'],
         'slug' => $created[0]['slug'],
         'trend_keyword' => $created[0]['trend_keyword'],
+        'model_used' => (string)($created[0]['model_used'] ?? ''),
+        'chars_id' => (int)($created[0]['chars_id'] ?? 0),
+        'tier' => (string)($created[0]['tier'] ?? ''),
+        'tried' => (array)($created[0]['tried'] ?? []),
     ];
 }
 

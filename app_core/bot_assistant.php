@@ -265,7 +265,7 @@ function bot_ask_gemini(PDO $pdo, string $question, string $lang = 'id'): array 
         ],
     ];
 
-    $preferred = trim((string)($cfg['gemini_model'] ?? ''));
+    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-4-hydrogen'));
     $botValidator = static fn ($obj): bool => is_array($obj) && isset($obj['reply']) && is_string($obj['reply']) && trim($obj['reply']) !== '';
     $res = call_gemini_free_cascade($apiKey, $preferred, $payload, microtime(true) + 8.0, 6, $botValidator);
     if (!empty($res['ok']) && is_array($res['parsed'])) {

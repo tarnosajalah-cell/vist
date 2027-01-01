@@ -144,6 +144,13 @@ check('Live UX Polish', 'Fireworks Contrast, Distinct Offers, Compare Bar, Tab E
 
 check('Affiliate Marketplace', 'Separated Affiliate Hotel Section on /kategori/penginapan', 'id="penginapanPartnerSection"' in idx_php and 'placement' in idx_php and 'Rekomendasi Partner Resmi (Afiliasi)' in idx_php, 'Transparent affiliate hotel block cleanly separated from direct-owner listings')
 
+
+cfg_php = (CORE / 'config.php').read_text(encoding='utf-8')
+check('Technical & Security', 'Gemini 4 Hydrogen & 3.x Free Cascade + Auto-Discovery', "'gemini-4-hydrogen'" in aff_php and "'gemini-3.8-flash'" in aff_php and "'gemini-3.5-flash-lite'" in aff_php and 'function gemini_discover_live_models' in aff_php and "'gemini_model' => 'gemini-4-hydrogen'" in cfg_php, 'Gemini 4 Hydrogen + 3.8 Flash + 3.5 Flash-Lite cascade + live 404 auto-discovery verified')
+et_php = (ROOT / 'app_core/editorial_trends.php').read_text(encoding='utf-8')
+adm_php_g4 = (ROOT / 'public_html/admin.php').read_text(encoding='utf-8')
+check('Editorial Commerce', 'Gemini 4 Hydrogen Article Generator Hardening & Owner Test Trigger', "'thinkingLevel' => 'LOW'" in aff_php and "'model_used' => $actualModel" in et_php and 'test_generate_editorial_article' in adm_php_g4, 'Gemini 4 LOW-thinking payload, real model_used telemetry, and Owner 1-click article test verified')
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

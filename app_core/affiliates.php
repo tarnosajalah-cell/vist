@@ -1232,7 +1232,9 @@ function gemini_build_model_payload(string $model, array $basePayload, bool $inc
     unset($payload['generationConfig']['thinkingConfig']);
     if ($includeThinking) {
         $lowModel = strtolower($model);
-        if (str_starts_with($lowModel, 'gemini-2.5')) {
+        if (str_starts_with($lowModel, 'gemini-4') || str_starts_with($lowModel, 'gemini-helium') || str_starts_with($lowModel, 'gemini-3.')) {
+            $payload['generationConfig']['thinkingConfig'] = ['thinkingLevel' => 'LOW'];
+        } elseif (str_starts_with($lowModel, 'gemini-2.5')) {
             $payload['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];
         }
     }
@@ -1297,18 +1299,62 @@ function call_gemini_affiliate_api(string $endpoint, array $payloadArr, int $tim
 function gemini_free_model_cascade(string $preferred): array {
     $retiredOrInvalid = [
         'gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-1.0-pro', 'gemini-pro',
-        'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.1-flash-lite',
+        'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite',
     ];
     $list = [];
     if ($preferred !== '' && preg_match('/^[a-zA-Z0-9._\-]+$/', $preferred) && !in_array(strtolower($preferred), $retiredOrInvalid, true)) {
         $list[] = $preferred;
     }
-    foreach (['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'] as $m) {
+    foreach (['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-flash-latest'] as $m) {
         if (!in_array($m, $list, true)) {
             $list[] = $m;
         }
     }
     return $list;
+}
+
+function gemini_discover_live_models(string $apiKey, int $timeoutSec = 4): array {
+    if ($apiKey === '' || !function_exists('curl_init')) {
+        return [];
+    }
+    $url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' . rawurlencode($apiKey);
+    $ch = curl_init($url);
+    if (!$ch) {
+        return [];
+    }
+    if (function_exists('pq_curl_harden')) {
+        pq_curl_harden($ch);
+    }
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => $timeoutSec,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    $raw = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if (!is_string($raw) || $code < 200 || $code >= 300) {
+        return [];
+    }
+    $dec = json_decode($raw, true);
+    $items = is_array($dec['models'] ?? null) ? $dec['models'] : [];
+    $found = [];
+    foreach ($items as $it) {
+        if (!is_array($it)) continue;
+        $methods = is_array($it['supportedGenerationMethods'] ?? null) ? $it['supportedGenerationMethods'] : [];
+        if (!in_array('generateContent', $methods, true)) continue;
+        $name = preg_replace('#^models/#', '', (string)($it['name'] ?? '')) ?? '';
+        $low = strtolower($name);
+        if ($name === '' || !str_contains($low, 'gemini')) continue;
+        $isFreeCandidate = str_contains($low, 'hydrogen') || str_contains($low, 'helium') || str_contains($low, 'flash');
+        if (!$isFreeCandidate) continue;
+        if (str_contains($low, 'image') || str_contains($low, 'audio') || str_contains($low, 'tts') || str_contains($low, 'embedding') || str_contains($low, 'live') || str_contains($low, 'transcribe')) continue;
+        $found[] = $name;
+    }
+    rsort($found);
+    return array_slice(array_values(array_unique($found)), 0, 4);
 }
 
 function call_gemini_free_cascade(string $apiKey, string $preferredModel, array $basePayload, float $deadline, int $perCallTimeout = 8, ?callable $validator = null): array {
@@ -1344,6 +1390,26 @@ function call_gemini_free_cascade(string $apiKey, string $preferredModel, array 
             break;
         }
     }
+    if ((int)($lastErr['http_code'] ?? 0) === 404 && (int)floor($deadline - microtime(true)) >= 5) {
+        $liveModels = gemini_discover_live_models($apiKey, 4);
+        foreach ($liveModels as $lm) {
+            if (in_array($lm, $models, true)) continue;
+            $remaining = (int)floor($deadline - microtime(true));
+            if ($remaining < 3) break;
+            $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($lm) . ':generateContent?key=' . rawurlencode($apiKey);
+            $payload = gemini_build_model_payload($lm, $basePayload, false);
+            $res = call_gemini_affiliate_api($endpoint, $payload, min($perCallTimeout, $remaining), $validator);
+            $tried[] = $lm . ':' . ((int)$res['http_code'] > 0 ? (string)$res['http_code'] : 'timeout');
+            if (!empty($res['ok']) && !empty($res['parsed'])) {
+                $res['model_used'] = $lm;
+                $res['tried'] = $tried;
+                return $res;
+            }
+            $lastErr = $res;
+            $lastErr['model_used'] = $lm;
+            $lastErr['tried'] = $tried;
+        }
+    }
     return $lastErr;
 }
 
@@ -1359,7 +1425,7 @@ function gemini_test_connection(): array {
     if (!function_exists('curl_init')) {
         return ['ok' => false, 'error' => 'Ekstensi PHP cURL tidak aktif di server.'];
     }
-    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash-lite'));
+    $preferred = trim((string)($cfg['gemini_model'] ?? 'gemini-4-hydrogen'));
     $start = microtime(true);
     $payload = [
         'contents' => [['parts' => [['text' => 'Balas HANYA JSON valid: {"title":"Koneksi Gemini AI Aktif","subtitle":"Siap menyusun copywriting partner VIST secara otomatis dan adaptif."}']]]],
@@ -1491,9 +1557,9 @@ function gemini_generate_affiliate_copy(string $url, string $category, string $p
     }
     $cfg = app_config();
     $apiKey = trim((string)($cfg['gemini_api_key'] ?? ''));
-    $model = trim((string)($cfg['gemini_model'] ?? 'gemini-2.5-flash-lite'));
+    $model = trim((string)($cfg['gemini_model'] ?? 'gemini-4-hydrogen'));
     if ($model === '' || !preg_match('/^[a-zA-Z0-9._\-]+$/', $model)) {
-        $model = 'gemini-2.5-flash-lite';
+        $model = 'gemini-4-hydrogen';
     }
 
     $safeExistingImg = affiliate_safe_image_path($existingImageUrl);

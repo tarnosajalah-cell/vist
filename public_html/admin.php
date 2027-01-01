@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
 require_once dirname(__DIR__) . '/app_core/editorial_commerce.php';
+require_once dirname(__DIR__) . '/app_core/editorial_trends.php';
 require_once dirname(__DIR__) . '/app_core/indexnow.php';
 require_once dirname(__DIR__) . '/app_core/verification.php';
 require_once dirname(__DIR__) . '/app_core/inquiries.php';
@@ -145,6 +146,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         log_security_event((int)$admin['id'], 'admin_gemini_copy', 'mode=' . ($aiRes['mode'] ?? 'err'));
         echo json_encode($aiRes, JSON_UNESCAPED_UNICODE);
         exit;
+    }
+    if ($act === 'test_generate_editorial_article') {
+        ec_require_platform_owner();
+        $genRes = editorial_generate_from_trends($pdo, true, 1);
+        log_security_event((int)$admin['id'], 'admin_test_generate_article', !empty($genRes['ok']) ? ('ok:' . ($genRes['model_used'] ?? 'gemini-4')) : ('err:' . substr((string)($genRes['error'] ?? ''), 0, 120)));
+        if (!empty($genRes['ok'])) {
+            $flashOk = 'Artikel baru berhasil dibuat oleh ' . (string)($genRes['model_used'] ?? 'gemini-4-hydrogen')
+                . ' (' . number_format((int)($genRes['chars_id'] ?? 0), 0, ',', '.') . ' karakter · tier ' . (string)($genRes['tier'] ?? 'regular') . '): "'
+                . (string)($genRes['title_id'] ?? '') . '" -> /artikel/' . (string)($genRes['slug'] ?? '');
+        } else {
+            $flashErr = (string)($genRes['error'] ?? 'Gagal membuat artikel uji Gemini 4.');
+        }
     }
     if ($act === 'add_affiliate_conversion') {
         ec_require_platform_owner();
@@ -2345,6 +2358,11 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <?php foreach ([7, 30, 90] as $dOpt): ?>
             <a class="btn btn-sm <?= $ecDays === $dOpt ? 'btn-primary' : '' ?>" href="<?= e($adminPath) ?>?tab=pantau-artikel&amp;ec_days=<?= $dOpt ?>"><?= $dOpt ?> Hari</a>
           <?php endforeach; ?>
+          <form method="post" action="<?= e($adminPath) ?>?tab=pantau-artikel&amp;ec_days=<?= $ecDays ?>" style="display:inline;">
+            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+            <input type="hidden" name="action" value="test_generate_editorial_article">
+            <button type="submit" class="btn btn-sm btn-primary">Uji Generate 1 Artikel (Gemini 4)</button>
+          </form>
         </div>
       </div>
 
