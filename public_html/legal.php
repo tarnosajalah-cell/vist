@@ -78,25 +78,81 @@ if ($cmsLegalDoc) {
 $reportSuccess = '';
 $reportError = '';
 
+function vist_save_legal_attachment(string $fieldName, string $lang): array {
+    if (empty($_FILES[$fieldName]) || !is_array($_FILES[$fieldName]) || (int)($_FILES[$fieldName]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return ['ok' => true, 'url' => '', 'name' => ''];
+    }
+    $f = $_FILES[$fieldName];
+    if ((int)($f['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+        return ['ok' => false, 'error' => $lang === 'en' ? 'Failed to upload attachment. Please try again.' : 'Gagal mengunggah berkas bukti. Silakan coba lagi.'];
+    }
+    if ((int)($f['size'] ?? 0) > 4 * 1024 * 1024) {
+        return ['ok' => false, 'error' => $lang === 'en' ? 'Attachment size must be 4 MB or smaller.' : 'Ukuran berkas bukti maksimal 4 MB.'];
+    }
+    $tmp = (string)($f['tmp_name'] ?? '');
+    if ($tmp === '' || !is_uploaded_file($tmp)) {
+        return ['ok' => false, 'error' => $lang === 'en' ? 'Invalid uploaded file.' : 'Berkas unggahan tidak valid.'];
+    }
+    $mime = '';
+    if (function_exists('finfo_open')) {
+        $fi = @finfo_open(FILEINFO_MIME_TYPE);
+        if ($fi) {
+            $mime = (string)@finfo_file($fi, $tmp);
+            @finfo_close($fi);
+        }
+    }
+    $allowed = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'application/pdf' => 'pdf',
+    ];
+    if (!isset($allowed[$mime])) {
+        return ['ok' => false, 'error' => $lang === 'en' ? 'Only JPG, PNG, WebP images or PDF files are allowed.' : 'Format bukti hanya mendukung gambar JPG, PNG, WebP, atau berkas PDF.'];
+    }
+    $dir = __DIR__ . '/uploads/laporan';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    $ht = $dir . '/.htaccess';
+    if (!is_file($ht)) {
+        @file_put_contents($ht, "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar|cgi|pl|py|sh)$\">\nRequire all denied\n</FilesMatch>\n");
+    }
+    $safeName = date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $allowed[$mime];
+    $dest = $dir . '/' . $safeName;
+    if (!@move_uploaded_file($tmp, $dest)) {
+        return ['ok' => false, 'error' => $lang === 'en' ? 'Could not save uploaded file.' : 'Tidak dapat menyimpan berkas bukti di server.'];
+    }
+    $url = rtrim((string)(app_config()['app_url'] ?? 'https://vist.my.id'), '/') . '/uploads/laporan/' . $safeName;
+    return ['ok' => true, 'url' => $url, 'name' => $safeName];
+}
+
 if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     verify_honeypot('hp_website', false);
-    if (!check_rate_limit('legal_report', client_ip(), 5, 1800)) {
+    if (!check_rate_limit('legal_report', client_ip(), 8, 1800)) {
         $reportError = $lang === 'en' ? 'You have sent several reports recently. Please try again in 30 minutes.' : 'Anda baru saja mengirim beberapa laporan. Silakan coba lagi dalam 30 menit.';
-    } elseif (function_exists('verify_turnstile') && !verify_turnstile()) {
-        $reportError = $lang === 'en' ? 'Please complete the human verification check before submitting.' : 'Mohon selesaikan pemeriksaan verifikasi keamanan terlebih dahulu.';
     } else {
         $rTarget = sanitize_search_input((string)($_POST['target_url'] ?? ''));
+        if ($rTarget === '') {
+            $rTarget = 'Laporan Umum VIST';
+        }
         $rType = sanitize_url_slug((string)($_POST['report_type'] ?? 'lainnya'));
         $rContact = sanitize_search_input((string)($_POST['reporter_contact'] ?? ''));
         $rDetail = sanitize_search_input((string)($_POST['report_detail'] ?? ''));
-        if (mb_strlen($rTarget) < 3 || mb_strlen($rDetail) < 15 || mb_strlen($rContact) < 5) {
-            $reportError = $lang === 'en' ? 'Please fill in the listing link or name, your contact info, and a short description (at least 15 characters).' : 'Mohon lengkapi tautan atau nama properti, kontak Anda, serta penjelasan singkat minimal 15 karakter.';
+        $upRes = vist_save_legal_attachment('evidence_file', $lang);
+        if (function_exists('verify_turnstile') && !verify_turnstile()) {
+            $reportError = $lang === 'en' ? 'Please complete the security check before submitting.' : 'Mohon tunggu centang verifikasi keamanan selesai terlebih dahulu.';
+        } elseif (mb_strlen($rDetail) < 10 || mb_strlen($rContact) < 5) {
+            $reportError = $lang === 'en' ? 'Please fill in your contact info and a short description (at least 10 characters).' : 'Mohon isi kontak Anda serta penjelasan singkat minimal 10 karakter.';
+        } elseif (empty($upRes['ok'])) {
+            $reportError = (string)$upRes['error'];
         } else {
+            $evUrl = (string)($upRes['url'] ?? '');
             log_security_event(
                 null,
                 'legal_takedown_report',
-                substr($rType . '|' . $rTarget . '|' . $rContact . '|' . $rDetail, 0, 250)
+                substr($rType . '|' . $rTarget . '|' . $rContact . ($evUrl !== '' ? '|bukti=' . $evUrl : '') . '|' . $rDetail, 0, 250)
             );
             try {
                 $admEmail = (string)(db()->query("SELECT email FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1")->fetchColumn() ?: '');
@@ -106,6 +162,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                         . "Jenis Laporan: " . $rType . "\n"
                         . "Target / Tautan: " . $rTarget . "\n"
                         . "Kontak Pelapor: " . $rContact . "\n"
+                        . ($evUrl !== '' ? ("Lampiran Bukti: " . $evUrl . "\n") : "")
                         . "Alamat IP: " . client_ip() . "\n"
                         . "Waktu: " . date('d-m-Y H:i:s') . "\n\n"
                         . "Detail Laporan:\n" . $rDetail . "\n";
@@ -120,26 +177,28 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 } elseif ($page === 'kontak' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     verify_honeypot('hp_website', false);
-    if (!check_rate_limit('contact_form', client_ip(), 5, 1800)) {
+    if (!check_rate_limit('contact_form', client_ip(), 8, 1800)) {
         $reportError = $lang === 'en' ? 'You have sent several messages recently. Please try again in 30 minutes.' : 'Anda baru saja mengirim beberapa pesan. Silakan coba lagi dalam 30 menit.';
-    } elseif (function_exists('verify_turnstile') && !verify_turnstile()) {
-        $reportError = $lang === 'en' ? 'Please complete the security check before submitting.' : 'Mohon selesaikan verifikasi keamanan terlebih dahulu.';
     } else {
         $cName = trim(strip_tags((string)($_POST['contact_name'] ?? '')));
         $cEmail = strtolower(trim((string)($_POST['contact_email'] ?? '')));
         $cTopic = sanitize_url_slug((string)($_POST['contact_topic'] ?? 'umum'));
         $cMsg = trim(strip_tags((string)($_POST['contact_message'] ?? '')));
+        $upRes = vist_save_legal_attachment('contact_file', $lang);
         if (mb_strlen($cName) < 2 || !filter_var($cEmail, FILTER_VALIDATE_EMAIL) || mb_strlen($cMsg) < 10) {
             $reportError = $lang === 'en' ? 'Please enter your name, a valid email address, and a message of at least 10 characters.' : 'Mohon lengkapi nama, alamat email yang valid, serta pesan minimal 10 karakter.';
+        } elseif (empty($upRes['ok'])) {
+            $reportError = (string)$upRes['error'];
         } else {
-            log_security_event(null, 'contact_message', substr($cTopic . '|' . $cEmail . '|' . $cName . '|' . $cMsg, 0, 250));
+            $evUrl = (string)($upRes['url'] ?? '');
+            log_security_event(null, 'contact_message', substr($cTopic . '|' . $cEmail . '|' . $cName . ($evUrl !== '' ? '|file=' . $evUrl : '') . '|' . $cMsg, 0, 250));
             try {
                 $admEmail = (string)(db()->query("SELECT email FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1")->fetchColumn() ?: '');
                 if ($admEmail !== '' && filter_var($admEmail, FILTER_VALIDATE_EMAIL)) {
                     vist_send_email(
                         $admEmail,
                         '[VIST Kontak] ' . $cTopic . ' dari ' . $cName,
-                        "Pesan baru dari halaman Hubungi Kami VIST.\n\nNama: " . $cName . "\nEmail: " . $cEmail . "\nTopik: " . $cTopic . "\nWaktu: " . date('d-m-Y H:i:s') . "\n\nPesan:\n" . $cMsg . "\n"
+                        "Pesan baru dari halaman Hubungi Kami VIST.\n\nNama: " . $cName . "\nEmail: " . $cEmail . "\nTopik: " . $cTopic . "\n" . ($evUrl !== '' ? ("Lampiran Bukti: " . $evUrl . "\n") : "") . "Waktu: " . date('d-m-Y H:i:s') . "\n\nPesan:\n" . $cMsg . "\n"
                     );
                 }
                 $autoSubj = $lang === 'en' ? 'We Received Your Message | VIST' : 'Pesan Anda Telah Kami Terima | VIST';
@@ -607,7 +666,16 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="alert alert-err" role="alert" aria-live="assertive"><?= e($reportError) ?></div>
       <?php endif; ?>
 
-      <form method="post" action="/laporkan" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
+      <?php
+        $repProps = [];
+        try {
+            $repProps = db()->query("SELECT title, city, slug FROM properties WHERE status = 'published' ORDER BY title ASC LIMIT 200")->fetchAll();
+        } catch (Throwable $eRp) {
+            $repProps = [];
+        }
+        $prefillTarget = $refSlug !== '' ? (seo_base_url() . '/properti/' . $refSlug) : trim((string)($_POST['target_url'] ?? ''));
+      ?>
+      <form method="post" action="/laporkan" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
         <?= csrf_field() ?>
         <?= honeypot_field() ?><?= turnstile_widget() ?>
 
@@ -622,11 +690,13 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <div>
-          <label class="stat-label" for="repTarget"><?= $lang === 'en' ? 'Listing Link or Property Name' : 'Tautan atau Nama Properti Terkait' ?></label>
-          <div class="field-wrap">
-            <input id="repTarget" class="input" type="text" name="target_url" required value="<?= $refSlug !== '' ? e(seo_base_url() . '/properti/' . $refSlug) : '' ?>" placeholder="https://vist.my.id/properti/...">
-            <button type="button" class="clear-btn hidden" data-clear-target="repTarget" aria-label="Bersihkan isian">×</button>
-          </div>
+          <label class="stat-label" for="repTarget"><?= $lang === 'en' ? 'Related Property / Item (Optional - select or type name)' : 'Nama Properti / Iklan Terkait (Opsional - pilih atau ketik nama saja)' ?></label>
+          <input id="repTarget" class="input" type="text" name="target_url" list="repPropList" value="<?= e($prefillTarget) ?>" placeholder="<?= $lang === 'en' ? 'Optional: pick from list or type property name' : 'Opsional: pilih dari daftar atau cukup ketik nama properti' ?>">
+          <datalist id="repPropList">
+            <?php foreach ($repProps as $rp): ?>
+              <option value="<?= e((string)$rp['title'] . ' (' . (string)$rp['city'] . ') - /properti/' . (string)$rp['slug']) ?>"></option>
+            <?php endforeach; ?>
+          </datalist>
         </div>
 
         <div>
@@ -642,7 +712,12 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
           <textarea id="repDetail" class="textarea" name="report_detail" required placeholder="<?= $lang === 'en' ? 'Briefly describe the issue, copyright ownership, or reason for your request...' : 'Jelaskan singkat kronologi, bukti kepemilikan foto, atau alasan laporan Anda...' ?>"></textarea>
         </div>
 
-        <button class="btn btn-primary" type="submit" style="align-self:flex-start;"><?= $lang === 'en' ? 'Send Official Report' : 'Kirim Laporan Resmi' ?></button>
+        <div>
+          <label class="stat-label" for="repEvidence"><?= $lang === 'en' ? 'Upload Evidence (Screenshot / Photo / PDF, max 4 MB - optional)' : 'Unggah Bukti (Screenshot / Foto / PDF, maks. 4 MB - opsional)' ?></label>
+          <input id="repEvidence" class="input" type="file" name="evidence_file" accept="image/jpeg,image/png,image/webp,application/pdf" style="padding:10px;">
+        </div>
+
+        <button class="btn btn-primary" type="submit" style="align-self:flex-start;"><?= $lang === 'en' ? 'Send Report' : 'Kirim Laporan' ?></button>
       </form>
     <?php elseif ($page === 'kontak'): ?>
       <p><?= $lang === 'en'
@@ -654,16 +729,16 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php if ($reportError !== ''): ?>
         <div class="alert alert-err" role="alert" style="margin:14px 0;"><?= e($reportError) ?></div>
       <?php endif; ?>
-      <form method="post" action="/kontak" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
+      <form method="post" action="/kontak" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
         <?= csrf_field() ?>
-        <?= honeypot_field() ?><?= turnstile_widget() ?>
+        <?= honeypot_field() ?>
         <div>
           <label class="stat-label" for="ctName"><?= $lang === 'en' ? 'Full Name' : 'Nama Lengkap' ?></label>
-          <input id="ctName" class="input" type="text" name="contact_name" required maxlength="80" placeholder="<?= $lang === 'en' ? 'Your name' : 'Nama lengkap Anda' ?>">
+          <input id="ctName" class="input" type="text" name="contact_name" required maxlength="80" value="<?= e((string)($_POST['contact_name'] ?? '')) ?>" placeholder="<?= $lang === 'en' ? 'Your name' : 'Nama lengkap Anda' ?>">
         </div>
         <div>
           <label class="stat-label" for="ctEmail"><?= $lang === 'en' ? 'Email Address' : 'Alamat Email' ?></label>
-          <input id="ctEmail" class="input" type="email" name="contact_email" required maxlength="185" placeholder="nama@email.com">
+          <input id="ctEmail" class="input" type="email" name="contact_email" required maxlength="185" value="<?= e((string)($_POST['contact_email'] ?? '')) ?>" placeholder="nama@email.com">
         </div>
         <div>
           <label class="stat-label" for="ctTopic"><?= $lang === 'en' ? 'Topic' : 'Topik Pesan' ?></label>
@@ -676,7 +751,11 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <div>
           <label class="stat-label" for="ctMsg"><?= $lang === 'en' ? 'Message' : 'Isi Pesan' ?></label>
-          <textarea id="ctMsg" class="textarea" name="contact_message" required maxlength="1500" placeholder="<?= $lang === 'en' ? 'Write your message here...' : 'Tulis pesan atau pertanyaan Anda di sini...' ?>"></textarea>
+          <textarea id="ctMsg" class="textarea" name="contact_message" required maxlength="1500" placeholder="<?= $lang === 'en' ? 'Write your message here...' : 'Tulis pesan atau pertanyaan Anda di sini...' ?>"><?= e((string)($_POST['contact_message'] ?? '')) ?></textarea>
+        </div>
+        <div>
+          <label class="stat-label" for="ctEvidence"><?= $lang === 'en' ? 'Attach Screenshot / Evidence (JPG, PNG, WebP, PDF, max 4 MB - optional)' : 'Unggah Bukti / Lampiran (JPG, PNG, WebP, PDF, maks. 4 MB - opsional)' ?></label>
+          <input id="ctEvidence" class="input" type="file" name="contact_file" accept="image/jpeg,image/png,image/webp,application/pdf" style="padding:10px;">
         </div>
         <button class="btn btn-primary" type="submit" style="align-self:flex-start;"><?= $lang === 'en' ? 'Send Message' : 'Kirim Pesan' ?></button>
       </form>
