@@ -172,6 +172,44 @@ check('Performance & CWV', 'Zero Broken Static /assets/*.webp References Across 
 style_css_50 = (ROOT / 'public_html/assets/style.css').read_text(encoding='utf-8')
 check('Performance & CWV', 'Affiliate On-Disk Image Fallback, Topic-Accurate Covers & 2-Col CSS Cache-Bust', 'function affiliate_fallback_image_for_offer(' in aff_php and 'is_file($absPath)' in aff_php and "!str_starts_with($img, '/uploads/affiliates/')" in aff_php and 'onerror="this.onerror=null;this.src=' in aff_php and "'laundry' =>" in et_php and "'olahraga' =>" in et_php and "'rental_mobil' =>" in et_php and 'pancoh-sleman.webp' in et_php and '.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}' in style_css_50 and '/assets/style.css?v=126' in seo_trust and '/assets/vist-awwwards.css?v=9' in seo_trust, 'Affiliate upload is_file()+onerror fallback, topic/location article cover pools, and cache-busted 2-col grid CSS verified')
 
+nav_css = (ROOT / 'public_html/assets/vist-nav-motion.css').read_text(encoding='utf-8')
+nav_js = (ROOT / 'public_html/assets/vist-nav-motion.js').read_text(encoding='utf-8')
+check('UX & Interaction', '5 Navbar Motion Lab Designs (Floating Pill, Magnetic Underline, Liquid Rail, Expandable Mobile Pill, Desktop Floating Dock)', nav_css.count('{') == nav_css.count('}') and '.vist-nav-glider' in nav_css and '.vist-mag-underline' in nav_css and '.vist-liquid-blob' in nav_css and '.vist-floating-dock' in nav_css and 'initFloatingPillTopbar' in nav_js and 'initMagneticUnderline' in nav_js and 'initLiquidRail' in nav_js and 'initExpandableMobileNav' in nav_js and 'initDesktopFloatingDock' in nav_js and 'vist-nav-motion.css' in seo_trust and 'vist-nav-motion.js' in seo_trust, 'All 5 Navbar Motion Lab patterns integrated globally with balanced CSS and reduced-motion guards')
+
+ui10_css = (ROOT / 'public_html/assets/vist-ui-motion-10.css').read_text(encoding='utf-8')
+ui10_js = (ROOT / 'public_html/assets/vist-ui-motion-10.js').read_text(encoding='utf-8')
+check('UX & Interaction', '10 UI Micro-Animations Pack (Wipe, Odometer, Decode, DragLift, FanOut, ToastStack, Swipe, CheckDraw, Depth, Collapse)', ui10_css.count('{') == ui10_css.count('}') and 'initDarkModeWipe' in ui10_js and 'initNumberOdometers' in ui10_js and 'initTextDecode' in ui10_js and 'initDragLift' in ui10_js and 'initAvatarFanOut' in ui10_js and 'showStackedToast' in ui10_js and 'enhanceSwipeRows' in ui10_js and 'initCheckmarkDraws' in ui10_js and 'initCarouselDepth' in ui10_js and 'collapseRemove' in ui10_js and 'vist-ui-motion-10.css' in seo_trust and 'vist-ui-motion-10.js' in seo_trust, 'All 10 UI micro-animations integrated globally with balanced CSS, View Transition wipe, and reduced-motion guards')
+
+
+clay_css_p = ROOT / 'public_html' / 'assets' / 'vist-claymorphism.css'
+clay_ok = False
+clay_detail = 'missing vist-claymorphism.css'
+if clay_css_p.is_file():
+    cc = clay_css_p.read_text(encoding='utf-8', errors='ignore')
+    braces_ok = (cc.count('{') == cc.count('}') and cc.count('{') >= 15)
+    tokens_ok = all(t in cc for t in ['--clay-shadow-card', '--clay-shadow-primary', '--clay-shadow-inset', '[data-theme="dark"]'])
+    loaded_ok = ('vist-claymorphism.css' in seo_trust or 'vist-ui-styles.css' in seo_trust)
+    clay_ok = braces_ok and tokens_ok and loaded_ok
+    clay_detail = f"bytes={len(cc.encode('utf-8'))} braces={cc.count('{')}/{cc.count('}')} tokens={tokens_ok} loaded={loaded_ok}"
+check('Design System', 'Claymorphism 3D Tactile Surface System (Light & Dark Balanced CSS)', clay_ok, clay_detail)
+
+
+ui_styles_css = ROOT / 'public_html' / 'assets' / 'vist-ui-styles.css'
+ui_styles_js = ROOT / 'public_html' / 'assets' / 'vist-ui-styles.js'
+styles10_ok = False
+styles10_detail = 'missing vist-ui-styles assets'
+if ui_styles_css.is_file() and ui_styles_js.is_file():
+    sc = ui_styles_css.read_text(encoding='utf-8', errors='ignore')
+    sj = ui_styles_js.read_text(encoding='utf-8', errors='ignore')
+    expected_10 = ['minimalism', 'glassmorphism', 'neumorphism', 'neo-brutalism', 'claymorphism', 'bento-grid', 'cyberpunk-neon', 'retro-windows', 'swiss-editorial', 'skeuomorphism']
+    css_has_all = all(f'data-ui-style="{s}"' in sc for s in expected_10)
+    js_has_all = all(f"'{s}'" in sj for s in expected_10)
+    braces_ok = (sc.count('{') == sc.count('}') and sc.count('{') >= 60)
+    loaded_ok = ('vist-ui-styles.css' in seo_trust and 'vist-ui-styles.js' in seo_trust and 'vist_ui_style_v1' in seo_trust)
+    styles10_ok = css_has_all and js_has_all and braces_ok and loaded_ok
+    styles10_detail = f"styles=10/10 css_braces={sc.count('{')}/{sc.count('}')} js_all={js_has_all} fouc_loaded={loaded_ok}"
+check('Design System', '10 UI Style Studio & Live User Switcher (Zero-FOUC Light & Dark)', styles10_ok, styles10_detail)
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

@@ -1,0 +1,235 @@
+/* VIST Claymorphism Surface System — Soft 3D Tactile Cushioned UI (Light & Dark Mode, WCAG AA) */
+:root {
+  --clay-bg: #EEF4F5;
+  --clay-surface: #F9FCFC;
+  --clay-surface-2: #F1F8F8;
+  --clay-border: rgba(255, 255, 255, 0.82);
+  --clay-shadow-card:
+    0 14px 28px -8px rgba(15, 76, 82, 0.14),
+    0 4px 10px -2px rgba(15, 76, 82, 0.06),
+    inset 0 -6px 12px rgba(15, 118, 110, 0.08),
+    inset 0 6px 12px rgba(255, 255, 255, 0.94);
+  --clay-shadow-card-hover:
+    0 20px 36px -10px rgba(15, 76, 82, 0.20),
+    0 6px 14px -3px rgba(15, 76, 82, 0.08),
+    inset 0 -6px 14px rgba(15, 118, 110, 0.10),
+    inset 0 6px 14px rgba(255, 255, 255, 0.98);
+  --clay-shadow-btn:
+    0 8px 18px -6px rgba(15, 76, 82, 0.16),
+    inset 0 -4px 7px rgba(15, 118, 110, 0.10),
+    inset 0 4px 7px rgba(255, 255, 255, 0.92);
+  --clay-shadow-primary:
+    0 12px 24px -6px rgba(15, 118, 110, 0.44),
+    inset 0 -5px 9px rgba(6, 56, 52, 0.34),
+    inset 0 4px 8px rgba(255, 255, 255, 0.34);
+  --clay-shadow-primary-hover:
+    0 16px 28px -6px rgba(15, 118, 110, 0.54),
+    inset 0 -5px 10px rgba(6, 56, 52, 0.38),
+    inset 0 5px 10px rgba(255, 255, 255, 0.42);
+  --clay-shadow-inset:
+    inset 0 3px 7px rgba(15, 76, 82, 0.10),
+    inset 0 -3px 6px rgba(255, 255, 255, 0.88);
+  --clay-shadow-pill:
+    0 12px 28px -8px rgba(15, 76, 82, 0.18),
+    inset 0 -5px 10px rgba(15, 118, 110, 0.08),
+    inset 0 5px 10px rgba(255, 255, 255, 0.90);
+}
+
+[data-theme="dark"] {
+  --clay-bg: #081519;
+  --clay-surface: #11242A;
+  --clay-surface-2: #162E35;
+  --clay-border: rgba(148, 226, 219, 0.14);
+  --clay-shadow-card:
+    0 16px 32px -8px rgba(0, 0, 0, 0.58),
+    0 4px 10px -2px rgba(0, 0, 0, 0.36),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.42),
+    inset 0 5px 10px rgba(94, 234, 212, 0.09);
+  --clay-shadow-card-hover:
+    0 22px 42px -10px rgba(0, 0, 0, 0.70),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.48),
+    inset 0 6px 12px rgba(94, 234, 212, 0.14);
+  --clay-shadow-btn:
+    0 8px 18px -6px rgba(0, 0, 0, 0.50),
+    inset 0 -4px 7px rgba(0, 0, 0, 0.40),
+    inset 0 4px 7px rgba(94, 234, 212, 0.10);
+  --clay-shadow-primary:
+    0 12px 24px -6px rgba(20, 184, 166, 0.38),
+    inset 0 -5px 9px rgba(4, 47, 46, 0.50),
+    inset 0 4px 8px rgba(255, 255, 255, 0.24);
+  --clay-shadow-primary-hover:
+    0 16px 30px -6px rgba(20, 184, 166, 0.48),
+    inset 0 -5px 10px rgba(4, 47, 46, 0.56),
+    inset 0 5px 10px rgba(255, 255, 255, 0.32);
+  --clay-shadow-inset:
+    inset 0 3px 7px rgba(0, 0, 0, 0.45),
+    inset 0 -3px 6px rgba(94, 234, 212, 0.07);
+  --clay-shadow-pill:
+    0 16px 36px -8px rgba(0, 0, 0, 0.65),
+    inset 0 -5px 10px rgba(0, 0, 0, 0.40),
+    inset 0 4px 9px rgba(94, 234, 212, 0.10);
+}
+
+/* Soft Clay Canvas */
+body {
+  background: var(--clay-bg) !important;
+}
+
+/* Puffy 3D Clay Cards, Panels & Surfaces */
+.card,
+.guide-card,
+.trust-card,
+.panel,
+.stat-card,
+.adm-kpi,
+.search-panel,
+.rec-shelf,
+.vist-partner-card,
+.recent-card,
+.modal-card,
+.consent-card,
+.adm-sidebar,
+.vist-toast-card {
+  background: var(--clay-surface) !important;
+  border: 1.5px solid var(--clay-border) !important;
+  border-radius: 26px !important;
+  box-shadow: var(--clay-shadow-card) !important;
+}
+
+.card:hover,
+.guide-card:hover,
+.trust-card:hover,
+.vist-partner-card:hover,
+.recent-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--clay-shadow-card-hover) !important;
+}
+
+.hero-carousel,
+.hero-banner,
+.visual-tile {
+  border-radius: 30px !important;
+  box-shadow: var(--clay-shadow-card-hover) !important;
+}
+
+/* Tactile Puffy Clay Buttons */
+.btn {
+  background: var(--clay-surface);
+  border: 1.5px solid var(--clay-border);
+  border-radius: 999px;
+  box-shadow: var(--clay-shadow-btn);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--clay-shadow-card);
+}
+
+.btn:active {
+  transform: scale(0.955) translateY(1px) !important;
+  box-shadow: var(--clay-shadow-inset);
+}
+
+.btn-primary {
+  background: linear-gradient(145deg, #14B8A6 0%, #0F766E 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.28) !important;
+  color: #FFFFFF !important;
+  box-shadow: var(--clay-shadow-primary) !important;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(145deg, #0D9488 0%, #115E59 100%) !important;
+  box-shadow: var(--clay-shadow-primary-hover) !important;
+}
+
+.btn-wa {
+  background: linear-gradient(145deg, #10B981 0%, #047857 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 10px 20px -6px rgba(5, 150, 105, 0.44), inset 0 -4px 8px rgba(4, 60, 42, 0.34), inset 0 4px 8px rgba(255, 255, 255, 0.32) !important;
+}
+
+/* Clay Chips, Tags & Icon Badges */
+.chip,
+.fac-tag,
+.footer-tag,
+.sec-badge,
+.trust-icon {
+  background: var(--clay-surface-2);
+  border: 1px solid var(--clay-border);
+  box-shadow: 0 4px 10px -4px rgba(15, 76, 82, 0.12), inset 0 -2px 4px rgba(15, 118, 110, 0.07), inset 0 2px 4px rgba(255, 255, 255, 0.85);
+}
+
+[data-theme="dark"] .chip,
+[data-theme="dark"] .fac-tag,
+[data-theme="dark"] .footer-tag,
+[data-theme="dark"] .sec-badge,
+[data-theme="dark"] .trust-icon {
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.45), inset 0 -2px 4px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(94, 234, 212, 0.08);
+}
+
+.trust-icon {
+  border-radius: 16px;
+}
+
+/* Softly Recessed Clay Form Inputs */
+.input,
+.select,
+.textarea {
+  background: var(--clay-surface-2) !important;
+  border: 1.5px solid var(--clay-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--clay-shadow-inset) !important;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  background: var(--clay-surface) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 4px var(--accent-soft), var(--clay-shadow-inset) !important;
+}
+
+/* Unified Clay Upgrade on 5 Navbars & Floating Dock */
+.topbar .topbar-inner,
+.quick-jump-dock,
+.vist-floating-dock,
+#mobileAppNav.mobile-app-nav {
+  background: var(--clay-surface) !important;
+  border: 1.5px solid var(--clay-border) !important;
+  box-shadow: var(--clay-shadow-pill) !important;
+}
+
+.vist-dock-item {
+  border-radius: 16px !important;
+  background: var(--clay-surface-2) !important;
+  border: 1.5px solid var(--clay-border) !important;
+  box-shadow: var(--clay-shadow-btn) !important;
+}
+
+.vist-dock-item:hover,
+.vist-dock-item:focus-visible {
+  background: linear-gradient(145deg, #14B8A6 0%, #0F766E 100%) !important;
+  box-shadow: var(--clay-shadow-primary-hover) !important;
+}
+
+.vist-liquid-blob {
+  box-shadow: var(--clay-shadow-primary) !important;
+}
+
+/* Clay Media Framing */
+.card-media,
+.dest-media,
+.cms-card-media,
+.vist-partner-media {
+  border-radius: 20px 20px 14px 14px;
+}
+
+@media (max-width: 640px) {
+  .card,
+  .guide-card,
+  .panel,
+  .search-panel,
+  .vist-partner-card {
+    border-radius: 22px !important;
+  }
+}

@@ -1,0 +1,302 @@
+/* VIST UI Motion Pack — 10 Micro-Animations (Dark Mode Wipe, Number Odometer, Text Decode, Drag Lift, Avatar Fan Out, Toast Stack, Swipe Actions, Checkmark Draw, Carousel Depth, Delete Collapse) */
+:root {
+  --vum-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --vum-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 01 | Dark Mode Wipe (View Transitions API + radial fallback overlay) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.vist-theme-wipe-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  clip-path: circle(0px at var(--wipe-x, 50%) var(--wipe-y, 50%));
+  transition: clip-path 0.56s var(--vum-smooth), opacity 0.25s ease;
+}
+.vist-theme-wipe-overlay.is-expanding {
+  clip-path: circle(150vmax at var(--wipe-x, 50%) var(--wipe-y, 50%));
+}
+.vist-theme-wipe-overlay.is-fading {
+  opacity: 0;
+}
+
+/* 02 | Number Odometer */
+.vist-odo {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.vist-odo-slot {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.vist-odo-track {
+  display: flex;
+  flex-direction: column;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.85s var(--vum-smooth);
+  will-change: transform;
+}
+.vist-odo-digit {
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
+
+/* 03 | Text Decode */
+.vist-decoding {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* 04 | Drag Lift */
+.vist-drag-item {
+  position: relative;
+  cursor: grab;
+  transition: transform 0.26s var(--vum-spring), box-shadow 0.26s var(--vum-smooth), opacity 0.2s ease;
+  user-select: none;
+}
+.vist-drag-item.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.03) rotate(-0.8deg);
+  box-shadow: 0 18px 36px -10px rgba(11, 31, 36, 0.28);
+  z-index: 20;
+  opacity: 0.94;
+}
+.vist-drag-item.is-drag-over {
+  transform: translateY(6px);
+  border-color: var(--accent) !important;
+}
+
+/* 05 | Avatar Fan Out (Story rings & stacked avatar clusters) */
+.vist-avatar-fan {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 2px;
+}
+.vist-avatar-fan > .vist-fan-item {
+  margin-left: -12px;
+  transition: margin-left 0.34s var(--vum-spring), transform 0.34s var(--vum-spring), box-shadow 0.28s ease;
+  position: relative;
+}
+.vist-avatar-fan > .vist-fan-item:first-child {
+  margin-left: 0;
+}
+.vist-avatar-fan:hover > .vist-fan-item,
+.vist-avatar-fan.is-fanned > .vist-fan-item {
+  margin-left: 6px;
+}
+.vist-avatar-fan:hover > .vist-fan-item:first-child,
+.vist-avatar-fan.is-fanned > .vist-fan-item:first-child {
+  margin-left: 0;
+}
+.vist-avatar-fan > .vist-fan-item:hover {
+  transform: translateY(-5px) scale(1.1);
+  z-index: 5;
+}
+
+/* 06 | Toast Stack */
+.vist-toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 84px;
+  z-index: 950;
+  width: min(320px, calc(100vw - 28px));
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  pointer-events: none;
+}
+.vist-toast-card {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--glass-strong, #FFFFFF);
+  color: var(--ink, #0B1F24);
+  border: 1px solid var(--line-strong, #D1E3E3);
+  box-shadow: 0 14px 32px -10px rgba(11, 31, 36, 0.24);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-top: -46px;
+  transform-origin: bottom center;
+  transition: transform 0.34s var(--vum-spring), margin-top 0.34s var(--vum-spring), opacity 0.26s ease;
+}
+.vist-toast-card:first-child {
+  margin-top: 0;
+  z-index: 3;
+}
+.vist-toast-card:nth-child(2) {
+  transform: scale(0.95) translateY(-6px);
+  opacity: 0.88;
+  z-index: 2;
+}
+.vist-toast-card:nth-child(3) {
+  transform: scale(0.90) translateY(-12px);
+  opacity: 0.72;
+  z-index: 1;
+}
+.vist-toast-card:nth-child(n+4) {
+  opacity: 0;
+  pointer-events: none;
+  margin-top: -54px;
+}
+.vist-toast-stack:hover .vist-toast-card,
+.vist-toast-stack.is-expanded .vist-toast-card {
+  margin-top: 8px;
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+.vist-toast-stack:hover .vist-toast-card:first-child,
+.vist-toast-stack.is-expanded .vist-toast-card:first-child {
+  margin-top: 0;
+}
+.vist-toast-card.is-leaving {
+  opacity: 0;
+  transform: translateX(28px) scale(0.94);
+}
+@media (max-width: 640px) {
+  .vist-toast-stack {
+    right: 14px;
+    bottom: 92px;
+  }
+}
+
+/* 07 | Swipe Actions */
+.vist-swipe-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.vist-swipe-actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  z-index: 1;
+}
+.vist-swipe-btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 0 14px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.vist-swipe-btn.is-open {
+  background: var(--accent, #0F766E);
+}
+.vist-swipe-btn.is-del {
+  background: #DC2626;
+}
+.vist-swipe-front {
+  position: relative;
+  z-index: 2;
+  transition: transform 0.28s var(--vum-spring);
+  will-change: transform;
+}
+
+/* 08 | Checkmark Draw */
+.vist-check-svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.vist-check-circle {
+  fill: none;
+  stroke: var(--ok, #047857);
+  stroke-width: 2.2;
+  stroke-dasharray: 66;
+  stroke-dashoffset: 66;
+  animation: vistCheckDraw 0.48s var(--vum-smooth) forwards;
+}
+.vist-check-tick {
+  fill: none;
+  stroke: var(--ok, #047857);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: vistCheckDraw 0.32s var(--vum-smooth) 0.26s forwards;
+}
+@keyframes vistCheckDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 09 | Carousel Depth */
+.vist-depth-rail > * {
+  transition: transform 0.36s var(--vum-smooth), opacity 0.36s var(--vum-smooth), filter 0.36s ease;
+  will-change: transform, opacity;
+}
+.vist-depth-rail > *.is-depth-side {
+  transform: scale(0.94);
+  opacity: 0.82;
+}
+.vist-depth-rail > *.is-depth-focus {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* 10 | Delete Collapse */
+.vist-collapsing {
+  overflow: hidden !important;
+  transition: max-height 0.34s var(--vum-smooth), opacity 0.24s ease, transform 0.28s var(--vum-smooth), margin 0.34s var(--vum-smooth), padding 0.34s var(--vum-smooth) !important;
+  transform: scaleY(0.84);
+  opacity: 0 !important;
+  max-height: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-width: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vist-theme-wipe-overlay,
+  .vist-odo-track,
+  .vist-drag-item,
+  .vist-avatar-fan > .vist-fan-item,
+  .vist-toast-card,
+  .vist-swipe-front,
+  .vist-check-circle,
+  .vist-check-tick,
+  .vist-depth-rail > *,
+  .vist-collapsing {
+    animation: none !important;
+    transition: none !important;
+  }
+  .vist-check-circle,
+  .vist-check-tick {
+    stroke-dashoffset: 0 !important;
+  }
+}
