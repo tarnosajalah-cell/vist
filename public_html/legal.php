@@ -102,23 +102,13 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $admEmail = (string)(db()->query("SELECT email FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1")->fetchColumn() ?: '');
                 if ($admEmail !== '' && filter_var($admEmail, FILTER_VALIDATE_EMAIL)) {
                     $repSubj = '[VIST Moderasi] Laporan Baru: ' . $rType;
-                    $repBody = "Laporan moderasi baru diterima di VIST.
-
-"
-                        . "Jenis Laporan: " . $rType . "
-"
-                        . "Target / Tautan: " . $rTarget . "
-"
-                        . "Kontak Pelapor: " . $rContact . "
-"
-                        . "Alamat IP: " . client_ip() . "
-"
-                        . "Waktu: " . date('d-m-Y H:i:s') . "
-
-"
-                        . "Detail Laporan:
-" . $rDetail . "
-";
+                    $repBody = "Laporan moderasi baru diterima di VIST.\n\n"
+                        . "Jenis Laporan: " . $rType . "\n"
+                        . "Target / Tautan: " . $rTarget . "\n"
+                        . "Kontak Pelapor: " . $rContact . "\n"
+                        . "Alamat IP: " . client_ip() . "\n"
+                        . "Waktu: " . date('d-m-Y H:i:s') . "\n\n"
+                        . "Detail Laporan:\n" . $rDetail . "\n";
                     vist_send_email($admEmail, $repSubj, $repBody);
                 }
             } catch (Throwable $eRepMail) {
@@ -572,7 +562,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
           </ul>
 
 
-      <?php else: ?>
+      <?php elseif ($page === 'laporkan'): ?>
       <h3><?= $lang === 'en' ? 'How to Report a Listing or Request Data Removal' : 'Cara Melaporkan Iklan atau Meminta Penghapusan Data' ?></h3>
       <p><?= $lang === 'en'
         ? 'If you spot a fake listing, suspected scam, photo copyright issue, or want to request personal data deletion under Indonesia Law No. 27/2022 (UU PDP), please let us know below. Our moderation team reviews every report within <strong>1×24 business hours</strong>.'
