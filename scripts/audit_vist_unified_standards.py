@@ -135,7 +135,7 @@ check('Editorial Commerce', 'Owner-Only Article Monitor RBAC & Telemetry Entrypo
 owner_kt = (ROOT / 'android_owner_app/app/src/main/java/id/my/vist/owner/MainActivity.kt').read_text(encoding='utf-8')
 owner_gradle = (ROOT / 'android_owner_app/app/build.gradle.kts').read_text(encoding='utf-8')
 owner_api = (PUB / 'api_owner_native.php').read_text(encoding='utf-8')
-check('Editorial Commerce', 'VIST Owner APK v2.4.0 Article Monitor Integration', 'action_pantau_artikel' in owner_kt and 'adminTabUrl("pantau-artikel")' in owner_kt and 'versionCode = 17' in owner_gradle and "$action === 'pantau_artikel'" in owner_api, 'APK v2.4.0 (vc 17) menu + route + native owner API verified')
+check('Editorial Commerce', 'VIST Owner APK v2.5.0 Article Monitor Integration', 'action_pantau_artikel' in owner_kt and 'adminTabUrl("pantau-artikel")' in owner_kt and 'versionCode = 18' in owner_gradle and "$action === 'pantau_artikel'" in owner_api, 'APK v2.5.0 (vc 17) menu + route + native owner API verified')
 
 
 dest_php = (CORE / 'destinations.php').read_text(encoding='utf-8')
@@ -156,6 +156,9 @@ check('Affiliate Marketplace', 'Strict Geo-Targeted & Compact Mobile Recommendat
 idx_audit = (ROOT / 'public_html/index.php').read_text(encoding='utf-8')
 art_audit = (ROOT / 'public_html/artikel.php').read_text(encoding='utf-8')
 check('UX & Interaction', 'Zero-Empty Destination Tabs, Penginapan Grouping, Clean Affiliate Copy & Aligned Article Cards', "$destDisplay = $recPack['items'];" in idx_audit and "p.category IN ('penginapan', 'homestay')" in idx_audit and "foreach ($souvenirList as $sv):" in idx_audit and 'function affiliate_clean_share_noise(' in aff_php and '$usedCovers = [];' in art_audit, 'All 37 destinations (incl. 6 Outing hubs), Penginapan+Homestay grouping, 12 souvenirs, share-noise sanitizer, and deduped aligned article cards verified')
+kt_audit = (ROOT / 'android_owner_app/app/src/main/java/id/my/vist/owner/MainActivity.kt').read_text(encoding='utf-8')
+gr_audit = (ROOT / 'android_owner_app/app/build.gradle.kts').read_text(encoding='utf-8')
+check('UX & Interaction', 'VIST Owner APK v2.5.0 Direct Partner Share (Image + Link)', 'pendingSharePhotoB64' in kt_audit and 'pendingOpenPartner' in kt_audit and 'affSharedPhotoB64' in kt_audit and 'versionCode = 18' in gr_audit, 'APK v2.5.0 (vc 18) handles image/* + text/plain share directly to tab=partner with auto-filled URL & screenshot')
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

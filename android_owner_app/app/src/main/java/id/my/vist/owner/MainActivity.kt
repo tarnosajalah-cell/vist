@@ -5,9 +5,13 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Build
 import android.os.Bundle
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.text.InputType
 import android.view.View
 import android.view.WindowManager
@@ -69,6 +73,8 @@ class MainActivity : AppCompatActivity() {
     private var syncingBottomNav = false
     private var lastBackgroundAt = 0L
     private var pendingShareUrl: String? = null
+    private var pendingSharePhotoB64: String? = null
+    private var pendingOpenPartner: Boolean = false
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val fileChooserLauncher =
@@ -140,7 +146,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         extractShareIntent(intent)
-        if (unlocked && pendingShareUrl != null) {
+        if (unlocked && pendingOpenPartner) {
             openPartnerWithShareUrl()
         }
     }
@@ -266,12 +272,12 @@ class MainActivity : AppCompatActivity() {
         mainContainer.visibility = View.VISIBLE
         if (!webInitialized) {
             webInitialized = true
-            if (pendingShareUrl != null) {
+            if (pendingOpenPartner) {
                 webView.loadUrl(partnerUrl())
             } else {
                 webView.loadUrl(panelUrl())
             }
-        } else if (pendingShareUrl != null) {
+        } else if (pendingOpenPartner) {
             openPartnerWithShareUrl()
         }
     }
@@ -589,8 +595,12 @@ class MainActivity : AppCompatActivity() {
                     u.contains("security.txt") -> "Audit · RFC 9116 Security"
                     else -> "Panel ISO · vist.my.id"
                 }
-                if (pendingShareUrl != null && u.contains("tab=partner")) {
-                    injectPendingShareUrl()
+                if (pendingOpenPartner) {
+                    if (u.contains("tab=partner")) {
+                        injectPendingShareUrl()
+                    } else if (u.contains(panelUrl().substringBefore("?")) && !u.contains("login")) {
+                        webView.loadUrl(partnerUrl())
+                    }
                 }
             }
 
@@ -653,14 +663,71 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun readSharedImageAsDataUrl(uri: Uri): String? {
+        return try {
+            contentResolver.openInputStream(uri)?.use { stream ->
+                val bmp = BitmapFactory.decodeStream(stream) ?: return null
+                val maxDim = 960
+                val scale = if (bmp.width > maxDim || bmp.height > maxDim) {
+                    maxDim.toFloat() / maxOf(bmp.width, bmp.height).toFloat()
+                } else 1f
+                val target = if (scale < 1f) {
+                    Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt().coerceAtLeast(1), (bmp.height * scale).toInt().coerceAtLeast(1), true)
+                } else bmp
+                val baos = ByteArrayOutputStream()
+                target.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+                if (target !== bmp) target.recycle()
+                bmp.recycle()
+                "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    @Suppress("DEPRECATION")
     private fun extractShareIntent(intent: Intent?) {
         if (intent == null) return
-        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            val shared = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty().trim()
-            val match = Regex("https?://\\S+").find(shared)
-            if (match != null) {
-                pendingShareUrl = match.value.trimEnd('.', ',', ')', ']')
+        val act = intent.action ?: return
+        if (act != Intent.ACTION_SEND && act != Intent.ACTION_SEND_MULTIPLE) return
+
+        val textParts = mutableListOf<String>()
+        intent.getStringExtra(Intent.EXTRA_TEXT)?.let { if (it.isNotBlank()) textParts.add(it) }
+        intent.getStringExtra(Intent.EXTRA_SUBJECT)?.let { if (it.isNotBlank()) textParts.add(it) }
+        val clip = intent.clipData
+        var imageUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+        }
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                val item = clip.getItemAt(i)
+                item.text?.toString()?.let { if (it.isNotBlank()) textParts.add(it) }
+                if (imageUri == null && item.uri != null) {
+                    val mime = contentResolver.getType(item.uri).orEmpty()
+                    if (mime.startsWith("image/") || (intent.type?.startsWith("image/") == true)) {
+                        imageUri = item.uri
+                    }
+                }
             }
+        }
+
+        val combinedText = textParts.joinToString(" ")
+        val urlMatch = Regex("https?://\\S+").find(combinedText)
+        if (urlMatch != null) {
+            pendingShareUrl = urlMatch.value.trimEnd('.', ',', ')', ']')
+            pendingOpenPartner = true
+        }
+        if (imageUri != null) {
+            val dataUrl = readSharedImageAsDataUrl(imageUri)
+            if (dataUrl != null) {
+                pendingSharePhotoB64 = dataUrl
+                pendingOpenPartner = true
+            }
+        }
+        if (intent.type?.startsWith("image/") == true || intent.type == "text/plain") {
+            pendingOpenPartner = true
         }
     }
 
@@ -674,23 +741,48 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun injectPendingShareUrl() {
-        val urlToFill = pendingShareUrl ?: return
+        val urlToFill = pendingShareUrl
+        val photoToFill = pendingSharePhotoB64
         pendingShareUrl = null
-        val escaped = JSONObject.quote(urlToFill)
+        pendingSharePhotoB64 = null
+        pendingOpenPartner = false
+        if (urlToFill == null && photoToFill == null) return
+
+        val escapedUrl = if (urlToFill != null) JSONObject.quote(urlToFill) else "null"
+        val escapedPhoto = if (photoToFill != null) JSONObject.quote(photoToFill) else "null"
         val js = """
             (function(){
+                var u = $escapedUrl;
+                var p = $escapedPhoto;
                 var el = document.getElementById('affUrl') || document.querySelector('input[name="affiliate_url"]');
-                if (el) {
-                    el.value = $escaped;
+                if (el && u) {
+                    el.value = u;
                     el.dispatchEvent(new Event('input', {bubbles:true}));
                     el.dispatchEvent(new Event('change', {bubbles:true}));
                     el.scrollIntoView({behavior:'smooth', block:'center'});
                     el.focus();
                 }
+                if (p) {
+                    var b64El = document.getElementById('affSharedPhotoB64') || document.querySelector('input[name="shared_photo_b64"]');
+                    if (b64El) {
+                        b64El.value = p;
+                        b64El.dispatchEvent(new Event('change', {bubbles:true}));
+                    }
+                    var prevImg = document.getElementById('affPhotoPreview');
+                    var prevWrap = document.getElementById('affPhotoPreviewWrap');
+                    if (prevImg) prevImg.src = p;
+                    if (prevWrap) prevWrap.style.display = 'flex';
+                    if (!u && prevWrap) prevWrap.scrollIntoView({behavior:'smooth', block:'center'});
+                }
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
-        Toast.makeText(this, "Tautan partner ditempel otomatis.", Toast.LENGTH_LONG).show()
+        val msg = when {
+            urlToFill != null && photoToFill != null -> "Link & foto partner terisi otomatis di tab Mitra."
+            photoToFill != null -> "Foto partner terisi otomatis di tab Mitra."
+            else -> "Tautan partner ditempel otomatis di tab Mitra."
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
     }
 
     private fun showWidgetSyncDialog() {
