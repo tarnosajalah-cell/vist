@@ -159,7 +159,13 @@
         headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch' },
         body: fd,
         credentials: 'same-origin'
-      }).then(function (r) { return r.json(); }).then(function (data) {
+      }).then(function (r) {
+        return r.text().then(function (txt) {
+          try { return JSON.parse(txt); } catch (e) {
+            return { ok: false, message: (txt && txt.length < 180) ? txt.replace(/<[^>]+>/g, '').trim() : L.netErr };
+          }
+        });
+      }).then(function (data) {
         if (statusEl) {
           statusEl.className = 'vist-fn-status ' + (data && data.ok ? 'is-ok' : 'is-err');
           statusEl.textContent = (data && data.message) ? data.message : L.netErr;

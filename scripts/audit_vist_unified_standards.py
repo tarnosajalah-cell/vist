@@ -289,7 +289,7 @@ ht_61 = (ROOT / 'public_html' / '.htaccess').read_text(encoding='utf-8', errors=
 seo_61 = (ROOT / 'app_core' / 'seo.php').read_text(encoding='utf-8', errors='ignore')
 leg_61 = (ROOT / 'public_html' / 'legal.php').read_text(encoding='utf-8', errors='ignore')
 adm_61 = (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
-nl_ok = ('CREATE TABLE IF NOT EXISTS newsletter_subscribers' in nl_core and 'vist_newsletter_unsubscribe' in nl_pub and 'send_newsletter_broadcast' in adm_61 and 'vistFooterNewsForm' in seo_61)
+nl_ok = ('CREATE TABLE IF NOT EXISTS newsletter_subscribers' in nl_core and 'vist_newsletter_unsubscribe' in nl_pub and "verify_honeypot('hp_website', false);" in nl_pub and 'send_newsletter_broadcast' in adm_61 and 'vistFooterNewsForm' in seo_61)
 cookie_ok = ('vist_cookie_consent_v1' in pro_js and 'vistOpenCookieSettings' in pro_js and 'data-open-cookie-settings="1"' in seo_61 and pro_css.count('{') == pro_css.count('}'))
 sec_61 = (ROOT / 'app_core' / 'security.php').read_text(encoding='utf-8', errors='ignore')
 allow_61 = ("'newsletter.php'" in sec_61 and "'error_404.php'" in sec_61 and 'newsletter\.php' in ht_61 and 'error_404\.php' in ht_61)

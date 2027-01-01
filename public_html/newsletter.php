@@ -34,7 +34,7 @@ if (isset($_GET['unsubscribe']) && trim((string)$_GET['unsubscribe']) !== '') {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    verify_honeypot('hp_website', true);
+    verify_honeypot('hp_website', false);
     $act = (string)($_POST['act'] ?? 'subscribe');
     $email = trim((string)($_POST['email'] ?? ''));
     $name = trim((string)($_POST['name'] ?? ''));
