@@ -191,7 +191,7 @@ function record_property_daily_stat(PDO $pdo, int $propertyId, string $metric): 
 
 function sanitize_maps_url(string $raw): string {
     $url = trim($raw);
-    if ($url === '' || strlen($url) > 500 || preg_match('/[ -\s]/', $url)) {
+    if ($url === '' || strlen($url) > 500 || preg_match('/[\x00-\x1f\s]/', $url)) {
         return '';
     }
     $parsed = @parse_url($url);

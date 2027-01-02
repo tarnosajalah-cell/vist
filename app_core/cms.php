@@ -419,7 +419,9 @@ function cms_delete_item(PDO $pdo, int $id, int $adminId): bool {
 function cms_recent_audit_logs(PDO $pdo, int $limit = 15): array {
     ensure_cms_table($pdo);
     $lim = max(1, min(50, $limit));
-    $stmt = $pdo->query("SELECT * FROM cms_audit_logs ORDER BY id DESC LIMIT {$lim}");
+    $stmt = $pdo->prepare('SELECT * FROM cms_audit_logs ORDER BY id DESC LIMIT ?');
+    $stmt->bindValue(1, $lim, PDO::PARAM_INT);
+    $stmt->execute();
     return $stmt->fetchAll();
 }
 

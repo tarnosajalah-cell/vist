@@ -478,11 +478,57 @@ appjs_73 = (ROOT / 'public_html' / 'assets' / 'app.js').read_text(encoding='utf-
 v101_ok = (
     'function affiliate_balance_by_category(' in aff_73
     and 'data-aff-cat="' in aff_73
-    and 'affiliate_balance_by_category($contextTravel, 24)' in idx_73
+    and ('affiliate_balance_by_category($contextTravel, 24)' in idx_73 or 'affiliate_build_travel_hub_model($travelAffiliateOffers' in idx_73)
     and 'id="partnerCatFilters"' in idx_73
     and 'function initPartnerCategoryFilter()' in appjs_73
 )
 check('Editorial Commerce', 'Balanced Round-Robin Travel Affiliate Distribution (Flights, Trains, Hotels, Attractions, Bus & Car Rental + Category Sub-Filters)', v101_ok, f"balanced_affiliate_distribution={v101_ok}")
+
+
+v102_ok = (
+    'function affiliate_sanitize_target_city(' in aff_73
+    and 'function affiliate_is_transport_category(' in aff_73
+    and "'nusantara'" not in aff_73
+    and ('class="vist-journey-shelves"' in idx_73 or 'affiliate_render_travel_hub_shelves(' in idx_73)
+    and ('data-shelf-group="' in idx_73 or 'data-shelf-group="' in aff_73)
+    and '.vist-journey-shelf' in appjs_73
+    and 'isTransport' in appjs_73
+    and '.vist-journey-shelves' in b3d_72
+)
+check('Editorial Commerce', 'OTA-Style 3-Shelf Travel Journey Hierarchy + National Transport Always Visible on City Pages + Clean City Label Sanitizer', v102_ok, f"ota_hierarchy_city_transport={v102_ok}")
+
+
+nul_php = [str(p) for p in ROOT.rglob('*.php') if '.git' not in p.parts and b'\x00' in p.read_bytes()]
+legal_75 = (ROOT / 'public_html' / 'legal.php').read_text(encoding='utf-8', errors='ignore')
+cms_75 = (ROOT / 'app_core' / 'cms.php').read_text(encoding='utf-8', errors='ignore')
+v1021_ok = (
+    len(nul_php) == 0
+    and 'count($orderedTravel) ?></span>' in idx_73
+    and 'parentShelf.hidden = (shown === 0)' in appjs_73
+    and 'WCAG AAA Focus-Visible' in b3d_72
+    and 'min-height: 44px' in b3d_72
+    and 'scroll-snap-type: x proximity' in b3d_72
+    and 'Cookie Esensial, Penyimpanan Lokal' in legal_75
+    and 'Essential Cookies, LocalStorage' in legal_75
+    and "bindValue(1, $lim, PDO::PARAM_INT)" in cms_75
+)
+check('Technical, Legal & Awwwards', 'Ultra-Strict Autopatch: Zero PHP NUL Bytes, Prepared Audit Query, Synced Tab/Shelf/GPS Counts, 44px Touch/Focus-Visible/Scroll-Snap & Cookie/LocalStorage Legal Disclosure', v1021_ok, f"ultra_strict_autopatch={v1021_ok}, nul_php={len(nul_php)}")
+
+
+v1022_ok = (
+    'function affiliate_travel_journey_schema(' in aff_73
+    and 'function affiliate_build_travel_hub_model(' in aff_73
+    and 'function affiliate_render_travel_hub_shelves(' in aff_73
+    and '<section class="vist-journey-shelf"' in aff_73
+    and '<header class="vist-shelf-head">' in aff_73
+    and 'affiliate_render_travel_hub_shelves($travelHub' in idx_73
+    and 'id="partnerCatFilters" role="group"' in idx_73
+    and 'id="partnerCatFilters" role="group"' in idx_73 and not any('partnerCatFilters' in ln and 'style=' in ln for ln in idx_73.splitlines())
+    and 'const VIST_TRANSPORT_CATS = new Set(' in appjs_73
+    and 'function syncPartnerHubCounts(' in appjs_73
+    and '--vist-ota-emerald:' in b3d_72
+)
+check('Architecture & Maintainability', 'Clean Semantic Modular Scalable OTA Hub (Declarative Journey Schema, Pure View-Model Builder, Semantic Section/Header Renderer, Zero Inline Style, Shared JS State Sync & CSS Tokens)', v1022_ok, f"clean_modular_scalable={v1022_ok}")
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

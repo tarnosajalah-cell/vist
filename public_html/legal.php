@@ -376,6 +376,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3>4. Keeping Your Data Safe</h3>
       <p>We store data only as long as your account is active or needed for security records. Every connection is kept private, and host accounts are protected with layered security controls.</p>
 
+      <p><strong>Essential Cookies, LocalStorage &amp; Opt-In Geolocation:</strong> VIST uses strictly necessary session and CSRF cookies for security, browser <code>localStorage</code> solely to save your interface preferences (language, theme, wishlist, and partner link consent), and optional browser geolocation only when you explicitly grant permission to personalize nearby travel recommendations without storing precise coordinates on our servers.</p>
       <h3>5. Data Minimization &amp; Incident Notice (UU PDP)</h3>
       <ul>
         <li><strong>No National ID (KTP/NIK) Required</strong>: Property verification never asks for your ID card or national identification number. Verification proof photos are deleted automatically as soon as review is completed.</li>
@@ -403,6 +404,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <h3>4. Penyimpanan &amp; Keamanan Data</h3>
       <p>Data disimpan selama akun masih aktif atau selama dibutuhkan untuk catatan keamanan. Seluruh koneksi dijaga keamanannya dengan perlindungan berlapis dan pembatasan akses yang ketat.</p>
 
+      <p><strong>Cookie Esensial, Penyimpanan Lokal &amp; Geolokasi Opsional:</strong> VIST hanya menggunakan cookie sesi dan token CSRF yang esensial untuk keamanan, <code>localStorage</code> peramban untuk menyimpan preferensi antarmuka Anda (bahasa, tema, daftar favorit, dan persetujuan tautan partner), serta geolokasi opsional hanya atas izin aktif Anda untuk menampilkan rekomendasi terdekat tanpa menyimpan koordinat presisi di server kami.</p>
       <h3>5. Minimisasi Data &amp; Pemberitahuan Insiden (UU PDP)</h3>
       <ul>
         <li><strong>Tanpa Unggah KTP/NIK</strong>: Verifikasi properti tidak pernah meminta foto KTP atau nomor induk kependudukan. Foto bukti lokasi yang dikirim untuk peninjauan otomatis dihapus dari sistem kami segera setelah status verifikasi selesai.</li>

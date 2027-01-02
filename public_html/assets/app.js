@@ -1526,24 +1526,58 @@ start();
 
 safeInit(initAdminGeminiAffiliate);
 
+const VIST_TRANSPORT_CATS = new Set(['pesawat', 'kereta', 'bus', 'sewa-mobil']);
+
+function syncPartnerHubCounts(stageWrap, filterBar, isEn) {
+  if (!stageWrap) return;
+  const shelves = Array.from(stageWrap.querySelectorAll('.vist-journey-shelf'));
+  shelves.forEach((shelf) => {
+    const visible = Array.from(shelf.querySelectorAll('.vist-partner-card')).filter((c) => !c.hidden && c.style.display !== 'none').length;
+    shelf.style.display = visible > 0 ? '' : 'none';
+    const badge = shelf.querySelector('.vist-shelf-count');
+    if (badge) badge.textContent = visible + (isEn ? ' offers' : ' pilihan');
+  });
+  if (!filterBar) return;
+  const geoVisible = Array.from(stageWrap.querySelectorAll('.vist-partner-card')).filter((c) => !c.hidden);
+  const counts = {};
+  geoVisible.forEach((c) => {
+    const k = (c.getAttribute('data-aff-cat') || '').toLowerCase();
+    if (k) counts[k] = (counts[k] || 0) + 1;
+  });
+  filterBar.querySelectorAll('[data-partner-cat]').forEach((btn) => {
+    const k = (btn.getAttribute('data-partner-cat') || 'all').toLowerCase();
+    const cnt = k === 'all' ? geoVisible.length : (counts[k] || 0);
+    const badge = btn.querySelector('.vist-tab-count');
+    if (badge) badge.textContent = String(cnt);
+    btn.hidden = (k !== 'all' && cnt === 0);
+  });
+  const tabBadge = document.querySelector('#tab-partner-tiket .vist-tab-count');
+  if (tabBadge) tabBadge.textContent = String(geoVisible.length);
+}
+
 function initPartnerCategoryFilter() {
-const bar = document.getElementById('partnerCatFilters');
-const rail = document.getElementById('affStageRail');
-if (!bar || !rail) return;
-const btns = Array.from(bar.querySelectorAll('[data-partner-cat]'));
-const cards = Array.from(rail.querySelectorAll('.vist-partner-card'));
-if (!btns.length || !cards.length) return;
-btns.forEach((btn) => {
-btn.addEventListener('click', () => {
-const chosen = btn.dataset.partnerCat || 'all';
-btns.forEach((b) => b.classList.toggle('active', b === btn));
-cards.forEach((card) => {
-const cCat = (card.dataset.affCat || '').toLowerCase();
-const show = (chosen === 'all' || cCat === chosen);
-card.style.display = show ? '' : 'none';
-});
-});
-});
+  const bar = document.getElementById('partnerCatFilters');
+  const rail = document.getElementById('affStageRail');
+  if (!bar || !rail) return;
+  const btns = Array.from(bar.querySelectorAll('[data-partner-cat]'));
+  const cards = Array.from(rail.querySelectorAll('.vist-partner-card'));
+  if (!btns.length || !cards.length) return;
+  const isEn = (document.documentElement.getAttribute('lang') || 'id').toLowerCase().startsWith('en');
+  btns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chosen = (btn.dataset.partnerCat || 'all').toLowerCase();
+      btns.forEach((b) => {
+        const active = (b === btn);
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      cards.forEach((card) => {
+        const cCat = (card.dataset.affCat || '').toLowerCase();
+        card.style.display = (chosen === 'all' || cCat === chosen) ? '' : 'none';
+      });
+      syncPartnerHubCounts(rail, bar, isEn);
+    });
+  });
 }
 
 safeInit(initAffiliateHarmonica);
@@ -4189,7 +4223,9 @@ selectRegion(el.getAttribute('data-arch-id'));
       cards.forEach((card) => {
         const scope = (card.getAttribute('data-aff-scope') || 'national').toLowerCase();
         const region = (card.getAttribute('data-aff-region') || '').toLowerCase();
-        const keep = scope === 'national' || region === detected.region;
+        const cat = (card.getAttribute('data-aff-cat') || '').toLowerCase();
+        const isTransport = VIST_TRANSPORT_CATS.has(cat);
+        const keep = scope === 'national' || isTransport || region === detected.region;
         card.hidden = !keep;
         if (keep) shown += 1;
       });
@@ -4199,7 +4235,15 @@ selectRegion(el.getAttribute('data-arch-id'));
       }
       const existingEmpty = rail.parentElement ? rail.parentElement.querySelector('.vist-partner-geo-empty') : null;
       if (existingEmpty) existingEmpty.remove();
-      if (!sec && shown === 0 && rail.parentElement) {
+      const parentShelf = rail.closest('.vist-journey-shelf');
+      if (parentShelf) {
+        parentShelf.hidden = (shown === 0);
+        const shelfCount = parentShelf.querySelector('.vist-shelf-count');
+        if (shelfCount) {
+          shelfCount.textContent = shown + (isEn ? ' offers' : ' pilihan');
+        }
+      }
+      if (!sec && !parentShelf && shown === 0 && rail.parentElement) {
         const note = document.createElement('p');
         note.className = 'vist-partner-geo-empty section-sub';
         note.style.marginTop = '8px';
@@ -4209,6 +4253,11 @@ selectRegion(el.getAttribute('data-arch-id'));
         rail.parentElement.appendChild(note);
       }
     });
+    syncPartnerHubCounts(
+      document.getElementById('affStageRail'),
+      document.getElementById('partnerCatFilters'),
+      isEn
+    );
     const hint = document.getElementById('partnerGeoHint');
     if (hint) {
       hint.textContent = isEn

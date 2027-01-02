@@ -2741,6 +2741,36 @@ function affiliate_clean_share_noise(string $text): string {
     return trim($t, " \t\n\r\0\x0B.,-");
 }
 
+function affiliate_sanitize_target_city(string $raw): string {
+    $clean = affiliate_clean_share_noise($raw);
+    if ($clean === '') {
+        return '';
+    }
+    $clean = preg_replace('#https?://\S+#iu', '', $clean) ?? $clean;
+    $clean = preg_replace('/\b(?:www\.)?[a-z0-9-]+\.(?:com|co\.id|id|net|org)\b/iu', '', $clean) ?? $clean;
+    $clean = preg_replace('/\s{2,}/', ' ', $clean) ?? $clean;
+    $clean = trim($clean, " \t\n\r\0\x0B.,-:|/");
+    if ($clean === '') {
+        return '';
+    }
+    $low = strtolower($clean);
+    if (in_array($low, ['indonesia', 'nasional', 'semua', 'all', 'umum', 'nationwide'], true)) {
+        return '';
+    }
+    if (preg_match('/\b(?:lihat|detailnya|buka|link|yuk|deh|promo|diskon|pesan|kunjungi|klik|selengkapnya|tiket\.com|traveloka|agoda|blibli|shopee|tokopedia)\b/iu', $clean)) {
+        return '';
+    }
+    $len = function_exists('mb_strlen') ? mb_strlen($clean, 'UTF-8') : strlen($clean);
+    if ($len > 34 || count(preg_split('/\s+/', $clean) ?: []) > 4) {
+        return '';
+    }
+    return $clean;
+}
+
+function affiliate_is_transport_category(string $cat): bool {
+    return in_array(strtolower(trim($cat)), ['pesawat', 'kereta', 'bus', 'sewa-mobil'], true);
+}
+
 function affiliate_distinct_offer_title(array $ao, string $lang = 'id'): string {
     $aoTitle = trim((string)($ao['title'] ?? ''));
     $aoCtaText = affiliate_consistent_cta_label($ao, $lang);
@@ -2760,7 +2790,7 @@ function affiliate_distinct_offer_title(array $ao, string $lang = 'id'): string 
         }
     }
     $badge = trim((string)($ao['badge_text'] ?? ''));
-    $city = trim((string)($ao['target_city'] ?? ''));
+    $city = affiliate_sanitize_target_city((string)($ao['target_city'] ?? ''));
     if ($city !== '') {
         return $aoCtaText . ' ' . $city;
     }
@@ -2784,13 +2814,17 @@ function affiliate_geo_catalog(): array {
         ['city' => 'Lombok', 'region' => 'ntb-ntt', 'lat' => -8.6500, 'lon' => 116.3249, 'kw' => ['lombok', 'mataram', 'mandalika', 'gili', 'senggigi', 'labuan bajo', 'komodo', 'flores', 'sumba']],
         ['city' => 'Medan', 'region' => 'sumatra', 'lat' => 3.5952, 'lon' => 98.6722, 'kw' => ['medan', 'danau toba', 'berastagi', 'padang', 'bukittinggi', 'palembang', 'batam', 'bintan', 'lampung', 'pekanbaru', 'aceh', 'sabang']],
         ['city' => 'Makassar', 'region' => 'sulawesi', 'lat' => -5.1477, 'lon' => 119.4327, 'kw' => ['makassar', 'manado', 'bunaken', 'toraja', 'wakatobi', 'likupang']],
-        ['city' => 'Balikpapan', 'region' => 'kalimantan', 'lat' => -1.2379, 'lon' => 116.8529, 'kw' => ['balikpapan', 'samarinda', 'banjarmasin', 'pontianak', 'derawan', 'ikn', 'nusantara']],
+        ['city' => 'Balikpapan', 'region' => 'kalimantan', 'lat' => -1.2379, 'lon' => 116.8529, 'kw' => ['balikpapan', 'samarinda', 'banjarmasin', 'pontianak', 'derawan', 'ibu kota nusantara', 'ikn nusantara']],
     ];
 }
 
 function affiliate_resolve_geo_meta(array $ao): array {
-    $rawCity = trim((string)($ao['target_city'] ?? ''));
-    $hay = strtolower($rawCity . ' ' . (string)($ao['title'] ?? '') . ' ' . (string)($ao['subtitle'] ?? '') . ' ' . (string)($ao['badge_text'] ?? '') . ' ' . (string)($ao['affiliate_url'] ?? ''));
+    $effCat = affiliate_effective_category($ao);
+    if (affiliate_is_transport_category($effCat)) {
+        return ['scope' => 'national', 'city' => '', 'region' => 'national'];
+    }
+    $rawCity = affiliate_sanitize_target_city((string)($ao['target_city'] ?? ''));
+    $hay = strtolower($rawCity . ' ' . affiliate_clean_share_noise((string)($ao['title'] ?? '')) . ' ' . affiliate_clean_share_noise((string)($ao['subtitle'] ?? '')) . ' ' . (string)($ao['badge_text'] ?? '') . ' ' . (string)($ao['affiliate_url'] ?? ''));
     foreach (affiliate_geo_catalog() as $g) {
         foreach ($g['kw'] as $kw) {
             if ($kw !== '' && str_contains($hay, $kw)) {
@@ -2802,7 +2836,7 @@ function affiliate_resolve_geo_meta(array $ao): array {
             }
         }
     }
-    if ($rawCity !== '' && !in_array(strtolower($rawCity), ['indonesia', 'nasional', 'semua', 'all', 'umum'], true)) {
+    if ($rawCity !== '') {
         return [
             'scope' => 'local',
             'city' => $rawCity,
@@ -2878,12 +2912,13 @@ function affiliate_filter_for_context(array $offers, string $activeCityName = ''
     $otherLocal = [];
     foreach ($offers as $ao) {
         $geo = affiliate_resolve_geo_meta($ao);
+        $isTransport = affiliate_is_transport_category(affiliate_effective_category($ao));
         if ($cityNeedle !== '') {
             $cityHit = $geo['city'] !== '' && (str_contains(strtolower($geo['city']), $cityNeedle) || str_contains($cityNeedle, strtolower($geo['city'])));
             $regionHit = $activeRegion !== '' && $geo['region'] === $activeRegion;
             if ($cityHit || $regionHit) {
                 $localMatches[] = $ao;
-            } elseif ($geo['scope'] === 'national' && !$strictCityOnly) {
+            } elseif (($geo['scope'] === 'national' || $isTransport) && !$strictCityOnly) {
                 $nationalMatches[] = $ao;
             }
         } else {
@@ -3000,5 +3035,147 @@ function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array
     $html .= '</div>';
     $html .= '</div>';
     $html .= '</article>';
+    return $html;
+}
+
+function affiliate_travel_journey_schema(string $lang = 'id', string $activeCityName = ''): array {
+    $isEn = ($lang === 'en');
+    $city = affiliate_sanitize_target_city($activeCityName);
+    return [
+        [
+            'key' => 'atraksi',
+            'step' => '01',
+            'cats' => ['atraksi', 'wisata'],
+            'title' => $isEn ? 'Attractions & Things to Do' : 'Atraksi & Tempat Wisata',
+            'sub' => $isEn
+                ? ('Pick destinations and entry tickets' . ($city !== '' ? ' in ' . $city : ' across Indonesia'))
+                : ('Pilih tempat wisata dan tiket masuk' . ($city !== '' ? ' di ' . $city : ' seluruh Indonesia')),
+        ],
+        [
+            'key' => 'transport',
+            'step' => '02',
+            'cats' => ['pesawat', 'kereta', 'bus', 'sewa-mobil'],
+            'title' => $isEn ? 'Travel Tickets (Flights, Trains & Bus)' : 'Tiket Perjalanan (Pesawat, Kereta & Bus)',
+            'sub' => $isEn
+                ? ('Book flights, trains, buses, or rentals' . ($city !== '' ? ' to ' . $city : ' nationwide'))
+                : ('Cek dan pesan tiket keberangkatan' . ($city !== '' ? ' menuju ' . $city : ' ke seluruh Indonesia')),
+        ],
+        [
+            'key' => 'hotel',
+            'step' => '03',
+            'cats' => ['hotel'],
+            'title' => $isEn ? 'Hotels, Villas & Stays' : 'Hotel, Vila & Penginapan',
+            'sub' => $isEn
+                ? ('Find comfortable stays near your destination' . ($city !== '' ? ' in ' . $city : ''))
+                : ('Cari penginapan nyaman dekat lokasi wisata' . ($city !== '' ? ' di ' . $city : '')),
+        ],
+    ];
+}
+
+function affiliate_build_travel_hub_model(array $travelOffers, string $activeCityName = '', string $lang = 'id', int $maxItems = 24): array {
+    $contextItems = affiliate_filter_for_context($travelOffers, $activeCityName, false, 0);
+    $ordered = affiliate_balance_by_category($contextItems, $maxItems);
+    $topId = 0;
+    $topClicks = -1;
+    foreach ($travelOffers as $cand) {
+        $cc = (int)($cand['clicks_count'] ?? 0);
+        if ($cc > $topClicks) {
+            $topClicks = $cc;
+            $topId = (int)($cand['id'] ?? 0);
+        }
+    }
+
+    $schema = affiliate_travel_journey_schema($lang, $activeCityName);
+    $catToShelf = [];
+    $buckets = [];
+    foreach ($schema as $s) {
+        $buckets[$s['key']] = [];
+        foreach ($s['cats'] as $c) {
+            $catToShelf[$c] = $s['key'];
+        }
+    }
+    $buckets['other'] = [];
+
+    $catCounts = [];
+    foreach ($ordered as $item) {
+        $eff = affiliate_effective_category($item);
+        if ($eff === 'wisata') {
+            $eff = 'atraksi';
+        }
+        $catCounts[$eff] = ($catCounts[$eff] ?? 0) + 1;
+        $shelfKey = $catToShelf[$eff] ?? 'other';
+        $buckets[$shelfKey][] = $item;
+    }
+
+    $shelves = [];
+    foreach ($schema as $s) {
+        if (!empty($buckets[$s['key']])) {
+            $s['items'] = $buckets[$s['key']];
+            $shelves[] = $s;
+        }
+    }
+    if (!empty($buckets['other'])) {
+        $isEn = ($lang === 'en');
+        $shelves[] = [
+            'key' => 'other',
+            'step' => '04',
+            'cats' => [],
+            'title' => $isEn ? 'More Travel Deals' : 'Penawaran Perjalanan Lainnya',
+            'sub' => $isEn ? 'Additional verified partner offers' : 'Penawaran tambahan dari partner resmi',
+            'items' => $buckets['other'],
+        ];
+    }
+
+    return [
+        'items' => $ordered,
+        'total' => count($ordered),
+        'category_counts' => $catCounts,
+        'filter_order' => ['atraksi', 'pesawat', 'kereta', 'bus', 'sewa-mobil', 'hotel', 'belanja'],
+        'shelves' => $shelves,
+        'top_id' => $topId,
+        'top_clicks' => $topClicks,
+    ];
+}
+
+function affiliate_render_travel_hub_shelves(array $hubModel, string $lang = 'id', string $activeCityName = ''): string {
+    $isEn = ($lang === 'en');
+    $shelves = $hubModel['shelves'] ?? [];
+    if (empty($shelves)) {
+        return '';
+    }
+    $topId = (int)($hubModel['top_id'] ?? 0);
+    $topClicks = (int)($hubModel['top_clicks'] ?? 0);
+    $ariaLabel = $isEn ? 'Official travel partner recommendations' : 'Rekomendasi partner perjalanan resmi';
+    $unitLbl = $isEn ? 'offers' : 'pilihan';
+
+    $html = '<div class="vist-journey-shelves" id="affStageRail" aria-label="' . e($ariaLabel) . '">';
+    foreach ($shelves as $shelf) {
+        $items = $shelf['items'] ?? [];
+        if (empty($items)) {
+            continue;
+        }
+        $key = (string)($shelf['key'] ?? 'other');
+        $headingId = 'vist-shelf-title-' . preg_replace('/[^a-z0-9_-]+/i', '-', $key);
+        $html .= '<section class="vist-journey-shelf" data-shelf-group="' . e($key) . '" aria-labelledby="' . e($headingId) . '">';
+        $html .= '<header class="vist-shelf-head">';
+        $html .= '<div class="vist-shelf-head-left">';
+        $html .= '<span class="vist-shelf-step" aria-hidden="true">' . e((string)($shelf['step'] ?? '')) . '</span>';
+        $html .= '<div>';
+        $html .= '<h3 class="vist-shelf-title" id="' . e($headingId) . '">' . e((string)($shelf['title'] ?? '')) . '</h3>';
+        $html .= '<p class="vist-shelf-sub">' . e((string)($shelf['sub'] ?? '')) . '</p>';
+        $html .= '</div>';
+        $html .= '</div>';
+        $html .= '<span class="vist-shelf-count" aria-live="polite">' . count($items) . ' ' . e($unitLbl) . '</span>';
+        $html .= '</header>';
+        $singleCls = count($items) === 1 ? ' is-single' : '';
+        $html .= '<div class="vist-partner-grid vist-partner-rail' . $singleCls . '" data-geo-filter="1" data-active-city="' . e($activeCityName) . '">';
+        foreach ($items as $ao) {
+            $isPop = ((int)($ao['id'] ?? 0) === $topId && $topClicks > 0);
+            $html .= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => $isPop]);
+        }
+        $html .= '</div>';
+        $html .= '</section>';
+    }
+    $html .= '</div>';
     return $html;
 }

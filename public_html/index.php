@@ -1721,6 +1721,8 @@ $destShowAllLabel = match ($cat) {
       $c = affiliate_effective_category($ao);
       return !($c === 'keperluan-hunian' || str_contains($c, 'hunian')) && !in_array($c, $souvenirCats, true);
   }));
+  $travelHub = affiliate_build_travel_hub_model($travelAffiliateOffers, (string)$activeCityName, $lang, 24);
+  $orderedTravel = $travelHub['items'];
   ?>
   <section class="section reveal vist-partner-hub" id="partnerHub" aria-labelledby="partnerHubHeading">
     <div class="section-head vist-partner-hub-head">
@@ -1732,40 +1734,24 @@ $destShowAllLabel = match ($cat) {
       </div>
     </div>
     <div class="chip-row vist-partner-tabs" id="partnerHubTabs" role="tablist" aria-label="<?= $lang === 'en' ? 'Partner categories' : 'Kategori partner' ?>">
-      <button type="button" class="chip active" id="tab-partner-tiket" role="tab" aria-selected="true" aria-controls="partnerOffersSection" data-hub-tab="tiket"><?= $lang === 'en' ? 'Attractions, Tickets &amp; Stays' : 'Wisata, Tiket &amp; Hotel' ?><?php if (!empty($travelAffiliateOffers)): ?> <span class="vist-tab-count"><?= count($travelAffiliateOffers) ?></span><?php endif; ?></button>
+      <button type="button" class="chip active" id="tab-partner-tiket" role="tab" aria-selected="true" aria-controls="partnerOffersSection" data-hub-tab="tiket"><?= $lang === 'en' ? 'Attractions, Tickets &amp; Stays' : 'Wisata, Tiket &amp; Hotel' ?><?php if (!empty($orderedTravel)): ?> <span class="vist-tab-count"><?= count($orderedTravel) ?></span><?php endif; ?></button>
       <button type="button" class="chip" id="tab-partner-oleholeh" role="tab" aria-selected="false" aria-controls="kulinerOlehOleh" data-hub-tab="oleholeh"><?= $lang === 'en' ? 'Souvenirs &amp; Crafts' : 'Oleh-Oleh &amp; Wastra' ?><?php if (!empty($souvenirAffiliateOffers)): ?> <span class="vist-tab-count"><?= count($souvenirAffiliateOffers) ?></span><?php endif; ?></button>
       <button type="button" class="chip" id="tab-partner-hunian" role="tab" aria-selected="false" aria-controls="keperluanHunian" data-hub-tab="hunian"><?= $lang === 'en' ? 'Room Essentials' : 'Keperluan Hunian' ?><?php if (!empty($livingAffiliateOffers)): ?> <span class="vist-tab-count"><?= count($livingAffiliateOffers) ?></span><?php endif; ?></button>
     </div>
 
-    <?php if (($isTravelTab || $isAllTab) && !empty($travelAffiliateOffers)):
-      $topTravelId = 0;
-      $topTravelClicks = -1;
-      foreach ($travelAffiliateOffers as $candAff) {
-          $cc = (int)($candAff['clicks_count'] ?? 0);
-          if ($cc > $topTravelClicks) {
-              $topTravelClicks = $cc;
-              $topTravelId = (int)$candAff['id'];
-          }
-      }
-      $contextTravel = affiliate_filter_for_context($travelAffiliateOffers, (string)$activeCityName, false, 0);
-      $orderedTravel = affiliate_balance_by_category($contextTravel, 24);
-      $travelCatCounts = [];
-      foreach ($orderedTravel as $ot) {
-          $oc = affiliate_effective_category($ot);
-          if ($oc === 'wisata') { $oc = 'atraksi'; }
-          $travelCatCounts[$oc] = ($travelCatCounts[$oc] ?? 0) + 1;
-      }
-      $travelFilterOrder = ['atraksi', 'pesawat', 'kereta', 'bus', 'sewa-mobil', 'hotel', 'belanja'];
+    <?php if (($isTravelTab || $isAllTab) && !empty($orderedTravel)):
+      $travelCatCounts = $travelHub['category_counts'];
+      $travelFilterOrder = $travelHub['filter_order'];
     ?>
     <div class="vist-hub-panel" id="partnerOffersSection" role="tabpanel" aria-labelledby="tab-partner-tiket" data-hub-panel="tiket">
       <div class="vist-hub-subbar">
         <p class="vist-hub-subtext" id="partnerGeoHint"><?= $lang === 'en'
-          ? ('Practical trip flow: pick attractions, book travel tickets, find stays, then browse regional souvenirs' . ($activeCityName !== '' ? ' matched for ' . e($activeCityName) : '.'))
-          : ('Alur perjalanan praktis: pilih tempat wisata, cek tiket perjalanan, cari penginapan, lalu oleh-oleh' . ($activeCityName !== '' ? ' untuk area ' . e($activeCityName) : '.')) ?></p>
+          ? ('Structured by travel step: 1. Attractions -> 2. Travel Tickets -> 3. Stays -> 4. Souvenirs' . ($activeCityName !== '' ? ' (' . e($activeCityName) . ')' : '.'))
+          : ('Urutan praktis seperti OTA: 1. Pilih Wisata -> 2. Pesan Tiket -> 3. Cari Penginapan -> 4. Oleh-Oleh' . ($activeCityName !== '' ? ' (' . e($activeCityName) . ')' : '.')) ?></p>
       </div>
       <?php if (count($travelCatCounts) > 1): ?>
-      <div class="chip-row vist-partner-subfilters" id="partnerCatFilters" role="group" aria-label="<?= $lang === 'en' ? 'Filter travel partner categories' : 'Filter kategori partner perjalanan' ?>" style="margin-bottom:14px;">
-        <button type="button" class="chip active" data-partner-cat="all"><?= $lang === 'en' ? 'All' : 'Semua' ?> <span class="vist-tab-count"><?= count($orderedTravel) ?></span></button>
+      <div class="chip-row vist-partner-subfilters" id="partnerCatFilters" role="group" aria-label="<?= $lang === 'en' ? 'Filter travel partner categories' : 'Filter kategori partner perjalanan' ?>">
+        <button type="button" class="chip active" data-partner-cat="all"><?= $lang === 'en' ? 'All' : 'Semua' ?> <span class="vist-tab-count"><?= (int)$travelHub['total'] ?></span></button>
         <?php foreach ($travelFilterOrder as $fk): if (empty($travelCatCounts[$fk])) continue;
           $fLbl = $lang === 'en' ? affiliate_category_label_en($fk) : affiliate_category_label($fk);
         ?>
@@ -1773,11 +1759,7 @@ $destShowAllLabel = match ($cat) {
         <?php endforeach; ?>
       </div>
       <?php endif; ?>
-      <div class="vist-partner-grid vist-partner-rail<?= count($orderedTravel) === 1 ? ' is-single' : '' ?>" id="affStageRail" data-geo-filter="1" data-active-city="<?= e($activeCityName) ?>" aria-label="<?= $lang === 'en' ? 'Official travel partner recommendations' : 'Rekomendasi partner perjalanan resmi' ?>">
-        <?php foreach ($orderedTravel as $ao): ?>
-          <?= affiliate_render_marketplace_card($ao, $lang, ['is_popular' => ((int)$ao['id'] === $topTravelId && $topTravelClicks > 0)]) ?>
-        <?php endforeach; ?>
-      </div>
+      <?= affiliate_render_travel_hub_shelves($travelHub, $lang, (string)$activeCityName) ?>
     </div>
     <?php endif; ?>
 
@@ -2357,7 +2339,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=113" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){
   function openMonetizeHash(){

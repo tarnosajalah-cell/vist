@@ -1043,3 +1043,141 @@ a.btn {
     font-size: 0.94rem !important;
   }
 }
+
+
+:root {
+  --vist-ota-emerald: #0B4635;
+  --vist-ota-emerald-deep: #072E23;
+  --vist-ota-shelf-gap: 24px;
+}
+.vist-partner-subfilters {
+  margin-bottom: 16px;
+}
+
+/* === v10.102.0: OTA-Style 3-Shelf Travel Journey Hierarchy (tiket.com / Booking.com clarity) === */
+.vist-journey-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.vist-journey-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(11, 70, 53, 0.10);
+}
+.vist-journey-shelf:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.vist-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.vist-shelf-head-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.vist-shelf-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 10px;
+  background: #0B4635;
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 3px 0 #072E23;
+}
+.vist-shelf-title {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  font-weight: 800;
+  color: #0F172A;
+}
+.vist-shelf-sub {
+  margin: 2px 0 0;
+  font-size: 0.83rem;
+  line-height: 1.35;
+  color: #475569;
+}
+.vist-shelf-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ECFDF5;
+  border: 1px solid rgba(11, 70, 53, 0.18);
+  color: #0B4635;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+[data-theme="dark"] .vist-journey-shelf {
+  border-bottom-color: rgba(255, 255, 255, 0.10);
+}
+[data-theme="dark"] .vist-shelf-title {
+  color: #F8FAFC;
+}
+[data-theme="dark"] .vist-shelf-sub {
+  color: #94A3B8;
+}
+[data-theme="dark"] .vist-shelf-count {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.30);
+  color: #6EE7B7;
+}
+@media (max-width: 540px) {
+  .vist-journey-shelves { gap: 18px; }
+  .vist-shelf-title { font-size: 0.98rem; }
+  .vist-shelf-sub { font-size: 0.79rem; }
+}
+
+/* === v10.102.1: Awwwards UI/UX, WCAG AAA Focus-Visible, 44px Touch Targets & OTA Scroll-Snap === */
+.vist-partner-subfilters,
+.vist-partner-tabs {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.vist-partner-subfilters::-webkit-scrollbar,
+.vist-partner-tabs::-webkit-scrollbar {
+  display: none;
+}
+.vist-partner-subfilters .chip,
+.vist-partner-tabs .chip {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.vist-partner-rail {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.vist-partner-rail .vist-partner-card {
+  scroll-snap-align: start;
+}
+.vist-partner-subfilters .chip:focus-visible,
+.vist-partner-tabs .chip:focus-visible,
+.vist-partner-cta:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid #0B4635;
+  outline-offset: 2px;
+}
+[data-theme="dark"] .vist-partner-subfilters .chip:focus-visible,
+[data-theme="dark"] .vist-partner-tabs .chip:focus-visible,
+[data-theme="dark"] .vist-partner-cta:focus-visible,
+[data-theme="dark"] .btn:focus-visible {
+  outline-color: #34D399;
+}
