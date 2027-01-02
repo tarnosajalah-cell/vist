@@ -1,9 +1,9 @@
-const CACHE_NAME = 'vist-cache-v10-100-2';
+const CACHE_NAME = 'vist-cache-v10-101-1';
 const SHELL_ASSETS = [
   '/assets/style.css?v=126',
   '/assets/urban-sports.js?v=1',
   '/assets/laundry-hub.js?v=1',
-  '/assets/app.js?v=109',
+  '/assets/app.js?v=110',
   '/assets/vist-brand-3d.css?v=7',
   '/assets/icon.svg?v=4',
   '/assets/icon-192.png?v=4',

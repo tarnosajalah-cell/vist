@@ -1525,7 +1525,29 @@ start();
 }
 
 safeInit(initAdminGeminiAffiliate);
+
+function initPartnerCategoryFilter() {
+const bar = document.getElementById('partnerCatFilters');
+const rail = document.getElementById('affStageRail');
+if (!bar || !rail) return;
+const btns = Array.from(bar.querySelectorAll('[data-partner-cat]'));
+const cards = Array.from(rail.querySelectorAll('.vist-partner-card'));
+if (!btns.length || !cards.length) return;
+btns.forEach((btn) => {
+btn.addEventListener('click', () => {
+const chosen = btn.dataset.partnerCat || 'all';
+btns.forEach((b) => b.classList.toggle('active', b === btn));
+cards.forEach((card) => {
+const cCat = (card.dataset.affCat || '').toLowerCase();
+const show = (chosen === 'all' || cCat === chosen);
+card.style.display = show ? '' : 'none';
+});
+});
+});
+}
+
 safeInit(initAffiliateHarmonica);
+safeInit(initPartnerCategoryFilter);
 safeInit(initTheme);
 safeInit(initAntiInspect);
 safeInit(initHeroCarousel);

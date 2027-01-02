@@ -281,7 +281,7 @@ function active_affiliate_offers(PDO $pdo, int $limit = 12): array {
     ensure_affiliates_table($pdo);
     try {
         $stmt = $pdo->prepare('SELECT * FROM affiliate_offers WHERE is_active = 1 ORDER BY id DESC LIMIT ?');
-        $stmt->bindValue(1, max(1, min(24, $limit)), PDO::PARAM_INT);
+        $stmt->bindValue(1, max(1, min(48, $limit)), PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
     } catch (Throwable $e) {
@@ -2812,6 +2812,54 @@ function affiliate_resolve_geo_meta(array $ao): array {
     return ['scope' => 'national', 'city' => '', 'region' => 'national'];
 }
 
+function affiliate_balance_by_category(array $offers, int $maxItems = 24): array {
+    if (count($offers) <= 1) {
+        return $offers;
+    }
+    $priorityOrder = ['atraksi', 'wisata', 'pesawat', 'kereta', 'bus', 'sewa-mobil', 'hotel', 'belanja'];
+    $buckets = [];
+    foreach ($offers as $ao) {
+        $cat = affiliate_effective_category($ao);
+        if ($cat === 'wisata') {
+            $cat = 'atraksi';
+        }
+        if (!isset($buckets[$cat])) {
+            $buckets[$cat] = [];
+        }
+        $buckets[$cat][] = $ao;
+    }
+    $orderedKeys = [];
+    foreach ($priorityOrder as $pk) {
+        if (!empty($buckets[$pk])) {
+            $orderedKeys[] = $pk;
+        }
+    }
+    foreach (array_keys($buckets) as $k) {
+        if (!in_array($k, $orderedKeys, true)) {
+            $orderedKeys[] = $k;
+        }
+    }
+    $result = [];
+    $round = 0;
+    while (true) {
+        $addedInRound = false;
+        foreach ($orderedKeys as $k) {
+            if (isset($buckets[$k][$round])) {
+                $result[] = $buckets[$k][$round];
+                $addedInRound = true;
+                if ($maxItems > 0 && count($result) >= $maxItems) {
+                    return $result;
+                }
+            }
+        }
+        if (!$addedInRound) {
+            break;
+        }
+        $round++;
+    }
+    return $result;
+}
+
 function affiliate_filter_for_context(array $offers, string $activeCityName = '', bool $strictCityOnly = false, int $maxItems = 4): array {
     $cityNeedle = strtolower(trim($activeCityName));
     $activeRegion = '';
@@ -2890,7 +2938,8 @@ function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array
     $geoMeta = affiliate_resolve_geo_meta($ao);
     $cardClass = 'vist-partner-card is-fullbleed' . ($isFeatured ? ' is-featured' : '');
 
-    $html = '<article class="' . $cardClass . '" data-aff-scope="' . e($geoMeta['scope']) . '" data-aff-city="' . e($geoMeta['city']) . '" data-aff-region="' . e($geoMeta['region']) . '">';
+    $affCatAttr = ($aoEffCat === 'wisata') ? 'atraksi' : $aoEffCat;
+    $html = '<article class="' . $cardClass . '" data-aff-cat="' . e($affCatAttr) . '" data-aff-scope="' . e($geoMeta['scope']) . '" data-aff-city="' . e($geoMeta['city']) . '" data-aff-region="' . e($geoMeta['region']) . '">';
     $html .= '<a class="vist-partner-media" href="' . e($href) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($aoPartner) . '" tabindex="-1" aria-hidden="true">';
     $aoFallbackImg = affiliate_fallback_image_for_offer($ao);
     $aoGallery = affiliate_parse_gallery_images($ao);

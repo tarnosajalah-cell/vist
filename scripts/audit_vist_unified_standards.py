@@ -471,6 +471,19 @@ v1002_ok = (
 )
 check('UX & Interaction', 'Root-Level Mobile Anti-Overflow Guard (All Buttons Wrap Cleanly & Topbar Never Clips <= 540px)', v1002_ok, f"mobile_anti_overflow={v1002_ok}")
 
+
+aff_73 = (ROOT / 'app_core' / 'affiliates.php').read_text(encoding='utf-8', errors='ignore')
+idx_73 = (ROOT / 'public_html' / 'index.php').read_text(encoding='utf-8', errors='ignore')
+appjs_73 = (ROOT / 'public_html' / 'assets' / 'app.js').read_text(encoding='utf-8', errors='ignore')
+v101_ok = (
+    'function affiliate_balance_by_category(' in aff_73
+    and 'data-aff-cat="' in aff_73
+    and 'affiliate_balance_by_category($contextTravel, 24)' in idx_73
+    and 'id="partnerCatFilters"' in idx_73
+    and 'function initPartnerCategoryFilter()' in appjs_73
+)
+check('Editorial Commerce', 'Balanced Round-Robin Travel Affiliate Distribution (Flights, Trains, Hotels, Attractions, Bus & Car Rental + Category Sub-Filters)', v101_ok, f"balanced_affiliate_distribution={v101_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

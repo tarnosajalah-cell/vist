@@ -766,6 +766,6 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
 
-<script src="/assets/app.js?v=109" defer></script>
+<script src="/assets/app.js?v=110" defer></script>
 </body>
 </html>
