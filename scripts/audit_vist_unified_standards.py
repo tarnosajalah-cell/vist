@@ -409,6 +409,20 @@ awwwards_live_ok = (
 )
 check('UX & Interaction', 'Awwwards Jury Live-Site Audit Fixes (Zero Topbar Overflow, Zero Scramble Glitch, WCAG AAA Badges/Inputs, 3-Tier Button Hierarchy & Symmetric Trust Grid)', awwwards_live_ok, f"awwwards_live_fixes={awwwards_live_ok}")
 
+
+et_69 = (ROOT / 'app_core' / 'editorial_trends.php').read_text(encoding='utf-8', errors='ignore')
+b3d_69 = (ROOT / 'public_html' / 'assets' / 'vist-brand-3d.css').read_text(encoding='utf-8', errors='ignore')
+v98_ok = (
+    'function editorial_voice_blueprints(' in et_69
+    and 'function editorial_pick_voice_blueprint(' in et_69
+    and 'function editorial_recent_fingerprints(' in et_69
+    and 'function editorial_banned_ai_cliches(' in et_69
+    and 'artikel_terbaru_yang_harus_dibedakan' in et_69
+    and 'VIST v10.98.0 Tiket.com-Inspired' in b3d_69
+    and '-webkit-line-clamp: 2' in b3d_69
+)
+check('Editorial Commerce', 'Tiket.com Consistent Visual Hierarchy & Human-First 8-Voice Anti-Template Gemini Editorial Engine', v98_ok, f"tiket_hierarchy_and_human_gemini={v98_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

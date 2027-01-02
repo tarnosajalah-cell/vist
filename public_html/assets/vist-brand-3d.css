@@ -680,3 +680,144 @@ body {
   padding: 5px 11px !important;
   font-size: 0.75rem !important;
 }
+
+/* VIST v10.98.0 Tiket.com-Inspired Consistent Visual Hierarchy & Reading Rhythm */
+/* 1. Search-First Overlapping Hero Booking Dock */
+@media (min-width: 769px) {
+  .hero-wrap + .container .search-panel,
+  .hero-wrap .search-panel {
+    margin-top: -28px !important;
+    position: relative;
+    z-index: 12;
+    border: 2px solid #0B4635 !important;
+    box-shadow: 0 6px 0 #041F17, 0 22px 48px -14px rgba(4, 31, 23, 0.28) !important;
+  }
+}
+
+[data-theme="dark"] .search-panel {
+  border-color: #FFFFFF !important;
+  box-shadow: 0 6px 0 #02140F, 0 22px 48px -14px rgba(0, 0, 0, 0.58) !important;
+}
+
+/* 2. Consistent Section Header Alignment & Alternating Rhythm */
+.section {
+  padding-top: 30px;
+  padding-bottom: 34px;
+}
+
+.section-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px 18px !important;
+  margin-bottom: 18px !important;
+}
+
+.section-title {
+  font-size: clamp(1.25rem, 2.1vw, 1.52rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.2 !important;
+}
+
+.section-sub {
+  margin-top: 4px !important;
+  font-size: 0.86rem !important;
+  line-height: 1.48 !important;
+}
+
+/* 3. Uniform Tiket.com Product & Editorial Card Anatomy (Zero Jagged Heights) */
+.card,
+.guide-card {
+  border-radius: 18px !important;
+  border: 1.5px solid var(--line-strong) !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-body {
+  padding: 16px !important;
+  gap: 8px !important;
+}
+
+.card-loc,
+.guide-meta {
+  font-size: 0.73rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase;
+  color: #0B4635 !important;
+}
+
+[data-theme="dark"] .card-loc,
+[data-theme="dark"] .guide-meta {
+  color: #C8E2D9 !important;
+}
+
+.card-title,
+.guide-card h3 {
+  font-size: 0.99rem !important;
+  font-weight: 800 !important;
+  line-height: 1.32 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.guide-card p {
+  font-size: 0.84rem !important;
+  line-height: 1.52 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-foot,
+.guide-foot {
+  margin-top: auto !important;
+  padding-top: 12px !important;
+  border-top: 1.5px solid var(--line) !important;
+}
+
+.price {
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  color: #0B4635 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .price {
+  color: #FFFFFF !important;
+}
+
+/* 4. Magazine-Grade Article Reading Hierarchy */
+.article-prose,
+.editorial-body {
+  max-width: 72ch;
+  font-size: 1.02rem;
+  line-height: 1.76;
+}
+
+.article-prose h2,
+.editorial-body h2 {
+  margin-top: 1.85em;
+  margin-bottom: 0.6em;
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.article-prose blockquote,
+.editorial-body blockquote {
+  margin: 1.4em 0;
+  padding: 14px 18px;
+  border-left: 4px solid #0B4635;
+  background: var(--surface-alt);
+  border-radius: 0 14px 14px 0;
+  font-weight: 600;
+  color: var(--ink);
+}

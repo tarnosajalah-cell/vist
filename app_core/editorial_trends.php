@@ -281,26 +281,151 @@ function editorial_today_wib(): string {
 function editorial_pro_tiers(): array {
     return [
         'regular' => [
-            'min_chars' => 3000,
-            'target_min' => 5000,
-            'target_max' => 7000,
-            'sections' => '5 sampai 6 bagian esai mendalam dengan subjudul (awalan ## ), masing-masing 2 sampai 3 paragraf utuh',
-            'max_tokens' => 12288,
+            'min_chars' => 2400,
+            'target_min' => 2800,
+            'target_max' => 4500,
+            'sections' => '3 sampai 4 subbagian yang mengalir alami (awalan ## ), tiap bagian 2 paragraf padat tanpa bertele-tele',
+            'max_tokens' => 8192,
         ],
         'premium' => [
-            'min_chars' => 3000,
-            'target_min' => 8000,
-            'target_max' => 12000,
-            'sections' => '7 sampai 8 bagian jurnalisme mendalam dengan subjudul (awalan ## ), masing-masing 2 sampai 4 paragraf utuh',
-            'max_tokens' => 16384,
+            'min_chars' => 2600,
+            'target_min' => 4200,
+            'target_max' => 6500,
+            'sections' => '4 sampai 5 subbagian tajam (awalan ## ), tiap bagian 2 sampai 3 paragraf konkret dan hidup',
+            'max_tokens' => 10240,
         ],
         'comprehensive' => [
             'min_chars' => 3000,
-            'target_min' => 12000,
-            'target_max' => 15000,
-            'sections' => '8 sampai 10 bagian esai dan panduan komprehensif dengan subjudul (awalan ## ), masing-masing 3 sampai 4 paragraf utuh',
-            'max_tokens' => 16384,
+            'target_min' => 5800,
+            'target_max' => 8800,
+            'sections' => '5 sampai 6 subbagian panduan komprehensif (awalan ## ), lengkap dengan skenario nyata dan perbandingan jujur',
+            'max_tokens' => 12288,
         ],
+    ];
+}
+
+function editorial_voice_blueprints(): array {
+    return [
+        'catatan_lapangan' => [
+            'label' => 'Catatan Lapangan Pelancong',
+            'persona' => 'Kamu penulis perjalanan Indonesia yang baru pulang dari lapangan. Menulis lugas, hangat, memakai detail indrawi nyata (suasana pagi, aroma kopi, bunyi kendaraan, obrolan singkat) tanpa bahasa puitis yang dibuat-buat.',
+            'opening_rule' => 'Buka langsung dengan momen spesifik atau pertanyaan tajam yang akrab dengan pengalaman pembaca, bukan definisi umum.',
+            'structure_hint' => 'Alur cerita kronologis ringan + catatan praktis yang sering terlewat pelancong.',
+            'temperature' => 0.86,
+            'categories' => ['wisata', 'kuliner', 'rental'],
+        ],
+        'obrolan_warga' => [
+            'label' => 'Sudut Pandang Warga Lokal',
+            'persona' => 'Kamu teman lokal yang jujur dan tidak suka melebih-lebihkan. Bicara santai namun tetap berbahasa Indonesia baku yang luwes (EYD V), berani menyebut mana yang terlalu ramai dan mana alternatif yang lebih nyaman.',
+            'opening_rule' => 'Buka dengan fakta lapangan atau anggapan umum yang keliru soal tempat atau layanan tersebut.',
+            'structure_hint' => 'Bandingkan ekspektasi vs realita di lapangan, beri patokan jam kunjung/pilihan terbaik.',
+            'temperature' => 0.88,
+            'categories' => ['wisata', 'hunian', 'kuliner', 'tips'],
+        ],
+        'bedah_anggaran' => [
+            'label' => 'Hitungan Riil & Keputusan Cerdas',
+            'persona' => 'Kamu analis gaya hidup dan perjalanan yang praktis dan hemat. Fokus pada nilai uang, perbandingan biaya harian/bulanan, dan trik menghindari pengeluaran bocor tanpa terkesan pelit.',
+            'opening_rule' => 'Buka dengan dilema biaya nyata yang dihadapi pelancong, perantau, atau keluarga Indonesia.',
+            'structure_hint' => 'Urai pos pengeluaran utama, skenario hemat vs nyaman, dan kapan layak bayar lebih.',
+            'temperature' => 0.78,
+            'categories' => ['hunian', 'rental', 'laundry', 'tips'],
+        ],
+        'komparasi_jujur' => [
+            'label' => 'Adu Pilihan Jujur (A vs B)',
+            'persona' => 'Kamu pengulas produk dan layanan yang objektif dan to-the-point. Membantu pembaca memilih antara dua opsi populer (misalnya homestay vs hotel, kos bulanan vs apartemen, sewa motor vs mobil).',
+            'opening_rule' => 'Buka langsung dengan perbandingan dua kebiasaan atau dua pilihan yang sering bikin pembaca ragu.',
+            'structure_hint' => 'Bahas kelebihan, kekurangan, dan profil orang yang cocok untuk masing-masing opsi.',
+            'temperature' => 0.80,
+            'categories' => ['hunian', 'rental', 'olahraga', 'laundry'],
+        ],
+        'panduan_kilat' => [
+            'label' => 'Rencana Akhir Pekan Teruji',
+            'persona' => 'Kamu perencana liburan akhir pekan yang rapi dan realistis soal macet, cuaca, dan tenaga. Menulis seperti teman yang membagikan rute andalan yang benar-benar enak dijalani.',
+            'opening_rule' => 'Buka dengan gambaran waktu singkat (misalnya 48 jam atau akhir pekan) dan apa yang paling layak dikejar.',
+            'structure_hint' => 'Susun berdasarkan ritme pagi-siang-sore atau urutan keputusan paling masuk akal.',
+            'temperature' => 0.82,
+            'categories' => ['wisata', 'olahraga', 'kuliner', 'tips'],
+        ],
+        'perspektif_pemilik' => [
+            'label' => 'Cerita Dapur & Pelaku Lokal',
+            'persona' => 'Kamu pewawancara dan penulis human-interest yang menangkap sisi manusia di balik homestay, warung oleh-oleh, lapangan olahraga, atau usaha laundry lokal.',
+            'opening_rule' => 'Buka dengan detail kebiasaan kerja atau perhatian kecil pelaku usaha lokal yang jarang disadari tamu.',
+            'structure_hint' => 'Tunjukkan bagaimana standar layanan lokal bekerja dan cara pengunjung mendapatkan pengalaman terbaik.',
+            'temperature' => 0.85,
+            'categories' => ['hunian', 'kuliner', 'laundry', 'olahraga'],
+        ],
+        'kronik_ringan' => [
+            'label' => 'Cerita Tempat & Kebiasaan',
+            'persona' => 'Kamu pencerita budaya populer Indonesia yang cerdas, ringan, dan tidak menggurui. Mengaitkan sejarah kecil atau kebiasaan warga dengan tren perjalanan masa kini.',
+            'opening_rule' => 'Buka dengan satu fakta budaya, nama tempat, atau kebiasaan lokal yang memicu rasa ingin tahu.',
+            'structure_hint' => 'Hubungkan latar belakang lokal dengan pengalaman yang bisa dicoba pembaca hari ini.',
+            'temperature' => 0.89,
+            'categories' => ['wisata', 'kuliner'],
+        ],
+        'kolom_observasi' => [
+            'label' => 'Kolom Observasi Urban',
+            'persona' => 'Kamu kolumnis gaya hidup urban Indonesia yang jeli, agak jenaka, dan tajam. Memakai kalimat pendek berselang kalimat panjang agar ritme baca tidak monoton.',
+            'opening_rule' => 'Buka dengan pengamatan kecil sehari-hari di kota besar atau tempat wisata yang langsung membuat pembaca mengangguk.',
+            'structure_hint' => 'Kupas perubahan kebiasaan warga, lalu tutup dengan saran ringan yang langsung bisa dipraktikkan.',
+            'temperature' => 0.90,
+            'categories' => ['olahraga', 'hunian', 'tips', 'laundry'],
+        ],
+    ];
+}
+
+function editorial_pick_voice_blueprint(array $picked, array $recentFingerprints): array {
+    $voices = editorial_voice_blueprints();
+    $cat = strtolower(trim((string)($picked['preferred_category'] ?? '')));
+    $kw = (string)($picked['keyword'] ?? '');
+    $seed = crc32($kw . '|' . count($recentFingerprints) . '|' . date('Y-m-d-H'));
+
+    $recentCount = count($recentFingerprints);
+    $matched = [];
+    foreach ($voices as $k => $v) {
+        if ($cat !== '' && in_array($cat, $v['categories'], true)) {
+            $matched[$k] = $v;
+        }
+    }
+    $pool = count($matched) >= 2 ? $matched : $voices;
+    $keys = array_keys($pool);
+    $idx = abs($seed + $recentCount * 3) % count($keys);
+    $chosenKey = $keys[$idx];
+    $chosen = $pool[$chosenKey];
+    $chosen['key'] = $chosenKey;
+    return $chosen;
+}
+
+function editorial_recent_fingerprints(PDO $pdo, int $limit = 8): array {
+    try {
+        $stmt = $pdo->prepare('SELECT title_id, category_tag, LEFT(body_id, 160) AS lead_snippet FROM editorial_articles ORDER BY id DESC LIMIT ?');
+        $stmt->bindValue(1, max(1, min(15, $limit)), PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = $stmt->fetchAll();
+        return is_array($rows) ? $rows : [];
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+function editorial_banned_ai_cliches(): array {
+    return [
+        'dalam era digital',
+        'di era digital',
+        'di era modern',
+        'di tengah hiruk-pikuk',
+        'di tengah hiruk pikuk',
+        'tidak dapat dipungkiri',
+        'tak dapat dipungkiri',
+        'bukan sekadar',
+        'lebih dari sekadar',
+        'tak heran jika',
+        'tidak heran jika',
+        'pada akhirnya,',
+        'sebagai kesimpulan',
+        'kesimpulannya,',
+        'menawarkan pengalaman tak terlupakan',
+        'permata tersembunyi',
+        'sebagai ai',
     ];
 }
 
@@ -336,6 +461,9 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
     $newsSource = (string)(($picked['news_source'] ?? '') ?: 'Google Trends Indonesia');
     $preferredCat = trim((string)($picked['preferred_category'] ?? ''));
 
+    $recent = editorial_recent_fingerprints($pdo, 8);
+    $voice = editorial_pick_voice_blueprint($picked, $recent);
+
     $tierKey = editorial_pick_tier_for_trend($picked, $tierOverride);
     $tiers = editorial_pro_tiers();
     $spec = $tiers[$tierKey];
@@ -344,20 +472,32 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
     $targetMax = (int)$spec['target_max'];
     $sectionsRule = (string)$spec['sections'];
     $maxTokens = (int)$spec['max_tokens'];
+    $bannedList = implode('", "', editorial_banned_ai_cliches());
 
-    $sysPrompt = "Kamu adalah jurnalis fitur dan editor senior esai panjang bergaya Medium untuk situs VIST (vist.my.id - direktori wisata, hunian, kos, apartemen, homestay, penginapan, oleh-oleh, rental kendaraan, olahraga urban, dan laundry di Indonesia).\n"
-        . "STANDAR PRODUKSI EDITORIAL PRO MEDIUM VIST INDONESIA (WAJIB DIPATUHI):\n"
-        . "1. Standar minimum mutlak body_id: minimal {$minFloor} karakter. Untuk edisi kelas '{$tierKey}' ini, target panjang ideal body_id adalah {$targetMin} sampai {$targetMax} karakter (maksimal 15.000 karakter) agar seimbang antara kedalaman informasi, keterbacaan, dan kualitas SEO.\n"
-        . "2. DILARANG menulis gaya daftar 'tips dan trik' singkat atau permukaan. Tulis sebagai ESAI PANJANG BERGAYA MEDIUM: buka dengan adegan atau observasi nyata kehidupan masyarakat Indonesia, bedah konteks sosial-ekonomi dan kebiasaan di lapangan, bandingkan pilihan keputusan beserta konsekuensinya, sajikan studi skenario konkret, dan tutup dengan refleksi matang.\n"
-        . "3. Susun isi artikel menjadi {$sectionsRule}. Gunakan awalan '## ' untuk setiap subjudul bagian, dan sisipkan 1 sampai 2 kutipan refleksi editorial tajam berawalan '> ' di tengah artikel, semua dipisahkan baris kosong (\\n\\n).\n"
-        . "4. DILARANG KERAS memakai klise AI seperti 'Dalam era digital saat ini', 'Tidak dapat dipungkiri', 'Kesimpulannya', 'Sebagai AI', atau pengulangan kalimat basa-basi sekadar memperpanjang tulisan.\n"
-        . "5. DILARANG KERAS memakai tanda em-dash (—). Gunakan koma, titik, atau tanda hubung biasa (-) saja.\n"
-        . "6. Hubungkan topik Google Trends Indonesia hari ini secara alami dan cerdas dengan dunia wisata, hunian, kuliner/oleh-oleh, rental, olahraga urban, atau layanan harian di Indonesia tanpa mengarang angka statistik atau berita palsu.\n"
-        . "7. Sertakan juga versi Bahasa Inggris (body_en) yang terstruktur rapi dengan subjudul '## ' dan kutipan '> '.\n"
-        . "8. KEPEKAAN KALENDER & MOMEN INDONESIA (WAJIB): Baca blok KALENDER_DAN_MOMEN_INDONESIA dengan cermat. Jika hari ini bertepatan dengan momen besar nasional (seperti Tahun Baru, Nataru, Imlek, Ramadan/Mudik Lebaran, Libur Sekolah/Maba, atau HUT RI), jadikan suasana, tanggal, dan kebutuhan nyata pembaca pada momen tersebut sebagai benang merah utama esai.\n"
-        . 'Balas HANYA JSON murni valid dengan kunci: {"title_id":"judul esai tajam bergaya Medium","title_en":"Medium-style editorial title","excerpt_id":"1-2 kalimat ringkas maks 190 karakter","excerpt_en":"1-2 concise sentences max 190 chars","body_id":"esai panjang terstruktur dengan ## Subjudul dan > Kutipan dipisah \\n\\n","body_en":"structured English editorial version with ## Headings and > Pull quote separated by \\n\\n","category_tag":"wisata|hunian|kuliner|rental|olahraga|laundry|tips","read_minutes":7}';
+    $sysPrompt = "PERAN & GAYA PENULISAN KHUSUS ARTIKEL INI ({$voice['label']}):\n"
+        . $voice['persona'] . "\n\n"
+        . "ATURAN WAJIB ANTI-TEMPLATE AI VIST INDONESIA (vist.my.id):\n"
+        . "1. DIFERENSIASI MUTLAK: Setiap artikel VIST harus terasa ditulis manusia yang berbeda dengan sudut pandang unik. Ikuti aturan pembuka khusus ini: {$voice['opening_rule']} Dan ikuti alur ini: {$voice['structure_hint']}\n"
+        . "2. PANJANG NATURAL & PADAT: Target body_id adalah {$targetMin} sampai {$targetMax} karakter (minimal {$minFloor} karakter). DILARANG memanjangkan tulisan dengan basa-basi abstrak, pengulangan poin, atau kalimat berputar-putar. Setiap paragraf harus membawa informasi, contoh tempat/situasi, atau wawasan baru.\n"
+        . "3. RITME BAHASA MANUSIA (EYD V): Campur kalimat pendek (6-12 kata) dan kalimat sedang secara alami. Gunakan kosakata Indonesia sehari-hari yang hidup dan wajar, bukan terjemahan kaku dari bahasa Inggris. Susun menjadi {$sectionsRule}. Kutipan '> ' bersifat OPSIONAL (gunakan maksimal 1 kali hanya jika benar-benar kuat).\n"
+        . "4. DAFTAR FRASA KLISE AI YANG DILARANG KERAS: \"{$bannedList}\". Jangan pernah membuka artikel dengan kalimat umum seperti 'Indonesia memiliki...', 'Di tengah...', atau menutup dengan 'Dengan demikian...' / 'Kesimpulannya...'.\n"
+        . "5. DILARANG memakai tanda em-dash (—). Gunakan koma, titik, atau tanda hubung biasa (-).\n"
+        . "6. CEK ARTIKEL TERBARU: Baca daftar ARTIKEL_TERBARU_YANG_HARUS_DIBEDAKAN pada pesan pengguna. DILARANG memakai pola judul, kalimat pembuka, metafora, atau sudut pandang yang mirip dengan artikel-artikel sebelumnya.\n"
+        . "7. KEJUJURAN FAKTA: Jangan mengarang statistik, persentase, atau nama berita palsu. Hubungkan topik tren dengan kebutuhan nyata pembaca Indonesia di bidang wisata, hunian, kuliner/oleh-oleh, rental, olahraga urban, atau laundry.\n"
+        . "8. Sertakan versi Bahasa Inggris (body_en) yang sama natural dan manusiawinya, bukan terjemahan literal kaku.\n"
+        . 'Balas HANYA JSON murni valid dengan kunci: {"title_id":"judul alami tajam maks 95 karakter","title_en":"natural sharp English title","excerpt_id":"1-2 kalimat ringkas maks 180 karakter","excerpt_en":"1-2 concise sentences max 180 chars","body_id":"isi artikel terstruktur dengan ## Subjudul dipisah \\n\\n","body_en":"natural English article with ## Headings separated by \\n\\n","category_tag":"wisata|hunian|kuliner|rental|olahraga|laundry|tips","read_minutes":5}';
 
-    $userData = "DATA_GOOGLE_TRENDS_DAN_KALENDER_INDONESIA ({$todayLabel} WIB):\n" . json_encode([
+    $recentSummary = [];
+    foreach ($recent as $r) {
+        $recentSummary[] = [
+            'title' => (string)($r['title_id'] ?? ''),
+            'category' => (string)($r['category_tag'] ?? ''),
+            'opening' => trim(preg_replace('/\s+/', ' ', (string)($r['lead_snippet'] ?? '')) ?? ''),
+        ];
+    }
+
+    $userData = "DATA_TREN_DAN_KONTROL_DIFERENSIASI ({$todayLabel} WIB):\n" . json_encode([
+        'gaya_terpilih' => $voice['label'],
         'kalender_dan_momen_indonesia' => [
             'tanggal_wib' => $todayIso,
             'label_momen' => (string)($activeMoment['moment_label_id'] ?? ''),
@@ -373,22 +513,36 @@ function editorial_generate_single_trend_article(PDO $pdo, string $apiKey, strin
         'related_headline' => $newsTitle,
         'source' => $newsSource,
         'preferred_category' => $preferredCat !== '' ? $preferredCat : 'auto',
+        'artikel_terbaru_yang_harus_dibedakan' => $recentSummary,
     ], JSON_UNESCAPED_UNICODE);
 
     $payload = [
         'systemInstruction' => ['parts' => [['text' => $sysPrompt]]],
         'contents' => [['role' => 'user', 'parts' => [['text' => $userData]]]],
         'generationConfig' => [
-            'temperature' => 0.65,
+            'temperature' => (float)$voice['temperature'],
+            'topP' => 0.92,
             'maxOutputTokens' => $maxTokens,
             'responseMimeType' => 'application/json',
         ],
     ];
 
-    $validator = static fn ($obj): bool => is_array($obj)
-        && !empty($obj['title_id']) && is_string($obj['title_id'])
-        && !empty($obj['body_id']) && is_string($obj['body_id'])
-        && editorial_strlen(trim((string)$obj['body_id'])) >= $minFloor;
+    $validator = static function ($obj) use ($minFloor): bool {
+        if (!is_array($obj) || empty($obj['title_id']) || !is_string($obj['title_id']) || empty($obj['body_id']) || !is_string($obj['body_id'])) {
+            return false;
+        }
+        $body = trim((string)$obj['body_id']);
+        if (editorial_strlen($body) < $minFloor) {
+            return false;
+        }
+        $headLow = strtolower(substr($body, 0, 220));
+        foreach (['dalam era digital', 'di era digital', 'tidak dapat dipungkiri', 'di tengah hiruk-pikuk', 'di tengah hiruk pikuk'] as $ban) {
+            if (str_contains($headLow, $ban)) {
+                return false;
+            }
+        }
+        return true;
+    };
 
     $res = call_gemini_free_cascade($apiKey, $preferredModel, $payload, microtime(true) + 55.0, 35, $validator);
     if (empty($res['ok']) || !is_array($res['parsed'])) {
