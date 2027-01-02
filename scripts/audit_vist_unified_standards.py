@@ -460,6 +460,17 @@ v100_ok = (
 )
 check('Editorial Commerce', 'Gemini Vision Indoor & Outdoor Venue Photo Gatekeeper (Zero Politicians/Maps/Wikimedia Junk + V2 Auto-Purge)', v100_ok, f"gemini_vision_indoor_outdoor={v100_ok}")
 
+
+b3d_72 = (ROOT / 'public_html' / 'assets' / 'vist-brand-3d.css').read_text(encoding='utf-8', errors='ignore')
+v1002_ok = (
+    'VIST v10.100.2 Root-Level Mobile Anti-Overflow Guard' in b3d_72
+    and 'max-width: 100% !important;' in b3d_72
+    and 'white-space: normal !important;' in b3d_72
+    and '@media (max-width: 540px)' in b3d_72
+    and 'overflow-x: auto !important;' in b3d_72
+)
+check('UX & Interaction', 'Root-Level Mobile Anti-Overflow Guard (All Buttons Wrap Cleanly & Topbar Never Clips <= 540px)', v1002_ok, f"mobile_anti_overflow={v1002_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

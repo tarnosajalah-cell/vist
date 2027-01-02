@@ -980,3 +980,66 @@ body {
     transition: none !important;
   }
 }
+
+/* VIST v10.100.2 Root-Level Mobile Anti-Overflow Guard (All Viewports <= 540px) */
+.btn,
+button.btn,
+a.btn {
+  max-width: 100% !important;
+  white-space: normal !important;
+  text-align: center !important;
+  line-height: 1.28 !important;
+  overflow-wrap: break-word !important;
+  box-sizing: border-box !important;
+}
+
+.panel,
+.panel form {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.topbar .btn,
+.topbar button.btn,
+.topbar a.btn {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 540px) {
+  .topbar .nav-inner,
+  .topbar-inner {
+    gap: 6px !important;
+    padding-inline: 10px !important;
+  }
+  .topbar .nav-actions,
+  .topbar .actions {
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .topbar .nav-actions::-webkit-scrollbar,
+  .topbar .actions::-webkit-scrollbar {
+    display: none;
+  }
+  .topbar .btn,
+  .topbar .btn-sm {
+    min-height: 32px !important;
+    padding: 4px 9px !important;
+    font-size: 0.74rem !important;
+  }
+  .topbar .btn-icon,
+  .topbar .vist-style-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    flex: 0 0 32px !important;
+  }
+  .brand-text,
+  .brand strong {
+    font-size: 0.94rem !important;
+  }
+}

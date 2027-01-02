@@ -2984,7 +2984,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             <input type="hidden" name="act" value="upgrade_all_affiliate_photos">
             <input type="hidden" name="target_id" value="all">
             <input type="hidden" name="sig" value="<?= e(sign_action('upgrade_all_affiliate_photos', 'all')) ?>">
-            <button type="submit" class="btn btn-primary btn-sm">Ganti Semua Foto Online: Indoor & Outdoor (Gemini Vision)</button>
+            <button type="submit" class="btn btn-primary btn-sm">Perbarui Foto Indoor & Outdoor (Gemini)</button>
           </form>
         </div>
         <div class="table-wrap">
