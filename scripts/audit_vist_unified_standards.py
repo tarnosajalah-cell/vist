@@ -635,6 +635,23 @@ v107_2_ok = (
 )
 check('UX & Interaction', 'Global Auto-Clear After Successful Submit Across All Forms (Server-Side POST Reset + Global Client-Side Sweep & bfcache Guard)', v107_2_ok, f"global_form_autoclear={v107_2_ok}")
 
+
+ocf_php_84 = (CORE / 'owner_cloudflare_analytics.php').read_text(encoding='utf-8')
+adm_php_84 = (PUB / 'admin.php').read_text(encoding='utf-8')
+v108_ok = (
+    (PUB / 'assets/vist-owner-telemetry.css').exists()
+    and 'function vist_admin_cf_telemetry(' in ocf_php_84
+    and 'function vist_render_cf_sparkline_svg(' in ocf_php_84
+    and 'cfTelemetryFilterForm' in adm_php_84
+    and 'cf-spark-deck' in adm_php_84
+    and 'Total requests' in ocf_php_84
+    and 'Total data transfer' in ocf_php_84
+    and 'Total visits' in ocf_php_84
+    and 'Cache hit rate' in ocf_php_84
+    and '5xx error rate' in ocf_php_84
+)
+check('UX & Interaction', 'Cloudflare-Style Mobile Sparkline Telemetry Deck in Owner APK Dashboard (Requests, Data Transfer, Visits, Cache Hit Rate & 5xx Error Rate with Live Filter & WIB Range)', v108_ok, f"owner_cf_sparkline_deck={v108_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")
