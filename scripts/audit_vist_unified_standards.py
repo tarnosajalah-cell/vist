@@ -369,7 +369,7 @@ seo_66 = (ROOT / 'app_core' / 'seo.php').read_text(encoding='utf-8', errors='ign
 man_66 = (ROOT / 'public_html' / 'manifest.php').read_text(encoding='utf-8', errors='ignore')
 brand_3d_ok = (
     '#0B4635' in b3d_66
-    and '--v3d-primary-edge: #062C22' in b3d_66
+    and '--v3d-primary-edge: #041F17' in b3d_66
     and 'min-height: 44px' in b3d_66
     and 'translateY(3px)' in b3d_66
     and '#0B4635' in ico_66

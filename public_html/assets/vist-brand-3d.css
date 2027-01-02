@@ -1,61 +1,74 @@
-/* VIST Total Brand Identity (Negative Space Emerald #0B4635) + Balanced-Ratio 3D Tactile Button System (v10.96.0) */
+/* VIST Total Brand Identity: Bold Solid Emerald (#0B4635) & Pure Crisp White (#FFFFFF) + Balanced-Ratio 3D Tactile Buttons (v10.96.2) */
 :root {
   --accent: #0B4635;
-  --accent-hover: #0F5D47;
-  --accent-soft: rgba(11, 70, 53, 0.11);
+  --accent-hover: #062C22;
+  --accent-soft: #E6F2EE;
   --v3d-primary: #0B4635;
-  --v3d-primary-hover: #0F5D47;
-  --v3d-primary-edge: #062C22;
+  --v3d-primary-hover: #08382A;
+  --v3d-primary-edge: #041F17;
+  --v3d-white: #FFFFFF;
   --v3d-surface: #FFFFFF;
-  --v3d-surface-hover: #F5FAF8;
-  --v3d-surface-edge: #C6D8D2;
-  --v3d-surface-border: #B4CBC4;
-  --v3d-wa: #059669;
-  --v3d-wa-hover: #047857;
-  --v3d-wa-edge: #045C42;
-  --v3d-danger: #DC2626;
-  --v3d-danger-edge: #991B1B;
-  --v3d-shadow-soft: rgba(6, 44, 34, 0.16);
-  --v3d-shadow-strong: rgba(6, 44, 34, 0.34);
-  --v3d-top-glint: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --v3d-light-glint: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --v3d-surface-hover: #F0F7F4;
+  --v3d-surface-border: #0B4635;
+  --v3d-surface-edge: #0B4635;
+  --v3d-wa: #0B4635;
+  --v3d-wa-hover: #08382A;
+  --v3d-wa-edge: #041F17;
+  --v3d-shadow-soft: rgba(4, 31, 23, 0.22);
+  --v3d-shadow-strong: rgba(4, 31, 23, 0.36);
 }
 
 [data-theme="dark"] {
-  --accent: #10B981;
-  --accent-hover: #34D399;
-  --accent-soft: rgba(16, 185, 129, 0.16);
-  --v3d-primary: #0E7A5E;
-  --v3d-primary-hover: #109472;
-  --v3d-primary-edge: #053D2E;
-  --v3d-surface: #122622;
-  --v3d-surface-hover: #18322D;
-  --v3d-surface-edge: #040F0D;
-  --v3d-surface-border: rgba(209, 250, 229, 0.18);
-  --v3d-wa: #059669;
-  --v3d-wa-hover: #10B981;
-  --v3d-wa-edge: #034935;
-  --v3d-shadow-soft: rgba(0, 0, 0, 0.42);
-  --v3d-shadow-strong: rgba(0, 0, 0, 0.58);
-  --v3d-top-glint: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --v3d-light-glint: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --accent: #FFFFFF;
+  --accent-hover: #E6F2EE;
+  --accent-soft: #0B4635;
+  --v3d-primary: #0B4635;
+  --v3d-primary-hover: #0F5D47;
+  --v3d-primary-edge: #FFFFFF;
+  --v3d-white: #FFFFFF;
+  --v3d-surface: #062C22;
+  --v3d-surface-hover: #0B4635;
+  --v3d-surface-border: #FFFFFF;
+  --v3d-surface-edge: #02140F;
+  --v3d-wa: #0B4635;
+  --v3d-wa-hover: #0F5D47;
+  --v3d-wa-edge: #02140F;
+  --v3d-shadow-soft: rgba(0, 0, 0, 0.55);
+  --v3d-shadow-strong: rgba(0, 0, 0, 0.68);
 }
 
-/* Negative Space Emerald Brand Mark */
+/* Bold Negative Space Emerald & White Brand Mark */
 .brand-dot {
   width: 28px !important;
   height: 28px !important;
   border-radius: 8px !important;
   background: #0B4635 url('/assets/icon.svg?v=4') center / cover no-repeat !important;
-  box-shadow: 0 2px 0 var(--v3d-primary-edge), 0 4px 10px -2px var(--v3d-shadow-strong) !important;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 2px 0 #041F17, 0 4px 10px -2px var(--v3d-shadow-strong) !important;
   flex-shrink: 0;
 }
 
 .scroll-progress {
-  background: linear-gradient(90deg, #0B4635 0%, #0F766E 55%, #10B981 100%) !important;
+  background: #0B4635 !important;
 }
 
-/* Balanced-Ratio 3D Tactile Standard Buttons */
+[data-theme="dark"] .scroll-progress {
+  background: #FFFFFF !important;
+}
+
+.badge-count,
+.pill-accent {
+  background: #0B4635 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .badge-count,
+[data-theme="dark"] .pill-accent {
+  background: #FFFFFF !important;
+  color: #0B4635 !important;
+}
+
+/* Bold Solid White + Deep Emerald 3D Standard Buttons */
 .btn,
 button.btn,
 a.btn {
@@ -66,27 +79,34 @@ a.btn {
   min-height: 44px;
   padding: 10px 20px;
   border-radius: 14px !important;
-  border: 1.5px solid var(--v3d-surface-border) !important;
+  border: 2px solid var(--v3d-surface-border) !important;
   background: var(--v3d-surface) !important;
-  color: var(--ink) !important;
+  color: #0B4635 !important;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
-  box-shadow: 0 4px 0 var(--v3d-surface-edge), 0 8px 18px -6px var(--v3d-shadow-soft), var(--v3d-light-glint) !important;
+  box-shadow: 0 4px 0 var(--v3d-surface-edge), 0 8px 16px -6px var(--v3d-shadow-soft) !important;
   transform: translateY(0);
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.14s cubic-bezier(0.22, 1, 0.36, 1),
               background-color 0.14s ease,
+              color 0.14s ease,
               border-color 0.14s ease !important;
+}
+
+[data-theme="dark"] .btn,
+[data-theme="dark"] button.btn,
+[data-theme="dark"] a.btn {
+  color: #FFFFFF !important;
 }
 
 .btn:hover,
 button.btn:hover,
 a.btn:hover {
   background: var(--v3d-surface-hover) !important;
-  border-color: var(--accent) !important;
+  border-color: var(--v3d-surface-border) !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 5px 0 var(--v3d-surface-edge), 0 11px 22px -6px var(--v3d-shadow-soft), var(--v3d-light-glint) !important;
+  box-shadow: 0 5px 0 var(--v3d-surface-edge), 0 10px 20px -6px var(--v3d-shadow-soft) !important;
 }
 
 .btn:active,
@@ -96,73 +116,85 @@ a.btn:active {
   box-shadow: 0 1px 0 var(--v3d-surface-edge), 0 2px 6px -2px var(--v3d-shadow-soft) !important;
 }
 
-/* Primary Emerald 3D Tactile Buttons */
+/* Primary Solid Emerald + Pure White 3D Tactile Buttons */
 .btn-primary,
 button.btn-primary,
-a.btn-primary {
-  background: var(--v3d-primary) !important;
-  border-color: var(--v3d-primary-edge) !important;
+a.btn-primary,
+.btn-wa,
+a.btn-wa,
+button.btn-wa {
+  background: #0B4635 !important;
+  border: 2px solid #041F17 !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 0 var(--v3d-primary-edge), 0 10px 22px -6px var(--v3d-shadow-strong), var(--v3d-top-glint) !important;
+  box-shadow: 0 4px 0 #041F17, 0 10px 22px -6px var(--v3d-shadow-strong) !important;
+}
+
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] button.btn-primary,
+[data-theme="dark"] a.btn-primary,
+[data-theme="dark"] .btn-wa,
+[data-theme="dark"] a.btn-wa,
+[data-theme="dark"] button.btn-wa {
+  background: #FFFFFF !important;
+  border: 2px solid #0B4635 !important;
+  color: #0B4635 !important;
+  box-shadow: 0 4px 0 #0B4635, 0 10px 22px -6px var(--v3d-shadow-strong) !important;
 }
 
 .btn-primary:hover,
 button.btn-primary:hover,
-a.btn-primary:hover {
-  background: var(--v3d-primary-hover) !important;
-  border-color: var(--v3d-primary-edge) !important;
+a.btn-primary:hover,
+.btn-wa:hover,
+a.btn-wa:hover,
+button.btn-wa:hover {
+  background: #08382A !important;
+  border-color: #041F17 !important;
   color: #FFFFFF !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 5px 0 var(--v3d-primary-edge), 0 13px 26px -6px var(--v3d-shadow-strong), var(--v3d-top-glint) !important;
+  box-shadow: 0 5px 0 #041F17, 0 12px 24px -6px var(--v3d-shadow-strong) !important;
+}
+
+[data-theme="dark"] .btn-primary:hover,
+[data-theme="dark"] button.btn-primary:hover,
+[data-theme="dark"] a.btn-primary:hover,
+[data-theme="dark"] .btn-wa:hover,
+[data-theme="dark"] a.btn-wa:hover,
+[data-theme="dark"] button.btn-wa:hover {
+  background: #E6F2EE !important;
+  border-color: #0B4635 !important;
+  color: #0B4635 !important;
+  box-shadow: 0 5px 0 #0B4635, 0 12px 24px -6px var(--v3d-shadow-strong) !important;
 }
 
 .btn-primary:active,
 button.btn-primary:active,
-a.btn-primary:active {
-  transform: translateY(3px) !important;
-  box-shadow: 0 1px 0 var(--v3d-primary-edge), 0 3px 8px -2px var(--v3d-shadow-strong) !important;
-}
-
-/* WhatsApp 3D Tactile Buttons */
-.btn-wa,
-a.btn-wa,
-button.btn-wa {
-  background: var(--v3d-wa) !important;
-  border-color: var(--v3d-wa-edge) !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 4px 0 var(--v3d-wa-edge), 0 10px 22px -6px rgba(4, 92, 66, 0.36), var(--v3d-top-glint) !important;
-}
-
-.btn-wa:hover,
-a.btn-wa:hover,
-button.btn-wa:hover {
-  background: var(--v3d-wa-hover) !important;
-  border-color: var(--v3d-wa-edge) !important;
-  color: #FFFFFF !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 5px 0 var(--v3d-wa-edge), 0 13px 24px -6px rgba(4, 92, 66, 0.42), var(--v3d-top-glint) !important;
-}
-
+a.btn-primary:active,
 .btn-wa:active,
 a.btn-wa:active,
 button.btn-wa:active {
   transform: translateY(3px) !important;
-  box-shadow: 0 1px 0 var(--v3d-wa-edge), 0 2px 6px rgba(4, 92, 66, 0.25) !important;
+  box-shadow: 0 1px 0 #041F17 !important;
 }
 
-/* Surprise / Accent Soft 3D Button */
+[data-theme="dark"] .btn-primary:active,
+[data-theme="dark"] button.btn-primary:active,
+[data-theme="dark"] a.btn-primary:active {
+  box-shadow: 0 1px 0 #0B4635 !important;
+}
+
+/* Surprise / Highlight Button: Bold White & Emerald */
 .btn-surprise {
-  background: var(--accent-soft) !important;
-  border-color: rgba(11, 70, 53, 0.32) !important;
-  color: var(--accent) !important;
-  box-shadow: 0 3px 0 rgba(11, 70, 53, 0.24), var(--v3d-light-glint) !important;
+  background: #FFFFFF !important;
+  border: 2px solid #0B4635 !important;
+  color: #0B4635 !important;
+  box-shadow: 0 3px 0 #0B4635 !important;
 }
 
 .btn-surprise:hover {
-  background: var(--v3d-primary) !important;
-  border-color: var(--v3d-primary-edge) !important;
+  background: #0B4635 !important;
+  border-color: #041F17 !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 0 var(--v3d-primary-edge), 0 8px 18px -5px var(--v3d-shadow-strong) !important;
+  box-shadow: 0 4px 0 #041F17 !important;
 }
 
 /* Balanced Compact 3D Buttons (.btn-sm) */
@@ -173,14 +205,14 @@ a.btn-sm {
   padding: 6px 14px !important;
   border-radius: 11px !important;
   font-size: 0.79rem !important;
-  box-shadow: 0 3px 0 var(--v3d-surface-edge), 0 5px 12px -4px var(--v3d-shadow-soft), var(--v3d-light-glint) !important;
+  box-shadow: 0 3px 0 var(--v3d-surface-edge), 0 5px 12px -4px var(--v3d-shadow-soft) !important;
 }
 
 .btn.btn-sm:hover,
 button.btn-sm:hover,
 a.btn-sm:hover {
   transform: translateY(-1px) !important;
-  box-shadow: 0 4px 0 var(--v3d-surface-edge), 0 7px 14px -4px var(--v3d-shadow-soft), var(--v3d-light-glint) !important;
+  box-shadow: 0 4px 0 var(--v3d-surface-edge), 0 7px 14px -4px var(--v3d-shadow-soft) !important;
 }
 
 .btn.btn-sm:active,
@@ -193,20 +225,13 @@ a.btn-sm:active {
 .btn-primary.btn-sm,
 button.btn-primary.btn-sm,
 a.btn-primary.btn-sm {
-  box-shadow: 0 3px 0 var(--v3d-primary-edge), 0 6px 14px -4px var(--v3d-shadow-strong), var(--v3d-top-glint) !important;
+  box-shadow: 0 3px 0 #041F17, 0 6px 14px -4px var(--v3d-shadow-strong) !important;
 }
 
-.btn-primary.btn-sm:hover,
-button.btn-primary.btn-sm:hover,
-a.btn-primary.btn-sm:hover {
-  box-shadow: 0 4px 0 var(--v3d-primary-edge), 0 8px 16px -4px var(--v3d-shadow-strong), var(--v3d-top-glint) !important;
-}
-
-.btn-primary.btn-sm:active,
-button.btn-primary.btn-sm:active,
-a.btn-primary.btn-sm:active {
-  transform: translateY(2px) !important;
-  box-shadow: 0 1px 0 var(--v3d-primary-edge) !important;
+[data-theme="dark"] .btn-primary.btn-sm,
+[data-theme="dark"] button.btn-primary.btn-sm,
+[data-theme="dark"] a.btn-primary.btn-sm {
+  box-shadow: 0 3px 0 #0B4635, 0 6px 14px -4px var(--v3d-shadow-strong) !important;
 }
 
 /* 1:1 Balanced Icon & Floating 3D Buttons */
@@ -218,7 +243,7 @@ a.btn-icon {
   min-height: 38px !important;
   padding: 0 !important;
   border-radius: 12px !important;
-  box-shadow: 0 3px 0 var(--v3d-surface-edge), 0 5px 12px -4px var(--v3d-shadow-soft), var(--v3d-light-glint) !important;
+  box-shadow: 0 3px 0 var(--v3d-surface-edge), 0 5px 12px -4px var(--v3d-shadow-soft) !important;
 }
 
 .btn.btn-icon:active,
@@ -231,18 +256,31 @@ a.btn-icon:active {
 .tool-fab,
 .carousel-btn,
 .back-to-top {
-  box-shadow: 0 3px 0 rgba(6, 44, 34, 0.34), 0 8px 18px -4px rgba(6, 44, 34, 0.28) !important;
+  background: #FFFFFF !important;
+  color: #0B4635 !important;
+  border: 2px solid #0B4635 !important;
+  box-shadow: 0 3px 0 #0B4635, 0 8px 18px -4px var(--v3d-shadow-strong) !important;
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease !important;
+}
+
+.tool-fab.active,
+.tool-fab:hover,
+.carousel-btn:hover,
+.back-to-top:hover {
+  background: #0B4635 !important;
+  color: #FFFFFF !important;
+  border-color: #041F17 !important;
+  box-shadow: 0 4px 0 #041F17 !important;
 }
 
 .tool-fab:active,
 .carousel-btn:active,
 .back-to-top:active {
   transform: translateY(2px) !important;
-  box-shadow: 0 1px 0 rgba(6, 44, 34, 0.34) !important;
+  box-shadow: 0 1px 0 #041F17 !important;
 }
 
-/* Balanced 3D Chips, Tabs, Navigation & Filter Pills */
+/* Bold Solid Chips, Tabs, Quick-Jump & Footer Tags */
 .chip,
 .search-tab,
 .qj-pill,
@@ -251,11 +289,20 @@ a.btn-icon:active {
   min-height: 36px;
   padding: 6px 14px;
   border-radius: 999px !important;
-  border: 1.5px solid var(--v3d-surface-border) !important;
+  border: 2px solid var(--v3d-surface-border) !important;
   background: var(--v3d-surface) !important;
-  color: var(--ink) !important;
-  box-shadow: 0 3px 0 var(--v3d-surface-edge), 0 4px 10px -4px var(--v3d-shadow-soft), var(--v3d-light-glint) !important;
+  color: #0B4635 !important;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--v3d-surface-edge) !important;
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease, color 0.14s ease !important;
+}
+
+[data-theme="dark"] .chip,
+[data-theme="dark"] .search-tab,
+[data-theme="dark"] .qj-pill,
+[data-theme="dark"] .social-pill,
+[data-theme="dark"] .footer-tag {
+  color: #FFFFFF !important;
 }
 
 .chip:hover,
@@ -264,9 +311,10 @@ a.btn-icon:active {
 .social-pill:hover,
 .footer-tag:hover {
   transform: translateY(-1px);
-  border-color: var(--accent) !important;
-  color: var(--accent) !important;
-  box-shadow: 0 4px 0 var(--v3d-surface-edge), 0 6px 14px -4px var(--v3d-shadow-soft) !important;
+  background: #0B4635 !important;
+  border-color: #041F17 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 0 #041F17 !important;
 }
 
 .chip:active,
@@ -275,54 +323,90 @@ a.btn-icon:active {
 .social-pill:active,
 .footer-tag:active {
   transform: translateY(2px) !important;
-  box-shadow: 0 1px 0 var(--v3d-surface-edge) !important;
+  box-shadow: 0 1px 0 #041F17 !important;
 }
 
 .chip.active,
 .search-tab.active,
 .qj-pill.active,
 .adm-nav-item.active {
-  background: var(--v3d-primary) !important;
-  border-color: var(--v3d-primary-edge) !important;
+  background: #0B4635 !important;
+  border: 2px solid #041F17 !important;
   color: #FFFFFF !important;
-  box-shadow: 0 3px 0 var(--v3d-primary-edge), 0 7px 16px -5px var(--v3d-shadow-strong), var(--v3d-top-glint) !important;
+  box-shadow: 0 3px 0 #041F17, 0 7px 16px -5px var(--v3d-shadow-strong) !important;
+}
+
+[data-theme="dark"] .chip.active,
+[data-theme="dark"] .search-tab.active,
+[data-theme="dark"] .qj-pill.active,
+[data-theme="dark"] .adm-nav-item.active {
+  background: #FFFFFF !important;
+  border: 2px solid #0B4635 !important;
+  color: #0B4635 !important;
+  box-shadow: 0 3px 0 #0B4635 !important;
 }
 
 .adm-nav-item {
   border-radius: 12px !important;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease !important;
 }
 
 .adm-nav-item:not(.active):hover {
-  background: var(--v3d-surface-hover) !important;
-  border-color: var(--v3d-surface-border);
-  box-shadow: 0 2px 0 var(--v3d-surface-edge);
+  background: var(--v3d-surface) !important;
+  border-color: #0B4635 !important;
+  color: #0B4635 !important;
+  box-shadow: 0 2px 0 #0B4635;
   transform: translateY(-1px);
+}
+
+[data-theme="dark"] .adm-nav-item:not(.active):hover {
+  border-color: #FFFFFF !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 0 #02140F;
 }
 
 .adm-nav-item:active {
   transform: translateY(2px) !important;
 }
 
-/* Recessed Language Tray with 3D Active Pill */
+/* Bold Language Switcher */
 .lang-pill {
-  box-shadow: inset 0 2px 4px rgba(6, 44, 34, 0.09);
-  border-color: var(--v3d-surface-border) !important;
+  background: #FFFFFF !important;
+  border: 2px solid #0B4635 !important;
+  box-shadow: 0 2px 0 #0B4635 !important;
+}
+
+[data-theme="dark"] .lang-pill {
+  background: #062C22 !important;
+  border: 2px solid #FFFFFF !important;
+  box-shadow: 0 2px 0 #02140F !important;
+}
+
+.lang-pill a {
+  color: #0B4635 !important;
+}
+
+[data-theme="dark"] .lang-pill a {
+  color: #FFFFFF !important;
 }
 
 .lang-pill a.active {
-  background: var(--v3d-primary) !important;
+  background: #0B4635 !important;
   color: #FFFFFF !important;
-  box-shadow: 0 2px 0 var(--v3d-primary-edge) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .lang-pill a.active {
+  background: #FFFFFF !important;
+  color: #0B4635 !important;
 }
 
 /* Disabled State */
 .btn:disabled,
 button.btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   transform: none !important;
-  box-shadow: 0 2px 0 var(--v3d-surface-edge) !important;
   cursor: not-allowed;
 }
 
@@ -349,34 +433,19 @@ button.btn:disabled {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn,
-  .chip,
-  .search-tab,
-  .qj-pill,
-  .social-pill,
-  .footer-tag,
-  .adm-nav-item,
-  .tool-fab,
-  .carousel-btn,
-  .back-to-top {
-    transition: none !important;
-    transform: none !important;
-  }
-}
-
-/* VIST Branded Logo Cover Preloader & Page Transition Curtain (v10.96.1) */
+/* Bold Solid Emerald & Pure White Logo Cover Preloader & Page Transition (v10.96.2) */
 .vist-top-loader {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 4px;
   z-index: 99995;
+  background: #0B4635;
   pointer-events: none;
   opacity: 0;
   overflow: hidden;
-  transition: opacity 0.18s ease;
+  transition: opacity 0.16s ease;
 }
 
 .vist-top-loader.is-active {
@@ -386,11 +455,10 @@ button.btn:disabled {
 .vist-top-loader::after {
   content: '';
   display: block;
-  width: 42%;
+  width: 40%;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, #34D399 45%, #FFFFFF 100%);
-  animation: vistTopSweep 0.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background: #FFFFFF;
+  animation: vistTopSweep 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .vist-page-cover {
@@ -401,16 +469,12 @@ button.btn:disabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  background: radial-gradient(circle at 50% 42%, #0F5D47 0%, #0B4635 55%, #062C22 100%);
+  gap: 20px;
+  background: #0B4635;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
-}
-
-[data-theme="dark"] .vist-page-cover {
-  background: radial-gradient(circle at 50% 42%, #0B4635 0%, #062C22 60%, #031712 100%);
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
 }
 
 .vist-page-cover.is-active {
@@ -421,18 +485,18 @@ button.btn:disabled {
 
 .vist-cover-emblem {
   position: relative;
-  width: 82px;
-  height: 82px;
+  width: 88px;
+  height: 88px;
   border-radius: 22px;
   background: #0B4635;
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 5px 0 #041E17, 0 18px 42px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 5px 0 #041F17, 0 18px 36px rgba(0, 0, 0, 0.36);
   display: flex;
   align-items: center;
   justify-content: center;
   transform: scale(0.92);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  animation: vistCoverPulse 1.15s ease-in-out infinite;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: vistCoverPulse 1.05s ease-in-out infinite;
 }
 
 .vist-page-cover.is-active .vist-cover-emblem {
@@ -440,26 +504,26 @@ button.btn:disabled {
 }
 
 .vist-cover-emblem svg {
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   display: block;
 }
 
 .vist-cover-bar {
-  width: 108px;
-  height: 4px;
+  width: 116px;
+  height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: #041F17;
+  border: 1px solid #FFFFFF;
   overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .vist-cover-bar-fill {
-  width: 48%;
+  width: 46%;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #6EE7B7 0%, #FFFFFF 100%);
-  animation: vistTopSweep 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background: #FFFFFF;
+  animation: vistTopSweep 0.78s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes vistTopSweep {
@@ -468,17 +532,26 @@ button.btn:disabled {
 }
 
 @keyframes vistCoverPulse {
-  0%, 100% { box-shadow: 0 5px 0 #041E17, 0 16px 36px rgba(0, 0, 0, 0.34), 0 0 0 0 rgba(52, 211, 153, 0.28); }
-  50% { box-shadow: 0 5px 0 #041E17, 0 22px 46px rgba(0, 0, 0, 0.44), 0 0 0 14px rgba(52, 211, 153, 0); }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .btn,
+  .chip,
+  .search-tab,
+  .qj-pill,
+  .social-pill,
+  .footer-tag,
+  .adm-nav-item,
+  .tool-fab,
+  .carousel-btn,
+  .back-to-top,
   .vist-top-loader::after,
   .vist-cover-emblem,
   .vist-cover-bar-fill {
     animation: none !important;
-  }
-  .vist-page-cover {
-    transition: opacity 0.1s ease !important;
+    transition: none !important;
+    transform: none !important;
   }
 }
