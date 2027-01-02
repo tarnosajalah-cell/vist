@@ -1181,3 +1181,46 @@ a.btn {
 [data-theme="dark"] .btn:focus-visible {
   outline-color: #34D399;
 }
+
+:root {
+  --vist-space-1: 4px;
+  --vist-space-2: 8px;
+  --vist-space-3: 12px;
+  --vist-space-4: 16px;
+  --vist-space-5: 20px;
+  --vist-space-6: 24px;
+  --vist-type-title: 1.05rem;
+  --vist-type-body: 0.875rem;
+  --vist-type-caption: 0.76rem;
+  --vist-color-primary: #0B4635;
+  --vist-color-primary-deep: #072E23;
+  --vist-color-danger: #B91C1C;
+  --vist-color-warning: #B45309;
+  --vist-color-neutral: #475569;
+}
+.vist-partner-subfilters .chip,
+.vist-partner-tabs .chip,
+.vist-partner-cta {
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease, box-shadow 140ms ease;
+}
+.vist-partner-subfilters .chip:active,
+.vist-partner-tabs .chip:active,
+.vist-partner-cta:active {
+  transform: translateY(1px) scale(0.985);
+}
+@media (max-width: 540px) {
+  .vist-partner-cta {
+    min-height: 46px;
+  }
+  .mobile-bottom-nav,
+  .vist-thumb-zone {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vist-partner-subfilters .chip,
+  .vist-partner-tabs .chip,
+  .vist-partner-cta {
+    transition: none;
+  }
+}

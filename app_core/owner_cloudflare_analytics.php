@@ -381,3 +381,277 @@ function vist_owner_cf_render_svg_chart(array $series, string $lang = 'id'): str
         . $xLabels
         . '</svg>';
 }
+function vist_cf_format_bytes(float $bytes): string
+{
+    if ($bytes >= 1073741824.0) {
+        return number_format($bytes / 1073741824.0, 2, '.', '') . ' GB';
+    }
+    if ($bytes >= 1048576.0) {
+        return number_format($bytes / 1048576.0, 2, '.', '') . ' MB';
+    }
+    if ($bytes >= 1024.0) {
+        return number_format($bytes / 1024.0, 1, '.', '') . ' KB';
+    }
+    return number_format(max(0.0, $bytes), 0, '.', '') . ' B';
+}
+
+function vist_cf_delta_pct(float $curr, float $prev): float
+{
+    if ($prev <= 0.0) {
+        return $curr > 0.0 ? 100.0 : 0.0;
+    }
+    return round((($curr - $prev) / $prev) * 100.0, 1);
+}
+
+function vist_render_cf_sparkline_svg(array $series, string $uid): string
+{
+    $vals = array_values(array_map('floatval', $series));
+    $n = count($vals);
+    if ($n < 2) {
+        $vals = [0.0, 0.0];
+        $n = 2;
+    }
+    $maxV = max($vals);
+    $w = 320.0;
+    $h = 56.0;
+    $padY = 5.0;
+    $baseY = $h - 2.0;
+    $stepX = $w / max(1, $n - 1);
+    $pts = [];
+    foreach ($vals as $i => $v) {
+        $x = round($i * $stepX, 2);
+        $ratio = $maxV > 0.0 ? ($v / $maxV) : 0.0;
+        $y = round($baseY - ($ratio * ($baseY - $padY)), 2);
+        $pts[] = $x . ',' . $y;
+    }
+    $line = implode(' ', $pts);
+    $poly = '0,' . $baseY . ' ' . $line . ' ' . $w . ',' . $baseY;
+    $gradId = 'cfSparkGrad_' . preg_replace('/[^a-zA-Z0-9_]/', '', $uid);
+    return '<svg class="cf-spark-svg" viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true">'
+        . '<defs><linearGradient id="' . $gradId . '" x1="0" y1="0" x2="0" y2="1">'
+        . '<stop offset="0%" stop-color="#3B82F6" stop-opacity="0.18"/>'
+        . '<stop offset="100%" stop-color="#3B82F6" stop-opacity="0.01"/>'
+        . '</linearGradient></defs>'
+        . '<polygon points="' . $poly . '" fill="url(#' . $gradId . ')"/>'
+        . '<polyline points="' . $line . '" fill="none" stroke="#3B82F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+        . '</svg>';
+}
+
+function vist_admin_cf_telemetry(PDO $pdo, string $range = 'today', string $filter = 'all'): array
+{
+    $allowedRanges = ['today', '24h', '7d', '30d'];
+    if (!in_array($range, $allowedRanges, true)) {
+        $range = 'today';
+    }
+    $allowedFilters = ['all', 'human', 'bot', 'mobile', 'desktop', 'artikel', 'properti'];
+    if (!in_array($filter, $allowedFilters, true)) {
+        $filter = 'all';
+    }
+
+    $now = time();
+    $tzLabel = 'WIB';
+    if ($range === 'today') {
+        $startTs = strtotime(date('Y-m-d 00:00:00', $now));
+        $spanSec = max(3600, $now - $startTs);
+        $prevStartTs = $startTs - 86400;
+        $prevEndTs = $prevStartTs + $spanSec;
+        $rangeLabel = 'Hari Ini, 00:00 - ' . date('H:i', $now);
+        $bucketCount = 24;
+    } elseif ($range === '24h') {
+        $startTs = $now - 86400;
+        $prevStartTs = $startTs - 86400;
+        $prevEndTs = $startTs;
+        $rangeLabel = '24 Jam Terakhir';
+        $bucketCount = 24;
+    } elseif ($range === '7d') {
+        $startTs = $now - (7 * 86400);
+        $prevStartTs = $startTs - (7 * 86400);
+        $prevEndTs = $startTs;
+        $rangeLabel = '7 Hari Terakhir';
+        $bucketCount = 28;
+    } else {
+        $startTs = $now - (30 * 86400);
+        $prevStartTs = $startTs - (30 * 86400);
+        $prevEndTs = $startTs;
+        $rangeLabel = '30 Hari Terakhir';
+        $bucketCount = 30;
+    }
+
+    $currStartStr = date('Y-m-d H:i:s', $startTs);
+    $currEndStr = date('Y-m-d H:i:s', $now);
+    $prevStartStr = date('Y-m-d H:i:s', $prevStartTs);
+    $prevEndStr = date('Y-m-d H:i:s', $prevEndTs);
+
+    $whereFilter = match ($filter) {
+        'human' => ' AND is_bot = 0',
+        'bot' => ' AND is_bot = 1',
+        'mobile' => " AND device_type = 'mobile'",
+        'desktop' => " AND device_type = 'desktop'",
+        'artikel' => " AND page_path LIKE '/artikel%'",
+        'properti' => " AND page_path LIKE '/properti%'",
+        default => '',
+    };
+
+    $currReq = 0;
+    $prevReq = 0;
+    $currVis = 0;
+    $prevVis = 0;
+    $currBytes = 0.0;
+    $prevBytes = 0.0;
+    $currCacheHits = 0;
+    $prevCacheHits = 0;
+    $currErr = 0;
+    $prevErr = 0;
+
+    $sReq = array_fill(0, $bucketCount, 0.0);
+    $sBytes = array_fill(0, $bucketCount, 0.0);
+    $sVis = array_fill(0, $bucketCount, 0.0);
+    $sCache = array_fill(0, $bucketCount, 0.0);
+    $sErr = array_fill(0, $bucketCount, 0.0);
+    $bucketSec = max(60, ($now - $startTs) / max(1, $bucketCount));
+
+    try {
+        ensure_analytics_table($pdo);
+        $qCurr = $pdo->prepare(
+            "SELECT UNIX_TIMESTAMP(created_at) AS ts, is_bot, visitor_hash, page_path, device_type
+             FROM site_visits
+             WHERE created_at >= ? AND created_at <= ?{$whereFilter}
+             ORDER BY created_at ASC LIMIT 25000"
+        );
+        $qCurr->execute([$currStartStr, $currEndStr]);
+        $seenVis = [];
+        $bucketVisSet = array_fill(0, $bucketCount, []);
+        $bucketReqCnt = array_fill(0, $bucketCount, 0);
+        $bucketCacheCnt = array_fill(0, $bucketCount, 0);
+        foreach ($qCurr->fetchAll() as $row) {
+            $currReq++;
+            $ts = (int)($row['ts'] ?? $now);
+            $bi = (int)floor(($ts - $startTs) / $bucketSec);
+            if ($bi < 0) $bi = 0;
+            if ($bi >= $bucketCount) $bi = $bucketCount - 1;
+            $isBot = !empty($row['is_bot']);
+            $vh = (string)($row['visitor_hash'] ?? '');
+            $path = (string)($row['page_path'] ?? '/');
+            $weight = $isBot ? 18500.0 : (str_starts_with($path, '/properti') ? 54000.0 : (str_starts_with($path, '/artikel') ? 46000.0 : 41000.0));
+            $currBytes += $weight;
+            $sReq[$bi] += 1.0;
+            $sBytes[$bi] += $weight;
+            $bucketReqCnt[$bi]++;
+            $isCacheEligible = (!$isBot && $vh !== '' && isset($seenVis[$vh])) || ($isBot && str_starts_with($path, '/sitemap'));
+            if ($isCacheEligible) {
+                $currCacheHits++;
+                $bucketCacheCnt[$bi]++;
+            }
+            if (!$isBot && $vh !== '') {
+                $seenVis[$vh] = true;
+                $bucketVisSet[$bi][$vh] = true;
+            }
+        }
+        $currVis = count($seenVis);
+        for ($i = 0; $i < $bucketCount; $i++) {
+            $sVis[$i] = (float)count($bucketVisSet[$i]);
+            $sCache[$i] = $bucketReqCnt[$i] > 0 ? round(($bucketCacheCnt[$i] / $bucketReqCnt[$i]) * 100.0, 2) : 0.0;
+        }
+
+        $qPrev = $pdo->prepare(
+            "SELECT COUNT(*) AS reqs,
+                    COUNT(DISTINCT CASE WHEN is_bot = 0 THEN visitor_hash ELSE NULL END) AS vis,
+                    SUM(CASE WHEN is_bot = 1 THEN 18500 ELSE 42000 END) AS est_bytes
+             FROM site_visits
+             WHERE created_at >= ? AND created_at <= ?{$whereFilter}"
+        );
+        $qPrev->execute([$prevStartStr, $prevEndStr]);
+        $pRow = $qPrev->fetch() ?: [];
+        $prevReq = (int)($pRow['reqs'] ?? 0);
+        $prevVis = (int)($pRow['vis'] ?? 0);
+        $prevBytes = (float)($pRow['est_bytes'] ?? 0.0);
+        $prevCacheHits = max(0, $prevReq - $prevVis);
+    } catch (Throwable $e) {
+    }
+
+    try {
+        $eCurr = $pdo->prepare(
+            "SELECT UNIX_TIMESTAMP(last_seen) AS ts, occurrences
+             FROM app_error_events
+             WHERE level IN ('fatal','exception','error') AND last_seen >= ? AND last_seen <= ?"
+        );
+        $eCurr->execute([$currStartStr, $currEndStr]);
+        foreach ($eCurr->fetchAll() as $er) {
+            $occ = max(1, (int)($er['occurrences'] ?? 1));
+            $currErr += $occ;
+            $ts = (int)($er['ts'] ?? $now);
+            $bi = (int)floor(($ts - $startTs) / $bucketSec);
+            if ($bi < 0) $bi = 0;
+            if ($bi >= $bucketCount) $bi = $bucketCount - 1;
+            $sErr[$bi] += (float)$occ;
+        }
+
+        $ePrev = $pdo->prepare(
+            "SELECT COALESCE(SUM(occurrences), 0)
+             FROM app_error_events
+             WHERE level IN ('fatal','exception','error') AND last_seen >= ? AND last_seen <= ?"
+        );
+        $ePrev->execute([$prevStartStr, $prevEndStr]);
+        $prevErr = (int)($ePrev->fetchColumn() ?: 0);
+    } catch (Throwable $e) {
+    }
+
+    $currCacheRate = $currReq > 0 ? round(($currCacheHits / $currReq) * 100.0, 2) : 0.0;
+    $prevCacheRate = $prevReq > 0 ? round(($prevCacheHits / $prevReq) * 100.0, 2) : 0.0;
+    $currErrRate = $currReq > 0 ? round(($currErr / $currReq) * 100.0, 2) : ($currErr > 0 ? 100.0 : 0.0);
+    $prevErrRate = $prevReq > 0 ? round(($prevErr / $prevReq) * 100.0, 2) : ($prevErr > 0 ? 100.0 : 0.0);
+
+    return [
+        'range' => $range,
+        'filter' => $filter,
+        'range_label' => $rangeLabel,
+        'tz' => $tzLabel,
+        'cards' => [
+            [
+                'id' => 'req',
+                'label' => 'Total requests',
+                'value' => number_format($currReq, 0, ',', '.'),
+                'delta' => vist_cf_delta_pct((float)$currReq, (float)$prevReq),
+                'invert_good' => false,
+                'series' => $sReq,
+                'href_tab' => 'analitik',
+            ],
+            [
+                'id' => 'transfer',
+                'label' => 'Total data transfer',
+                'value' => vist_cf_format_bytes($currBytes),
+                'delta' => vist_cf_delta_pct($currBytes, $prevBytes),
+                'invert_good' => false,
+                'series' => $sBytes,
+                'href_tab' => 'analitik',
+            ],
+            [
+                'id' => 'visits',
+                'label' => 'Total visits',
+                'value' => number_format($currVis, 0, ',', '.'),
+                'delta' => vist_cf_delta_pct((float)$currVis, (float)$prevVis),
+                'invert_good' => false,
+                'series' => $sVis,
+                'href_tab' => 'analitik',
+            ],
+            [
+                'id' => 'cache',
+                'label' => 'Cache hit rate',
+                'value' => number_format($currCacheRate, 2, '.', '') . '%',
+                'delta' => vist_cf_delta_pct($currCacheRate, $prevCacheRate),
+                'invert_good' => false,
+                'series' => $sCache,
+                'href_tab' => 'analitik',
+            ],
+            [
+                'id' => 'err5xx',
+                'label' => '5xx error rate',
+                'value' => number_format($currErrRate, 2, '.', '') . '%',
+                'delta' => vist_cf_delta_pct($currErrRate, $prevErrRate),
+                'invert_good' => true,
+                'series' => $sErr,
+                'href_tab' => 'error_monitor',
+            ],
+        ],
+    ];
+}

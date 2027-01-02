@@ -14,6 +14,7 @@ require_once dirname(__DIR__) . '/app_core/cms.php';
 require_once dirname(__DIR__) . '/app_core/interactions.php';
 require_once dirname(__DIR__) . '/app_core/newsletter.php';
 require_once dirname(__DIR__) . '/app_core/error_monitor.php';
+require_once dirname(__DIR__) . '/app_core/owner_cloudflare_analytics.php';
 $usCoreFile = dirname(__DIR__) . '/app_core/urban_sports.php';
 if (is_file($usCoreFile)) {
     require_once $usCoreFile;
@@ -80,7 +81,8 @@ if (!$adminUser) {
         'description' => 'Restricted',
         'canonical' => seo_base_url() . $adminPath,
         'robots' => 'noindex, nofollow',
-    ]) . '</head><body><main class="container section" style="max-width:420px;margin-top:48px;"><div class="panel">';
+    ]) . '<link rel="stylesheet" href="/assets/vist-owner-telemetry.css?v=1">
+</head><body><main class="container section" style="max-width:420px;margin-top:48px;"><div class="panel">';
     echo '<div class="guide-meta" style="margin-bottom:6px;">Panel Pemilik VIST</div>';
     echo '<h1 class="section-title" style="font-size:1.35rem;margin-bottom:16px;">Masuk Pemilik</h1>';
     if ($loginErr !== '') {
@@ -93,7 +95,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=110" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=114" defer></script></body></html>';
     exit;
 }
 
@@ -1123,6 +1125,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
     'canonical' => seo_base_url() . $adminPath,
     'robots' => 'noindex, nofollow',
 ]) ?>
+<link rel="stylesheet" href="/assets/vist-owner-telemetry.css?v=1">
 </head>
 <body>
 <a class="skip-link" href="#admMainContent">Lewati ke konten utama</a>
@@ -1233,6 +1236,72 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           <button type="submit" class="btn btn-sm">Unduh Laporan</button>
         </form>
       </div>
+
+      
+      <?php
+        $cfRange = trim((string)($_GET['cf_range'] ?? 'today'));
+        $cfFilter = trim((string)($_GET['cf_filter'] ?? 'all'));
+        $cfData = vist_admin_cf_telemetry($pdo, $cfRange, $cfFilter);
+      ?>
+      <form method="get" action="<?= e($adminPath) ?>" class="cf-mob-bar" id="cfTelemetryFilterForm">
+        <input type="hidden" name="tab" value="overview">
+        <label class="cf-pill-ctrl" aria-label="Filter trafik">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <select name="cf_filter" onchange="this.form.submit()">
+            <option value="all"<?= $cfData['filter'] === 'all' ? ' selected' : '' ?>>Add filter</option>
+            <option value="human"<?= $cfData['filter'] === 'human' ? ' selected' : '' ?>>Filter: Manusia</option>
+            <option value="bot"<?= $cfData['filter'] === 'bot' ? ' selected' : '' ?>>Filter: Bot</option>
+            <option value="mobile"<?= $cfData['filter'] === 'mobile' ? ' selected' : '' ?>>Filter: Mobile</option>
+            <option value="desktop"<?= $cfData['filter'] === 'desktop' ? ' selected' : '' ?>>Filter: Desktop</option>
+            <option value="artikel"<?= $cfData['filter'] === 'artikel' ? ' selected' : '' ?>>Filter: Artikel</option>
+            <option value="properti"<?= $cfData['filter'] === 'properti' ? ' selected' : '' ?>>Filter: Properti</option>
+          </select>
+        </label>
+        <label class="cf-pill-ctrl" aria-label="Rentang waktu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <select name="cf_range" onchange="this.form.submit()">
+            <option value="today"<?= $cfData['range'] === 'today' ? ' selected' : '' ?>><?= e($cfData['range'] === 'today' ? $cfData['range_label'] : 'Hari Ini') ?></option>
+            <option value="24h"<?= $cfData['range'] === '24h' ? ' selected' : '' ?>>24 Jam Terakhir</option>
+            <option value="7d"<?= $cfData['range'] === '7d' ? ' selected' : '' ?>>7 Hari Terakhir</option>
+            <option value="30d"<?= $cfData['range'] === '30d' ? ' selected' : '' ?>>30 Hari Terakhir</option>
+          </select>
+          <span class="cf-pill-tz"><?= e($cfData['tz']) ?></span>
+        </label>
+        <details class="cf-more-wrap">
+          <summary class="cf-pill-ctrl" aria-label="Opsi lainnya">···</summary>
+          <div class="cf-more-pop">
+            <a href="<?= e($adminPath . '?tab=overview&cf_range=' . $cfData['range'] . '&cf_filter=' . $cfData['filter']) ?>">Muat Ulang Data</a>
+            <a href="<?= e($adminPath) ?>?tab=analitik">Buka Analitik Detail</a>
+            <a href="<?= e($adminPath) ?>?tab=error_monitor">Pantau Log Error 5xx</a>
+            <a href="<?= e($adminPath) ?>?tab=keamanan">Pantau Keamanan WAF</a>
+          </div>
+        </details>
+      </form>
+
+      <section class="cf-spark-deck" aria-label="Telemetri Realtime Owner">
+        <?php foreach ($cfData['cards'] as $cc):
+          $dVal = (float)$cc['delta'];
+          $inv = !empty($cc['invert_good']);
+          $arrow = $dVal > 0 ? '↗' : ($dVal < 0 ? '↘' : '→');
+          $cls = $dVal == 0.0 ? 'is-flat' : (($inv ? $dVal < 0 : $dVal > 0) ? 'is-good' : 'is-bad');
+        ?>
+          <article class="cf-spark-card">
+            <div class="cf-spark-top">
+              <div class="cf-spark-head">
+                <span class="cf-spark-label"><?= e($cc['label']) ?></span>
+                <a class="cf-spark-dots" href="<?= e($adminPath . '?tab=' . $cc['href_tab']) ?>" aria-label="Detail <?= e($cc['label']) ?>">···</a>
+              </div>
+              <div class="cf-spark-kpi-row">
+                <span class="cf-spark-val"><?= e($cc['value']) ?></span>
+                <span class="cf-spark-delta <?= $cls ?>"><?= $arrow ?> <?= number_format(abs($dVal), 1, '.', '') ?>%</span>
+              </div>
+            </div>
+            <div class="cf-spark-chart">
+              <?= vist_render_cf_sparkline_svg($cc['series'], $cc['id']) ?>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </section>
 
       <div class="adm-kpi-grid">
         <div class="adm-kpi">
@@ -3610,7 +3679,7 @@ if ($ownerWidgetToken === '') {
   } catch (_) {}
 })();
 </script>
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
 </script>

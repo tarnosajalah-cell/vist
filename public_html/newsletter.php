@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/newsletter.php';
 boot_security();
@@ -77,16 +78,19 @@ $pageDesc = $isEn
     'description' => $pageDesc,
     'canonical' => seo_base_url() . '/newsletter',
 ]) ?>
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 </head>
 <body class="has-bottom-nav">
 <a class="skip-link" href="#mainContent"><?= $isEn ? 'Skip to main content' : 'Langsung ke isi utama' ?></a>
 <?= vist_render_topbar($lang, current_user(), ['active' => '']) ?>
 
 <main id="mainContent" class="container" style="max-width:720px;margin:28px auto 48px;">
+  <?= vist_render_menu_story_intro('newsletter', isset($lang) ? (string)$lang : 'id') ?>
+
   <section class="panel" style="padding:24px;">
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
       <a class="btn btn-sm <?= $mode === 'subscribe' ? 'btn-primary' : 'btn-ghost' ?>" href="/newsletter"><?= $isEn ? 'Subscribe' : 'Berlangganan' ?></a>
-      <a class="btn btn-sm <?= $mode === 'unsubscribe' ? 'btn-primary' : 'btn-ghost' ?>" href="/newsletter?mode=unsubscribe"><?= $isEn ? 'Unsubscribe' : 'Berhenti Berlangganan' ?></a>
+      <a class="btn btn-sm <?= $mode === 'unsubscribe' ? 'btn-primary' : 'btn-ghost' ?>" href="/berhenti-langganan"><?= $isEn ? 'Unsubscribe' : 'Berhenti Berlangganan' ?></a>
     </div>
 
     <h1 style="margin:0 0 8px;font-size:1.55rem;">
@@ -107,7 +111,7 @@ $pageDesc = $isEn
       <div class="alert alert-err" role="alert" style="margin-bottom:16px;"><?= e($errMsg) ?></div>
     <?php endif; ?>
 
-    <form method="post" action="/newsletter<?= $mode === 'unsubscribe' ? '?mode=unsubscribe' : '' ?>" style="display:flex;flex-direction:column;gap:12px;">
+    <form method="post"<?= $okMsg !== '' ? ' data-submit-success="1"' : '' ?> action="/newsletter<?= $mode === 'unsubscribe' ? '?mode=unsubscribe' : '' ?>" style="display:flex;flex-direction:column;gap:12px;">
       <?= csrf_field() ?>
       <?= honeypot_field() ?>
       <input type="hidden" name="act" value="<?= $mode === 'unsubscribe' ? 'unsubscribe' : 'subscribe' ?>">
@@ -131,10 +135,13 @@ $pageDesc = $isEn
       </button>
     </form>
   </section>
+
+  <?= vist_render_menu_story_outro('newsletter', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 
 <?= render_site_footer($lang, $cfg) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
+<script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

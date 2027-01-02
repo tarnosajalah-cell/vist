@@ -152,6 +152,7 @@ function boot_security(): void {
     header('Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=(), interest-cohort=()');
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Cross-Origin-Resource-Policy: same-origin');
+    send_strict_cors_headers();
     header('Origin-Agent-Cluster: ?1');
     header('X-DNS-Prefetch-Control: off');
     header('X-Robots-Tag: noai, noimageai');
@@ -1003,5 +1004,22 @@ if (is_file(__DIR__ . '/error_monitor.php')) {
     require_once __DIR__ . '/error_monitor.php';
     if (function_exists('vist_register_error_monitor')) {
         vist_register_error_monitor();
+    }
+}
+
+function send_strict_cors_headers(): void {
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin === '') {
+        return;
+    }
+    $allowed = [
+        'https://vist.my.id',
+        'https://www.vist.my.id',
+    ];
+    if (in_array($origin, $allowed, true)) {
+        header('Access-Control-Allow-Origin: ' . $origin);
+        header('Vary: Origin');
+        header('Access-Control-Allow-Credentials: true');
+        header('Access-Control-Allow-Methods: GET, POST');
     }
 }

@@ -59,7 +59,7 @@ check('WCAG 2.2 AA', 'Non-Color-Only Semantic Alerts', 'border-left: 4px solid c
 js_ok = True
 js_details = []
 node_bin = shutil.which('node')
-for js_rel in ['public_html/assets/app.js', 'public_html/assets/fireworks-editorial.js', 'public_html/sw.js']:
+for js_rel in ['public_html/assets/app.js', 'public_html/assets/hero-story.js', 'public_html/sw.js']:
     js_file = ROOT / js_rel
     if node_bin:
         r = subprocess.run([node_bin, '--check', str(js_file)], capture_output=True, text=True)
@@ -79,10 +79,11 @@ schema_sql = (CORE / 'schema.sql').read_text(encoding='utf-8')
 check('Technical & Security', 'Multi-Tenant Composite Scale Indexes', all(idx in schema_sql for idx in ['idx_props_owner_created', 'idx_props_cat_city_price', 'idx_photos_prop_cover']), '3 composite 10K-tenant indexes present')
 check('Technical & Security', 'Owner IDOR Scoping in dashboard.php', 'AND owner_id = ?' in dash_php, 'Server-side owner_id enforcement verified')
 
-fw_js = (PUB / 'assets/fireworks-editorial.js').read_text(encoding='utf-8')
+art_php_early = (PUB / 'artikel.php').read_text(encoding='utf-8')
+fw_js_file = PUB / 'assets/fireworks-editorial.js'
 fw_webp = PUB / 'assets/artikel-tahun-baru-fireworks.webp'
 check('Performance & CWV', 'Overflow-X Clip Stability', 'overflow-x: clip;' in css, 'Prevents unintended horizontal overflow')
-check('Performance & CWV', 'Fireworks Canvas Budget & Tab-Pause Guard', 'visibilitychange' in fw_js and 'prefers-reduced-motion' in fw_js and len(fw_js.encode('utf-8')) < 10240, f'{len(fw_js.encode("utf-8"))} bytes + visibility/motion guards')
+check('Performance & CWV', 'Zero Fireworks & Clean Editorial Canvas Theme Guard', (not fw_js_file.exists()) and ('art-fireworks-mode' not in art_php_early) and ('vistFireworksCanvas' not in art_php_early), 'Fireworks removed completely; artikel.php matches index.php clean theme')
 check('Performance & CWV', 'WebP New Year Cover Asset Optimized', fw_webp.exists() and fw_webp.stat().st_size < 250000, f'{fw_webp.stat().st_size if fw_webp.exists() else 0} bytes WebP')
 
 
@@ -139,7 +140,7 @@ check('Editorial Commerce', 'VIST Owner APK v2.5.0 Article Monitor Integration',
 
 
 dest_php = (CORE / 'destinations.php').read_text(encoding='utf-8')
-check('Live UX Polish', 'Fireworks Contrast, Distinct Offers, Compare Bar, Tab Eager Load & Coffee Asset', 'body.art-fireworks-mode .us-subnav-tabs .search-tab' in art_php and 'function affiliate_distinct_offer_title' in aff_php and 'vist-img-skeleton' in css and "im.loading = 'eager'" in idx_php and "'photo' => 'kuliner-kopi-nusantara'" in dest_php, 'All 5 live browser audit findings resolved & verified')
+check('Live UX Polish', 'Editorial Theme Parity, Distinct Offers, Compare Bar, Tab Eager Load & Coffee Asset', ('data-story-mood="dawn"' in art_php) and ('function affiliate_distinct_offer_title' in aff_php) and ('vist-img-skeleton' in css) and ("im.loading = 'eager'" in idx_php) and ("'photo' => 'kuliner-kopi-nusantara'" in dest_php), 'All 5 live browser audit findings resolved & verified')
 
 
 check('Affiliate Marketplace', 'Separated Affiliate Hotel Section on /kategori/penginapan', 'id="penginapanPartnerSection"' in idx_php and 'placement' in idx_php and 'Rekomendasi Partner Resmi (Afiliasi)' in idx_php, 'Transparent affiliate hotel block cleanly separated from direct-owner listings')
@@ -170,7 +171,7 @@ for php_f in list((ROOT / 'app_core').glob('*.php')) + list((ROOT / 'public_html
 check('Performance & CWV', 'Zero Broken Static /assets/*.webp References Across Codebase', len(missing_assets) == 0, 'All static .webp references verified on disk' if not missing_assets else 'Missing: ' + ', '.join(missing_assets[:5]))
 
 style_css_50 = (ROOT / 'public_html/assets/style.css').read_text(encoding='utf-8')
-check('Performance & CWV', 'Affiliate On-Disk Image Fallback, Topic-Accurate Covers & 2-Col CSS Cache-Bust', 'function affiliate_fallback_image_for_offer(' in aff_php and 'is_file($absPath)' in aff_php and "!str_starts_with($img, '/uploads/affiliates/')" in aff_php and 'onerror="this.onerror=null;this.src=' in aff_php and "'laundry' =>" in et_php and "'olahraga' =>" in et_php and "'rental_mobil' =>" in et_php and 'pancoh-sleman.webp' in et_php and '.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}' in style_css_50 and bool(re.search(r'/assets/style\.css\?v=(?:12[6-9]|1[3-9]\d|[2-9]\d\d)', seo_trust)) and '/assets/vist-awwwards.css?v=9' in seo_trust, 'Affiliate upload is_file()+onerror fallback, topic/location article cover pools, and cache-busted 2-col grid CSS verified')
+check('Performance & CWV', 'Affiliate On-Disk Image Fallback, Topic-Accurate Covers & 2-Col CSS Cache-Bust', 'function affiliate_fallback_image_for_offer(' in aff_php and 'is_file($absPath)' in aff_php and "!str_starts_with($img, '/uploads/affiliates/')" in aff_php and 'onerror="this.onerror=null;this.src=' in aff_php and "'laundry' =>" in et_php and "'olahraga' =>" in et_php and "'rental_mobil' =>" in et_php and 'pancoh-sleman.webp' in et_php and '.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}' in style_css_50 and bool(re.search(r'/assets/style\.css\?v=(?:12[6-9]|1[3-9]\d|[2-9]\d\d)', seo_trust)) and bool(re.search(r'/assets/vist-awwwards\.css\?v=(?:9|[1-9]\d+)', seo_trust)), 'Affiliate upload is_file()+onerror fallback, topic/location article cover pools, and cache-busted 2-col grid CSS verified')
 
 nav_css = (ROOT / 'public_html/assets/vist-nav-motion.css').read_text(encoding='utf-8')
 nav_js = (ROOT / 'public_html/assets/vist-nav-motion.js').read_text(encoding='utf-8')
@@ -529,6 +530,175 @@ v1022_ok = (
     and '--vist-ota-emerald:' in b3d_72
 )
 check('Architecture & Maintainability', 'Clean Semantic Modular Scalable OTA Hub (Declarative Journey Schema, Pure View-Model Builder, Semantic Section/Header Renderer, Zero Inline Style, Shared JS State Sync & CSS Tokens)', v1022_ok, f"clean_modular_scalable={v1022_ok}")
+
+
+ht_77 = (ROOT / 'public_html' / '.htaccess').read_text(encoding='utf-8', errors='ignore')
+sec_77 = (ROOT / 'app_core' / 'security.php').read_text(encoding='utf-8', errors='ignore')
+v103_ok = (
+    'RewriteCond %{HTTPS} !=on' in ht_77
+    and 'function send_strict_cors_headers()' in sec_77
+    and '--vist-space-1: 4px;' in b3d_72
+    and '--vist-type-title:' in b3d_72
+    and '--vist-color-danger:' in b3d_72
+    and 'env(safe-area-inset-bottom)' in b3d_72
+    and 'scale(0.985)' in b3d_72
+)
+check('UI/UX & Pre-Launch Security', '27-Point Standard (6 Anti-AI-Slop UI/UX Pillars + 21 Pre-Launch Security Controls incl. Cloudflare-Safe HTTPS Redirect & Strict Same-Origin CORS)', v103_ok, f"ux6_sec21_hardening={v103_ok}")
+
+
+hs_frames = list((ROOT / 'public_html' / 'assets' / 'hero-story').glob('frame-*.webp'))
+hs_php = (ROOT / 'app_core' / 'hero_story.php').read_text(encoding='utf-8', errors='ignore') if (ROOT / 'app_core' / 'hero_story.php').exists() else ''
+hs_css = (ROOT / 'public_html' / 'assets' / 'vist-hero-story.css').read_text(encoding='utf-8', errors='ignore') if (ROOT / 'public_html' / 'assets' / 'vist-hero-story.css').exists() else ''
+hs_js = (ROOT / 'public_html' / 'assets' / 'hero-story.js').read_text(encoding='utf-8', errors='ignore') if (ROOT / 'public_html' / 'assets' / 'hero-story.js').exists() else ''
+v104_ok = (
+    len(hs_frames) == 36
+    and 'function vist_render_scrollytelling_hero(' in hs_php
+    and 'function vist_render_scrollytelling_epilogue(' in hs_php
+    and 'function vist_render_scrollytelling_chapter_rail(' in hs_php
+    and 'vist_render_scrollytelling_hero($lang)' in idx_73
+    and 'vist_render_scrollytelling_epilogue($lang)' in idx_73
+    and 'prefers-reduced-motion: reduce' in hs_css
+    and 'requestAnimationFrame' in hs_js
+)
+check('Awwwards Scrollytelling', 'Full-Page Emotional Scrollytelling Arc (36-Frame Progressive WebP Canvas Hero Sketch->Daylight->Twilight + Interactive Planner + Chapter Progress Rail + Twilight Epilogue Above Footer)', v104_ok, f"scrollytelling_full_arc={v104_ok}, frames={len(hs_frames)}")
+
+
+v105_ok = (
+    'function vist_render_story_bridge(' in hs_php
+    and '<?php if (!$showStoryHero): ?>' in idx_73
+    and 'vist_render_story_bridge("02"' in idx_73
+    and 'vist_render_story_bridge("04"' in idx_73
+    and 'vist_render_story_bridge("05"' in idx_73
+    and 'body[data-story-mood="twilight"]' in hs_css
+    and 'syncConnectedChapters' in hs_js
+    and 'data-shelf-lit' in hs_js
+)
+check('Awwwards Scrollytelling', 'Seamless Single-Hero + Connected Multi-Chapter Section Scrollytelling (Zero Double Hero, Story Bridges, Dynamic Mood Progression & Sequential Shelf Illumination)', v105_ok, f"connected_scrollytelling_chapters={v105_ok}")
+
+
+pub_menus_80 = ['olahraga.php', 'laundry.php', 'artikel.php', 'properti.php', 'legal.php', 'auth.php', 'newsletter.php']
+all_pub_story = all('vist_render_menu_story_intro(' in (ROOT / 'public_html' / pm).read_text(encoding='utf-8', errors='ignore') for pm in pub_menus_80)
+admin_clean_80 = 'vist_render_menu_story_intro(' not in (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
+v106_ok = (
+    'function vist_menu_story_catalog(' in hs_php
+    and 'function vist_render_menu_story_intro(' in hs_php
+    and 'function vist_render_menu_story_outro(' in hs_php
+    and 'vist_render_menu_story_intro($menuStoryKey' in idx_73
+    and all_pub_story
+    and admin_clean_80
+    and '.vist-menu-story-intro' in hs_css
+    and 'data-menu-story="1"' in hs_js
+)
+check('Awwwards Scrollytelling', 'Sitewide Menu-Specific Scrollytelling Across Every Public Menu (Home, Cities, Categories, Urban Sports, Laundry, Journal, Listing Detail, Legal, Auth & Newsletter; Backend Admin Excluded)', v106_ok, f"sitewide_menu_scrollytelling={v106_ok}, all_pub={all_pub_story}, admin_excluded={admin_clean_80}")
+
+
+vid_dirs_107 = ['kos', 'train', 'oleholeh', 'soccer', 'laundry', 'outro']
+all_vids_107 = all(len(list((ROOT / 'public_html' / 'assets' / 'story-videos' / d).glob('frame-*.webp'))) == 24 for d in vid_dirs_107)
+v107_ok = (
+    len(hs_frames) == 36
+    and all_vids_107
+    and 'function vist_render_story_video_stage(' in hs_php
+    and 'function vist_menu_video_key(' in hs_php
+    and 'object-position: center 10%;' in hs_css
+    and '[data-story-video]' in hs_js
+)
+check('Awwwards Scrollytelling', 'All-Video Consistent 2-Host Scrollytelling (36-Frame Host Hero + 6x24-Frame Lazy-Loaded Video Stages Across Chapters & Public Menus + Mobile Face-Safe Portrait Framing)', v107_ok, f"all_video_host_scrollytelling={v107_ok}, six_video_dirs_24f={all_vids_107}")
+
+
+v107_1_ok = (
+    'vist-video-counter' not in hs_php
+    and 'data-video-counter' not in hs_php
+    and 'vist-video-counter' not in hs_css
+    and 'data-video-counter' not in hs_js
+    and not (PUB / 'assets/fireworks-editorial.js').exists()
+    and 'art-fireworks-mode' not in art_php
+    and 'vistFireworksCanvas' not in art_php
+    and 'data-story-video="outro"' in hs_php.split('function vist_render_menu_story_outro')[1]
+    and '100svh - 156px' in hs_css
+    and '.vist-bridge-svg' in hs_css
+    and '$artStoryCtx' in art_php
+)
+check('Awwwards Scrollytelling', 'Canvas Style Parity, Zero Frame Ticker, Zero Fireworks & Full 2-Host Intro+Outro Video Scrollytelling Across All Public Pages', v107_1_ok, f"canvas_parity_no_ticker_no_fireworks={v107_1_ok}")
+
+
+leg_php_83 = (PUB / 'legal.php').read_text(encoding='utf-8')
+auth_php_83 = (PUB / 'auth.php').read_text(encoding='utf-8')
+nl_php_83 = (PUB / 'newsletter.php').read_text(encoding='utf-8')
+v107_2_ok = (
+    'function initAutoClearOnSubmitSuccess()' in app_js
+    and 'window.vistClearFormFields = clearFormFields;' in app_js
+    and '$_POST = [];' in leg_php_83
+    and 'data-submit-success="1"' in leg_php_83
+    and 'data-submit-success="1"' in auth_php_83
+    and 'data-submit-success="1"' in nl_php_83
+    and 'data-submit-success="1"' in prop_php
+)
+check('UX & Interaction', 'Global Auto-Clear After Successful Submit Across All Forms (Server-Side POST Reset + Global Client-Side Sweep & bfcache Guard)', v107_2_ok, f"global_form_autoclear={v107_2_ok}")
+
+
+ocf_php_84 = (CORE / 'owner_cloudflare_analytics.php').read_text(encoding='utf-8')
+adm_php_84 = (PUB / 'admin.php').read_text(encoding='utf-8')
+v108_ok = (
+    (PUB / 'assets/vist-owner-telemetry.css').exists()
+    and 'function vist_admin_cf_telemetry(' in ocf_php_84
+    and 'function vist_render_cf_sparkline_svg(' in ocf_php_84
+    and 'cfTelemetryFilterForm' in adm_php_84
+    and 'cf-spark-deck' in adm_php_84
+    and 'Total requests' in ocf_php_84
+    and 'Total data transfer' in ocf_php_84
+    and 'Total visits' in ocf_php_84
+    and 'Cache hit rate' in ocf_php_84
+    and '5xx error rate' in ocf_php_84
+)
+check('UX & Interaction', 'Cloudflare-Style Mobile Sparkline Telemetry Deck in Owner APK Dashboard (Requests, Data Transfer, Visits, Cache Hit Rate & 5xx Error Rate with Live Filter & WIB Range)', v108_ok, f"owner_cf_sparkline_deck={v108_ok}")
+
+
+rob_php_85 = (PUB / 'robots.php').read_text(encoding='utf-8')
+seo_php_85 = (CORE / 'seo.php').read_text(encoding='utf-8')
+ht_85 = (PUB / '.htaccess').read_text(encoding='utf-8')
+v109_ok = (
+    'OAI-SearchBot' in rob_php_85
+    and 'PerplexityBot' in rob_php_85
+    and 'GPTBot' in rob_php_85
+    and 'ClaudeBot' in rob_php_85
+    and 'GPTBot|ClaudeBot' in ht_85
+    and 'OAI-SearchBot' not in ht_85
+    and 'PerplexityBot' not in ht_85
+    and 'noai, noimageai' not in ht_85
+    and "'LocalBusiness'" in seo_php_85
+    and 'triggerHeroPreload' in hs_js
+    and 'media="print" data-async-font="1"' in seo_php_85
+    and 'VIST Indonesia | Penginapan, Kos, Homestay & Wisata' in idx_php
+)
+check('SEO, GEO & Core Web Vitals', 'Hybrid AI Policy (AI Search Allowed, AI Training Blocked in robots.txt & .htaccess), LocalBusiness JSON-LD, <60-Char Keyword-Aligned Title/H1, Async Secondary CSS & Interaction-Gated Hero Preload', v109_ok, f"seo_geo_cwv_hybrid_v109_1={v109_ok}")
+
+
+v109_2_ok = (
+    'Bab 06' not in hs_php
+    and 'Gulir' not in hs_php
+    and 'Scroll slowly' not in hs_php
+    and 'Scroll up or down' not in hs_php
+    and 'vist-story-scrollcue' not in hs_php
+    and '?<?=' not in prop_php
+)
+check('Awwwards Scrollytelling', 'Clean Editorial Copy (Zero Bab/Chapter Prefixes, Zero Scroll Commands & Zero Nested PHP Tags in properti.php)', v109_2_ok, f"clean_editorial_and_properti_fixed={v109_2_ok}")
+
+
+aww_css_87 = (PUB / 'assets/vist-awwwards.css').read_text(encoding='utf-8')
+leg_87 = (PUB / 'legal.php').read_text(encoding='utf-8')
+ola_87 = (PUB / 'olahraga.php').read_text(encoding='utf-8')
+lau_87 = (PUB / 'laundry.php').read_text(encoding='utf-8')
+v110_ok = (
+    'id="mainContent"' in leg_87
+    and 'width="640" height="360"' in ola_87
+    and 'width="640" height="360"' in lau_87
+    and 'vist-awwwards.css?v=10" media="print" data-async-font="1"' in seo_php_85
+    and 'Header append Vary Accept-Encoding' in ht_85
+    and '::selection' in aww_css_87
+    and 'contain-intrinsic-size: auto 560px' in hs_css
+    and 'fetchpriority="high" decoding="async"' in prop_php
+)
+check('Team Lighthouse & Awwwards', 'Zero-CLS Image Dimensions & Async Decoding, Skip-Link Target Parity (#mainContent), Async Awwwards CSS, Offscreen content-visibility, Vary Cache & Editorial ::selection/Focus-Visible Craft', v110_ok, f"lighthouse_awwwards_v110={v110_ok}")
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

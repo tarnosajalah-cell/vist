@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/seo.php';
 
+if (ob_get_level() > 0) { @ob_clean(); }
 header('Content-Type: application/xml; charset=UTF-8');
+header('Cache-Control: public, max-age=3600');
 header('X-Content-Type-Options: nosniff');
 
-$base = seo_base_url();
+$base = preg_replace('/^http:\/\//i', 'https://', seo_base_url()) ?: 'https://vist.my.id';
 $pdo = null;
 try {
     $pdo = db();

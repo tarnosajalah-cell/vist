@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 boot_security();
@@ -172,6 +173,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 error_log('VIST legal report mail error: ' . $eRepMail->getMessage());
             }
             $reportSuccess = $lang === 'en' ? 'Thank you. Your report has been received and our team will review it within 1×24 business hours.' : 'Terima kasih. Laporan Anda telah kami terima dan akan ditinjau tim moderasi VIST dalam 1×24 jam kerja.';
+            $_POST = [];
         }
     }
 } elseif ($page === 'kontak' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -212,6 +214,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $reportSuccess = $lang === 'en'
                 ? 'Thank you! Your message has been sent and an automatic confirmation email has been delivered to your inbox.'
                 : 'Terima kasih! Pesan Anda berhasil dikirim dan email konfirmasi otomatis telah masuk ke kotak masuk Anda.';
+            $_POST = [];
         }
     }
 }
@@ -224,12 +227,15 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     'description' => $meta['desc'],
     'canonical' => seo_base_url() . '/' . $page,
 ]) ?>
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 </head>
 <body class="has-bottom-nav">
 <a class="skip-link" href="#legalMain"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <?= vist_render_topbar($lang, current_user()) ?>
 
-<main id="legalMain" class="container section" style="max-width:860px;">
+<main id="mainContent" class="container section" style="max-width:860px;">
+  <?= vist_render_menu_story_intro('legal', isset($lang) ? (string)$lang : 'id') ?>
+
   <?= vist_render_service_tabs($lang, '') ?>
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a><span>/</span><span><?= e($meta['title']) ?></span>
@@ -675,9 +681,9 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (Throwable $eRp) {
             $repProps = [];
         }
-        $prefillTarget = $refSlug !== '' ? (seo_base_url() . '/properti/' . $refSlug) : trim((string)($_POST['target_url'] ?? ''));
+        $prefillTarget = $reportSuccess !== '' ? '' : ($refSlug !== '' ? (seo_base_url() . '/properti/' . $refSlug) : trim((string)($_POST['target_url'] ?? '')));
       ?>
-      <form method="post" action="/laporkan" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
+      <form method="post" action="/laporkan" enctype="multipart/form-data"<?= $reportSuccess !== '' ? ' data-submit-success="1"' : '' ?> style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
         <?= csrf_field() ?>
         <?= honeypot_field() ?><?= turnstile_widget() ?>
 
@@ -731,7 +737,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php if ($reportError !== ''): ?>
         <div class="alert alert-err" role="alert" style="margin:14px 0;"><?= e($reportError) ?></div>
       <?php endif; ?>
-      <form method="post" action="/kontak" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
+      <form method="post" action="/kontak" enctype="multipart/form-data"<?= $reportSuccess !== '' ? ' data-submit-success="1"' : '' ?> style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">
         <?= csrf_field() ?>
         <?= honeypot_field() ?>
         <div>
@@ -763,11 +769,14 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       </form>
     <?php endif; ?>
   </article>
+
+  <?= vist_render_menu_story_outro('legal', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
 
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
+<script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>
