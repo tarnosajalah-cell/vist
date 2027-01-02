@@ -14,11 +14,11 @@ echo json_encode([
     'start_url' => '/',
     'display' => 'standalone',
     'background_color' => '#FFFFFF',
-    'theme_color' => '#0F766E',
+    'theme_color' => '#0B4635',
     'lang' => 'id',
     'icons' => [
-        ['src' => '/assets/icon-192.png?v=3', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
-        ['src' => '/assets/icon-512.png?v=3', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
-        ['src' => '/assets/icon.svg?v=3', 'sizes' => 'any', 'type' => 'image/svg+xml'],
+        ['src' => '/assets/icon-192.png?v=4', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any maskable'],
+        ['src' => '/assets/icon-512.png?v=4', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
+        ['src' => '/assets/icon.svg?v=4', 'sizes' => 'any', 'type' => 'image/svg+xml'],
     ],
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

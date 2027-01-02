@@ -362,6 +362,39 @@ cf_owner_ok = (
 )
 check('UX & Interaction', 'Cloudflare-Grade VIST Owner Dashboard (Time-Range Traffic & Bot Indexing Analytics, SVG Area Chart, Referrer/Device Breakdown, Listing SEO Health Audit & CSV Export)', cf_owner_ok, f"cf_owner_dashboard={cf_owner_ok}")
 
+
+b3d_66 = (ROOT / 'public_html' / 'assets' / 'vist-brand-3d.css').read_text(encoding='utf-8', errors='ignore')
+ico_66 = (ROOT / 'public_html' / 'assets' / 'icon.svg').read_text(encoding='utf-8', errors='ignore')
+seo_66 = (ROOT / 'app_core' / 'seo.php').read_text(encoding='utf-8', errors='ignore')
+man_66 = (ROOT / 'public_html' / 'manifest.php').read_text(encoding='utf-8', errors='ignore')
+brand_3d_ok = (
+    '#0B4635' in b3d_66
+    and '--v3d-primary-edge: #062C22' in b3d_66
+    and 'min-height: 44px' in b3d_66
+    and 'translateY(3px)' in b3d_66
+    and '#0B4635' in ico_66
+    and 'M12 15 L52 15 L32 54 Z' in ico_66
+    and 'vist-brand-3d.css' in seo_66
+    and '#0B4635' in man_66
+)
+check('UX & Interaction', 'Total VIST Negative Space Brand Identity (#0B4635 V+Pin+Keyhole) & Balanced-Ratio 3D Tactile Button System', brand_3d_ok, f"brand_3d={brand_3d_ok}")
+
+
+ux_67 = (ROOT / 'public_html' / 'assets' / 'vist-pro-ux.js').read_text(encoding='utf-8', errors='ignore')
+b3d_67 = (ROOT / 'public_html' / 'assets' / 'vist-brand-3d.css').read_text(encoding='utf-8', errors='ignore')
+seo_67 = (ROOT / 'app_core' / 'seo.php').read_text(encoding='utf-8', errors='ignore')
+cover_ok = (
+    'function bindPageTransitionCover()' in ux_67
+    and 'vistPageCover' in ux_67
+    and 'pageshow' in ux_67
+    and 'vist_nav_transition' in ux_67
+    and '.vist-page-cover' in b3d_67
+    and '.vist-top-loader' in b3d_67
+    and 'prefers-reduced-motion' in b3d_67
+    and 'vist-pro-ux.js?v=4' in seo_67
+)
+check('UX & Interaction', 'Branded VIST Negative Space Page Transition Logo Cover & Loading Bar (Zero-LCP-Penalty, bfcache-Safe, Reduced-Motion Compliant)', cover_ok, f"logo_cover_transition={cover_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

@@ -230,6 +230,116 @@
     });
   }
 
+
+  function bindPageTransitionCover() {
+    if (!document.body || document.getElementById('vistPageCover')) return;
+
+    var topLoader = document.createElement('div');
+    topLoader.id = 'vistTopLoader';
+    topLoader.className = 'vist-top-loader';
+    topLoader.setAttribute('aria-hidden', 'true');
+
+    var cover = document.createElement('div');
+    cover.id = 'vistPageCover';
+    cover.className = 'vist-page-cover';
+    cover.setAttribute('aria-hidden', 'true');
+    cover.innerHTML =
+      '<div class="vist-cover-emblem">' +
+        '<svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true">' +
+          '<path d="M12 15 L52 15 L32 54 Z" fill="#FFFFFF"/>' +
+          '<path d="M32 14.5 C25.2 14.5 21 19.6 21 26 C21 32.8 32 42.5 32 42.5 C32 42.5 43 32.8 43 26 C43 19.6 38.8 14.5 32 14.5 Z" fill="#0B4635"/>' +
+          '<circle cx="32" cy="24.2" r="3.4" fill="#FFFFFF"/>' +
+          '<path d="M30.1 26.8 L29.1 33.4 H34.9 L33.9 26.8 Z" fill="#FFFFFF"/>' +
+        '</svg>' +
+      '</div>' +
+      '<div class="vist-cover-bar"><div class="vist-cover-bar-fill"></div></div>';
+
+    document.body.appendChild(topLoader);
+    document.body.appendChild(cover);
+
+    var safetyTimer = null;
+    function hideCover() {
+      if (safetyTimer) {
+        clearTimeout(safetyTimer);
+        safetyTimer = null;
+      }
+      cover.classList.remove('is-active');
+      topLoader.classList.remove('is-active');
+    }
+
+    function showCover(withCurtain) {
+      topLoader.classList.add('is-active');
+      if (withCurtain) {
+        cover.classList.add('is-active');
+      }
+      if (safetyTimer) clearTimeout(safetyTimer);
+      safetyTimer = setTimeout(hideCover, 3200);
+    }
+
+    var arrivedFromNav = false;
+    try {
+      arrivedFromNav = sessionStorage.getItem('vist_nav_transition') === '1';
+      sessionStorage.removeItem('vist_nav_transition');
+    } catch (_) {}
+
+    if (arrivedFromNav) {
+      cover.classList.add('is-active');
+      requestAnimationFrame(function () {
+        setTimeout(hideCover, 150);
+      });
+    }
+
+    window.addEventListener('pageshow', function () {
+      hideCover();
+    });
+
+    document.addEventListener('click', function (ev) {
+      if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+      if (!a) return;
+      if (a.hasAttribute('download') || a.hasAttribute('data-no-transition')) return;
+      var target = (a.getAttribute('target') || '').toLowerCase();
+      if (target && target !== '_self') return;
+      var rawHref = (a.getAttribute('href') || '').trim();
+      if (!rawHref || rawHref.charAt(0) === '#' || /^(mailto:|tel:|javascript:|blob:|data:)/i.test(rawHref)) return;
+
+      var url;
+      try {
+        url = new URL(a.href, window.location.href);
+      } catch (_) {
+        return;
+      }
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+
+      ev.preventDefault();
+      try {
+        sessionStorage.setItem('vist_nav_transition', '1');
+      } catch (_) {}
+      showCover(true);
+      setTimeout(function () {
+        window.location.assign(url.href);
+      }, 125);
+    });
+
+    document.addEventListener('submit', function (ev) {
+      if (ev.defaultPrevented) return;
+      var form = ev.target;
+      if (!form || form.hasAttribute('data-no-transition')) return;
+      var t = (form.getAttribute('target') || '').toLowerCase();
+      if (t && t !== '_self') return;
+      showCover(false);
+      setTimeout(function () {
+        if (topLoader.classList.contains('is-active')) {
+          try {
+            sessionStorage.setItem('vist_nav_transition', '1');
+          } catch (_) {}
+          cover.classList.add('is-active');
+        }
+      }, 220);
+    });
+  }
+
   function init() {
     window.vistOpenCookieSettings = openModal;
     document.addEventListener('click', function (ev) {
@@ -245,6 +355,7 @@
     renderBanner();
     bindFooterNewsletter();
     bindErrorMonitor();
+    bindPageTransitionCover();
   }
 
   if (document.readyState === 'loading') {

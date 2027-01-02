@@ -705,7 +705,7 @@ function vist_build_branded_email_html(array $opts): string
     $ctaBlock = '';
     if ($ctaLabel !== '' && $ctaUrl !== '') {
         $ctaBlock = '<div style="margin:24px 0 6px;text-align:center;">'
-            . '<a href="' . htmlspecialchars($ctaUrl, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#0D9488;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:999px;">'
+            . '<a href="' . htmlspecialchars($ctaUrl, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#0B4635;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:14px;border-bottom:4px solid #062C22;">'
             . htmlspecialchars($ctaLabel, ENT_QUOTES, 'UTF-8') . '</a></div>';
     }
 

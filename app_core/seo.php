@@ -58,11 +58,11 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="alternate" hreflang="en" href="' . e($cleanCanonical . $sep . 'lang=en') . '">' . "\n";
     $html .= '<link rel="alternate" hreflang="x-default" href="' . e($cleanCanonical) . '">' . "\n";
     $html .= '<link rel="alternate" type="application/rss+xml" title="' . e($cfg['app_name']) . ' RSS" href="' . e($base . '/feed.xml') . '">' . "\n";
-    $html .= '<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">' . "\n";
-    $html .= '<link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=3">' . "\n";
-    $html .= '<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png?v=3">' . "\n";
-    $html .= '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png?v=3">' . "\n";
-    $html .= '<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=3">' . "\n";
+    $html .= '<link rel="icon" href="/favicon.ico?v=4" sizes="48x48">' . "\n";
+    $html .= '<link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">' . "\n";
+    $html .= '<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png?v=4">' . "\n";
+    $html .= '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png?v=4">' . "\n";
+    $html .= '<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=4">' . "\n";
     $html .= '<link rel="manifest" href="/manifest.json">' . "\n";
     $html .= '<meta property="og:site_name" content="' . e($cfg['app_name']) . '">' . "\n";
     $html .= '<meta property="og:type" content="' . e($ogType) . '">' . "\n";
@@ -100,7 +100,8 @@ function seo_render_head(array $meta): string {
 <link rel="stylesheet" href="/assets/vist-ui-styles.css?v=5">
 <script src="/assets/vist-ui-styles.js?v=5" defer></script>
 <link rel="stylesheet" href="/assets/vist-pro-ux.css?v=1">
-<script src="/assets/vist-pro-ux.js?v=3" defer></script>' . "\n";
+<link rel="stylesheet" href="/assets/vist-brand-3d.css?v=2">
+<script src="/assets/vist-pro-ux.js?v=4" defer></script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;var ui=localStorage.getItem("vist_ui_style_v1")||"claymorphism";r.setAttribute("data-ui-style",ui);var pal=localStorage.getItem("vist_ui_palette_v1")||"default";if(pal!=="default")r.setAttribute("data-ui-palette",pal);if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
 
