@@ -321,12 +321,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif ($act === 'upgrade_all_affiliate_photos' && verify_signed_action('upgrade_all_affiliate_photos', 'all', $sig)) {
-        $upRes = affiliate_upgrade_online_offers($pdo, 25, false);
+        $upRes = affiliate_upgrade_online_offers($pdo, 2, false);
         log_security_event((int)$admin['id'], 'admin_upgrade_all_affiliate_photos', 'upgraded=' . (int)$upRes['upgraded']);
+        $remCnt = (int)($upRes['remaining'] ?? 0);
         if ((int)$upRes['upgraded'] > 0) {
-            $flashOk = (int)$upRes['upgraded'] . ' foto kartu partner online berhasil dioptimalkan Gemini AI menjadi foto penuh 16:10 yang estetik.';
+            $flashOk = (int)$upRes['upgraded'] . ' kartu partner berhasil diperbarui dengan foto objek Indoor & Outdoor terverifikasi Gemini Vision.' . ($remCnt > 0 ? ' Klik tombol sekali lagi untuk memproses kartu berikutnya.' : '');
         } else {
-            $flashOk = 'Semua foto kartu partner yang sudah online sudah dalam format penuh 16:10 (' . (int)$upRes['checked'] . ' kartu diperiksa).';
+            $flashOk = 'Semua kartu partner sudah menggunakan foto Indoor & Outdoor terverifikasi (' . (int)$upRes['checked'] . ' kartu diperiksa).';
         }
     } elseif ($act === 'toggle_affiliate' && verify_signed_action('toggle_affiliate', $targetId, $sig)) {
         $pdo->prepare('UPDATE affiliate_offers SET is_active = IF(is_active = 1, 0, 1) WHERE id = ?')->execute([(int)$targetId]);

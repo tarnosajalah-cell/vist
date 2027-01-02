@@ -283,11 +283,7 @@ function active_affiliate_offers(PDO $pdo, int $limit = 12): array {
         $stmt = $pdo->prepare('SELECT * FROM affiliate_offers WHERE is_active = 1 ORDER BY id DESC LIMIT ?');
         $stmt->bindValue(1, max(1, min(24, $limit)), PDO::PARAM_INT);
         $stmt->execute();
-        $rows = $stmt->fetchAll();
-        if (!empty($rows)) {
-            $rows = affiliate_auto_heal_online_once($pdo, $rows);
-        }
-        return $rows;
+        return $stmt->fetchAll();
     } catch (Throwable $e) {
         return [];
     }
@@ -2144,8 +2140,9 @@ function affiliate_google_images_official_search(string $query, int $limit = 14)
 
 function affiliate_fetch_gallery_smart(string $url, string $titleHint = '', string $partnerName = '', string $city = '', string $existingLocalPath = '', int $targetCount = 5, string $category = ''): array {
     if (function_exists('set_time_limit')) {
-        @set_time_limit(75);
+        @set_time_limit(25);
     }
+    $deadline = microtime(true) + 16.0;
     $targetCount = max(1, min(6, $targetCount));
     $indoorPhotos = [];
     $outdoorPhotos = [];
@@ -2169,7 +2166,7 @@ function affiliate_fetch_gallery_smart(string $url, string $titleHint = '', stri
     if (!empty($pageCands)) {
         $ranked = affiliate_gemini_select_best_photo($pageCands, $url, $resolvedTitle, $partnerName, (string)($pCtx['snippet'] ?? ''));
         foreach (array_slice($ranked, 0, 8) as $candUrl) {
-            if ($totalSaved() >= $targetCount) {
+            if ($totalSaved() >= $targetCount || microtime(true) >= $deadline) {
                 break;
             }
             if (isset($seenUrls[$candUrl])) {
@@ -2193,7 +2190,7 @@ function affiliate_fetch_gallery_smart(string $url, string $titleHint = '', stri
         ['scene' => 'outdoor', 'query' => (string)$qPack['outdoor'], 'goal' => 3],
     ];
     foreach ($searchPairs as $sp) {
-        if ($totalSaved() >= $targetCount) {
+        if ($totalSaved() >= $targetCount || microtime(true) >= $deadline) {
             break;
         }
         $cands = affiliate_google_images_official_search($sp['query'], 12);
@@ -2203,7 +2200,7 @@ function affiliate_fetch_gallery_smart(string $url, string $titleHint = '', stri
         $cands = affiliate_gemini_select_best_photo($cands, $url, $venueLabel . ' (' . $sp['scene'] . ')', $partnerName, 'Clean ' . $sp['scene'] . ' venue photograph');
         $tries = 0;
         foreach ($cands as $cUrl) {
-            if ($totalSaved() >= $targetCount || $tries >= 8) {
+            if ($totalSaved() >= $targetCount || $tries >= 6 || microtime(true) >= $deadline) {
                 break;
             }
             if ($sp['scene'] === 'indoor' && count($indoorPhotos) >= $sp['goal'] && count($outdoorPhotos) < 2) {
@@ -2326,7 +2323,7 @@ function affiliate_delete_gallery_images(array $paths, array $keep = []): void {
     }
 }
 
-function affiliate_upgrade_online_offers(PDO $pdo, int $maxPerRun = 20, bool $forceAll = false): array {
+function affiliate_upgrade_online_offers(PDO $pdo, int $maxPerRun = 2, bool $forceAll = false): array {
     if (function_exists('set_time_limit')) {
         @set_time_limit(120);
     }
@@ -2370,7 +2367,7 @@ function affiliate_upgrade_online_offers(PDO $pdo, int $maxPerRun = 20, bool $fo
             $upgraded++;
         }
     }
-    return ['checked' => $checked, 'upgraded' => $upgraded, 'skipped' => $skipped];
+    return ['checked' => $checked, 'upgraded' => $upgraded, 'skipped' => $skipped, 'remaining' => max(0, count($rows) - $checked)];
 }
 
 function affiliate_auto_heal_online_once(PDO $pdo, array $offers): array {
@@ -2897,6 +2894,10 @@ function affiliate_render_marketplace_card(array $ao, string $lang = 'id', array
     $html .= '<a class="vist-partner-media" href="' . e($href) . '" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="' . e($aoPartner) . '" tabindex="-1" aria-hidden="true">';
     $aoFallbackImg = affiliate_fallback_image_for_offer($ao);
     $aoGallery = affiliate_parse_gallery_images($ao);
+    if (count($aoGallery) >= 2 && $id > 0 && !affiliate_v2_is_verified($id)) {
+        $aoGallery = [];
+        $aoImg = $aoFallbackImg;
+    }
     if (count($aoGallery) >= 2) {
         $html .= '<div class="vist-partner-harmonica" data-harmonica="1" data-harmonica-interval="3400">';
         foreach ($aoGallery as $gIdx => $gPath) {
