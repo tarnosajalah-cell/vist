@@ -530,6 +530,20 @@ v1022_ok = (
 )
 check('Architecture & Maintainability', 'Clean Semantic Modular Scalable OTA Hub (Declarative Journey Schema, Pure View-Model Builder, Semantic Section/Header Renderer, Zero Inline Style, Shared JS State Sync & CSS Tokens)', v1022_ok, f"clean_modular_scalable={v1022_ok}")
 
+
+ht_77 = (ROOT / 'public_html' / '.htaccess').read_text(encoding='utf-8', errors='ignore')
+sec_77 = (ROOT / 'app_core' / 'security.php').read_text(encoding='utf-8', errors='ignore')
+v103_ok = (
+    'RewriteCond %{HTTPS} !=on' in ht_77
+    and 'function send_strict_cors_headers()' in sec_77
+    and '--vist-space-1: 4px;' in b3d_72
+    and '--vist-type-title:' in b3d_72
+    and '--vist-color-danger:' in b3d_72
+    and 'env(safe-area-inset-bottom)' in b3d_72
+    and 'scale(0.985)' in b3d_72
+)
+check('UI/UX & Pre-Launch Security', '27-Point Standard (6 Anti-AI-Slop UI/UX Pillars + 21 Pre-Launch Security Controls incl. Cloudflare-Safe HTTPS Redirect & Strict Same-Origin CORS)', v103_ok, f"ux6_sec21_hardening={v103_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

@@ -100,7 +100,7 @@ function seo_render_head(array $meta): string {
 <link rel="stylesheet" href="/assets/vist-ui-styles.css?v=5">
 <script src="/assets/vist-ui-styles.js?v=5" defer></script>
 <link rel="stylesheet" href="/assets/vist-pro-ux.css?v=1">
-<link rel="stylesheet" href="/assets/vist-brand-3d.css?v=10">
+<link rel="stylesheet" href="/assets/vist-brand-3d.css?v=11">
 <script src="/assets/vist-pro-ux.js?v=5" defer></script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;var ui=localStorage.getItem("vist_ui_style_v1")||"claymorphism";r.setAttribute("data-ui-style",ui);var pal=localStorage.getItem("vist_ui_palette_v1")||"default";if(pal!=="default")r.setAttribute("data-ui-palette",pal);if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
