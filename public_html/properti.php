@@ -185,7 +185,7 @@ $inqDurations = inquiry_allowed_durations($lang);
     'schemas' => seo_property_schemas($prop, $photos),
 ]) ?>
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
-<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 </head>
 <body class="has-mobile-bar">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
@@ -933,6 +933,6 @@ $inqDurations = inquiry_allowed_durations($lang);
 </div>
 
 <script src="/assets/app.js?v=110" defer></script>
-<script src="/assets/hero-story.js?v=4" defer></script>
+<script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>

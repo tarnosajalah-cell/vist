@@ -59,7 +59,7 @@ check('WCAG 2.2 AA', 'Non-Color-Only Semantic Alerts', 'border-left: 4px solid c
 js_ok = True
 js_details = []
 node_bin = shutil.which('node')
-for js_rel in ['public_html/assets/app.js', 'public_html/assets/fireworks-editorial.js', 'public_html/sw.js']:
+for js_rel in ['public_html/assets/app.js', 'public_html/assets/hero-story.js', 'public_html/sw.js']:
     js_file = ROOT / js_rel
     if node_bin:
         r = subprocess.run([node_bin, '--check', str(js_file)], capture_output=True, text=True)
@@ -79,10 +79,11 @@ schema_sql = (CORE / 'schema.sql').read_text(encoding='utf-8')
 check('Technical & Security', 'Multi-Tenant Composite Scale Indexes', all(idx in schema_sql for idx in ['idx_props_owner_created', 'idx_props_cat_city_price', 'idx_photos_prop_cover']), '3 composite 10K-tenant indexes present')
 check('Technical & Security', 'Owner IDOR Scoping in dashboard.php', 'AND owner_id = ?' in dash_php, 'Server-side owner_id enforcement verified')
 
-fw_js = (PUB / 'assets/fireworks-editorial.js').read_text(encoding='utf-8')
+art_php_early = (PUB / 'artikel.php').read_text(encoding='utf-8')
+fw_js_file = PUB / 'assets/fireworks-editorial.js'
 fw_webp = PUB / 'assets/artikel-tahun-baru-fireworks.webp'
 check('Performance & CWV', 'Overflow-X Clip Stability', 'overflow-x: clip;' in css, 'Prevents unintended horizontal overflow')
-check('Performance & CWV', 'Fireworks Canvas Budget & Tab-Pause Guard', 'visibilitychange' in fw_js and 'prefers-reduced-motion' in fw_js and len(fw_js.encode('utf-8')) < 10240, f'{len(fw_js.encode("utf-8"))} bytes + visibility/motion guards')
+check('Performance & CWV', 'Zero Fireworks & Clean Editorial Canvas Theme Guard', (not fw_js_file.exists()) and ('art-fireworks-mode' not in art_php_early) and ('vistFireworksCanvas' not in art_php_early), 'Fireworks removed completely; artikel.php matches index.php clean theme')
 check('Performance & CWV', 'WebP New Year Cover Asset Optimized', fw_webp.exists() and fw_webp.stat().st_size < 250000, f'{fw_webp.stat().st_size if fw_webp.exists() else 0} bytes WebP')
 
 
@@ -139,7 +140,7 @@ check('Editorial Commerce', 'VIST Owner APK v2.5.0 Article Monitor Integration',
 
 
 dest_php = (CORE / 'destinations.php').read_text(encoding='utf-8')
-check('Live UX Polish', 'Fireworks Contrast, Distinct Offers, Compare Bar, Tab Eager Load & Coffee Asset', 'body.art-fireworks-mode .us-subnav-tabs .search-tab' in art_php and 'function affiliate_distinct_offer_title' in aff_php and 'vist-img-skeleton' in css and "im.loading = 'eager'" in idx_php and "'photo' => 'kuliner-kopi-nusantara'" in dest_php, 'All 5 live browser audit findings resolved & verified')
+check('Live UX Polish', 'Editorial Theme Parity, Distinct Offers, Compare Bar, Tab Eager Load & Coffee Asset', ('data-story-mood="dawn"' in art_php) and ('function affiliate_distinct_offer_title' in aff_php) and ('vist-img-skeleton' in css) and ("im.loading = 'eager'" in idx_php) and ("'photo' => 'kuliner-kopi-nusantara'" in dest_php), 'All 5 live browser audit findings resolved & verified')
 
 
 check('Affiliate Marketplace', 'Separated Affiliate Hotel Section on /kategori/penginapan', 'id="penginapanPartnerSection"' in idx_php and 'placement' in idx_php and 'Rekomendasi Partner Resmi (Afiliasi)' in idx_php, 'Transparent affiliate hotel block cleanly separated from direct-owner listings')
@@ -602,6 +603,22 @@ v107_ok = (
     and '[data-story-video]' in hs_js
 )
 check('Awwwards Scrollytelling', 'All-Video Consistent 2-Host Scrollytelling (36-Frame Host Hero + 6x24-Frame Lazy-Loaded Video Stages Across Chapters & Public Menus + Mobile Face-Safe Portrait Framing)', v107_ok, f"all_video_host_scrollytelling={v107_ok}, six_video_dirs_24f={all_vids_107}")
+
+
+v107_1_ok = (
+    'vist-video-counter' not in hs_php
+    and 'data-video-counter' not in hs_php
+    and 'vist-video-counter' not in hs_css
+    and 'data-video-counter' not in hs_js
+    and not (PUB / 'assets/fireworks-editorial.js').exists()
+    and 'art-fireworks-mode' not in art_php
+    and 'vistFireworksCanvas' not in art_php
+    and 'data-story-video="outro"' in hs_php.split('function vist_render_menu_story_outro')[1]
+    and '100svh - 156px' in hs_css
+    and '.vist-bridge-svg' in hs_css
+    and '$artStoryCtx' in art_php
+)
+check('Awwwards Scrollytelling', 'Canvas Style Parity, Zero Frame Ticker, Zero Fireworks & Full 2-Host Intro+Outro Video Scrollytelling Across All Public Pages', v107_1_ok, f"canvas_parity_no_ticker_no_fireworks={v107_1_ok}")
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

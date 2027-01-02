@@ -14,7 +14,17 @@ function vist_story_video_spec(string $videoKey): array {
     return $specs[$videoKey] ?? $specs['hero'];
 }
 
-function vist_menu_video_key(string $menuKey): string {
+function vist_menu_video_key(string $menuKey, array $ctx = []): string {
+    if ($menuKey === 'artikel' && !empty($ctx)) {
+        $hay = strtolower(trim((string)($ctx['category'] ?? '') . ' ' . (string)($ctx['slug'] ?? '') . ' ' . (string)($ctx['title'] ?? '')));
+        if ($hay !== '') {
+            if (preg_match('/(olahraga|padel|soccer|futsal|badminton|tenis|lari|sport)/', $hay)) return 'soccer';
+            if (preg_match('/(laundry|cuci|setrika|dry\s*clean)/', $hay)) return 'laundry';
+            if (preg_match('/(oleh|kuliner|batik|kopi|kriya|umkm|wastra|camilan)/', $hay)) return 'oleholeh';
+            if (preg_match('/(kos|apartemen|hunian|kamar|kontrakan)/', $hay)) return 'kos';
+            if (preg_match('/(bali|ubud|vila|villa|homestay|penginapan|pantai|wisata)/', $hay)) return 'hero';
+        }
+    }
     $map = [
         'city' => 'hero',
         'homestay' => 'hero',
@@ -27,6 +37,7 @@ function vist_menu_video_key(string $menuKey): string {
         'olahraga' => 'soccer',
         'laundry' => 'laundry',
         'oleholeh' => 'oleholeh',
+        'oleh-oleh' => 'oleholeh',
         'legal' => 'outro',
         'auth' => 'outro',
         'newsletter' => 'outro',
@@ -49,7 +60,6 @@ function vist_render_story_video_stage(string $videoKey, string $pillId, string 
     $html .= '<div class="vist-video-scrim" aria-hidden="true"></div>';
     $html .= '<div class="vist-video-topbar">';
     $html .= '<span class="vist-video-pill">' . e($pill) . '</span>';
-    $html .= '<span class="vist-video-counter" data-video-counter>01 / ' . (int)$sp['count'] . '</span>';
     $html .= '</div>';
     foreach ($beats as $idx => $bt) {
         $act = $idx === 0 ? ' is-active' : '';
@@ -177,7 +187,11 @@ function vist_render_story_bridge(string $num, string $kickerId, string $kickerE
     $quote = $isEn ? $quoteEn : $quoteId;
     $html = '<div class="vist-story-bridge" data-story-bridge="' . e($num) . '" data-story-mood="' . e($mood) . '">';
     $html .= '<span class="vist-bridge-glyph" aria-hidden="true">' . e($num) . '</span>';
-    $html .= '<span class="vist-bridge-line" aria-hidden="true"><span class="vist-bridge-line-fill"></span></span>';
+    $html .= '<svg class="vist-bridge-svg" viewBox="0 0 44 84" aria-hidden="true">';
+    $html .= '<path class="vist-bridge-path-bg" d="M22 6 L22 76"></path>';
+    $html .= '<path class="vist-bridge-path-fill" d="M22 6 L22 76"></path>';
+    $html .= '<circle class="vist-bridge-dot" cx="22" cy="76" r="5"></circle>';
+    $html .= '</svg>';
     $html .= '<div class="vist-bridge-inner">';
     $html .= '<span class="vist-bridge-kicker">' . e($num . ' · ' . $kicker) . '</span>';
     $html .= '<p class="vist-bridge-quote">' . e($quote) . '</p>';
@@ -244,7 +258,6 @@ function vist_render_scrollytelling_epilogue(string $lang = 'id'): string {
     $html .= '<div class="vist-outro-portrait">';
     $html .= '<img class="vist-video-poster" src="/assets/story-videos/outro/frame-00.webp" alt="' . e($kicker) . '" loading="lazy" decoding="async" width="420" height="746">';
     $html .= '<canvas class="vist-video-canvas" width="420" height="746" aria-hidden="true"></canvas>';
-    $html .= '<span class="vist-video-counter vist-outro-counter" data-video-counter>01 / 24</span>';
     $html .= '</div>';
     $html .= '<div class="vist-epilogue-body">';
     $html .= '<span class="vist-epilogue-kicker">' . e($kicker) . '</span>';
@@ -499,7 +512,7 @@ function vist_menu_story_catalog(string $menuKey, string $lang = 'id', array $ct
 
 function vist_render_menu_story_intro(string $menuKey, string $lang = 'id', array $ctx = []): string {
     $d = vist_menu_story_catalog($menuKey, $lang, $ctx);
-    $vidKey = vist_menu_video_key($menuKey);
+    $vidKey = vist_menu_video_key($menuKey, $ctx);
     $sp = vist_story_video_spec($vidKey);
     $poster = $sp['base'] . '00.webp';
     $cls = 'vist-menu-story-intro vist-video-stage is-menu-intro' . (!empty($sp['portrait']) ? ' is-portrait' : '');
@@ -512,7 +525,6 @@ function vist_render_menu_story_intro(string $menuKey, string $lang = 'id', arra
     $html .= '<div class="vist-video-scrim" aria-hidden="true"></div>';
     $html .= '<div class="vist-video-topbar">';
     $html .= '<span class="vist-video-pill">' . e($d['kicker']) . '</span>';
-    $html .= '<span class="vist-video-counter" data-video-counter>01 / ' . (int)$sp['count'] . '</span>';
     $html .= '</div>';
     $html .= '<div class="vist-video-beat is-active" data-video-beat="0">';
     $html .= '<h2 class="vist-video-title">' . e($d['title']) . '</h2>';
@@ -532,17 +544,28 @@ function vist_render_menu_story_intro(string $menuKey, string $lang = 'id', arra
 
 function vist_render_menu_story_outro(string $menuKey, string $lang = 'id', array $ctx = []): string {
     $d = vist_menu_story_catalog($menuKey, $lang, $ctx);
-    $html = '<section class="vist-story-epilogue" id="vistStoryEpilogue" data-story-epilogue="1" data-story-mood="' . e($d['mood_end']) . '" aria-labelledby="vistMenuEpilogueTitle">';
-    $html .= '<div class="vist-epilogue-frame">';
-    $html .= '<img class="vist-epilogue-bg" src="/assets/hero-story/frame-35.webp" alt="' . e($d['epi_kicker']) . '" loading="lazy" decoding="async" width="720" height="405">';
-    $html .= '<div class="vist-epilogue-scrim" aria-hidden="true"></div>';
+    $isEn = ($lang === 'en');
+    $b1 = $isEn
+        ? '"Own a stay, venue, or local shop? List it free on VIST so travelers find you directly."'
+        : '"Punya kos, penginapan, arena, atau usaha lokal? Pasang iklan gratis di VIST tanpa perantara."';
+    $cta2 = $isEn ? 'List Free on VIST' : 'Pasang Iklan Gratis';
+
+    $html = '<section class="vist-story-epilogue vist-outro-video" id="vistStoryEpilogue" data-story-epilogue="1" data-story-video="outro" data-frame-count="24" data-frame-base="/assets/story-videos/outro/frame-" data-story-mood="' . e($d['mood_end']) . '" aria-labelledby="vistMenuEpilogueTitle">';
+    $html .= '<div class="vist-outro-sticky">';
+    $html .= '<div class="vist-outro-portrait">';
+    $html .= '<img class="vist-video-poster" src="/assets/story-videos/outro/frame-00.webp" alt="' . e($d['epi_kicker']) . '" loading="lazy" decoding="async" width="420" height="746">';
+    $html .= '<canvas class="vist-video-canvas" width="420" height="746" aria-hidden="true"></canvas>';
+    $html .= '</div>';
     $html .= '<div class="vist-epilogue-body">';
     $html .= '<span class="vist-epilogue-kicker">' . e($d['epi_kicker']) . '</span>';
-    $html .= '<h2 class="vist-epilogue-title" id="vistMenuEpilogueTitle">' . e($d['epi_title']) . '</h2>';
+    $html .= '<div class="vist-video-beat is-active" data-video-beat="0"><h2 class="vist-epilogue-title" id="vistMenuEpilogueTitle">' . e($d['epi_title']) . '</h2></div>';
+    $html .= '<div class="vist-video-beat" data-video-beat="1"><h2 class="vist-epilogue-title">' . e($b1) . '</h2></div>';
     $html .= '<p class="vist-epilogue-sub">' . e($d['epi_sub']) . '</p>';
     $html .= '<div class="vist-epilogue-actions">';
     $html .= '<a class="vist-epilogue-btn-primary" href="' . e($d['cta_href']) . '">' . e($d['cta_label']) . '</a>';
+    $html .= '<a class="vist-epilogue-btn-ghost" href="/daftar">' . e($cta2) . '</a>';
     $html .= '</div>';
+    $html .= '<div class="vist-video-progress vist-outro-progress" aria-hidden="true"><span class="vist-video-progress-bar"></span></div>';
     $html .= '</div>';
     $html .= '</div>';
     $html .= '</section>';

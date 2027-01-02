@@ -112,7 +112,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     'schemas' => $schemas,
 ]) ?>
 <meta name="csrf-token" content="<?= e($csrfToken) ?>">
-<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 </head>
 <body class="has-bottom-nav us-page">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Langsung ke konten utama' ?></a>
@@ -526,6 +526,6 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     'initialSchedule' => $initialSchedule,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="/assets/laundry-hub.js?v=2" defer></script>
-<script src="/assets/hero-story.js?v=4" defer></script>
+<script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>

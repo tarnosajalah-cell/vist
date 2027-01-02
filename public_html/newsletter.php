@@ -78,7 +78,7 @@ $pageDesc = $isEn
     'description' => $pageDesc,
     'canonical' => seo_base_url() . '/newsletter',
 ]) ?>
-<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 </head>
 <body class="has-bottom-nav">
 <a class="skip-link" href="#mainContent"><?= $isEn ? 'Skip to main content' : 'Langsung ke isi utama' ?></a>
@@ -142,6 +142,6 @@ $pageDesc = $isEn
 <?= render_site_footer($lang, $cfg) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
 <script src="/assets/app.js?v=110" defer></script>
-<script src="/assets/hero-story.js?v=4" defer></script>
+<script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>

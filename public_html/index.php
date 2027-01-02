@@ -2360,7 +2360,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
 </div>
 
 <script src="/assets/app.js?v=113" defer></script>
-<script src="/assets/hero-story.js?v=4" defer></script>
+<script src="/assets/hero-story.js?v=5" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){
   function openMonetizeHash(){

@@ -128,7 +128,7 @@
 .vist-story-quickbtn {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 14px;
   border-radius: 999px;
   background: #0B4635;
@@ -876,15 +876,6 @@ body[data-story-mood="twilight"] {
   font-weight: 800;
   border: 1px solid rgba(11, 70, 53, 0.16);
 }
-.vist-video-counter {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(7, 26, 20, 0.76);
-  color: #FDE68A;
-  font-size: 0.7rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 .vist-video-beat {
   position: absolute;
   left: 22px;
@@ -973,12 +964,6 @@ body[data-story-mood="twilight"] {
   pointer-events: none;
   background: linear-gradient(180deg, rgba(7, 26, 20, 0.04) 0%, rgba(7, 26, 20, 0.12) 45%, rgba(7, 26, 20, 0.88) 78%, rgba(7, 26, 20, 0.96) 100%);
 }
-.vist-outro-counter {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 6;
-}
 .vist-outro-video .vist-epilogue-body {
   position: relative;
   z-index: 6;
@@ -1025,5 +1010,152 @@ body[data-story-mood="twilight"] {
   }
   .vist-outro-video .vist-epilogue-body {
     padding: 0;
+  }
+}
+body[data-story-mood="dawn"] { background-color: #FAF8F3; }
+body[data-story-mood="morning"] { background-color: #F3F8F5; }
+body[data-story-mood="day"] { background-color: #F6F8FA; }
+body[data-story-mood="afternoon"] { background-color: #FBF7EE; }
+body[data-story-mood="golden"] { background-color: #F6EDE0; }
+body[data-story-mood="twilight"] { background-color: #F2F6F4; }
+
+.vist-story-stage {
+  background: #10261F;
+  border: 1px solid rgba(11, 70, 53, 0.16);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+}
+.vist-story-scrim,
+.vist-story-stage[data-stage="1"] .vist-story-scrim,
+.vist-story-stage[data-stage="2"] .vist-story-scrim,
+.vist-story-stage[data-stage="3"] .vist-story-scrim {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.18) 0%, rgba(15, 23, 42, 0.10) 44%, rgba(7, 26, 20, 0.84) 100%);
+}
+.vist-story-brand-pill,
+.vist-video-pill {
+  background: rgba(250, 248, 243, 0.92);
+  color: #0B4635;
+  border: 1px solid rgba(11, 70, 53, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.vist-story-h1 {
+  color: #FFFFFF;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+.vist-story-lead {
+  color: #E2E8F0;
+}
+.vist-story-quickbtn {
+  border-radius: 10px;
+  background: #C88A3B;
+  color: #0F172A;
+  box-shadow: 0 3px 0 #9A6624;
+}
+.vist-story-quickbtn:hover {
+  background: #D99B48;
+  color: #0F172A;
+}
+.vist-story-scrollcue {
+  color: #FDE68A;
+  opacity: 1;
+}
+.vist-story-progress {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.2);
+}
+.vist-story-progress-bar {
+  background: #C88A3B;
+  border-radius: 0;
+}
+
+.vist-story-bridge {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  align-items: start;
+  text-align: left;
+  padding: 36px 4px 18px;
+  margin: 8px 0 4px;
+  overflow: hidden;
+}
+.vist-bridge-svg {
+  width: 44px;
+  height: 76px;
+  overflow: visible;
+  display: block;
+}
+.vist-bridge-path-bg {
+  fill: none;
+  stroke: rgba(11, 70, 53, 0.14);
+  stroke-width: 2;
+}
+.vist-bridge-path-fill {
+  fill: none;
+  stroke: #0B4635;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 120;
+  stroke-dashoffset: calc(120 - (var(--vist-bridge-p, 0) * 120));
+}
+.vist-bridge-dot {
+  fill: #0B4635;
+  opacity: calc(0.25 + var(--vist-bridge-p, 0) * 0.75);
+}
+.vist-bridge-inner {
+  max-width: 680px;
+}
+.vist-bridge-kicker {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  color: #0B4635;
+  letter-spacing: 0.09em;
+  margin-bottom: 6px;
+}
+.vist-bridge-quote {
+  font-size: clamp(1.22rem, 2.6vw, 1.78rem);
+  line-height: 1.22;
+  color: #0F172A;
+}
+.vist-epilogue-btn-primary {
+  background: #C88A3B;
+  color: #0F172A;
+  box-shadow: 0 3px 0 #9A6624;
+}
+.vist-epilogue-btn-primary:hover {
+  background: #D99B48;
+  color: #0F172A;
+}
+
+@media (max-width: 720px) {
+  .vist-story-sticky,
+  .vist-video-sticky,
+  .vist-outro-sticky {
+    top: 66px;
+    height: calc(100svh - 156px);
+    min-height: 390px;
+    max-height: 540px;
+  }
+  .vist-video-frame,
+  .vist-outro-sticky,
+  .vist-story-stage {
+    border-radius: 20px;
+  }
+  .vist-video-beat,
+  .vist-story-beat {
+    left: 16px;
+    right: 16px;
+    bottom: 22px;
+  }
+  .vist-outro-video .vist-epilogue-body {
+    padding: 18px 16px 20px;
+  }
+  .vist-story-bridge {
+    padding: 26px 2px 12px;
+    gap: 10px;
   }
 }

@@ -202,7 +202,7 @@ Tim VIST";
     'canonical' => seo_base_url() . ($mode === 'register' ? '/daftar' : '/masuk'),
     'robots' => 'noindex, nofollow',
 ]) ?>
-<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 </head>
 <body>
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
@@ -314,6 +314,6 @@ Tim VIST";
   <?= vist_render_menu_story_outro('auth', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 <script src="/assets/app.js?v=110" defer></script>
-<script src="/assets/hero-story.js?v=4" defer></script>
+<script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>

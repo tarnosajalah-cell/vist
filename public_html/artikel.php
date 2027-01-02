@@ -50,14 +50,6 @@ $csrfToken = csrf_token();
 $currentUser = current_user();
 $prefillName = is_array($currentUser) && !empty($currentUser['name']) ? (string)$currentUser['name'] : '';
 $activeCalMoment = function_exists('editorial_active_calendar_moment') ? editorial_active_calendar_moment() : [];
-$isFireworksEdition = false;
-if ($article) {
-    $fwHay = (string)($article['slug'] ?? '') . ' ' . (string)($article['title_id'] ?? '') . ' ' . (string)($article['trend_keyword'] ?? '') . ' ' . (string)($article['trend_source_ref'] ?? '');
-    $isFireworksEdition = (bool)preg_match('/(tahun[-\s]*baru|new[-\s]*year|kembang[-\s]*api|nataru)/i', $fwHay);
-} else {
-    $isFireworksEdition = (($activeCalMoment['moment_key'] ?? '') === 'new_year');
-}
-
 $schemas = [];
 if ($article) {
     $schemas[] = [
@@ -120,28 +112,16 @@ if ($article) {
 .editorial-pro-body h3{margin:14px 0 0;font-size:clamp(1.08rem,2vw,1.26rem);line-height:1.36;letter-spacing:-0.01em;color:var(--ink)}
 .editorial-pro-body p{margin:0;text-wrap:pretty}
 .med-quote{margin:8px 0;padding:16px 20px;border-left:3px solid var(--accent);background:var(--surface-alt);border-radius:0 12px 12px 0;font-size:clamp(1.06rem,1.4vw,1.18rem);line-height:1.7;font-style:italic;color:var(--ink)}
-body.art-fireworks-mode{background:radial-gradient(circle at 50% 0%,#101d3a 0%,#070d1d 55%,#040812 100%);min-height:100vh}
-.art-fw-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.92}
-body.art-fireworks-mode main,body.art-fireworks-mode footer,body.art-fireworks-mode .site-footer{position:relative;z-index:1}
-body.art-fireworks-mode .med-article-shell,body.art-fireworks-mode .art-discuss-card{box-shadow:0 24px 64px rgba(2,6,23,.58);border-color:rgba(255,209,102,.28)}
-body.art-fireworks-mode nav[aria-label="Breadcrumb"],body.art-fireworks-mode nav[aria-label="Breadcrumb"] a,body.art-fireworks-mode nav[aria-label="Breadcrumb"] span{color:#f1f5f9 !important}
-body.art-fireworks-mode .us-subnav-tabs .search-tab{background:rgba(15,23,42,.78);color:#f8fafc;border-color:rgba(255,255,255,.24)}
-body.art-fireworks-mode .us-subnav-tabs .search-tab:hover{background:rgba(30,41,59,.92);color:#ffffff}
-body.art-fireworks-mode .us-subnav-tabs .search-tab.active{background:#0d9488;color:#ffffff;border-color:#14b8a6}
-body.art-fireworks-mode .section-head{background:rgba(7,13,29,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:18px 20px;border-radius:18px;border:1px solid rgba(255,255,255,.14)}
-body.art-fireworks-mode .section-head .pill{background:rgba(13,148,136,.32);color:#ccfbf1;border:1px solid rgba(153,246,228,.4)}
-body.art-fireworks-mode .section-head .section-title{color:#ffffff;text-shadow:0 2px 18px rgba(2,6,23,.75)}
-body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
 </style>
-<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 </head>
-<body class="has-bottom-nav<?= $isFireworksEdition ? ' art-fireworks-mode' : '' ?>">
-<?php if ($isFireworksEdition): ?><canvas id="vistFireworksCanvas" class="art-fw-canvas" aria-hidden="true"></canvas><?php endif; ?>
+<body class="has-bottom-nav" data-story-mood="dawn">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <?= vist_render_topbar($lang, current_user()) ?>
 
 <main id="mainContent" class="container" style="padding-top:24px;padding-bottom:48px;">
-  <?= vist_render_menu_story_intro('artikel', isset($lang) ? (string)$lang : 'id') ?>
+  <?php $artStoryCtx = $article ? ['title' => ($lang === 'en' && !empty($article['title_en'])) ? (string)$article['title_en'] : (string)($article['title_id'] ?? ''), 'category' => (string)($article['category_tag'] ?? ''), 'slug' => (string)($article['slug'] ?? '')] : []; ?>
+  <?= vist_render_menu_story_intro('artikel', isset($lang) ? (string)$lang : 'id', $artStoryCtx) ?>
 
   <?= vist_render_service_tabs($lang, 'artikel') ?>
   <?php if ($article):
@@ -152,7 +132,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
     $artBody = ($lang === 'en' && !empty($article['body_en'])) ? (string)$article['body_en'] : (string)$article['body_id'];
     $paragraphs = array_values(array_filter(array_map('trim', preg_split('/\r?\n\r?\n+/', $artBody) ?: [])));
     $catBadge = editorial_category_badge((string)$article['category_tag'], $lang);
-    $pubDate = date('d M Y', strtotime((string)$article['created_at']) ?: time());
+    $pubDate = date('d-m-Y', strtotime((string)$article['created_at']) ?: time());
   ?>
     <nav aria-label="Breadcrumb" style="font-size:.86rem;margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;">
       <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a><span>/</span>
@@ -173,7 +153,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
       $artCharCount = editorial_strlen($artBody);
       $readMinutesDisp = max((int)$article['read_minutes'], editorial_calc_read_minutes($artBody));
     ?>
-    <article class="card med-article-shell" id="medArticleRoot">
+    <article class="card med-article-shell" id="medArticleRoot" data-story-chapter="pending">
       <div style="width:100%;height:clamp(220px,38vw,440px);overflow:hidden;background:var(--surface-alt);">
         <?php $detailUsedCovers = []; $detailCover = editorial_resolve_article_cover($article, $detailUsedCovers); ?><img src="<?= e($detailCover) ?>" alt="<?= e($artTitle) ?>" width="960" height="540" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
@@ -240,7 +220,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
               <span id="artLikeCount">0</span>
             </button>
             <a href="#diskusiArtikel" class="art-pill-btn" id="artJumpDiscussBtn">
-              <span aria-hidden="true">💬</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               <span><?= $lang === 'en' ? 'Discussion' : 'Diskusi' ?></span>
               <span id="artCommentCount">0</span>
             </a>
@@ -746,12 +726,11 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
     </div>
   <?php endif; ?>
 
-  <?= vist_render_menu_story_outro('artikel', isset($lang) ? (string)$lang : 'id') ?>
+  <?= vist_render_menu_story_outro('artikel', isset($lang) ? (string)$lang : 'id', $artStoryCtx ?? []) ?>
 </main>
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), 'artikel') ?>
 <script src="/assets/app.js?v=110" defer></script>
-<?php if ($isFireworksEdition): ?><script src="/assets/fireworks-editorial.js?v=105" defer></script><?php endif; ?>
-<script src="/assets/hero-story.js?v=4" defer></script>
+<script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>

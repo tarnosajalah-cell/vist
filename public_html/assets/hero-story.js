@@ -295,7 +295,6 @@
     const total = parseInt(sec.getAttribute('data-frame-count') || '24', 10);
     const base = sec.getAttribute('data-frame-base') || '';
     const bar = sec.querySelector('.vist-video-progress-bar');
-    const counter = sec.querySelector('[data-video-counter]');
     const beats = Array.from(sec.querySelectorAll('[data-video-beat]'));
     if (!ctx || !canvas || !base) return;
 
@@ -354,7 +353,6 @@
       const idx = Math.min(total - 1, Math.max(0, Math.round(p * (total - 1))));
       if (idx !== drawn) draw(idx);
       if (bar) bar.style.width = (p * 100).toFixed(1) + '%';
-      if (counter) counter.textContent = pad2(idx + 1) + ' / ' + total;
       if (beats.length) {
         const bi = Math.min(beats.length - 1, Math.floor(p * beats.length * 0.999));
         beats.forEach((b, i) => b.classList.toggle('is-active', i === bi));
