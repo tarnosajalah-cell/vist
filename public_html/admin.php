@@ -302,19 +302,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashOk = 'Foto produk asli kartu afiliasi berhasil diperbarui.';
         }
     } elseif ($act === 'fetch_affiliate_photo' && verify_signed_action('fetch_affiliate_photo', $targetId, $sig)) {
-        $curRow = $pdo->prepare('SELECT affiliate_url, image_url, gallery_images, title, partner_name, target_city FROM affiliate_offers WHERE id = ?');
+        $curRow = $pdo->prepare('SELECT affiliate_url, image_url, gallery_images, title, partner_name, target_city, category FROM affiliate_offers WHERE id = ?');
         $curRow->execute([(int)$targetId]);
         $rowData = $curRow->fetch();
         if (is_array($rowData) && (!empty($rowData['affiliate_url']) || !empty($rowData['image_url']))) {
             $oldGal = affiliate_parse_gallery_images($rowData);
-            $galRes = affiliate_fetch_gallery_smart((string)($rowData['affiliate_url'] ?? ''), (string)($rowData['title'] ?? ''), (string)($rowData['partner_name'] ?? ''), (string)($rowData['target_city'] ?? ''), (string)($rowData['image_url'] ?? ''), 5);
+            $galRes = affiliate_fetch_gallery_smart((string)($rowData['affiliate_url'] ?? ''), (string)($rowData['title'] ?? ''), (string)($rowData['partner_name'] ?? ''), (string)($rowData['target_city'] ?? ''), '', 5, (string)($rowData['category'] ?? ''));
             $dl = (string)($galRes['primary'] ?? '');
             $newGal = is_array($galRes['gallery'] ?? null) ? $galRes['gallery'] : [];
             if ($dl !== '') {
                 $galJson = json_encode($newGal, JSON_UNESCAPED_SLASHES) ?: '[]';
                 $pdo->prepare('UPDATE affiliate_offers SET image_url = ?, gallery_images = ?, has_image_text = 0 WHERE id = ?')->execute([$dl, $galJson, (int)$targetId]);
                 affiliate_delete_gallery_images($oldGal, $newGal);
-                $flashOk = count($newGal) . ' foto resmi penuh 16:10 berhasil diambil otomatis (mode Harmonica aktif).';
+                affiliate_v2_mark_verified((int)$targetId, (int)($galRes['indoor_count'] ?? 0), (int)($galRes['outdoor_count'] ?? 0));
+                $flashOk = count($newGal) . ' foto objek indoor & outdoor terverifikasi Gemini Vision berhasil dipasang (mode Harmonica aktif).';
             } else {
                 $flashErr = 'Situs partner membatasi pengambilan foto otomatis untuk tautan ini. Gunakan tombol Ganti Foto untuk unggah langsung atau tempel URL foto produknya.';
             }
@@ -2982,7 +2983,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             <input type="hidden" name="act" value="upgrade_all_affiliate_photos">
             <input type="hidden" name="target_id" value="all">
             <input type="hidden" name="sig" value="<?= e(sign_action('upgrade_all_affiliate_photos', 'all')) ?>">
-            <button type="submit" class="btn btn-primary btn-sm">Optimalkan Semua Foto Online (Gemini AI)</button>
+            <button type="submit" class="btn btn-primary btn-sm">Ganti Semua Foto Online: Indoor & Outdoor (Gemini Vision)</button>
           </form>
         </div>
         <div class="table-wrap">

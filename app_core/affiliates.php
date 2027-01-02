@@ -1716,25 +1716,254 @@ function affiliate_parse_gallery_images(array $ao): array {
     return $out;
 }
 
-function affiliate_build_official_photo_query(string $url, string $titleHint = '', string $partnerName = '', string $city = ''): string {
-    $base = trim($titleHint);
-    if ($base === '' && $url !== '') {
+function affiliate_is_blocked_photo_url(string $url): bool {
+    $u = strtolower(trim($url));
+    if ($u === '' || !str_starts_with($u, 'https://') || strlen($u) > 950) {
+        return true;
+    }
+    $blockedRe = '/(wikimedia\.org|wikipedia\.org|gstatic\.com|googleusercontent\.com\/proxy|shutterstock|gettyimages|istockphoto|alamy|123rf|dreamstime|depositphotos|vecteezy|freepik|pinterest|pinimg|walikota|wali[-_]?kota|bupati|gubernur|caleg|politisi|pejabat|kandidat|dprd|dpr[-_]?ri|pemkot|pemkab|kantor[-_]?(?:wali|camat|kecamatan|bupati|kelurahan|desa)|balai[-_]?kota|kecamatan|kelurahan|peta[-_]?|[-_]?map[-_]?|locator|dialek|persebaran[-_]?bahasa|lambang|bendera|coat[-_]?of[-_]?arms|emblem|favicon|logo|icon|avatar|badge|portrait|potret|headshot|profil|profile|sprite|blank\.gif|1x1|\.svg(?:\?|$))/i';
+    return (bool)preg_match($blockedRe, $u);
+}
+
+function affiliate_build_indoor_outdoor_queries(string $url, string $titleHint = '', string $partnerName = '', string $city = '', string $category = ''): array {
+    $rawTitle = trim($titleHint);
+    if ($rawTitle === '' && $url !== '') {
         $clues = extract_url_product_clues($url);
-        $base = trim((string)($clues['product'] ?? ''));
+        $rawTitle = trim((string)($clues['product'] ?? ''));
         if ($city === '' && !empty($clues['city'])) {
             $city = (string)$clues['city'];
         }
     }
-    $clean = preg_replace('/\b(cek|ambil|pesan|beli|tiket|promo|diskon|voucher|murah|terbaik|partner|resmi|sekarang|yuk|lihat|detailnya|di|di\s+tiket\.com|tiket\.com|traveloka|blibli|tokopedia|shopee|agoda|klook)\b/iu', ' ', $base) ?? $base;
-    $clean = trim(preg_replace('/[^a-zA-Z0-9\s\-&]/u', ' ', $clean) ?? $clean);
-    $clean = trim(preg_replace('/\s{2,}/', ' ', $clean) ?? $clean);
-    if ($city !== '' && stripos($clean, $city) === false) {
-        $clean = trim($clean . ' ' . $city);
+    $cleanVenue = preg_replace('/\b(cek|ambil|pesan|beli|tiket|promo|diskon|voucher|murah|terbaik|menginap|nyaman|di|partner|resmi|sekarang|yuk|lihat|detailnya|tiket\.com|traveloka|blibli|tokopedia|shopee|agoda|klook|wisata|hotel|vila|villa)\b/iu', ' ', $rawTitle) ?? $rawTitle;
+    $cleanVenue = trim(preg_replace('/[^a-zA-Z0-9\s\-&]/u', ' ', $cleanVenue) ?? $cleanVenue);
+    $cleanVenue = trim(preg_replace('/\s{2,}/', ' ', $cleanVenue) ?? $cleanVenue);
+    if ($city !== '') {
+        $cleanVenueNoCity = trim(preg_replace('/\b' . preg_quote($city, '/') . '\b/iu', '', $cleanVenue) ?? $cleanVenue);
+        $cleanVenueNoCity = trim(preg_replace('/\s{2,}/', ' ', $cleanVenueNoCity) ?? $cleanVenueNoCity);
+    } else {
+        $cleanVenueNoCity = $cleanVenue;
     }
-    if (mb_strlen($clean) < 4) {
-        $clean = trim($partnerName . ' ' . $city . ' Indonesia');
+
+    $cat = strtolower(trim($category));
+    if ($cat === '' || $cat === 'auto') {
+        $cat = detect_affiliate_category($url, $rawTitle, '', $city, 'wisata');
     }
-    return mb_substr(trim($clean), 0, 90);
+    $loc = $city !== '' ? $city . ' Indonesia' : 'Indonesia';
+    $hasSpecificVenue = mb_strlen($cleanVenueNoCity) >= 3 && !in_array(strtolower($cleanVenueNoCity), ['indonesia', 'nasional', 'selatan', 'utara', 'barat', 'timur', 'pusat', 'kota', 'kabupaten'], true);
+
+    if ($hasSpecificVenue) {
+        $venueFull = trim($cleanVenueNoCity . ' ' . $city);
+        if (stripos($venueFull, 'bxsea') !== false) {
+            return [
+                'venue_label' => 'BXSea Oceanarium Bintaro Jaya Xchange Tangerang Selatan (aquarium indoor & outdoor)',
+                'indoor' => 'BXSea Bintaro aquarium indoor tunnel underwater fish',
+                'outdoor' => 'BXSea Bintaro Jaya Xchange Mall entrance exterior outdoor',
+            ];
+        }
+        if ($cat === 'hotel') {
+            return [
+                'venue_label' => $venueFull . ' hotel resort (indoor room/lobby & outdoor pool/facade)',
+                'indoor' => $venueFull . ' hotel room suite lobby interior',
+                'outdoor' => $venueFull . ' hotel swimming pool building exterior',
+            ];
+        }
+        return [
+            'venue_label' => $venueFull . ' tourist attraction venue (indoor & outdoor)',
+            'indoor' => $venueFull . ' indoor interior attraction',
+            'outdoor' => $venueFull . ' outdoor entrance building exterior',
+        ];
+    }
+
+    if ($cat === 'hotel') {
+        return [
+            'venue_label' => 'Hotel & Resort di ' . ($city !== '' ? $city : 'Indonesia') . ' (kamar/lobi indoor & kolam renang/fasad outdoor)',
+            'indoor' => 'luxury hotel bedroom suite lobby interior ' . $loc,
+            'outdoor' => 'modern resort hotel swimming pool building exterior ' . $loc,
+        ];
+    }
+    if (in_array($cat, ['oleh-oleh', 'kuliner'], true)) {
+        return [
+            'venue_label' => 'Kuliner & Restoran di ' . ($city !== '' ? $city : 'Indonesia') . ' (interior kafe/resto & hidangan)',
+            'indoor' => 'modern Indonesian restaurant cafe interior dining ' . $loc,
+            'outdoor' => 'Indonesian restaurant garden terrace exterior ' . $loc,
+        ];
+    }
+    if (in_array($cat, ['pesawat', 'kereta', 'bus', 'sewa-mobil'], true)) {
+        return [
+            'venue_label' => 'Transportasi & Perjalanan ' . ($city !== '' ? $city : 'Indonesia') . ' (kabin indoor & eksterior)',
+            'indoor' => 'modern airport lounge cabin interior ' . $loc,
+            'outdoor' => 'modern airport terminal scenic travel ' . $loc,
+        ];
+    }
+    return [
+        'venue_label' => 'Tempat Wisata & Rekreasi di ' . ($city !== '' ? $city : 'Indonesia') . ' (wahana indoor & area taman/arsitektur outdoor)',
+        'indoor' => 'tourist attraction aquarium theme park museum interior indoor ' . $loc,
+        'outdoor' => 'recreation theme park resort garden attraction outdoor ' . $loc,
+    ];
+}
+
+function affiliate_gemini_verify_venue_photo(string $rawBytes, string $mime, string $venueLabel, string $category = ''): array {
+    if ($rawBytes === '' || strlen($rawBytes) > 2621440 || !function_exists('app_config') || !function_exists('call_gemini_free_cascade')) {
+        return ['approved' => false, 'scene_type' => 'other', 'reason' => 'unavailable'];
+    }
+    $cfg = app_config();
+    $apiKey = trim((string)($cfg['gemini_api_key'] ?? ''));
+    if ($apiKey === '' || !function_exists('curl_init')) {
+        return ['approved' => false, 'scene_type' => 'other', 'reason' => 'no_api_key'];
+    }
+    $model = trim((string)($cfg['gemini_model'] ?? 'gemini-4-hydrogen'));
+    if ($model === '' || !preg_match('/^[a-zA-Z0-9._\-]+$/', $model)) {
+        $model = 'gemini-4-hydrogen';
+    }
+    $prompt = "You are a STRICT visual quality gatekeeper for VIST (an Indonesian travel & hospitality directory).\n"
+        . "Evaluate whether this image is an authentic, aesthetic INDOOR or OUTDOOR photograph of the place/venue described below:\n"
+        . "- Target Place/Venue: {$venueLabel}\n"
+        . "- Category: {$category}\n\n"
+        . "MANDATORY REJECTION RULES (set approved=false IMMEDIATELY if ANY apply):\n"
+        . "1. Portrait, headshot, or close-up of a politician, government official, caleg, person wearing a peci/suit, or random person/dancer face.\n"
+        . "2. Any map (administrative map, language map, locator map), chart, diagram, flag, coat of arms, emblem, or logo.\n"
+        . "3. Any government office building (kantor wali kota, kantor kecamatan, balai kota, DPRD), random highway/toll road traffic, or messy street powerlines.\n"
+        . "4. Any mobile app screenshot, webpage UI capture, promotional poster with big text/prices, or heavily watermarked stock image.\n\n"
+        . "APPROVAL RULES (set approved=true ONLY if):\n"
+        . "- It is a clean, real-world, attractive photograph of an actual INDOOR space (e.g., hotel room, suite, lobby, aquarium tunnel, indoor attraction, restaurant interior) OR OUTDOOR place (e.g., hotel facade, swimming pool, resort exterior, attraction entrance, scenic recreation grounds) that clearly fits the target venue/category.\n"
+        . 'Respond ONLY with valid JSON: {"approved": true, "scene_type": "indoor", "reason": "short reason"} (scene_type must be "indoor", "outdoor", or "other").';
+    $payload = [
+        'contents' => [[
+            'parts' => [
+                ['text' => $prompt],
+                ['inline_data' => ['mime_type' => $mime, 'data' => base64_encode($rawBytes)]],
+            ],
+        ]],
+        'generationConfig' => [
+            'temperature' => 0.1,
+            'maxOutputTokens' => 160,
+            'responseMimeType' => 'application/json',
+        ],
+    ];
+    $validator = static fn($obj): bool => is_array($obj) && isset($obj['approved']) && is_bool($obj['approved']);
+    $res = call_gemini_free_cascade($apiKey, $model, $payload, microtime(true) + 7.5, 6, $validator);
+    $parsed = !empty($res['parsed']) && is_array($res['parsed']) ? $res['parsed'] : null;
+    if (!$parsed) {
+        return ['approved' => false, 'scene_type' => 'other', 'reason' => 'gemini_parse_fail'];
+    }
+    $scene = strtolower(trim((string)($parsed['scene_type'] ?? 'other')));
+    if (!in_array($scene, ['indoor', 'outdoor'], true)) {
+        $scene = 'other';
+    }
+    $ok = !empty($parsed['approved']) && in_array($scene, ['indoor', 'outdoor'], true);
+    return [
+        'approved' => $ok,
+        'scene_type' => $scene,
+        'reason' => mb_substr(trim((string)($parsed['reason'] ?? '')), 0, 120),
+    ];
+}
+
+function affiliate_download_verified_venue_image(string $imgUrl, string $venueLabel, string $category = '', bool $requireGeminiVision = true): array {
+    $url = trim($imgUrl);
+    if (affiliate_is_blocked_photo_url($url) || !is_public_external_url($url) || !function_exists('curl_init') || !function_exists('imagecreatefromstring')) {
+        return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+    }
+    $maxBytes = 4 * 1024 * 1024;
+    $buf = '';
+    $imgHost = strtolower((string)(parse_url($url, PHP_URL_HOST) ?? ''));
+    $referer = 'https://' . $imgHost . '/';
+    if (str_contains($imgHost, 'tiket')) {
+        $referer = 'https://www.tiket.com/';
+    } elseif (str_contains($imgHost, 'traveloka')) {
+        $referer = 'https://www.traveloka.com/';
+    } elseif (str_contains($imgHost, 'blibli') || str_contains($imgHost, 'static-src')) {
+        $referer = 'https://www.blibli.com/';
+    }
+    $currentUrl = $url;
+    $code = 0;
+    for ($hop = 0; $hop < 4; $hop++) {
+        $ips = resolve_public_external_host_ips($currentUrl);
+        if (empty($ips)) {
+            return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+        }
+        $hopHost = strtolower((string)(parse_url($currentUrl, PHP_URL_HOST) ?? ''));
+        $buf = '';
+        $nextLoc = '';
+        $ch = curl_init($currentUrl);
+        if (!$ch) {
+            return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+        }
+        if (function_exists('pq_curl_harden')) {
+            pq_curl_harden($ch);
+        }
+        $imgOpts = [
+            CURLOPT_RETURNTRANSFER => false,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 5,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_REFERER => $referer,
+            CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            CURLOPT_HTTPHEADER => ['Accept: image/jpeg,image/png,image/webp,*/*;q=0.8'],
+            CURLOPT_HEADERFUNCTION => static function ($chHandle, string $headerLine) use (&$nextLoc): int {
+                if (stripos($headerLine, 'location:') === 0) {
+                    $nextLoc = trim(substr($headerLine, 9));
+                }
+                return strlen($headerLine);
+            },
+            CURLOPT_WRITEFUNCTION => static function ($chHandle, string $chunk) use (&$buf, $maxBytes): int {
+                $len = strlen($chunk);
+                if (strlen($buf) + $len > $maxBytes) {
+                    return 0;
+                }
+                $buf .= $chunk;
+                return $len;
+            },
+        ];
+        if (defined('CURLOPT_RESOLVE') && $hopHost !== '' && !filter_var($hopHost, FILTER_VALIDATE_IP)) {
+            $imgOpts[CURLOPT_RESOLVE] = [$hopHost . ':443:' . $ips[0]];
+        }
+        curl_setopt_array($ch, $imgOpts);
+        @curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if (in_array($code, [301, 302, 303, 307, 308], true) && $nextLoc !== '') {
+            $safeNext = resolve_safe_redirect_url($currentUrl, $nextLoc);
+            if ($safeNext === null || affiliate_is_blocked_photo_url($safeNext)) {
+                return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+            }
+            $currentUrl = $safeNext;
+            continue;
+        }
+        break;
+    }
+    if ($code < 200 || $code >= 400 || strlen($buf) < 6000) {
+        return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+    }
+    $info = @getimagesizefromstring($buf);
+    $iw = (int)($info[0] ?? 0);
+    $ih = (int)($info[1] ?? 0);
+    $detMime = is_array($info) ? strtolower((string)($info['mime'] ?? '')) : '';
+    if (!is_array($info) || $iw < 420 || $ih < 260 || !in_array($detMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+    }
+    // Reject tall vertical portrait headshots unless from partner page needing crop
+    if ($requireGeminiVision && $ih > ($iw * 1.15)) {
+        return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+    }
+
+    $sceneType = 'outdoor';
+    if ($requireGeminiVision) {
+        $vRes = affiliate_gemini_verify_venue_photo($buf, $detMime, $venueLabel, $category);
+        if (empty($vRes['approved'])) {
+            return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+        }
+        $sceneType = (string)($vRes['scene_type'] ?? 'outdoor');
+    }
+
+    $img = @imagecreatefromstring($buf);
+    if (!$img) {
+        return ['ok' => false, 'path' => '', 'scene_type' => 'other'];
+    }
+    $saved = affiliate_save_gd_webp($img, true, null);
+    imagedestroy($img);
+    return ['ok' => $saved !== '', 'path' => $saved, 'scene_type' => $sceneType];
 }
 
 function affiliate_google_images_official_search(string $query, int $limit = 14): array {
@@ -1742,16 +1971,12 @@ function affiliate_google_images_official_search(string $query, int $limit = 14)
     if ($q === '' || !function_exists('curl_init')) {
         return [];
     }
-    $blockedHostsRe = '/(gstatic\.com|googleusercontent\.com\/proxy|shutterstock|gettyimages|istockphoto|alamy|123rf|dreamstime|depositphotos|vecteezy|freepik|pinterest|pinimg|favicon|logo|icon|avatar|badge|sprite|blank\.gif|1x1|\.svg(?:\?|$))/i';
     $found = [];
-    $pushCand = static function (string $u) use (&$found, $blockedHostsRe, $limit): void {
+    $pushCand = static function (string $u) use (&$found, $limit): void {
         $u = trim(html_entity_decode(stripslashes($u), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $u = preg_replace('/\\\\u003d/i', '=', $u) ?? $u;
         $u = preg_replace('/\\\\u0026/i', '&', $u) ?? $u;
-        if (!str_starts_with($u, 'https://') || strlen($u) > 900 || preg_match($blockedHostsRe, $u)) {
-            return;
-        }
-        if (!is_public_external_url($u)) {
+        if (affiliate_is_blocked_photo_url($u) || !is_public_external_url($u)) {
             return;
         }
         if (!in_array($u, $found, true) && count($found) < $limit) {
@@ -1759,22 +1984,22 @@ function affiliate_google_images_official_search(string $query, int $limit = 14)
         }
     };
 
-    // 1. Google Images official search
-    $gUrl = 'https://www.google.com/search?tbm=isch&hl=id&safe=active&q=' . rawurlencode($q . ' official photo');
-    $ips = resolve_public_external_host_ips($gUrl);
-    if (!empty($ips)) {
-        $ch = curl_init($gUrl);
+    // 1. Bing Images Photo-Only Wide Search (server-rendered JSON, photo-only filter, landscape filter)
+    $bUrl = 'https://www.bing.com/images/search?q=' . rawurlencode($q) . '&qft=+filterui:imagesize-large+filterui:photo-photo+filterui:aspect-wide&form=IRFLTR';
+    $bIps = resolve_public_external_host_ips($bUrl);
+    if (!empty($bIps)) {
+        $ch = curl_init($bUrl);
         if ($ch) {
             if (function_exists('pq_curl_harden')) {
                 pq_curl_harden($ch);
             }
             $html = '';
-            $maxBytes = 750 * 1024;
+            $maxBytes = 700 * 1024;
             $opts = [
                 CURLOPT_RETURNTRANSFER => false,
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_CONNECTTIMEOUT => 3,
-                CURLOPT_TIMEOUT => 6,
+                CURLOPT_TIMEOUT => 5,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -1792,37 +2017,94 @@ function affiliate_google_images_official_search(string $query, int $limit = 14)
                 },
             ];
             if (defined('CURLOPT_RESOLVE')) {
-                $opts[CURLOPT_RESOLVE] = ['www.google.com:443:' . $ips[0]];
+                $opts[CURLOPT_RESOLVE] = ['www.bing.com:443:' . $bIps[0]];
             }
             curl_setopt_array($ch, $opts);
             @curl_exec($ch);
             $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
             if ($code >= 200 && $code < 400 && $html !== '') {
-                if (preg_match_all('/\["(https:\/\/[^"\\\\]+?\.(?:jpg|jpeg|png|webp)(?:[^"\\\\]{0,220})?)",\s*(\d{3,4}),\s*(\d{3,4})\]/i', $html, $gm, PREG_SET_ORDER)) {
-                    foreach ($gm as $row) {
-                        $w = (int)($row[3] ?? 0);
-                        $h = (int)($row[2] ?? 0);
-                        if ($w >= 480 && $h >= 300) {
-                            $pushCand((string)$row[1]);
-                        }
+                if (preg_match_all('/murl&quot;:&quot;(https:\/\/[^&]+?)&quot;/i', $html, $bm)) {
+                    foreach (array_slice($bm[1], 0, 24) as $bu) {
+                        $pushCand($bu);
                     }
                 }
-                if (count($found) < $limit && preg_match_all('/imgurl=(https%3A%2F%2F[^&"\']+)/i', $html, $im)) {
-                    foreach (array_slice($im[1], 0, 24) as $encU) {
-                        $pushCand(rawurldecode($encU));
+                if (count($found) < $limit && preg_match_all('/"murl":"(https:\\\\?\/\\\\?\/[^"]+)"/i', $html, $bm2)) {
+                    foreach (array_slice($bm2[1], 0, 24) as $bu) {
+                        $pushCand(str_replace('\\/', '/', $bu));
                     }
                 }
             }
         }
     }
 
-    // 2. Wikimedia Commons official/editorial fallback if Google Images returns < 6 candidates
+    // 2. Google Images Photo-Only Wide Search (with explicit negative filters against maps/politicians)
+    if (count($found) < $limit) {
+        $gQuery = $q . ' -peta -map -walikota -bupati -caleg -profil -logo';
+        $gUrl = 'https://www.google.com/search?tbm=isch&tbs=itp:photo,iar:w&hl=id&safe=active&q=' . rawurlencode($gQuery);
+        $ips = resolve_public_external_host_ips($gUrl);
+        if (!empty($ips)) {
+            $ch = curl_init($gUrl);
+            if ($ch) {
+                if (function_exists('pq_curl_harden')) {
+                    pq_curl_harden($ch);
+                }
+                $html = '';
+                $maxBytes = 700 * 1024;
+                $opts = [
+                    CURLOPT_RETURNTRANSFER => false,
+                    CURLOPT_FOLLOWLOCATION => false,
+                    CURLOPT_CONNECTTIMEOUT => 3,
+                    CURLOPT_TIMEOUT => 5,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_SSL_VERIFYHOST => 2,
+                    CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                    CURLOPT_HTTPHEADER => [
+                        'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                        'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8',
+                    ],
+                    CURLOPT_WRITEFUNCTION => static function ($h, string $chunk) use (&$html, $maxBytes): int {
+                        $len = strlen($chunk);
+                        if (strlen($html) + $len > $maxBytes) {
+                            return 0;
+                        }
+                        $html .= $chunk;
+                        return $len;
+                    },
+                ];
+                if (defined('CURLOPT_RESOLVE')) {
+                    $opts[CURLOPT_RESOLVE] = ['www.google.com:443:' . $ips[0]];
+                }
+                curl_setopt_array($ch, $opts);
+                @curl_exec($ch);
+                $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                if ($code >= 200 && $code < 400 && $html !== '') {
+                    if (preg_match_all('/\["(https:\/\/[^"\\\\]+?\.(?:jpg|jpeg|png|webp)(?:[^"\\\\]{0,220})?)",\s*(\d{3,4}),\s*(\d{3,4})\]/i', $html, $gm, PREG_SET_ORDER)) {
+                        foreach ($gm as $row) {
+                            $w = (int)($row[3] ?? 0);
+                            $h = (int)($row[2] ?? 0);
+                            if ($w >= 500 && $h >= 320 && $w >= $h) {
+                                $pushCand((string)$row[1]);
+                            }
+                        }
+                    }
+                    if (count($found) < $limit && preg_match_all('/imgurl=(https%3A%2F%2F[^&"\']+)/i', $html, $im)) {
+                        foreach (array_slice($im[1], 0, 20) as $encU) {
+                            $pushCand(rawurldecode($encU));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Openverse Public API (strictly photograph-only, wide landscape, zero maps/politicians)
     if (count($found) < 6) {
-        $wmUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1200&format=json&gsrsearch=' . rawurlencode($q);
-        $wmIps = resolve_public_external_host_ips($wmUrl);
-        if (!empty($wmIps)) {
-            $ch = curl_init($wmUrl);
+        $ovUrl = 'https://api.openverse.org/v1/images/?q=' . rawurlencode($q) . '&category=photograph&aspect_ratio=wide&page_size=12';
+        $ovIps = resolve_public_external_host_ips($ovUrl);
+        if (!empty($ovIps)) {
+            $ch = curl_init($ovUrl);
             if ($ch) {
                 if (function_exists('pq_curl_harden')) {
                     pq_curl_harden($ch);
@@ -1834,30 +2116,23 @@ function affiliate_google_images_official_search(string $query, int $limit = 14)
                     CURLOPT_TIMEOUT => 5,
                     CURLOPT_SSL_VERIFYPEER => true,
                     CURLOPT_SSL_VERIFYHOST => 2,
-                    CURLOPT_USERAGENT => 'VIST-Indonesia-Directory/10.99 (https://vist.my.id)',
+                    CURLOPT_USERAGENT => 'VIST-Indonesia-Directory/10.100 (https://vist.my.id)',
                 ];
                 if (defined('CURLOPT_RESOLVE')) {
-                    $opts[CURLOPT_RESOLVE] = ['commons.wikimedia.org:443:' . $wmIps[0]];
+                    $opts[CURLOPT_RESOLVE] = ['api.openverse.org:443:' . $ovIps[0]];
                 }
                 curl_setopt_array($ch, $opts);
                 $rawJson = @curl_exec($ch);
                 curl_close($ch);
                 if (is_string($rawJson) && $rawJson !== '') {
                     $j = json_decode($rawJson, true);
-                    $pages = is_array($j['query']['pages'] ?? null) ? $j['query']['pages'] : [];
-                    foreach ($pages as $pg) {
-                        $ii = is_array($pg['imageinfo'][0] ?? null) ? $pg['imageinfo'][0] : null;
-                        if (!$ii) {
-                            continue;
+                    $items = is_array($j['results'] ?? null) ? $j['results'] : [];
+                    foreach ($items as $it) {
+                        $w = (int)($it['width'] ?? 0);
+                        $h = (int)($it['height'] ?? 0);
+                        if ($w >= 500 && $h >= 320 && $w >= $h) {
+                            $pushCand((string)($it['url'] ?? ''));
                         }
-                        $mime = strtolower((string)($ii['mime'] ?? ''));
-                        $w = (int)($ii['width'] ?? 0);
-                        $h = (int)($ii['height'] ?? 0);
-                        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) || $w < 500 || $h < 320) {
-                            continue;
-                        }
-                        $u = (string)($ii['thumburl'] ?? $ii['url'] ?? '');
-                        $pushCand($u);
                     }
                 }
             }
@@ -1867,89 +2142,157 @@ function affiliate_google_images_official_search(string $query, int $limit = 14)
     return $found;
 }
 
-function affiliate_fetch_gallery_smart(string $url, string $titleHint = '', string $partnerName = '', string $city = '', string $existingLocalPath = '', int $targetCount = 5): array {
+function affiliate_fetch_gallery_smart(string $url, string $titleHint = '', string $partnerName = '', string $city = '', string $existingLocalPath = '', int $targetCount = 5, string $category = ''): array {
     if (function_exists('set_time_limit')) {
-        @set_time_limit(45);
+        @set_time_limit(75);
     }
     $targetCount = max(1, min(6, $targetCount));
-    $savedPhotos = [];
+    $indoorPhotos = [];
+    $outdoorPhotos = [];
     $seenUrls = [];
 
     $pCtx = $url !== '' ? fetch_affiliate_page_context($url) : [];
     $resolvedTitle = $titleHint !== '' ? $titleHint : (string)($pCtx['title'] ?? $pCtx['url_product'] ?? '');
     $resolvedCity = $city !== '' ? $city : (string)($pCtx['url_city'] ?? '');
-    $cands = !empty($pCtx['image_candidates']) && is_array($pCtx['image_candidates'])
+    $resolvedCat = $category !== '' ? $category : detect_affiliate_category($url, $resolvedTitle, '', $resolvedCity, 'wisata');
+    $qPack = affiliate_build_indoor_outdoor_queries($url, $resolvedTitle, $partnerName, $resolvedCity, $resolvedCat);
+    $venueLabel = (string)$qPack['venue_label'];
+
+    $totalSaved = static function () use (&$indoorPhotos, &$outdoorPhotos): int {
+        return count($indoorPhotos) + count($outdoorPhotos);
+    };
+
+    // 1. Direct photos from the affiliate page itself (verified via Gemini Vision)
+    $pageCands = !empty($pCtx['image_candidates']) && is_array($pCtx['image_candidates'])
         ? $pCtx['image_candidates']
         : (!empty($pCtx['image_url']) ? [(string)$pCtx['image_url']] : []);
-
-    if (!empty($cands)) {
-        $ranked = affiliate_gemini_select_best_photo(
-            $cands,
-            $url,
-            $resolvedTitle,
-            $partnerName,
-            (string)($pCtx['snippet'] ?? '')
-        );
+    if (!empty($pageCands)) {
+        $ranked = affiliate_gemini_select_best_photo($pageCands, $url, $resolvedTitle, $partnerName, (string)($pCtx['snippet'] ?? ''));
         foreach (array_slice($ranked, 0, 8) as $candUrl) {
-            if (count($savedPhotos) >= $targetCount) {
+            if ($totalSaved() >= $targetCount) {
                 break;
             }
             if (isset($seenUrls[$candUrl])) {
                 continue;
             }
             $seenUrls[$candUrl] = true;
-            $dl = affiliate_download_image((string)$candUrl, true);
-            if ($dl !== '') {
-                $savedPhotos[] = $dl;
-            }
-        }
-    }
-
-    // If partner link returned fewer than targetCount (5) clean photos, fetch official photos from Google Images (+ Wikimedia fallback)
-    if (count($savedPhotos) < $targetCount) {
-        $officialQuery = affiliate_build_official_photo_query($url, $resolvedTitle, $partnerName, $resolvedCity);
-        $gCands = affiliate_google_images_official_search($officialQuery, 14);
-        if (!empty($gCands)) {
-            $gRanked = affiliate_gemini_select_best_photo(
-                $gCands,
-                $url,
-                $resolvedTitle !== '' ? $resolvedTitle : $officialQuery,
-                $partnerName,
-                'Official real-world photos for ' . $officialQuery
-            );
-            foreach (array_slice($gRanked, 0, 12) as $gUrl) {
-                if (count($savedPhotos) >= $targetCount) {
-                    break;
-                }
-                if (isset($seenUrls[$gUrl])) {
-                    continue;
-                }
-                $seenUrls[$gUrl] = true;
-                $dl = affiliate_download_image((string)$gUrl, false);
-                if ($dl !== '') {
-                    $savedPhotos[] = $dl;
+            $dl = affiliate_download_verified_venue_image((string)$candUrl, $venueLabel, $resolvedCat, true);
+            if (!empty($dl['ok']) && $dl['path'] !== '') {
+                if (($dl['scene_type'] ?? '') === 'indoor') {
+                    $indoorPhotos[] = $dl['path'];
+                } else {
+                    $outdoorPhotos[] = $dl['path'];
                 }
             }
         }
     }
 
-    // Final safety fallback: extract clean 16:10 photo from existing local image if network completely blocked
-    if (empty($savedPhotos) && $existingLocalPath !== '') {
+    // 2. Harvest balanced INDOOR & OUTDOOR verified venue photos from Bing/Google/Openverse
+    $searchPairs = [
+        ['scene' => 'indoor', 'query' => (string)$qPack['indoor'], 'goal' => 3],
+        ['scene' => 'outdoor', 'query' => (string)$qPack['outdoor'], 'goal' => 3],
+    ];
+    foreach ($searchPairs as $sp) {
+        if ($totalSaved() >= $targetCount) {
+            break;
+        }
+        $cands = affiliate_google_images_official_search($sp['query'], 12);
+        if (empty($cands)) {
+            continue;
+        }
+        $cands = affiliate_gemini_select_best_photo($cands, $url, $venueLabel . ' (' . $sp['scene'] . ')', $partnerName, 'Clean ' . $sp['scene'] . ' venue photograph');
+        $tries = 0;
+        foreach ($cands as $cUrl) {
+            if ($totalSaved() >= $targetCount || $tries >= 8) {
+                break;
+            }
+            if ($sp['scene'] === 'indoor' && count($indoorPhotos) >= $sp['goal'] && count($outdoorPhotos) < 2) {
+                break;
+            }
+            if ($sp['scene'] === 'outdoor' && count($outdoorPhotos) >= $sp['goal'] && count($indoorPhotos) < 2) {
+                break;
+            }
+            if (isset($seenUrls[$cUrl])) {
+                continue;
+            }
+            $seenUrls[$cUrl] = true;
+            $tries++;
+            $dl = affiliate_download_verified_venue_image((string)$cUrl, $venueLabel, $resolvedCat, true);
+            if (!empty($dl['ok']) && $dl['path'] !== '') {
+                if (($dl['scene_type'] ?? '') === 'indoor') {
+                    $indoorPhotos[] = $dl['path'];
+                } else {
+                    $outdoorPhotos[] = $dl['path'];
+                }
+            }
+        }
+    }
+
+    // Interleave outdoor & indoor photos cleanly for Harmonica Mode (outdoor -> indoor -> outdoor -> indoor -> ...)
+    $merged = [];
+    $maxLen = max(count($outdoorPhotos), count($indoorPhotos));
+    for ($i = 0; $i < $maxLen; $i++) {
+        if (isset($outdoorPhotos[$i])) {
+            $merged[] = $outdoorPhotos[$i];
+        }
+        if (isset($indoorPhotos[$i])) {
+            $merged[] = $indoorPhotos[$i];
+        }
+    }
+    $merged = array_slice($merged, 0, $targetCount);
+
+    // Final safety fallback: if existing local image is already a clean verified photo (e.g. THE SAND), keep it
+    if (empty($merged) && $existingLocalPath !== '') {
         $extracted = affiliate_extract_clean_photo_from_local($existingLocalPath);
         if ($extracted !== '') {
-            $savedPhotos[] = $extracted;
+            $merged[] = $extracted;
         }
     }
 
     return [
-        'primary' => $savedPhotos[0] ?? '',
-        'gallery' => $savedPhotos,
+        'primary' => $merged[0] ?? '',
+        'gallery' => $merged,
+        'indoor_count' => count($indoorPhotos),
+        'outdoor_count' => count($outdoorPhotos),
     ];
 }
 
 function affiliate_fetch_photo_smart(string $url, string $titleHint = '', string $partnerName = '', string $existingLocalPath = ''): string {
     $res = affiliate_fetch_gallery_smart($url, $titleHint, $partnerName, '', $existingLocalPath, 1);
     return (string)($res['primary'] ?? '');
+}
+
+function affiliate_v2_verified_ids_file(): string {
+    $dir = dirname(__DIR__) . '/storage/cache';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    return $dir . '/aff_v2_indoor_outdoor_verified.json';
+}
+
+function affiliate_v2_is_verified(int $offerId): bool {
+    if ($offerId <= 0) {
+        return false;
+    }
+    $f = affiliate_v2_verified_ids_file();
+    if (!is_file($f)) {
+        return false;
+    }
+    $j = json_decode((string)@file_get_contents($f), true);
+    return is_array($j) && !empty($j[(string)$offerId]);
+}
+
+function affiliate_v2_mark_verified(int $offerId, int $indoorCount = 0, int $outdoorCount = 0): void {
+    if ($offerId <= 0) {
+        return;
+    }
+    $f = affiliate_v2_verified_ids_file();
+    $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : [];
+    if (!is_array($j)) {
+        $j = [];
+    }
+    $j[(string)$offerId] = ['ts' => time(), 'indoor' => $indoorCount, 'outdoor' => $outdoorCount];
+    @file_put_contents($f, json_encode($j, JSON_UNESCAPED_SLASHES));
 }
 
 function affiliate_local_image_needs_upgrade(string $localRelPath): bool {
@@ -1985,10 +2328,10 @@ function affiliate_delete_gallery_images(array $paths, array $keep = []): void {
 
 function affiliate_upgrade_online_offers(PDO $pdo, int $maxPerRun = 20, bool $forceAll = false): array {
     if (function_exists('set_time_limit')) {
-        @set_time_limit(90);
+        @set_time_limit(120);
     }
     ensure_affiliates_table($pdo);
-    $rows = $pdo->query('SELECT id, partner_name, title, target_city, affiliate_url, image_url, gallery_images, has_image_text FROM affiliate_offers ORDER BY id DESC LIMIT 100')->fetchAll();
+    $rows = $pdo->query('SELECT id, partner_name, category, title, target_city, affiliate_url, image_url, gallery_images, has_image_text FROM affiliate_offers ORDER BY id DESC LIMIT 100')->fetchAll();
     $checked = 0;
     $upgraded = 0;
     $skipped = 0;
@@ -2002,7 +2345,8 @@ function affiliate_upgrade_online_offers(PDO $pdo, int $maxPerRun = 20, bool $fo
         $curImg = trim((string)($row['image_url'] ?? ''));
         $curGal = affiliate_parse_gallery_images($row);
         $isPoster = !empty($row['has_image_text']);
-        $needsPhoto = $isPoster || affiliate_local_image_needs_upgrade($curImg) || count($curGal) < 5;
+        $isV2 = affiliate_v2_is_verified($id);
+        $needsPhoto = !$isV2 || $isPoster || affiliate_local_image_needs_upgrade($curImg) || count($curGal) < 5;
         if (!$forceAll && !$needsPhoto) {
             $skipped++;
             continue;
@@ -2012,8 +2356,9 @@ function affiliate_upgrade_online_offers(PDO $pdo, int $maxPerRun = 20, bool $fo
             (string)($row['title'] ?? ''),
             (string)($row['partner_name'] ?? ''),
             (string)($row['target_city'] ?? ''),
-            $curImg,
-            5
+            '',
+            5,
+            (string)($row['category'] ?? '')
         );
         $newPrimary = (string)($galRes['primary'] ?? '');
         $newGal = is_array($galRes['gallery'] ?? null) ? $galRes['gallery'] : [];
@@ -2021,6 +2366,7 @@ function affiliate_upgrade_online_offers(PDO $pdo, int $maxPerRun = 20, bool $fo
             $galJson = json_encode($newGal, JSON_UNESCAPED_SLASHES);
             $pdo->prepare('UPDATE affiliate_offers SET image_url = ?, gallery_images = ?, has_image_text = 0 WHERE id = ?')->execute([$newPrimary, $galJson ?: '[]', $id]);
             affiliate_delete_gallery_images($curGal, $newGal);
+            affiliate_v2_mark_verified($id, (int)($galRes['indoor_count'] ?? 0), (int)($galRes['outdoor_count'] ?? 0));
             $upgraded++;
         }
     }
@@ -2032,28 +2378,29 @@ function affiliate_auto_heal_online_once(PDO $pdo, array $offers): array {
     if (!is_dir($lockDir)) {
         @mkdir($lockDir, 0755, true);
     }
-    $lockFile = $lockDir . '/aff_photo_heal.lock';
+    $lockFile = $lockDir . '/aff_photo_heal_v2.lock';
     $lastRun = is_file($lockFile) ? (int)@filemtime($lockFile) : 0;
-    if ($lastRun > 0 && (time() - $lastRun) < 120) {
+    if ($lastRun > 0 && (time() - $lastRun) < 45) {
         return $offers;
     }
     foreach ($offers as $idx => $ao) {
+        $id = (int)($ao['id'] ?? 0);
         $curImg = trim((string)($ao['image_url'] ?? ''));
         $curGal = affiliate_parse_gallery_images($ao);
         $isPoster = !empty($ao['has_image_text']);
-        if (!$isPoster && !affiliate_local_image_needs_upgrade($curImg) && count($curGal) >= 5) {
+        if (affiliate_v2_is_verified($id) && !$isPoster && !affiliate_local_image_needs_upgrade($curImg) && count($curGal) >= 5) {
             continue;
         }
         @file_put_contents($lockFile, (string)time());
-        $id = (int)($ao['id'] ?? 0);
         $url = trim((string)($ao['affiliate_url'] ?? ''));
         $galRes = affiliate_fetch_gallery_smart(
             $url,
             (string)($ao['title'] ?? ''),
             (string)($ao['partner_name'] ?? ''),
             (string)($ao['target_city'] ?? ''),
-            $curImg,
-            5
+            '',
+            5,
+            (string)($ao['category'] ?? '')
         );
         $newPrimary = (string)($galRes['primary'] ?? '');
         $newGal = is_array($galRes['gallery'] ?? null) ? $galRes['gallery'] : [];
@@ -2062,6 +2409,7 @@ function affiliate_auto_heal_online_once(PDO $pdo, array $offers): array {
                 $galJson = json_encode($newGal, JSON_UNESCAPED_SLASHES) ?: '[]';
                 $pdo->prepare('UPDATE affiliate_offers SET image_url = ?, gallery_images = ?, has_image_text = 0 WHERE id = ?')->execute([$newPrimary, $galJson, $id]);
                 affiliate_delete_gallery_images($curGal, $newGal);
+                affiliate_v2_mark_verified($id, (int)($galRes['indoor_count'] ?? 0), (int)($galRes['outdoor_count'] ?? 0));
                 $offers[$idx]['image_url'] = $newPrimary;
                 $offers[$idx]['gallery_images'] = $galJson;
                 $offers[$idx]['has_image_text'] = 0;

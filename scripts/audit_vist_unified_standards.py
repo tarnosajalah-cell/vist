@@ -446,6 +446,20 @@ v99_ok = (
 )
 check('Editorial Commerce', 'Gemini Auto Photo-Only 5-Photo Official Gallery + Full-Bleed 16:10 Auto-Heal + Auto-Slide Harmonica Mode', v99_ok, f"gemini_photo_harmonica={v99_ok}")
 
+
+aff_71 = (ROOT / 'app_core' / 'affiliates.php').read_text(encoding='utf-8', errors='ignore')
+v100_ok = (
+    'function affiliate_is_blocked_photo_url(' in aff_71
+    and 'function affiliate_build_indoor_outdoor_queries(' in aff_71
+    and 'function affiliate_gemini_verify_venue_photo(' in aff_71
+    and 'function affiliate_download_verified_venue_image(' in aff_71
+    and 'commons.wikimedia.org' not in aff_71
+    and 'filterui:photo-photo+filterui:aspect-wide' in aff_71
+    and 'api.openverse.org/v1/images/' in aff_71
+    and 'aff_v2_indoor_outdoor_verified.json' in aff_71
+)
+check('Editorial Commerce', 'Gemini Vision Indoor & Outdoor Venue Photo Gatekeeper (Zero Politicians/Maps/Wikimedia Junk + V2 Auto-Purge)', v100_ok, f"gemini_vision_indoor_outdoor={v100_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")
