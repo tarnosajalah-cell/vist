@@ -230,7 +230,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 </head>
 <body class="has-bottom-nav">
-<a class="skip-link" href="#legalMain"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
+<a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <?= vist_render_topbar($lang, current_user()) ?>
 
 <main id="mainContent" class="container section" style="max-width:860px;">
@@ -297,7 +297,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       <p>When creating a host account and publishing a listing on vist.my.id, you confirm that:</p>
       <ul>
         <li>You have the legal right to rent out and advertise the property.</li>
-        <li><strong>Statistik Teknis Perangkat Anonim (Pasal 20 UU PDP):</strong> VIST mencatat informasi teknis non-pribadi secara anonim dan teragregasi (jenis perangkat, sistem operasi, profil prosesor/CPU, dan browser) di latar belakang semata-mata untuk keamanan sistem, pencegahan bot, dan optimasi kecepatan situs. Data ini tidak mengidentifikasi pribadi Anda dan tidak pernah dijual ke pihak ketiga. Pemilik properti juga dapat mengunduh salinan data atau menghapus akun secara permanen langsung dari Dashboard (Pasal 13 &amp; Pasal 43 UU PDP).</li>
+        <li><strong>Anonymous Technical Device Statistics (Article 20, Indonesian PDP Law):</strong> VIST logs non-personal, aggregated technical metrics (device type, operating system, CPU class, and browser) solely for system security, bot mitigation, and performance optimization. These metrics never identify you personally and are never sold to third parties. Property owners may also export a copy of their data or permanently delete their account directly from the Dashboard (Articles 13 &amp; 43, Indonesian PDP Law).</li>
         <li>All descriptions, rates, locations, facilities, and photos are truthful, up to date, and owned by you or used with lawful permission under Indonesia Copyright Law No. 28 of 2014.</li>
         <li>Your listing contains no scams, misleading claims, offensive material, gambling, narcotics, or unlawful content under Indonesian law.</li>
       </ul>
@@ -470,7 +470,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
               <td>Permitted</td>
             </tr>
             <tr>
-              <td>Live Weather Atmosphere</td><td>Layanan Cuaca Open-Meteo</td><td>CC BY 4.0</td><td>Permitted</td></tr><tr><td>Indonesia Flat Map Vector</td><td>Natural Earth 1:50m</td><td>Public Domain</td><td>Permitted</td></tr><tr><td>Destination Descriptions</td>
+              <td>Live Weather Atmosphere</td><td>Open-Meteo Weather Service</td><td>CC BY 4.0</td><td>Permitted</td></tr><tr><td>Indonesia Flat Map Vector</td><td>Natural Earth 1:50m</td><td>Public Domain</td><td>Permitted</td></tr><tr><td>Destination Descriptions</td>
               <td>Wikipedia &amp; Wikivoyage / UNESCO Public Summaries</td>
               <td>CC BY-SA 4.0</td>
               <td>Permitted</td>
@@ -776,7 +776,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
 
-<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/app.js?v=117" defer></script>
 <script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

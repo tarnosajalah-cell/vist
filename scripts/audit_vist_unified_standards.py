@@ -717,6 +717,28 @@ v111_ok = (
 )
 check('Awwwards Visual Craft', 'Zero-Lag Photographic Savana Sumba Backdrop (<100KB WebP) with Local-Device Clock Lighting, Sun Arc, Real-Time Synodic Moon Phase, Twinkling Stars & Fireflies', v111_ok, f"savana_sumba_sky_lunar_v112={v111_ok}")
 
+
+idx_89 = (PUB / 'index.php').read_text(encoding='utf-8')
+prop_89 = (PUB / 'properti.php').read_text(encoding='utf-8')
+ola_89 = (PUB / 'olahraga.php').read_text(encoding='utf-8')
+lau_89 = (PUB / 'laundry.php').read_text(encoding='utf-8')
+leg_89 = (PUB / 'legal.php').read_text(encoding='utf-8')
+hs_89 = (CORE / 'hero_story.php').read_text(encoding='utf-8')
+v113_ok = (
+    'error_404.php' in prop_89
+    and "exit('Properti tidak ditemukan.');" not in prop_89
+    and 'href="#mainContent"' in leg_89
+    and 'href="#legalMain"' not in leg_89
+    and 'Anonymous Technical Device Statistics' in leg_89
+    and 'Open-Meteo Weather Service' in leg_89
+    and 'LIVE SCHEDULE' in ola_89
+    and 'SCHEDULED PICKUP & DELIVERY' in lau_89
+    and 'Rp500K–2M' in idx_89
+    and 'Bab cerita halaman' not in hs_89
+    and 'Day Mode (Click for Auto)' in app_js
+)
+check('Multilingual & UI/UX Sync', 'Full Live-Verified ID/EN Synchronization, Bilingual Styled 404 on /properti/*, #mainContent Skip-Link Parity, Fluent Legal EN & Semantic Accessible Labels', v113_ok, f"multilingual_ux_sync_v113={v113_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

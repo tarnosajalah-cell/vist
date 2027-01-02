@@ -130,7 +130,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
   <section class="us-hero" aria-labelledby="usHeroTitle">
     <div class="us-hero-copy">
       <div class="us-kicker">
-        <span class="us-iso-tag">JADWAL REAL-TIME</span>
+        <span class="us-iso-tag"><?= $lang === 'en' ? 'LIVE SCHEDULE' : 'JADWAL REAL-TIME' ?></span>
         <span class="us-iso-tag">BEBAS BENTROK</span>
         <span class="us-iso-tag">SIMPAN KE KALENDER</span>
       </div>
@@ -157,7 +157,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       <figure class="us-hero-frame">
         <img src="/assets/sport-padel-jakarta.webp" alt="<?= $lang === 'en' ? 'Panoramic glass padel arena in Jakarta' : 'Lapangan padel kaca panoramik Jakarta' ?>" fetchpriority="high" decoding="async" width="1200" height="675">
         <figcaption class="us-hero-caption">
-          <span>Lapangan Pilihan</span>
+          <span><?= $lang === 'en' ? 'Featured Courts' : 'Lapangan Pilihan' ?></span>
           <strong>0% <?= $lang === 'en' ? 'Double-Booking' : 'Bentrok Jadwal' ?></strong>
         </figcaption>
       </figure>

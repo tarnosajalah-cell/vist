@@ -34,7 +34,11 @@ if ($shortParam !== '') {
 
 if (!$prop) {
     http_response_code(404);
-    exit('Properti tidak ditemukan.');
+    if (is_file(__DIR__ . '/error_404.php')) {
+        require __DIR__ . '/error_404.php';
+        exit;
+    }
+    exit($lang === 'en' ? 'Listing not found.' : 'Properti tidak ditemukan.');
 }
 
 $viewKey = 'viewed_' . (int)$prop['id'];
@@ -932,7 +936,7 @@ $inqDurations = inquiry_allowed_durations($lang);
   <img id="lightboxImg" class="lightbox-img" decoding="async" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
 </div>
 
-<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/app.js?v=117" defer></script>
 <script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

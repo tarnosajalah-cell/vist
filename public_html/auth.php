@@ -313,7 +313,7 @@ Tim VIST";
 
   <?= vist_render_menu_story_outro('auth', isset($lang) ? (string)$lang : 'id') ?>
 </main>
-<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/app.js?v=117" defer></script>
 <script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

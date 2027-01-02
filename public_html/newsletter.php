@@ -141,7 +141,7 @@ $pageDesc = $isEn
 
 <?= render_site_footer($lang, $cfg) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
-<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/app.js?v=117" defer></script>
 <script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

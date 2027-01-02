@@ -226,7 +226,7 @@ $priceTierDefs = $isLivingTab ? [
 ] : [
     ['label' => $lang === 'en' ? 'Any Price' : 'Semua Harga', 'min' => 0, 'max' => 0],
     ['label' => $lang === 'en' ? 'Under Rp500K' : '< Rp500 rb', 'min' => 0, 'max' => 500000],
-    ['label' => 'Rp500 rb–2 jt', 'min' => 500000, 'max' => 2000000],
+    ['label' => $lang === 'en' ? 'Rp500K–2M' : 'Rp500 rb–2 jt', 'min' => 500000, 'max' => 2000000],
     ['label' => $lang === 'en' ? 'Above Rp2M' : '> Rp2 jt', 'min' => 2000000, 'max' => 0],
 ]);
 $priceTierCounts = [];
@@ -637,8 +637,8 @@ $schemas = [
       </div>
             <?php endif; ?>
       <div class="carousel-controls"><span class="hero-counter" id="heroCounter" aria-live="off">01</span>
-        <button type="button" class="carousel-btn" id="heroPrev" aria-label="Sebelumnya">‹</button>
-        <button type="button" class="carousel-btn" id="heroNext" aria-label="Berikutnya">›</button>
+        <button type="button" class="carousel-btn" id="heroPrev" aria-label="<?= $lang === 'en' ? 'Previous' : 'Sebelumnya' ?>">‹</button>
+        <button type="button" class="carousel-btn" id="heroNext" aria-label="<?= $lang === 'en' ? 'Next' : 'Berikutnya' ?>">›</button>
       </div>
     </div>
     <?php endif; ?>
@@ -1590,7 +1590,7 @@ $destShowAllLabel = match ($cat) {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             <span class="ci-count" data-ci-likes>0</span>
           </button>
-          <button type="button" class="ci-btn ci-comment" data-ci-comment aria-label="Komentar untuk <?= e($twName) ?>">
+          <button type="button" class="ci-btn ci-comment" data-ci-comment aria-label="<?= $lang === 'en' ? 'Comments for ' . e($twName) : 'Komentar untuk ' . e($twName) ?>">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             <span class="ci-count" data-ci-comments>0</span>
           </button>
@@ -1681,7 +1681,7 @@ $destShowAllLabel = match ($cat) {
             <a class="pancoh-soc-btn" href="https://www.facebook.com/search/pages/?q=Desa%20Ekowisata%20Pancoh" target="_blank" rel="noopener noreferrer" aria-label="Facebook Desa Ekowisata Pancoh">
               <span>Facebook</span><small>Ekowisata Pancoh</small>
             </a>
-            <a class="pancoh-soc-btn" href="https://girikertosid.slemankab.go.id/home/desa-ekowisata-pancoh/" target="_blank" rel="noopener noreferrer" aria-label="Portal resmi Kalurahan Girikerto Sleman untuk Desa Ekowisata Pancoh">
+            <a class="pancoh-soc-btn" href="https://girikertosid.slemankab.go.id/home/desa-ekowisata-pancoh/" target="_blank" rel="noopener noreferrer" aria-label="<?= $lang === 'en' ? 'Official Girikerto Sleman village portal for Pancoh Ecotourism Village' : 'Portal resmi Kalurahan Girikerto Sleman untuk Desa Ekowisata Pancoh' ?>">
               <span>Portal Desa</span><small>Kalurahan Girikerto</small>
             </a>
             <a class="pancoh-soc-btn" href="https://wa.me/6281802652540" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp pengelola Desa Ekowisata Pancoh 0818-0265-2540">
@@ -1698,15 +1698,15 @@ $destShowAllLabel = match ($cat) {
           <a class="btn" href="https://www.youtube.com/watch?v=F7hs3ALNKME" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Watch on YouTube ↗' : 'Tonton di YouTube ↗' ?></a>
         </div>
         <div class="card-interact-bar" data-interact-key="spot:desa-ekowisata-pancoh" data-interact-title="Desa Ekowisata Pancoh, Sleman" data-interact-url="/#sorotanPancoh">
-          <button type="button" class="ci-btn ci-like" data-ci-like aria-pressed="false" aria-label="Sukai Desa Ekowisata Pancoh">
+          <button type="button" class="ci-btn ci-like" data-ci-like aria-pressed="false" aria-label="<?= $lang === 'en' ? 'Like Pancoh Ecotourism Village' : 'Sukai Desa Ekowisata Pancoh' ?>">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             <span class="ci-count" data-ci-likes>0</span>
           </button>
-          <button type="button" class="ci-btn ci-comment" data-ci-comment aria-label="Komentar untuk Desa Ekowisata Pancoh">
+          <button type="button" class="ci-btn ci-comment" data-ci-comment aria-label="<?= $lang === 'en' ? 'Comments for Pancoh Ecotourism Village' : 'Komentar untuk Desa Ekowisata Pancoh' ?>">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             <span class="ci-count" data-ci-comments>0</span>
           </button>
-          <button type="button" class="ci-btn ci-share" data-ci-share aria-label="Bagikan Desa Ekowisata Pancoh">
+          <button type="button" class="ci-btn ci-share" data-ci-share aria-label="<?= $lang === 'en' ? 'Share Pancoh Ecotourism Village' : 'Bagikan Desa Ekowisata Pancoh' ?>">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             <span><?= $lang === 'en' ? 'Share' : 'Bagikan' ?></span>
           </button>
@@ -2036,7 +2036,7 @@ $destShowAllLabel = match ($cat) {
   <div class="modal-card">
     <div class="section-head">
       <h2 class="section-title"><?= e(t('compare_title')) ?></h2>
-      <button type="button" id="closeCompareModal" class="btn btn-sm" aria-label="Tutup"><?= e(t('close')) ?> ×</button>
+      <button type="button" id="closeCompareModal" class="btn btn-sm" aria-label="<?= e(t('close')) ?>"><?= e(t('close')) ?> ×</button>
     </div>
     <div id="compareModalBody"></div>
   </div>
@@ -2234,7 +2234,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
         <h2 id="savedSpotsTitle" class="section-title" style="font-size:1.22rem;"><?= $lang === 'en' ? 'Saved Places' : 'Disimpan' ?></h2>
         <p class="section-sub"><?= $lang === 'en' ? 'Places and areas you bookmarked.' : 'Daftar tempat dan area yang sempat Anda simpan.' ?></p>
       </div>
-      <button type="button" id="closeSavedSpotsModal" class="btn btn-sm" aria-label="Tutup"><?= e(t('close')) ?> ×</button>
+      <button type="button" id="closeSavedSpotsModal" class="btn btn-sm" aria-label="<?= e(t('close')) ?>"><?= e(t('close')) ?> ×</button>
     </div>
     <div id="savedSpotsBody"></div>
   </div>
@@ -2359,7 +2359,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/app.js?v=117" defer></script>
 <script src="/assets/hero-story.js?v=6" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){

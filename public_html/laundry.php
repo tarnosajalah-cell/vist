@@ -127,8 +127,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     <div class="us-hero-copy">
       <div class="us-kicker">
         <span class="us-iso-tag">PERAWATAN KAIN PROFESIONAL</span>
-        <span class="us-iso-tag">JEMPUT-ANTAR TERJADWAL</span>
-        <span class="us-iso-tag">1 MESIN 1 PELANGGAN</span>
+        <span class="us-iso-tag"><?= $lang === 'en' ? 'SCHEDULED PICKUP & DELIVERY' : 'JEMPUT-ANTAR TERJADWAL' ?></span>
+        <span class="us-iso-tag"><?= $lang === 'en' ? '1 MACHINE PER CUSTOMER' : '1 MESIN 1 PELANGGAN' ?></span>
       </div>
       <h1 id="ldHeroTitle" class="us-title">
         <?= $lang === 'en'
@@ -153,7 +153,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
       <figure class="us-hero-frame">
         <img src="/assets/laundry-dryclean-studio.webp" alt="<?= $lang === 'en' ? 'Modern dry clean and garment care studio' : 'Studio dry clean dan perawatan pakaian profesional' ?>" fetchpriority="high" decoding="async" width="1200" height="675">
         <figcaption class="us-hero-caption">
-          <span>1 Mesin 1 Pelanggan</span>
+          <span><?= $lang === 'en' ? '1 Machine Per Customer' : '1 Mesin 1 Pelanggan' ?></span>
           <strong>6H–72H <?= $lang === 'en' ? 'Auto Return' : 'Antar Otomatis' ?></strong>
         </figcaption>
       </figure>
@@ -162,10 +162,10 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
 
   <section class="us-gallery-strip" aria-label="<?= $lang === 'en' ? 'Real laundry facility photography' : 'Galeri foto nyata fasilitas laundry profesional' ?>">
     <figure class="us-gal-item"><img src="/assets/laundry-dryclean-studio.webp" alt="Studio Dry Clean & Perawatan Jas" loading="eager" decoding="async" width="480" height="270"><figcaption>Dry Clean Profesional</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/laundry-wash-machines.webp" alt="Mesin Cuci Komersial 1 Mesin 1 Pelanggan" loading="eager" decoding="async" width="480" height="270"><figcaption>1 Mesin 1 Pelanggan</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/laundry-wash-machines.webp" alt="<?= $lang === 'en' ? 'Commercial Washers — 1 Machine Per Customer' : 'Mesin Cuci Komersial 1 Mesin 1 Pelanggan' ?>" loading="eager" decoding="async" width="480" height="270"><figcaption>1 Mesin 1 Pelanggan</figcaption></figure>
     <figure class="us-gal-item"><img src="/assets/laundry-folded-linen.webp" alt="Lipatan Handuk Linen & Pakaian Rapi" loading="eager" decoding="async" width="480" height="270"><figcaption>Linen &amp; Setrika Uap</figcaption></figure>
     <figure class="us-gal-item"><img src="/assets/laundry-sneaker-spa.webp" alt="Atelier Perawatan Sepatu Sneakers & Tas Kulit" loading="eager" decoding="async" width="480" height="270"><figcaption>Spa Sepatu &amp; Tas</figcaption></figure>
-    <figure class="us-gal-item"><img src="/assets/laundry-courier-delivery.webp" alt="Paket Laundry Tersegel Siap Jemput Antar Kurir" loading="eager" decoding="async" width="480" height="270"><figcaption>Kurir Jemput-Antar</figcaption></figure>
+    <figure class="us-gal-item"><img src="/assets/laundry-courier-delivery.webp" alt="<?= $lang === 'en' ? 'Sealed Laundry Bags Ready for Courier Pickup & Delivery' : 'Paket Laundry Tersegel Siap Jemput Antar Kurir' ?>" loading="eager" decoding="async" width="480" height="270"><figcaption>Kurir Jemput-Antar</figcaption></figure>
   </section>
 
   <?php if ($activeOutlet !== null): ?>
@@ -396,7 +396,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     'badge' => $lang === 'en' ? 'OPEN FOR OFFICIAL TENANTS · 0% COMMISSION' : 'TERBUKA UNTUK MITRA RESMI · 0% KOMISI',
     'title' => $lang === 'en' ? 'No Laundry Outlets Listed Yet' : 'Belum Ada Outlet Laundry Terdaftar',
     'body' => $lang === 'en'
-      ? 'This directory is intentionally kept clean so only verified, official laundry owners list their own kiloan, express, dry clean, shoe spa, or linen services under standard VIST listing rules.'
+      ? 'This directory is intentionally kept clean so only verified, official laundry owners list their own per-kg, express, dry clean, shoe spa, or linen services under standard VIST listing rules.'
       : 'Direktori ini sengaja dikosongkan agar hanya pemilik usaha laundry resmi yang mendaftarkan sendiri layanan kiloan, express, dry clean, cuci sepatu, atau linen sesuai aturan pasang iklan VIST.',
     'primary_href' => $user ? '/dashboard?cat=laundry' : '/masuk',
     'primary_label' => $lang === 'en' ? 'List Your Laundry Now' : 'Pasang Iklan Laundry Sekarang',

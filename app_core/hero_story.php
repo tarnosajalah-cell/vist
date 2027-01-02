@@ -226,7 +226,7 @@ function vist_render_scrollytelling_chapter_rail(string $lang = 'id'): string {
         ['id' => 'jurnalVist', 'num' => '05', 'label' => $isEn ? 'Stories' : 'Oleh-Oleh'],
         ['id' => 'vistStoryEpilogue', 'num' => '06', 'label' => $isEn ? 'Join' : 'Gabung'],
     ];
-    $html = '<nav class="vist-chapter-rail" id="vistChapterRail" aria-label="' . e($isEn ? 'Story chapters' : 'Bab cerita halaman') . '">';
+    $html = '<nav class="vist-chapter-rail" id="vistChapterRail" aria-label="' . e($isEn ? 'Page sections' : 'Navigasi bagian halaman') . '">';
     $html .= '<span class="vist-chapter-track" aria-hidden="true"><span class="vist-chapter-fill" id="vistChapterFill"></span></span>';
     foreach ($steps as $i => $st) {
         $act = $i === 0 ? ' is-active' : '';
