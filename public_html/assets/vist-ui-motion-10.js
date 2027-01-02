@@ -162,7 +162,7 @@
   }
 
   function initTextDecode() {
-    var els = document.querySelectorAll('.hero-slide.active .glass-pill:first-child, [data-decode="1"]');
+    var els = document.querySelectorAll('[data-decode="1"]');
     els.forEach(function (el) {
       setTimeout(function () { decodeText(el); }, 120);
     });

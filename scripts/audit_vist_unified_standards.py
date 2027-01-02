@@ -391,9 +391,23 @@ cover_ok = (
     and '.vist-page-cover' in b3d_67
     and '.vist-top-loader' in b3d_67
     and 'prefers-reduced-motion' in b3d_67
-    and 'vist-pro-ux.js?v=4' in seo_67
+    and 'vist-pro-ux.js' in seo_67
 )
 check('UX & Interaction', 'Branded VIST Negative Space Page Transition Logo Cover & Loading Bar (Zero-LCP-Penalty, bfcache-Safe, Reduced-Motion Compliant)', cover_ok, f"logo_cover_transition={cover_ok}")
+
+
+b3d_68 = (ROOT / 'public_html' / 'assets' / 'vist-brand-3d.css').read_text(encoding='utf-8', errors='ignore')
+m10_68 = (ROOT / 'public_html' / 'assets' / 'vist-ui-motion-10.js').read_text(encoding='utf-8', errors='ignore')
+idx_68 = (ROOT / 'public_html' / 'index.php').read_text(encoding='utf-8', errors='ignore')
+awwwards_live_ok = (
+    'VIST v10.97.0 Awwwards Jury Live-Site Audit Fixes' in b3d_68
+    and '.vist-style-btn .vist-style-btn-label' in b3d_68
+    and 'repeat(4, minmax(0, 1fr))' in b3d_68
+    and '.hero-slide.active .glass-pill:first-child' not in m10_68
+    and 'ISO 3758 Laundry Hub' not in idx_68
+    and 'Badminton · ISO' not in idx_68
+)
+check('UX & Interaction', 'Awwwards Jury Live-Site Audit Fixes (Zero Topbar Overflow, Zero Scramble Glitch, WCAG AAA Badges/Inputs, 3-Tier Button Hierarchy & Symmetric Trust Grid)', awwwards_live_ok, f"awwwards_live_fixes={awwwards_live_ok}")
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

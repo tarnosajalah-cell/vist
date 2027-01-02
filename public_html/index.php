@@ -502,7 +502,7 @@ $schemas = [
         <img src="<?= $initialSlide === 8 ? '/assets/sport-padel-jakarta.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/sport-padel-jakarta.webp" alt="Arena Olahraga Urban Padel, Mini Soccer, dan Badminton Terjadwal ISO" <?= $initialSlide === 8 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
           <span class="glass-pill"><?= $lang === 'en' ? 'Urban Sports Booking' : 'Wahana Olahraga Urban' ?></span>
-          <span class="glass-pill">Padel · Mini Soccer · Badminton · ISO</span>
+          <span class="glass-pill">Padel · Mini Soccer · Badminton · Tenis</span>
         </div>
         <h2><?= $lang === 'en' ? 'Book panoramic padel &amp; urban sports courts.' : 'Booking lapangan padel &amp; olahraga urban anti-bentrok.' ?></h2>
         <p><?= $lang === 'en' ? 'Reserve padel, FIFA turf mini soccer, bouldering, and tennis arenas with atomic slot locking and split-bill.' : 'Pesan lapangan padel, mini soccer FIFA, wall climbing, dan badminton dengan kunci slot atomik dan hitung patungan.' ?></p>
@@ -511,7 +511,7 @@ $schemas = [
       <div class="hero-slide<?= $initialSlide === 9 ? ' active' : '' ?>">
         <img src="<?= $initialSlide === 9 ? '/assets/laundry-dryclean-studio.webp' : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ?>" data-src="/assets/laundry-dryclean-studio.webp" alt="Studio Laundry Profesional dan Dry Clean Jemput Antar Terjadwal" <?= $initialSlide === 9 ? 'fetchpriority="high"' : '' ?> decoding="async" width="640" height="400">
         <div class="hero-badges">
-          <span class="glass-pill"><?= $lang === 'en' ? 'ISO 3758 Laundry Hub' : 'Tempat Laundry Profesional' ?></span>
+          <span class="glass-pill"><?= $lang === 'en' ? 'Professional Laundry Hub' : 'Tempat Laundry Profesional' ?></span>
           <span class="glass-pill"><?= $lang === 'en' ? 'Auto Pickup & Delivery' : 'Jemput & Antar Terjadwal' ?></span>
         </div>
         <h2><?= $lang === 'en' ? 'Hygienic laundry picked up right on schedule.' : 'Laundry higienis jemput-antar tepat jadwal.' ?></h2>
@@ -871,7 +871,7 @@ $schemas = [
           </div>
           <h3><a href="/properti/<?= e((string)$sp['slug']) ?>"><?= e(prop_localized_field($sp, 'title', $lang)) ?></a></h3>
           <div class="auto-spot-foot">
-            <strong class="price">Rp <?= number_format((int)$sp['price_amount'], 0, ',', '.') ?> <small>/<?= e(seo_unit_label((string)$sp['price_unit'])) ?></small></strong>
+            <strong class="price">Rp<?= number_format((int)$sp['price_amount'], 0, ',', '.') ?> <small>/<?= e(seo_unit_label((string)$sp['price_unit'])) ?></small></strong>
             <a class="btn btn-primary btn-sm" href="/properti/<?= e((string)$sp['slug']) ?>"><?= $lang === 'en' ? 'View Details' : 'Lihat Detail' ?></a>
           </div>
         </div>
@@ -1120,7 +1120,7 @@ $schemas = [
             <div class="card-foot" style="flex-wrap:wrap;gap:8px;">
               <div class="price"><?= e(format_rupiah((int)$p['price_amount'])) ?> <small>/ <?= e($unitLabel) ?></small></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <a class="btn btn-sm" href="<?= e($propUrl) ?>"><?= e(t('btn_detail')) ?></a>
+                <a class="btn btn-primary btn-sm" href="<?= e($propUrl) ?>"><?= e(t('btn_detail')) ?></a>
                 <?php if ($propPartnerOffer !== null): ?>
                 <a class="btn btn-sm" href="/partner/<?= (int)$propPartnerOffer['id'] ?>" target="_blank" rel="sponsored noopener noreferrer" data-partner-consent="1" data-partner-name="<?= e((string)$propPartnerOffer['partner_name']) ?>" aria-label="<?= e((string)$propPartnerOffer['partner_name'] . ' - ' . ($lang === 'en' ? 'Sponsored partner link' : 'Tautan partner resmi')) ?>"><?= e($propPartnerLbl) ?></a>
                 <?php endif; ?>

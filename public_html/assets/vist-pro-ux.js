@@ -285,7 +285,7 @@
     if (arrivedFromNav) {
       cover.classList.add('is-active');
       requestAnimationFrame(function () {
-        setTimeout(hideCover, 150);
+        setTimeout(hideCover, 120);
       });
     }
 
@@ -319,7 +319,7 @@
       showCover(true);
       setTimeout(function () {
         window.location.assign(url.href);
-      }, 125);
+      }, 95);
     });
 
     document.addEventListener('submit', function (ev) {

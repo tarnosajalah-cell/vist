@@ -282,19 +282,38 @@ a.btn-icon:active {
 
 /* Bold Solid Chips, Tabs, Quick-Jump & Footer Tags */
 .chip,
-.search-tab,
-.qj-pill,
-.social-pill,
-.footer-tag {
+.search-tab {
   min-height: 36px;
   padding: 6px 14px;
   border-radius: 999px !important;
-  border: 2px solid var(--v3d-surface-border) !important;
+  border: 1.5px solid var(--v3d-surface-border) !important;
   background: var(--v3d-surface) !important;
   color: #0B4635 !important;
   font-weight: 700;
-  box-shadow: 0 3px 0 var(--v3d-surface-edge) !important;
+  box-shadow: 0 2px 0 var(--v3d-surface-edge) !important;
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease, color 0.14s ease !important;
+}
+
+.qj-pill,
+.social-pill,
+.footer-tag {
+  min-height: 34px;
+  padding: 5px 13px;
+  border-radius: 999px !important;
+  border: 1.5px solid #0B4635 !important;
+  background: #FFFFFF !important;
+  color: #0B4635 !important;
+  font-weight: 600;
+  box-shadow: none !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease, color 0.14s ease !important;
+}
+
+[data-theme="dark"] .qj-pill,
+[data-theme="dark"] .social-pill,
+[data-theme="dark"] .footer-tag {
+  background: #062C22 !important;
+  border-color: #FFFFFF !important;
+  color: #FFFFFF !important;
 }
 
 [data-theme="dark"] .chip,
@@ -554,4 +573,110 @@ button.btn:disabled {
     transition: none !important;
     transform: none !important;
   }
+}
+
+/* VIST v10.97.0 Awwwards Jury Live-Site Audit Fixes */
+/* 1. Fix Topbar Claymorphism label overflow & badge spacing */
+.vist-style-btn {
+  width: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.vist-style-btn .vist-style-btn-label {
+  display: none !important;
+}
+.btn .badge-count {
+  margin-left: 4px;
+  padding: 0 6px;
+}
+
+/* 2. High-Contrast WCAG AAA Badges & Inputs */
+.card-badges .pill,
+.pill-accent,
+.pill.pill-accent,
+.detail-grid .pill {
+  background: #0B4635 !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(4, 31, 23, 0.28);
+}
+[data-theme="dark"] .card-badges .pill,
+[data-theme="dark"] .pill-accent,
+[data-theme="dark"] .pill.pill-accent,
+[data-theme="dark"] .detail-grid .pill {
+  background: #FFFFFF !important;
+  color: #0B4635 !important;
+  border: 1.5px solid #0B4635 !important;
+}
+
+.input,
+.select,
+.textarea {
+  background: #FFFFFF !important;
+  color: #071A14 !important;
+  border: 2px solid #0B4635 !important;
+}
+.input::placeholder,
+.textarea::placeholder {
+  color: #3A544B !important;
+  opacity: 1 !important;
+}
+[data-theme="dark"] .input,
+[data-theme="dark"] .select,
+[data-theme="dark"] .textarea {
+  background: #062C22 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+}
+[data-theme="dark"] .input::placeholder,
+[data-theme="dark"] .textarea::placeholder {
+  color: #C8E2D9 !important;
+  opacity: 1 !important;
+}
+
+/* 3. Stronger Hero Bottom Scrim for Razor-Sharp H1 Contrast */
+.hero-slide::after,
+.hero-banner::after {
+  background: linear-gradient(180deg, rgba(4, 31, 23, 0.08) 0%, rgba(4, 31, 23, 0.36) 46%, rgba(4, 31, 23, 0.90) 100%) !important;
+}
+
+/* 4. Prevent Floating Bottom Dock from Overlapping Buttons & Compare Bar */
+body {
+  padding-bottom: 92px;
+}
+.compare-bar {
+  bottom: 86px !important;
+  background: #0B4635 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+  box-shadow: 0 4px 0 #041F17, 0 16px 36px rgba(4, 31, 23, 0.42) !important;
+}
+.quick-jump-dock {
+  padding-top: 16px !important;
+  padding-bottom: 6px !important;
+}
+
+/* 5. Symmetric 4x2 Editorial Trust Badges Grid & Balanced Destination Actions */
+.footer-trust-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+@media (max-width: 768px) {
+  .footer-trust-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+.dest-card .guide-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.dest-card .guide-foot .btn-sm {
+  min-height: 34px !important;
+  padding: 5px 11px !important;
+  font-size: 0.75rem !important;
 }
