@@ -137,17 +137,18 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
 
-  [0, 17, 35, 8, 26].forEach(loadFrame);
-  const preloadRest = () => {
+  let heroPreloaded = false;
+  const triggerHeroPreload = () => {
+    if (heroPreloaded) return;
+    heroPreloaded = true;
+    [0, 17, 35, 8, 26].forEach(loadFrame);
     for (let i = 0; i < totalFrames; i++) {
       loadFrame(i);
     }
   };
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(preloadRest, { timeout: 1200 });
-  } else {
-    window.setTimeout(preloadRest, 250);
-  }
+  ['scroll', 'touchstart', 'wheel', 'pointerdown'].forEach((evt) => {
+    window.addEventListener(evt, triggerHeroPreload, { once: true, passive: true });
+  });
   update();
 })();
 

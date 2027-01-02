@@ -57,6 +57,6 @@ $title = $isEn ? 'Page Not Found (404)' : 'Halaman Tidak Ditemukan (404)';
 
 <?= render_site_footer($lang, $cfg) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
-<script src="/assets/app.js?v=114" defer></script>
+<script src="/assets/app.js?v=116" defer></script>
 </body>
 </html>

@@ -155,7 +155,7 @@ if ($article) {
     ?>
     <article class="card med-article-shell" id="medArticleRoot" data-story-chapter="pending">
       <div style="width:100%;height:clamp(220px,38vw,440px);overflow:hidden;background:var(--surface-alt);">
-        <?php $detailUsedCovers = []; $detailCover = editorial_resolve_article_cover($article, $detailUsedCovers); ?><img src="<?= e($detailCover) ?>" alt="<?= e($artTitle) ?>" width="960" height="540" style="width:100%;height:100%;object-fit:cover;display:block;">
+        <?php $detailUsedCovers = []; $detailCover = editorial_resolve_article_cover($article, $detailUsedCovers); ?><img src="<?= e($detailCover) ?>" alt="<?= e($artTitle) ?>" fetchpriority="high" decoding="async" width="960" height="540" style="width:100%;height:100%;object-fit:cover;display:block;">
       </div>
       <div class="card-body" style="padding:clamp(22px,4.5vw,48px);">
         <div class="med-prose-wrap">
@@ -731,7 +731,7 @@ if ($article) {
 </main>
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), 'artikel') ?>
-<script src="/assets/app.js?v=114" defer></script>
-<script src="/assets/hero-story.js?v=5" defer></script>
+<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

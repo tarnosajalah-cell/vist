@@ -161,6 +161,6 @@ $otpUri = totp_otpauth_uri((string)$user['email'], (string)$rec['secret']);
     <?php endif; ?>
   </div>
 </main>
-<script src="/assets/app.js?v=114" defer></script>
+<script src="/assets/app.js?v=116" defer></script>
 </body>
 </html>

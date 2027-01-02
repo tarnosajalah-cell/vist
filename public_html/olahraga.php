@@ -452,7 +452,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
         ?>
           <a class="us-partner-card" href="/properti/<?= e((string)$ad['slug']) ?>">
             <div class="us-partner-media">
-              <img src="<?= e($adImg) ?>" alt="<?= e((string)$ad['title']) ?>" loading="lazy" decoding="async">
+              <img src="<?= e($adImg) ?>" alt="<?= e((string)$ad['title']) ?>" loading="lazy" decoding="async" width="640" height="360">
               <?php if (!empty($ad['is_featured'])): ?>
                 <span class="us-partner-badge is-feat"><?= $lang === 'en' ? 'Featured' : 'Sorotan' ?></span>
               <?php elseif (!empty($ad['is_verified'])): ?>
@@ -530,6 +530,6 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     'initialSchedule' => $initialSchedule,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="/assets/urban-sports.js?v=2" defer></script>
-<script src="/assets/hero-story.js?v=5" defer></script>
+<script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

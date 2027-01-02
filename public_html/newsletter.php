@@ -90,7 +90,7 @@ $pageDesc = $isEn
   <section class="panel" style="padding:24px;">
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
       <a class="btn btn-sm <?= $mode === 'subscribe' ? 'btn-primary' : 'btn-ghost' ?>" href="/newsletter"><?= $isEn ? 'Subscribe' : 'Berlangganan' ?></a>
-      <a class="btn btn-sm <?= $mode === 'unsubscribe' ? 'btn-primary' : 'btn-ghost' ?>" href="/newsletter?mode=unsubscribe"><?= $isEn ? 'Unsubscribe' : 'Berhenti Berlangganan' ?></a>
+      <a class="btn btn-sm <?= $mode === 'unsubscribe' ? 'btn-primary' : 'btn-ghost' ?>" href="/berhenti-langganan"><?= $isEn ? 'Unsubscribe' : 'Berhenti Berlangganan' ?></a>
     </div>
 
     <h1 style="margin:0 0 8px;font-size:1.55rem;">
@@ -141,7 +141,7 @@ $pageDesc = $isEn
 
 <?= render_site_footer($lang, $cfg) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
-<script src="/assets/app.js?v=114" defer></script>
-<script src="/assets/hero-story.js?v=5" defer></script>
+<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

@@ -16,11 +16,11 @@ ErrorDocument 404 /error_404.php
   Header always set Cross-Origin-Opener-Policy "same-origin"
   Header always set Cross-Origin-Resource-Policy "same-origin"
   Header always set Origin-Agent-Cluster "?1"
-  Header setifempty X-Robots-Tag "noai, noimageai"
   Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" env=HTTPS
   Header always set Permissions-Policy "geolocation=(self), microphone=(), camera=(), payment=(), usb=(), browsing-topics=(), interest-cohort=()"
-<FilesMatch "\.(webp|svg|woff2|css|js)$">
+<FilesMatch "\.(webp|svg|woff2|css|js|png|jpe?g|ico)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
+    Header append Vary Accept-Encoding
   </FilesMatch>
   <Files "security.txt">
     ForceType "text/plain; charset=utf-8"
@@ -70,7 +70,7 @@ ErrorDocument 404 /error_404.php
   RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK|DELETE|PUT|CONNECT|OPTIONS)$ [NC]
   RewriteRule .* - [F,L]
 
-  RewriteCond %{HTTP_USER_AGENT} (HTTrack|WebCopier|SiteSucker|Offline\sExplorer|Teleport|WebZIP|WebStripper|Scrapy|libwww-perl|AhrefsBot|SemrushBot|DotBot|MJ12bot|BLEXBot|Bytespider|PetalBot|Google-Extended|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-Web|anthropic-ai|PerplexityBot|CCBot|Meta-ExternalAgent|Applebot-Extended|Amazonbot|Diffbot|Omgilibot|Cohere-ai|Timpibot|Firecrawl) [NC]
+  RewriteCond %{HTTP_USER_AGENT} (HTTrack|WebCopier|SiteSucker|Offline\sExplorer|Teleport|WebZIP|WebStripper|Scrapy|libwww-perl|DotBot|MJ12bot|BLEXBot|Bytespider|PetalBot|GPTBot|ClaudeBot|Claude-Web|anthropic-ai|Google-Extended|Applebot-Extended|Meta-ExternalAgent|Amazonbot|CCBot|Omgilibot|Diffbot) [NC]
   RewriteRule .* - [F,L]
 
   RewriteCond %{HTTP_REFERER} !^$

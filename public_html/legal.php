@@ -233,7 +233,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <a class="skip-link" href="#legalMain"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <?= vist_render_topbar($lang, current_user()) ?>
 
-<main id="legalMain" class="container section" style="max-width:860px;">
+<main id="mainContent" class="container section" style="max-width:860px;">
   <?= vist_render_menu_story_intro('legal', isset($lang) ? (string)$lang : 'id') ?>
 
   <?= vist_render_service_tabs($lang, '') ?>
@@ -776,7 +776,7 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
 
-<script src="/assets/app.js?v=114" defer></script>
-<script src="/assets/hero-story.js?v=5" defer></script>
+<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

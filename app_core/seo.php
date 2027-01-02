@@ -92,15 +92,16 @@ function seo_render_head(array $meta): string {
     $html .= '<link rel="stylesheet" href="' . $fontUrl . '" media="print" data-async-font="1">' . "\n";
     $html .= '<noscript><link rel="stylesheet" href="' . $fontUrl . '"></noscript>' . "\n";
     $html .= '<link rel="stylesheet" href="/assets/style.css?v=127">
-<link rel="stylesheet" href="/assets/vist-awwwards.css?v=9">
-<link rel="stylesheet" href="/assets/vist-nav-motion.css?v=2">
+<link rel="stylesheet" href="/assets/vist-awwwards.css?v=10" media="print" data-async-font="1">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=8">
+<link rel="stylesheet" href="/assets/vist-brand-3d.css?v=11" media="print" data-async-font="1">
+<link rel="stylesheet" href="/assets/vist-nav-motion.css?v=2" media="print" data-async-font="1">
+<link rel="stylesheet" href="/assets/vist-ui-motion-10.css?v=1" media="print" data-async-font="1">
+<link rel="stylesheet" href="/assets/vist-ui-styles.css?v=5" media="print" data-async-font="1">
+<link rel="stylesheet" href="/assets/vist-pro-ux.css?v=1" media="print" data-async-font="1">
 <script src="/assets/vist-nav-motion.js?v=1" defer></script>
-<link rel="stylesheet" href="/assets/vist-ui-motion-10.css?v=1">
 <script src="/assets/vist-ui-motion-10.js?v=3" defer></script>
-<link rel="stylesheet" href="/assets/vist-ui-styles.css?v=5">
 <script src="/assets/vist-ui-styles.js?v=5" defer></script>
-<link rel="stylesheet" href="/assets/vist-pro-ux.css?v=1">
-<link rel="stylesheet" href="/assets/vist-brand-3d.css?v=11"><link rel="stylesheet" href="/assets/vist-hero-story.css?v=5">
 <script src="/assets/vist-pro-ux.js?v=5" defer></script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">(function(){var m=localStorage.getItem("vist_sky_mode_v1")||"auto";var d=new Date(),h=d.getHours()+d.getMinutes()/60;var s=(h>=5&&h<8)?"dawn":(h>=8&&h<16)?"day":(h>=16&&h<18.25)?"dusk":"night";var r=document.documentElement;var ui=localStorage.getItem("vist_ui_style_v1")||"claymorphism";r.setAttribute("data-ui-style",ui);var pal=localStorage.getItem("vist_ui_palette_v1")||"default";if(pal!=="default")r.setAttribute("data-ui-palette",pal);if(m==="dark"){r.setAttribute("data-theme","dark");r.setAttribute("data-sky","night");}else if(m==="light"){r.removeAttribute("data-theme");r.setAttribute("data-sky",s==="night"?"day":s);}else{r.setAttribute("data-sky",s);if(s==="night")r.setAttribute("data-theme","dark");else r.removeAttribute("data-theme");}})();</script>' . "\n";
     $html .= '<script nonce="' . e(csp_nonce()) . '">document.querySelectorAll("link[data-async-font]").forEach(function(l){l.media="all";});</script>' . "\n";
@@ -140,6 +141,37 @@ function seo_render_head(array $meta): string {
         }
     }
     $html .= '<script type="application/ld+json" nonce="' . e(csp_nonce()) . '">' . json_encode($orgSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>' . "\n";
+    $localBizSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => ['LocalBusiness', 'TravelAgency'],
+        '@id' => $base . '/#localbusiness',
+        'name' => 'VIST - Kunjungi Indonesiaku',
+        'url' => $base . '/',
+        'image' => $base . '/assets/hero-story/frame-00.webp',
+        'logo' => $base . '/assets/apple-touch-icon.png',
+        'description' => 'Direktori wisata, penginapan, homestay, kos, apartemen, oleh-oleh UMKM, olahraga urban, dan laundry di 38 provinsi Indonesia.',
+        'priceRange' => 'Rp',
+        'address' => [
+            '@type' => 'PostalAddress',
+            'addressLocality' => 'Tangerang',
+            'addressRegion' => 'Banten',
+            'addressCountry' => 'ID',
+        ],
+        'areaServed' => ['@type' => 'Country', 'name' => 'Indonesia'],
+        'openingHoursSpecification' => [[
+            '@type' => 'OpeningHoursSpecification',
+            'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+            'opens' => '00:00',
+            'closes' => '23:59',
+        ]],
+        'contactPoint' => [[
+            '@type' => 'ContactPoint',
+            'contactType' => 'customer support',
+            'url' => $base . '/kontak',
+            'availableLanguage' => ['Indonesian', 'English'],
+        ]],
+    ];
+    $html .= '<script type="application/ld+json" nonce="' . e(csp_nonce()) . '">' . json_encode($localBizSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>' . "\n";
     return $html;
 }
 
@@ -420,7 +452,7 @@ function render_site_footer(string $lang = 'id', array $cfg = []): string {
     $nlBtn = $isEn ? 'Subscribe' : 'Berlangganan';
     $nlManage = $isEn ? 'Manage / Unsubscribe' : 'Kelola / Berhenti Langganan';
     $html .= '<div class="container"><section class="vist-footer-newsletter" aria-label="' . e($nlTitle) . '">';
-    $html .= '<div class="vist-fn-copy"><h3 class="vist-fn-title">' . e($nlTitle) . '</h3><p class="vist-fn-sub">' . e($nlSub) . ' <a href="/newsletter?mode=unsubscribe" style="text-decoration:underline;">' . e($nlManage) . '</a></p></div>';
+    $html .= '<div class="vist-fn-copy"><h3 class="vist-fn-title">' . e($nlTitle) . '</h3><p class="vist-fn-sub">' . e($nlSub) . ' <a href="/berhenti-langganan" style="text-decoration:underline;">' . e($nlManage) . '</a></p></div>';
     $html .= '<form id="vistFooterNewsForm" class="vist-fn-form" method="post" action="/newsletter" data-no-auto-loading="1">';
     $html .= csrf_field() . honeypot_field();
     $html .= '<input type="hidden" name="act" value="subscribe">';

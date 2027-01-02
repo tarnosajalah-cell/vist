@@ -171,7 +171,7 @@ for php_f in list((ROOT / 'app_core').glob('*.php')) + list((ROOT / 'public_html
 check('Performance & CWV', 'Zero Broken Static /assets/*.webp References Across Codebase', len(missing_assets) == 0, 'All static .webp references verified on disk' if not missing_assets else 'Missing: ' + ', '.join(missing_assets[:5]))
 
 style_css_50 = (ROOT / 'public_html/assets/style.css').read_text(encoding='utf-8')
-check('Performance & CWV', 'Affiliate On-Disk Image Fallback, Topic-Accurate Covers & 2-Col CSS Cache-Bust', 'function affiliate_fallback_image_for_offer(' in aff_php and 'is_file($absPath)' in aff_php and "!str_starts_with($img, '/uploads/affiliates/')" in aff_php and 'onerror="this.onerror=null;this.src=' in aff_php and "'laundry' =>" in et_php and "'olahraga' =>" in et_php and "'rental_mobil' =>" in et_php and 'pancoh-sleman.webp' in et_php and '.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}' in style_css_50 and bool(re.search(r'/assets/style\.css\?v=(?:12[6-9]|1[3-9]\d|[2-9]\d\d)', seo_trust)) and '/assets/vist-awwwards.css?v=9' in seo_trust, 'Affiliate upload is_file()+onerror fallback, topic/location article cover pools, and cache-busted 2-col grid CSS verified')
+check('Performance & CWV', 'Affiliate On-Disk Image Fallback, Topic-Accurate Covers & 2-Col CSS Cache-Bust', 'function affiliate_fallback_image_for_offer(' in aff_php and 'is_file($absPath)' in aff_php and "!str_starts_with($img, '/uploads/affiliates/')" in aff_php and 'onerror="this.onerror=null;this.src=' in aff_php and "'laundry' =>" in et_php and "'olahraga' =>" in et_php and "'rental_mobil' =>" in et_php and 'pancoh-sleman.webp' in et_php and '.cms-card-grid.is-2col{grid-template-columns:repeat(2,minmax(0,1fr))}' in style_css_50 and bool(re.search(r'/assets/style\.css\?v=(?:12[6-9]|1[3-9]\d|[2-9]\d\d)', seo_trust)) and bool(re.search(r'/assets/vist-awwwards\.css\?v=(?:9|[1-9]\d+)', seo_trust)), 'Affiliate upload is_file()+onerror fallback, topic/location article cover pools, and cache-busted 2-col grid CSS verified')
 
 nav_css = (ROOT / 'public_html/assets/vist-nav-motion.css').read_text(encoding='utf-8')
 nav_js = (ROOT / 'public_html/assets/vist-nav-motion.js').read_text(encoding='utf-8')
@@ -651,6 +651,71 @@ v108_ok = (
     and '5xx error rate' in ocf_php_84
 )
 check('UX & Interaction', 'Cloudflare-Style Mobile Sparkline Telemetry Deck in Owner APK Dashboard (Requests, Data Transfer, Visits, Cache Hit Rate & 5xx Error Rate with Live Filter & WIB Range)', v108_ok, f"owner_cf_sparkline_deck={v108_ok}")
+
+
+rob_php_85 = (PUB / 'robots.php').read_text(encoding='utf-8')
+seo_php_85 = (CORE / 'seo.php').read_text(encoding='utf-8')
+ht_85 = (PUB / '.htaccess').read_text(encoding='utf-8')
+v109_ok = (
+    'OAI-SearchBot' in rob_php_85
+    and 'PerplexityBot' in rob_php_85
+    and 'GPTBot' in rob_php_85
+    and 'ClaudeBot' in rob_php_85
+    and 'GPTBot|ClaudeBot' in ht_85
+    and 'OAI-SearchBot' not in ht_85
+    and 'PerplexityBot' not in ht_85
+    and 'noai, noimageai' not in ht_85
+    and "'LocalBusiness'" in seo_php_85
+    and 'triggerHeroPreload' in hs_js
+    and 'media="print" data-async-font="1"' in seo_php_85
+    and 'VIST Indonesia | Penginapan, Kos, Homestay & Wisata' in idx_php
+)
+check('SEO, GEO & Core Web Vitals', 'Hybrid AI Policy (AI Search Allowed, AI Training Blocked in robots.txt & .htaccess), LocalBusiness JSON-LD, <60-Char Keyword-Aligned Title/H1, Async Secondary CSS & Interaction-Gated Hero Preload', v109_ok, f"seo_geo_cwv_hybrid_v109_1={v109_ok}")
+
+
+v109_2_ok = (
+    'Bab 06' not in hs_php
+    and 'Gulir' not in hs_php
+    and 'Scroll slowly' not in hs_php
+    and 'Scroll up or down' not in hs_php
+    and 'vist-story-scrollcue' not in hs_php
+    and '?<?=' not in prop_php
+)
+check('Awwwards Scrollytelling', 'Clean Editorial Copy (Zero Bab/Chapter Prefixes, Zero Scroll Commands & Zero Nested PHP Tags in properti.php)', v109_2_ok, f"clean_editorial_and_properti_fixed={v109_2_ok}")
+
+
+aww_css_87 = (PUB / 'assets/vist-awwwards.css').read_text(encoding='utf-8')
+leg_87 = (PUB / 'legal.php').read_text(encoding='utf-8')
+ola_87 = (PUB / 'olahraga.php').read_text(encoding='utf-8')
+lau_87 = (PUB / 'laundry.php').read_text(encoding='utf-8')
+v110_ok = (
+    'id="mainContent"' in leg_87
+    and 'width="640" height="360"' in ola_87
+    and 'width="640" height="360"' in lau_87
+    and 'vist-awwwards.css?v=10" media="print" data-async-font="1"' in seo_php_85
+    and 'Header append Vary Accept-Encoding' in ht_85
+    and '::selection' in aww_css_87
+    and 'contain-intrinsic-size: auto 560px' in hs_css
+    and 'fetchpriority="high" decoding="async"' in prop_php
+)
+check('Team Lighthouse & Awwwards', 'Zero-CLS Image Dimensions & Async Decoding, Skip-Link Target Parity (#mainContent), Async Awwwards CSS, Offscreen content-visibility, Vary Cache & Editorial ::selection/Focus-Visible Craft', v110_ok, f"lighthouse_awwwards_v110={v110_ok}")
+
+
+v111_ok = (
+    (PUB / 'assets/savana-sumba-bg.webp').is_file()
+    and (PUB / 'assets/savana-sumba-bg.webp').stat().st_size < 102400
+    and 'vist-savana-photo' in app_js
+    and 'vist-savana-sun' in app_js
+    and 'vistMoonLitPath' in app_js
+    and '29.53058867' in app_js
+    and 'Asia/Jakarta' not in app_js.split('function getLocalSkyPhase')[1].split('function mountLivingSkyStage')[0]
+    and 'sky-flock' not in app_js
+    and 'footer-savana' not in app_js
+    and '.vist-savana-moon' in hs_css
+    and '.vist-savana-sun' in hs_css
+    and 'vist-hero-story.css?v=8' in seo_php_85
+)
+check('Awwwards Visual Craft', 'Zero-Lag Photographic Savana Sumba Backdrop (<100KB WebP) with Local-Device Clock Lighting, Sun Arc, Real-Time Synodic Moon Phase, Twinkling Stars & Fireflies', v111_ok, f"savana_sumba_sky_lunar_v112={v111_ok}")
 
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)

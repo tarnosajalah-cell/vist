@@ -266,11 +266,11 @@ if ($citySlug !== '') {
 
 $base = seo_base_url();
 $pageTitle = $lang === 'en'
-    ? 'VIST - Visit My Indonesia | Homestays, Villas, Boarding Rooms & Apartments'
-    : 'VIST - Kunjungi Indonesiaku | Homestay, Penginapan, Kos & Apartemen';
+    ? 'VIST Indonesia | Stays, Homestays, Rooms & Travel'
+    : 'VIST Indonesia | Penginapan, Kos, Homestay & Wisata';
 $pageDesc = $lang === 'en'
     ? 'Explore curated homestays, villas, apartments, and boarding rooms across Indonesia directly from local hosts with zero commission.'
-    : 'Kunjungi Indonesiaku bersama VIST: direktori homestay, penginapan wisata, kos eksklusif, dan apartemen seluruh Indonesia langsung dari pemilik tanpa perantara.';
+    : 'VIST Indonesia: direktori penginapan, kos, homestay, apartemen, dan wisata Nusantara langsung dari pemilik terverifikasi tanpa perantara.';
 $canonical = $base . '/';
 
 if ($cat !== '' && $activeCityName !== '') {
@@ -420,7 +420,7 @@ $schemas = [
     'title' => $pageTitle,
     'description' => $pageDesc,
     'canonical' => $canonical,
-    'preload_image' => $initialHeroSrc,
+    'preload_image' => ($cat === '' && $citySlug === '' && $q === '') ? '/assets/hero-story/frame-00.webp' : $initialHeroSrc,
     'schemas' => $schemas,
 ]) ?>
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
@@ -795,7 +795,7 @@ $schemas = [
   <?php endif; ?>
 
   <?php $hasActiveFilter = ($q !== '' || $cat !== '' || $citySlug !== '' || $minPrice > 0 || $maxPrice > 0 || $facFilter !== ''); ?>
-  <?php if (!empty($showStoryHero)) echo vist_render_story_bridge("02", "Ruang Singgah Asli", "Authentic Stays", "Dari sketsa yang baru saja hidup, temukan ruang singgah yang terasa hangat seperti rumah.", "From the sketch that just came alive, discover local stays that feel warmly like home.", "morning", $lang); ?>
+  <?php if (!empty($showStoryHero)) echo vist_render_story_bridge("02", "Ruang Singgah Asli", "Authentic Stays", "Temukan ruang singgah yang bersih, jujur, dan langsung terhubung ke pemiliknya di seluruh Indonesia.", "Discover clean, verified local stays connected directly to Indonesian hosts.", "morning", $lang); ?>
   <section class="section reveal" id="katalogHunian" data-story-chapter="pending">
     <?php if (!empty($properties) || $hasActiveFilter): ?>
     <div class="section-head">
@@ -1476,7 +1476,7 @@ $destShowAllLabel = match ($cat) {
             <?php endforeach; ?>
           </div>
           <?php else: ?>
-          <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' - ' . $sp['province']) ?>" loading="lazy" width="768" height="432">
+          <img src="/assets/dest/<?= e($photoSlug) ?>.webp" alt="<?= e($sp['name'] . ' - ' . $sp['province']) ?>" loading="lazy" decoding="async" width="768" height="432">
           <?php endif; ?>
           <span class="dest-credit"><?= $lang === 'en' ? 'Open Photo Credit' : 'Foto Sumber Terbuka' ?></span>
           <?php if ($dIdx === $dailyPickIdx): ?>
@@ -1694,7 +1694,7 @@ $destShowAllLabel = match ($cat) {
         </div>
 
         <div class="pancoh-cta-row">
-          <a class="btn btn-primary" href="/?cat=homestay&amp;city_slug=sleman"><?= $lang === 'en' ? 'Browse Homestays in Sleman' : 'Cari Homestay & Penginapan Sleman' ?></a>
+          <a class="btn btn-primary" href="/lokasi/sleman"><?= $lang === 'en' ? 'Browse Homestays in Sleman' : 'Cari Homestay & Penginapan Sleman' ?></a>
           <a class="btn" href="https://www.youtube.com/watch?v=F7hs3ALNKME" target="_blank" rel="noopener noreferrer"><?= $lang === 'en' ? 'Watch on YouTube ↗' : 'Tonton di YouTube ↗' ?></a>
         </div>
         <div class="card-interact-bar" data-interact-key="spot:desa-ekowisata-pancoh" data-interact-title="Desa Ekowisata Pancoh, Sleman" data-interact-url="/#sorotanPancoh">
@@ -2212,7 +2212,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
       <span id="storyViewerBadge" class="glass-pill"></span>
       <button type="button" id="storyCloseBtn" class="story-close-btn" aria-label="<?= $lang === 'en' ? 'Close' : 'Tutup' ?>">×</button>
     </div>
-    <img id="storyViewerImg" class="story-bg-img" src="/assets/hero-beach.webp" alt="VIST Highlight" width="640" height="400">
+    <img id="storyViewerImg" class="story-bg-img" src="/assets/hero-beach.webp" alt="VIST Highlight" loading="lazy" decoding="async" width="640" height="400">
     <button type="button" id="storyPrevZone" class="story-tap-zone story-tap-prev" aria-label="<?= $lang === 'en' ? 'Previous' : 'Sebelumnya' ?>"></button>
     <button type="button" id="storyNextZone" class="story-tap-zone story-tap-next" aria-label="<?= $lang === 'en' ? 'Next' : 'Berikutnya' ?>"></button>
     <div class="story-body">
@@ -2359,8 +2359,8 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=114" defer></script>
-<script src="/assets/hero-story.js?v=5" defer></script>
+<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/hero-story.js?v=6" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){
   function openMonetizeHash(){

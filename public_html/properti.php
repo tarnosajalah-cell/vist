@@ -230,9 +230,9 @@ $inqDurations = inquiry_allowed_durations($lang);
     <div>
       <div class="gallery-main">
         <?php if (!empty($photos[0]['file_path'])): ?>
-          <img id="galleryMainImg" src="/<?= e($photos[0]['file_path']) ?>" alt="<?= e($prop['title']) ?>" width="800" height="500">
+          <img id="galleryMainImg" src="/<?= e($photos[0]['file_path']) ?>" alt="<?= e($prop['title']) ?>" fetchpriority="high" decoding="async" width="800" height="500">
         <?php else: ?>
-          <img id="galleryMainImg" src="<?= e(seo_category_default_cover((string)($prop['category'] ?? ''), (int)($prop['id'] ?? 0))) ?>" alt="<?= e($prop['title']) ?>" width="800" height="500">
+          <img id="galleryMainImg" src="<?= e(seo_category_default_cover((string)($prop['category'] ?? ''), (int)($prop['id'] ?? 0))) ?>" alt="<?= e($prop['title']) ?>" fetchpriority="high" decoding="async" width="800" height="500">
         <?php endif; ?>
       </div>
 
@@ -240,7 +240,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       <div class="thumb-row">
         <?php foreach ($photos as $idx => $ph): ?>
           <button type="button" class="thumb-btn <?= $idx === 0 ? 'active' : '' ?>" data-thumb-src="/<?= e($ph['file_path']) ?>">
-            <img src="/<?= e($ph['file_path']) ?>" alt="Foto <?= $idx + 1 ?> <?= e($prop['title']) ?>" loading="lazy" width="800" height="500">
+            <img src="/<?= e($ph['file_path']) ?>" alt="Foto <?= $idx + 1 ?> <?= e($prop['title']) ?>" loading="lazy" decoding="async" width="800" height="500">
           </button>
         <?php endforeach; ?>
       </div>
@@ -810,7 +810,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       </div>
 
       <?php if ($inqSt !== 'closed'): ?>
-      <form method="post" action="<?= e($canonical) ?<?= !empty($inqOk) ? ' data-submit-success="1"' : '' ?>>#tanyaPemilik" class="inq-reply-form">
+      <form method="post" action="<?= e($canonical) ?>#tanyaPemilik" class="inq-reply-form"<?= !empty($inqOk) ? ' data-submit-success="1"' : '' ?>>
         <?= csrf_field() ?>
         <?= honeypot_field() ?>
         <input type="hidden" name="act" value="guest_reply_inquiry">
@@ -824,7 +824,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       <?php endif; ?>
     </div>
     <?php else: ?>
-    <form method="post" action="<?= e($canonical) ?<?= !empty($inqOk) ? ' data-submit-success="1"' : '' ?>>#tanyaPemilik" class="inq-card inq-form">
+    <form method="post" action="<?= e($canonical) ?>#tanyaPemilik" class="inq-card inq-form"<?= !empty($inqOk) ? ' data-submit-success="1"' : '' ?>>
       <?= csrf_field() ?>
       <?= honeypot_field() ?>
       <input type="hidden" name="act" value="create_inquiry">
@@ -896,7 +896,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       ?>
       <article class="card">
         <a class="card-media" href="/properti/<?= e($r['slug']) ?>">
-          <img src="<?= e($rCover) ?>" alt="<?= e($r['title']) ?>" loading="lazy" width="800" height="500">
+          <img src="<?= e($rCover) ?>" alt="<?= e($r['title']) ?>" loading="lazy" decoding="async" width="800" height="500">
         </a>
         <div class="card-body">
           <div class="card-loc"><?= e($r['city']) ?> · <?= e($r['landmark']) ?></div>
@@ -929,10 +929,10 @@ $inqDurations = inquiry_allowed_durations($lang);
 </div>
 
 <div id="lightboxModal" class="modal-backdrop hidden">
-  <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
+  <img id="lightboxImg" class="lightbox-img" decoding="async" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
 </div>
 
-<script src="/assets/app.js?v=114" defer></script>
-<script src="/assets/hero-story.js?v=5" defer></script>
+<script src="/assets/app.js?v=116" defer></script>
+<script src="/assets/hero-story.js?v=6" defer></script>
 </body>
 </html>

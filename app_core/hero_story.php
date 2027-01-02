@@ -82,14 +82,13 @@ function vist_render_story_video_stage(string $videoKey, string $pillId, string 
 function vist_render_scrollytelling_hero(string $lang = 'id'): string {
     $isEn = ($lang === 'en');
     $eyebrow = $isEn ? 'VIST · Visit My Indonesia' : 'VIST · Kunjungi Indonesiaku';
-    $title1 = $isEn ? 'Come explore Indonesia with us.' : 'Ayo kunjungi Indonesia bareng kami.';
+    $title1 = $isEn ? 'Explore Indonesia Stays, Rooms & Travel with VIST.' : 'Wisata, Penginapan & Kos Indonesia bareng VIST.';
     $sub1 = $isEn
-        ? 'Scroll slowly to join our hosts from a sunlit Ubud terrace across verified stays, scenic rail routes, and local crafts in 38 provinces.'
-        : 'Gulir perlahan bersama kedua host VIST dari teras vila Ubud menuju penginapan asli, tiket perjalanan, dan kriya lokal di 38 provinsi.';
-    $scrollHint = $isEn ? 'Scroll to play the journey' : 'Gulir untuk menggerakkan cerita';
+        ? 'Verified stays, boarding rooms, travel tickets, and regional crafts across 38 provinces of Indonesia.'
+        : 'Penginapan asli, kos terverifikasi, tiket perjalanan, dan kriya lokal pilihan di 38 provinsi Indonesia.';
     $skipLabel = $isEn ? 'Skip to catalog' : 'Langsung ke katalog';
 
-    $s2Kicker = $isEn ? '01 · Curated Destinations' : '01 · Destinasi Terkurasi';
+    $s2Kicker = $isEn ? 'Curated Destinations' : 'Destinasi Terkurasi';
     $s2Title = $isEn ? 'Real views, honest stays.' : 'Pemandangan nyata, foto jujur.';
     $s2Body = $isEn
         ? 'Handpicked attractions, boutique villas, and authentic local stays with transparent links and zero hidden markup.'
@@ -97,7 +96,7 @@ function vist_render_scrollytelling_hero(string $lang = 'id'): string {
     $pin1 = $isEn ? 'Curated Villas & Stays' : 'Vila & Penginapan Asli';
     $pin2 = $isEn ? 'Official Travel Tickets' : 'Tiket Wisata & Perjalanan';
 
-    $s3Kicker = $isEn ? '02 · Seamless Travel Flow' : '02 · Alur Perjalanan Utuh';
+    $s3Kicker = $isEn ? 'Seamless Travel Flow' : 'Alur Perjalanan Utuh';
     $s3Title = $isEn ? 'One calm flow from start to home.' : 'Satu alur dari berangkat sampai pulang.';
     $s3Body = $isEn
         ? 'Pick attractions, book flights, trains, or buses, reserve stays, and bring home regional crafts in one calm flow.'
@@ -137,7 +136,6 @@ function vist_render_scrollytelling_hero(string $lang = 'id'): string {
     $html .= '<a class="vist-story-quickbtn" href="#partnerHub" data-story-jump="pesawat">' . e($isEn ? 'Tickets' : 'Tiket') . '</a>';
     $html .= '<a class="vist-story-quickbtn" href="#partnerHub" data-story-jump="hotel">' . e($isEn ? 'Stays' : 'Hotel') . '</a>';
     $html .= '</div>';
-    $html .= '<span class="vist-story-scrollcue">' . e($scrollHint) . ' ↓</span>';
     $html .= '</div>';
 
     $html .= '<div class="vist-story-beat" data-story-beat="1">';
@@ -186,14 +184,13 @@ function vist_render_story_bridge(string $num, string $kickerId, string $kickerE
     $kicker = $isEn ? $kickerEn : $kickerId;
     $quote = $isEn ? $quoteEn : $quoteId;
     $html = '<div class="vist-story-bridge" data-story-bridge="' . e($num) . '" data-story-mood="' . e($mood) . '">';
-    $html .= '<span class="vist-bridge-glyph" aria-hidden="true">' . e($num) . '</span>';
     $html .= '<svg class="vist-bridge-svg" viewBox="0 0 44 84" aria-hidden="true">';
     $html .= '<path class="vist-bridge-path-bg" d="M22 6 L22 76"></path>';
     $html .= '<path class="vist-bridge-path-fill" d="M22 6 L22 76"></path>';
     $html .= '<circle class="vist-bridge-dot" cx="22" cy="76" r="5"></circle>';
     $html .= '</svg>';
     $html .= '<div class="vist-bridge-inner">';
-    $html .= '<span class="vist-bridge-kicker">' . e($num . ' · ' . $kicker) . '</span>';
+    $html .= '<span class="vist-bridge-kicker">' . e($kicker) . '</span>';
     $html .= '<p class="vist-bridge-quote">' . e($quote) . '</p>';
     $html .= '</div>';
     $html .= '</div>';
@@ -201,12 +198,12 @@ function vist_render_story_bridge(string $num, string $kickerId, string $kickerE
     if ($withVideo) {
         if ($num === '02') {
             $html .= vist_render_story_video_stage('kos', 'Cerita Host VIST · Cek Hunian', 'VIST Hosts · Checking Stays', [
-                ['k_id' => '08.00 WIB · Cahaya Pagi', 'k_en' => '08:00 · Morning Light', 't_id' => 'Buka tirai, rasakan kamar yang terang dan tenang.', 't_en' => 'Draw the curtains open to bright, calm mornings.', 's_id' => 'Gulir untuk mengikuti gerak kedua host memeriksa ruang singgah asli.', 's_en' => 'Scroll to watch our hosts inspect verified local rooms.'],
+                ['k_id' => '08.00 WIB · Cahaya Pagi', 'k_en' => '08:00 · Morning Light', 't_id' => 'Buka tirai, rasakan kamar yang terang dan tenang.', 't_en' => 'Draw the curtains open to bright, calm mornings.', 's_id' => 'Temukan kamar kos, homestay, dan ruang singgah bersih langsung dari pemiliknya.', 's_en' => 'Explore clean boarding rooms, homestays, and stays directly from verified owners.'],
                 ['k_id' => 'Hunian Terverifikasi', 'k_en' => 'Verified Stays', 't_id' => 'Vila, homestay, dan kos jujur tanpa perantara gelap.', 't_en' => 'Villas, homestays, and rooms direct from local owners.', 's_id' => 'Lanjut ke katalog hunian pilihan di bawah.', 's_en' => 'Continue to curated stays below.'],
             ], 'morning', $lang);
         } elseif ($num === '04') {
             $html .= vist_render_story_video_stage('train', 'Cerita Host VIST · Kereta Lintas Jawa', 'VIST Hosts · Scenic Rail Journey', [
-                ['k_id' => '14.20 WIB · Kursi Tepi Jendela', 'k_en' => '14:20 · Window Seat', 't_id' => 'Sawah terasering melaju di luar kaca kereta.', 't_en' => 'Terraced hills gliding past the train window.', 's_id' => 'Gulir untuk menjalankan laju kereta menuju destinasi berikutnya.', 's_en' => 'Scroll to move the train forward toward your next destination.'],
+                ['k_id' => '14.20 WIB · Kursi Tepi Jendela', 'k_en' => '14:20 · Window Seat', 't_id' => 'Sawah terasering melaju di luar kaca kereta.', 't_en' => 'Terraced hills gliding past the train window.', 's_id' => 'Nikmati rute perjalanan lintas kota yang terhubung rapi dari keberangkatan hingga tujuan.', 's_en' => 'Enjoy intercity travel routes connected cleanly from departure to arrival.'],
                 ['k_id' => 'Tiga Rak Perjalanan Utuh', 'k_en' => 'Three Ordered Travel Shelves', 't_id' => 'Atraksi, tiket perjalanan, lalu hotel dalam satu alur.', 't_en' => 'Attractions, travel tickets, then hotels in one calm flow.', 's_id' => 'Pilih kebutuhan perjalananmu tepat di bawah ini.', 's_en' => 'Pick your travel steps right below.'],
             ], 'afternoon', $lang);
         } elseif ($num === '05') {
@@ -244,12 +241,12 @@ function vist_render_scrollytelling_chapter_rail(string $lang = 'id'): string {
 
 function vist_render_scrollytelling_epilogue(string $lang = 'id'): string {
     $isEn = ($lang === 'en');
-    $kicker = $isEn ? 'Bab 06 · Free Listing for Hosts & Owners' : 'Bab 06 · Ajak Gabung Pemilik Hunian';
+    $kicker = $isEn ? 'Free Listing for Hosts & Owners' : 'Pasang Iklan Pemilik Hunian';
     $b0 = $isEn ? '"Oh, and if you own a kos, apartment, or homestay..."' : '"Oh ya, buat kamu yang punya kos, apartemen, atau homestay..."';
     $b1 = $isEn ? '"You can list your property for free on VIST so it fills up faster!"' : '"Bisa pasang iklan gratis di tombol Tambah Iklan VIST biar makin cepat penuh!"';
     $sub = $isEn
-        ? 'Scroll up or down to watch our VIST hosts guide you live, then list your property or start planning your next trip.'
-        : 'Gulir turun dan naik untuk mengikuti gestur asli kedua host VIST, lalu daftarkan propertimu gratis atau mulai rencanakan perjalanan berikutnya.';
+        ? 'List your kos, homestay, villa, or apartment for free on VIST and connect directly with guests with zero commission.'
+        : 'Daftarkan kos, homestay, vila, atau apartemen Anda secara gratis di VIST dan terhubung langsung dengan tamu tanpa potongan komisi.';
     $cta1 = $isEn ? 'Plan Your Next Journey ↑' : 'Rencanakan Perjalanan ↑';
     $cta2 = $isEn ? 'List Your Property Free' : 'Pasang Iklan Gratis';
 
@@ -531,7 +528,7 @@ function vist_render_menu_story_intro(string $menuKey, string $lang = 'id', arra
     $html .= '<p class="vist-video-sub">' . e($d['sub']) . '</p>';
     $html .= '</div>';
     $html .= '<div class="vist-video-beat" data-video-beat="1">';
-    $html .= '<span class="vist-video-kicker">' . e($d['bridge_num'] . ' · ' . $d['bridge_kicker']) . '</span>';
+    $html .= '<span class="vist-video-kicker">' . e($d['bridge_kicker']) . '</span>';
     $html .= '<h2 class="vist-video-title">' . e($d['bridge_quote']) . '</h2>';
     $html .= '</div>';
     $html .= '<div class="vist-video-progress" aria-hidden="true"><span class="vist-video-progress-bar"></span></div>';

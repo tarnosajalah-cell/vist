@@ -139,18 +139,65 @@ return 'night';
 function mountLivingSkyStage() {
 if (!document.querySelector('.vist-sky-stage')) {
 const stage = document.createElement('div');
-stage.className = 'vist-sky-stage';
+stage.className = 'vist-sky-stage vist-savana-stage';
 stage.setAttribute('aria-hidden', 'true');
-stage.innerHTML = '<div class="sky-celestial"></div><div class="sky-stars"></div><div class="sky-stars-2"></div><div class="sky-meteor"></div><div class="sky-clouds"></div><div class="sky-clouds-2"></div><svg class="sky-flock sky-flock-a" viewBox="0 0 154 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 25 Q12 18 18 23 Q24 18 30 25"/><path d="M36 14 Q42 8 48 13 Q54 8 60 14"/><path d="M62 30 Q68 23 74 28 Q80 23 86 30"/><path d="M92 17 Q97 11 102 16 Q107 11 112 17"/><path d="M118 27 Q123 21 128 26 Q133 21 138 27"/></svg><svg class="sky-flock sky-flock-b" viewBox="0 0 116 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 18 Q15 13 20 17 Q25 13 30 18"/><path d="M44 10 Q49 5 54 9 Q59 5 64 10"/><path d="M74 23 Q79 18 84 22 Q89 18 94 23"/></svg><div class="sky-rain"></div><div class="sky-rain-2"></div>';
+stage.innerHTML = '<div class="vist-savana-photo"></div><div class="vist-savana-atmo"></div><div class="vist-savana-stars"><i class="s-a" style="left:8%;top:9%;width:2px;height:2px;animation-delay:0.2s"></i><i class="s-b" style="left:16%;top:18%;width:1.5px;height:1.5px;animation-delay:1.4s"></i><i class="s-a" style="left:24%;top:7%;width:2.5px;height:2.5px;animation-delay:2.1s"></i><i class="s-b" style="left:33%;top:22%;width:1.5px;height:1.5px;animation-delay:0.8s"></i><i class="s-a" style="left:42%;top:10%;width:2px;height:2px;animation-delay:3.0s"></i><i class="s-b" style="left:51%;top:19%;width:2px;height:2px;animation-delay:1.9s"></i><i class="s-a" style="left:60%;top:8%;width:1.5px;height:1.5px;animation-delay:0.5s"></i><i class="s-b" style="left:68%;top:16%;width:2.5px;height:2.5px;animation-delay:2.6s"></i><i class="s-a" style="left:84%;top:9%;width:2px;height:2px;animation-delay:1.7s"></i><i class="s-b" style="left:91%;top:18%;width:2px;height:2px;animation-delay:2.8s"></i></div><div class="vist-savana-sun" id="vistSavanaSun"></div><div class="vist-savana-moon" id="vistSavanaMoon"><svg class="vist-moon-svg" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="vistMoonSurf" cx="38%" cy="34%" r="64%"><stop offset="0%" stop-color="#fefef9"/><stop offset="60%" stop-color="#eef2f6"/><stop offset="100%" stop-color="#c3cedc"/></radialGradient></defs><circle cx="50" cy="50" r="48" fill="rgba(10,18,30,0.86)"/><path id="vistMoonLitPath" fill="url(#vistMoonSurf)" d="M50,2 A48,48 0 1,1 49.99,2 Z"/><circle cx="34" cy="38" r="6" fill="rgba(148,163,184,0.18)"/><circle cx="62" cy="58" r="9" fill="rgba(148,163,184,0.14)"/><circle cx="46" cy="70" r="5" fill="rgba(148,163,184,0.12)"/></svg></div><div class="vist-savana-fireflies"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
 document.body.prepend(stage);
 }
-const footerEl = document.querySelector('footer.footer');
-if (footerEl && !footerEl.querySelector('.footer-savana')) {
-const sav = document.createElement('div');
-sav.className = 'footer-savana';
-sav.setAttribute('aria-hidden', 'true');
-sav.innerHTML = '<svg viewBox="0 0 1440 180" preserveAspectRatio="none"><path class="savana-hill-back" d="M0 180 L0 118 Q210 74 440 104 T920 92 T1440 108 L1440 180 Z"/><path class="savana-grass-mid" d="M0 180 L0 132 Q24 94 42 130 Q64 82 88 128 Q116 96 138 132 Q168 78 194 128 Q224 98 250 132 Q284 84 312 128 Q342 96 370 134 Q404 76 434 128 Q466 96 496 132 Q532 82 562 128 Q596 98 626 134 Q664 78 696 128 Q730 96 762 132 Q798 84 828 128 Q862 96 894 134 Q932 76 966 128 Q1002 96 1034 132 Q1072 82 1104 128 Q1140 96 1174 134 Q1212 78 1246 128 Q1282 96 1316 132 Q1354 84 1388 128 Q1416 98 1440 124 L1440 180 Z"/><path class="savana-grass-front" d="M0 180 L0 148 Q18 106 34 146 Q56 96 76 144 Q102 112 124 148 Q152 92 178 146 Q208 110 234 148 Q266 98 294 146 Q326 112 354 148 Q388 94 418 146 Q452 110 482 148 Q516 98 548 146 Q582 112 612 148 Q648 92 680 146 Q716 110 748 148 Q784 96 816 146 Q852 112 884 148 Q920 94 954 146 Q990 110 1024 148 Q1060 96 1094 146 Q1130 112 1164 148 Q1202 92 1236 146 Q1272 110 1306 148 Q1344 96 1378 146 Q1410 112 1440 140 L1440 180 Z"/></svg>';
-footerEl.prepend(sav);
+updateSavanaCelestials();
+if (!window.__vistSkyTimer) {
+window.__vistSkyTimer = setInterval(updateSavanaCelestials, 60000);
+}
+}
+function updateSavanaCelestials() {
+const now = new Date();
+const h = now.getHours() + (now.getMinutes() / 60);
+const sunEl = document.getElementById('vistSavanaSun');
+if (sunEl) {
+if (h >= 5 && h <= 18.25) {
+const t = (h - 5) / 13.25;
+sunEl.style.setProperty('--sun-tx', (14 + t * 72).toFixed(1) + 'vw');
+sunEl.style.setProperty('--sun-ty', (23 - Math.sin(t * Math.PI) * 14).toFixed(1) + 'vh');
+if (h < 8 || h >= 16) {
+sunEl.style.setProperty('--sun-core', 'rgba(255, 224, 176, 0.88)');
+sunEl.style.setProperty('--sun-halo', 'rgba(251, 146, 60, 0.30)');
+sunEl.style.setProperty('--sun-op', (h < 6 || h > 17.8) ? '0.62' : '0.88');
+} else {
+sunEl.style.setProperty('--sun-core', 'rgba(255, 252, 240, 0.84)');
+sunEl.style.setProperty('--sun-halo', 'rgba(254, 240, 199, 0.24)');
+sunEl.style.setProperty('--sun-op', '0.74');
+}
+} else {
+sunEl.style.setProperty('--sun-op', '0');
+}
+}
+const moonEl = document.getElementById('vistSavanaMoon');
+const litPath = document.getElementById('vistMoonLitPath');
+if (moonEl && litPath) {
+const isNight = (h >= 18.25 || h < 5);
+if (isNight) {
+const nh = h >= 18.25 ? (h - 18.25) : (h + 5.75);
+const nt = Math.max(0, Math.min(1, nh / 10.75));
+moonEl.style.setProperty('--moon-tx', (18 + nt * 64).toFixed(1) + 'vw');
+moonEl.style.setProperty('--moon-ty', (24 - Math.sin(nt * Math.PI) * 14).toFixed(1) + 'vh');
+}
+const synodic = 29.53058867;
+const refMs = Date.UTC(2000, 0, 6, 18, 14, 0);
+const age = ((((Date.now() - refMs) / 86400000) % synodic) + synodic) % synodic;
+const p = age / synodic;
+const r = 48;
+const c = 50;
+const k = Math.cos(p * 2 * Math.PI);
+const rx = Math.max(0.01, Math.abs(k) * r);
+const illum = Math.round(((1 - k) * 0.5) * 100);
+let d = '';
+if (p >= 0.015 && p <= 0.985) {
+if (Math.abs(p - 0.5) < 0.015) d = 'M50,2 A48,48 0 1,1 49.99,2 Z';
+else if (p <= 0.5) d = 'M' + c + ',' + (c - r) + ' A' + r + ',' + r + ' 0 0,1 ' + c + ',' + (c + r) + ' A' + rx.toFixed(2) + ',' + r + ' 0 0,' + (k > 0 ? 0 : 1) + ' ' + c + ',' + (c - r) + ' Z';
+else d = 'M' + c + ',' + (c - r) + ' A' + r + ',' + r + ' 0 0,0 ' + c + ',' + (c + r) + ' A' + rx.toFixed(2) + ',' + r + ' 0 0,' + (k > 0 ? 1 : 0) + ' ' + c + ',' + (c - r) + ' Z';
+}
+litPath.setAttribute('d', d);
+moonEl.style.setProperty('--moon-op', illum < 4 ? '0.28' : '0.94');
 }
 }
 function syncOpenMeteoWeather() {
