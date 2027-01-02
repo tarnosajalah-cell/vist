@@ -867,10 +867,32 @@ if (['m', 's', 'id', 'go', 'r', 'l', 'shop', 'store', 'app', 'link'].includes(co
 return core ? core.charAt(0).toUpperCase() + core.slice(1) : 'Partner Resmi';
 } catch (_) { return ''; }
 };
-if (urlEl && partnerEl) {
-urlEl.addEventListener('change', () => {
-const det = detectPartnerFromUrl(urlEl.value.trim());
+let lastAutoAffUrl = '';
+let autoAffTimer = null;
+const scheduleAutoGeminiPhoto = (rawUrl) => {
+const cleanU = (rawUrl || '').trim();
+if (!cleanU || !cleanU.startsWith('https://') || cleanU.length < 16 || cleanU === lastAutoAffUrl) return;
+if (partnerEl) {
+const det = detectPartnerFromUrl(cleanU);
 if (det && (!partnerEl.value.trim() || partnerEl.value.trim() === 'Partner Resmi')) partnerEl.value = det;
+}
+if (autoAffTimer) clearTimeout(autoAffTimer);
+autoAffTimer = setTimeout(() => {
+if (btn.disabled) return;
+const curU = urlEl ? urlEl.value.trim() : '';
+if (!curU || !curU.startsWith('https://') || curU === lastAutoAffUrl) return;
+lastAutoAffUrl = curU;
+const imgUrlClear = document.getElementById('affImageUrl');
+if (imgUrlClear) imgUrlClear.value = '';
+btn.click();
+}, 260);
+};
+if (urlEl) {
+urlEl.addEventListener('paste', () => {
+setTimeout(() => scheduleAutoGeminiPhoto(urlEl.value), 60);
+});
+urlEl.addEventListener('change', () => {
+scheduleAutoGeminiPhoto(urlEl.value);
 });
 }
 btn.addEventListener('click', async () => {
@@ -882,8 +904,8 @@ return;
 }
 btn.disabled = true;
 const origText = btn.textContent;
-btn.textContent = 'Mempelajari produk tautan...';
-if (statusEl) statusEl.textContent = 'Gemini AI sedang mempelajari isi tautan produk...';
+btn.textContent = 'Gemini mengambil foto & data...';
+if (statusEl) statusEl.textContent = 'Gemini AI otomatis mengambil foto bersih (penuh 16:10) & teks dari tautan...';
 try {
 const body = new URLSearchParams();
 body.set('_csrf', csrfEl ? csrfEl.value : '');
@@ -943,9 +965,26 @@ const prevImg = document.getElementById('affPhotoPreview');
 const sharedB64El = document.getElementById('affSharedPhotoB64');
 const hasSharedPhoto = !!(sharedB64El && sharedB64El.value.startsWith('data:image/'));
 if (!hasSharedPhoto) {
+const galInputEl = document.getElementById('affGalleryImages');
+const galList = Array.isArray(data.gallery_images) ? data.gallery_images.filter((u) => typeof u === 'string' && u.length > 0) : [];
+if (galInputEl) galInputEl.value = galList.length ? JSON.stringify(galList) : '';
 if (imgUrlEl && data.image_url) {
 imgUrlEl.value = data.image_url;
-if (prevImg && prevWrap) { prevImg.src = data.image_url; prevWrap.style.display = 'flex'; }
+if (prevImg && prevWrap) {
+prevImg.src = data.image_url;
+prevWrap.style.display = 'flex';
+const stripEl = document.getElementById('affGalleryStrip');
+if (stripEl) {
+stripEl.innerHTML = '';
+galList.slice(0, 5).forEach((gSrc) => {
+const thumb = document.createElement('img');
+thumb.src = gSrc;
+thumb.alt = 'Foto resmi partner';
+thumb.style.cssText = 'width:46px;height:30px;object-fit:cover;border-radius:6px;border:1.5px solid #0B4635;';
+stripEl.appendChild(thumb);
+});
+}
+}
 } else if (srcImgEl && data.source_image_url && !srcImgEl.value.trim()) {
 srcImgEl.value = data.source_image_url;
 }
@@ -1411,7 +1450,82 @@ recordInterest(card.dataset.cat, card.dataset.city, card.dataset.price);
 }
 });
 const safeInit = (fn) => { try { if (typeof fn === 'function') fn(); } catch (e) {} };
+
+function initAffiliateHarmonica() {
+const wraps = document.querySelectorAll('.vist-partner-harmonica[data-harmonica="1"]');
+if (!wraps.length) return;
+const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+wraps.forEach((wrap) => {
+if (wrap.dataset.harmonicaReady === '1') return;
+wrap.dataset.harmonicaReady = '1';
+const panes = Array.from(wrap.querySelectorAll('.vist-harmonica-pane'));
+if (panes.length < 2) return;
+const mediaEl = wrap.closest('.vist-partner-media');
+const dots = mediaEl ? Array.from(mediaEl.querySelectorAll('.vist-harmonica-dot')) : [];
+const intervalMs = Math.max(2200, parseInt(wrap.dataset.harmonicaInterval || '3400', 10) || 3400);
+let idx = 0;
+let timer = null;
+let paused = false;
+let inView = true;
+
+const setActive = (nextIdx) => {
+idx = ((nextIdx % panes.length) + panes.length) % panes.length;
+panes.forEach((p, i) => p.classList.toggle('is-active', i === idx));
+dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
+};
+
+const stop = () => {
+if (timer) { clearInterval(timer); timer = null; }
+};
+
+const start = () => {
+if (reduced || paused || !inView || timer) return;
+timer = setInterval(() => {
+if (!paused && inView) setActive(idx + 1);
+}, intervalMs);
+};
+
+panes.forEach((pane, pIdx) => {
+pane.addEventListener('mouseenter', () => { paused = true; stop(); setActive(pIdx); });
+pane.addEventListener('click', (ev) => {
+if (!pane.classList.contains('is-active')) {
+ev.preventDefault();
+ev.stopPropagation();
+setActive(pIdx);
+}
+});
+});
+dots.forEach((dot, dIdx) => {
+dot.addEventListener('click', (ev) => {
+ev.preventDefault();
+ev.stopPropagation();
+setActive(dIdx);
+});
+});
+
+const host = mediaEl || wrap;
+host.addEventListener('mouseenter', () => { paused = true; stop(); });
+host.addEventListener('mouseleave', () => { paused = false; start(); });
+host.addEventListener('touchstart', () => { paused = true; stop(); }, { passive: true });
+host.addEventListener('touchend', () => { paused = false; start(); }, { passive: true });
+
+if (typeof IntersectionObserver !== 'undefined') {
+const io = new IntersectionObserver((entries) => {
+entries.forEach((en) => {
+inView = !!en.isIntersecting;
+if (inView) start();
+else stop();
+});
+}, { threshold: 0.25 });
+io.observe(host);
+} else {
+start();
+}
+});
+}
+
 safeInit(initAdminGeminiAffiliate);
+safeInit(initAffiliateHarmonica);
 safeInit(initTheme);
 safeInit(initAntiInspect);
 safeInit(initHeroCarousel);

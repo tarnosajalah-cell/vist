@@ -1631,7 +1631,7 @@ $recentLogs = $logStmt->fetchAll();
     </div>
   </section>
 </main>
-<script src="/assets/app.js?v=108" defer></script>
+<script src="/assets/app.js?v=109" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
 </script>

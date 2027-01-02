@@ -423,6 +423,29 @@ v98_ok = (
 )
 check('Editorial Commerce', 'Tiket.com Consistent Visual Hierarchy & Human-First 8-Voice Anti-Template Gemini Editorial Engine', v98_ok, f"tiket_hierarchy_and_human_gemini={v98_ok}")
 
+
+aff_70 = (ROOT / 'app_core' / 'affiliates.php').read_text(encoding='utf-8', errors='ignore')
+adm_70 = (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
+appjs_70 = (ROOT / 'public_html' / 'assets' / 'app.js').read_text(encoding='utf-8', errors='ignore')
+b3d_70 = (ROOT / 'public_html' / 'assets' / 'vist-brand-3d.css').read_text(encoding='utf-8', errors='ignore')
+v99_ok = (
+    'function affiliate_fetch_gallery_smart(' in aff_70
+    and 'function affiliate_google_images_official_search(' in aff_70
+    and 'function affiliate_gemini_detect_photo_box(' in aff_70
+    and 'function affiliate_upgrade_online_offers(' in aff_70
+    and 'function affiliate_auto_heal_online_once(' in aff_70
+    and 'gallery_images' in aff_70
+    and 'vist-partner-harmonica' in aff_70
+    and 'upgrade_all_affiliate_photos' in adm_70
+    and 'affGalleryImages' in adm_70
+    and 'function initAffiliateHarmonica()' in appjs_70
+    and 'scheduleAutoGeminiPhoto' in appjs_70
+    and '.vist-partner-harmonica' in b3d_70
+    and '.vist-harmonica-pane.is-active' in b3d_70
+    and '.vist-partner-poster-bg' in b3d_70
+)
+check('Editorial Commerce', 'Gemini Auto Photo-Only 5-Photo Official Gallery + Full-Bleed 16:10 Auto-Heal + Auto-Slide Harmonica Mode', v99_ok, f"gemini_photo_harmonica={v99_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

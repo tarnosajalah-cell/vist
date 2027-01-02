@@ -821,3 +821,162 @@ body {
   font-weight: 600;
   color: var(--ink);
 }
+
+/* VIST v10.99.0 Full-Bleed Aesthetic Affiliate Cards (Zero Blurry Letterbox) */
+.vist-partner-poster-bg {
+  display: none !important;
+}
+
+.vist-partner-media {
+  position: relative !important;
+  aspect-ratio: 16 / 10 !important;
+  overflow: hidden !important;
+  background: #041F17 !important;
+  padding: 0 !important;
+}
+
+.vist-partner-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 31, 23, 0.34) 0%, rgba(4, 31, 23, 0.0) 42%, rgba(4, 31, 23, 0.28) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.vist-partner-img,
+.vist-partner-card.is-poster .vist-partner-img,
+.vist-partner-card.is-fullbleed .vist-partner-img {
+  position: relative !important;
+  z-index: 1 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 22% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  display: block !important;
+}
+
+.vist-partner-cat {
+  z-index: 3 !important;
+  background: #0B4635 !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.82) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: 0 4px 12px rgba(4, 31, 23, 0.38) !important;
+}
+
+.vist-partner-popular {
+  z-index: 3 !important;
+  background: #FFFFFF !important;
+  color: #0B4635 !important;
+  border: 1.5px solid #0B4635 !important;
+  font-weight: 800 !important;
+}
+
+.vist-partner-cta {
+  background: #0B4635 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #0B4635 !important;
+  box-shadow: 0 4px 0 #041F17 !important;
+  font-weight: 800 !important;
+}
+
+.vist-partner-cta:hover {
+  background: #062C22 !important;
+  border-color: #062C22 !important;
+  transform: translateY(-1px) !important;
+}
+
+.vist-partner-cta:active {
+  transform: translateY(2px) !important;
+  box-shadow: 0 1px 0 #041F17 !important;
+}
+
+/* VIST v10.99.0 Auto-Slide Harmonica Mode (5 Official Full-Bleed Photos) */
+.vist-partner-harmonica {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  gap: 2px;
+  background: #041F17;
+  overflow: hidden;
+}
+
+.vist-harmonica-pane {
+  position: relative;
+  flex: 0.42 1 0%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: block;
+  transition: flex 620ms cubic-bezier(0.22, 1, 0.36, 1), filter 420ms ease;
+  filter: brightness(0.66) saturate(0.88);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.22);
+}
+
+.vist-harmonica-pane:first-child {
+  box-shadow: none;
+}
+
+.vist-harmonica-pane.is-active {
+  flex: 7.2 1 0%;
+  filter: brightness(1) saturate(1.06);
+}
+
+.vist-harmonica-pane .vist-partner-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 22% !important;
+  transform: scale(1.02);
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vist-harmonica-pane.is-active .vist-partner-img {
+  transform: scale(1);
+}
+
+.vist-harmonica-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(4, 31, 23, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  pointer-events: auto;
+}
+
+.vist-harmonica-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease;
+  cursor: pointer;
+}
+
+.vist-harmonica-dot.is-active {
+  width: 18px;
+  background: #FFFFFF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vist-harmonica-pane,
+  .vist-harmonica-pane .vist-partner-img,
+  .vist-harmonica-dot {
+    transition: none !important;
+  }
+}

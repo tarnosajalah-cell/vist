@@ -93,7 +93,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=102" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=109" defer></script></body></html>';
     exit;
 }
 
@@ -204,6 +204,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $affCity = mb_substr(trim(strip_tags((string)($_POST['target_city'] ?? ''))), 0, 80);
         $hasImageText = !empty($_POST['has_image_text']) ? 1 : 0;
         $affImg = affiliate_safe_image_path((string)($_POST['image_url'] ?? ''));
+        $affGalleryArr = [];
+        $rawGalPost = trim((string)($_POST['gallery_images'] ?? ''));
+        if ($rawGalPost !== '') {
+            $decGal = json_decode($rawGalPost, true);
+            if (is_array($decGal)) {
+                foreach ($decGal as $gItem) {
+                    if (is_string($gItem)) {
+                        $safeG = affiliate_safe_image_path($gItem);
+                        if ($safeG !== '' && !in_array($safeG, $affGalleryArr, true)) {
+                            $affGalleryArr[] = $safeG;
+                        }
+                    }
+                }
+            }
+        }
         $srcImgUrl = trim((string)($_POST['source_image_url'] ?? ''));
         $sharedPhotoB64 = trim((string)($_POST['shared_photo_b64'] ?? ''));
         if (!empty($_FILES['affiliate_photo']['tmp_name'])) {
@@ -222,12 +237,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($affImg === '' && $srcImgUrl !== '') {
             $affImg = affiliate_download_image($srcImgUrl);
-        } elseif ($affImg === '' && $validUrl !== null) {
-            $pCtx = fetch_affiliate_page_context($validUrl);
-            if (!empty($pCtx['image_url'])) {
-                $affImg = affiliate_download_image((string)$pCtx['image_url']);
+        }
+        if ($affImg !== '' && !in_array($affImg, $affGalleryArr, true)) {
+            array_unshift($affGalleryArr, $affImg);
+        }
+        if (count($affGalleryArr) < 5 && $validUrl !== null && $flashErr === '') {
+            $galAuto = affiliate_fetch_gallery_smart($validUrl, $affTitle, $partnerName, $affCity, $affImg, 5);
+            foreach (($galAuto['gallery'] ?? []) as $gp) {
+                if (is_string($gp) && $gp !== '' && !in_array($gp, $affGalleryArr, true)) {
+                    $affGalleryArr[] = $gp;
+                }
+            }
+            if ($affImg === '' && !empty($affGalleryArr)) {
+                $affImg = $affGalleryArr[0];
             }
         }
+        $affGalleryJson = !empty($affGalleryArr) ? (json_encode(array_slice($affGalleryArr, 0, 6), JSON_UNESCAPED_SLASHES) ?: '[]') : '[]';
         if ($hasImageText === 1) {
             $affTitle = '';
             $affSub = '';
@@ -240,9 +265,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashErr = 'Tautan partner, judul, dan deskripsi wajib diisi.';
         } elseif ($flashErr === '') {
             $resolvedCat = detect_affiliate_category($validUrl, $affTitle, $affSub, $affBadge . ' ' . $affCta . ' ' . $affCity, $affCat);
-            $stmt = $pdo->prepare('INSERT INTO affiliate_offers (partner_name, category, title, subtitle, badge_text, cta_label, affiliate_url, image_url, has_image_text, target_city) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $stmt = $pdo->prepare('INSERT INTO affiliate_offers (partner_name, category, title, subtitle, badge_text, cta_label, affiliate_url, image_url, gallery_images, has_image_text, target_city) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
             $resolvedPartner = detect_affiliate_partner($validUrl, $partnerName);
-            $stmt->execute([$resolvedPartner, $resolvedCat, $affTitle, $affSub, $affBadge !== '' ? $affBadge : 'Partner Perjalanan', $affCta !== '' ? $affCta : 'Cek Promo', $validUrl, $affImg, $hasImageText, $affCity]);
+            $stmt->execute([$resolvedPartner, $resolvedCat, $affTitle, $affSub, $affBadge !== '' ? $affBadge : 'Partner Perjalanan', $affCta !== '' ? $affCta : 'Cek Promo', $validUrl, $affImg, $affGalleryJson, $hasImageText, $affCity]);
             log_security_event((int)$admin['id'], 'admin_add_affiliate', $affTitle !== '' ? $affTitle : ('poster:' . $affCta));
             $flashOk = $hasImageText === 1
                 ? 'Kartu afiliasi Mode Poster berhasil ditayangkan (gambar penuh fit-to-card + tombol CTA).'
@@ -277,20 +302,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashOk = 'Foto produk asli kartu afiliasi berhasil diperbarui.';
         }
     } elseif ($act === 'fetch_affiliate_photo' && verify_signed_action('fetch_affiliate_photo', $targetId, $sig)) {
-        $curRow = $pdo->prepare('SELECT affiliate_url, image_url, title, partner_name FROM affiliate_offers WHERE id = ?');
+        $curRow = $pdo->prepare('SELECT affiliate_url, image_url, gallery_images, title, partner_name, target_city FROM affiliate_offers WHERE id = ?');
         $curRow->execute([(int)$targetId]);
         $rowData = $curRow->fetch();
-        if (is_array($rowData) && !empty($rowData['affiliate_url'])) {
-            $dl = affiliate_fetch_photo_smart((string)$rowData['affiliate_url'], (string)($rowData['title'] ?? ''), (string)($rowData['partner_name'] ?? ''));
+        if (is_array($rowData) && (!empty($rowData['affiliate_url']) || !empty($rowData['image_url']))) {
+            $oldGal = affiliate_parse_gallery_images($rowData);
+            $galRes = affiliate_fetch_gallery_smart((string)($rowData['affiliate_url'] ?? ''), (string)($rowData['title'] ?? ''), (string)($rowData['partner_name'] ?? ''), (string)($rowData['target_city'] ?? ''), (string)($rowData['image_url'] ?? ''), 5);
+            $dl = (string)($galRes['primary'] ?? '');
+            $newGal = is_array($galRes['gallery'] ?? null) ? $galRes['gallery'] : [];
             if ($dl !== '') {
-                $pdo->prepare('UPDATE affiliate_offers SET image_url = ? WHERE id = ?')->execute([$dl, (int)$targetId]);
-                if (!empty($rowData['image_url']) && $rowData['image_url'] !== $dl) {
-                    affiliate_delete_local_image((string)$rowData['image_url']);
-                }
-                $flashOk = 'Foto produk asli berhasil diambil otomatis dari tautan partner.';
+                $galJson = json_encode($newGal, JSON_UNESCAPED_SLASHES) ?: '[]';
+                $pdo->prepare('UPDATE affiliate_offers SET image_url = ?, gallery_images = ?, has_image_text = 0 WHERE id = ?')->execute([$dl, $galJson, (int)$targetId]);
+                affiliate_delete_gallery_images($oldGal, $newGal);
+                $flashOk = count($newGal) . ' foto resmi penuh 16:10 berhasil diambil otomatis (mode Harmonica aktif).';
             } else {
                 $flashErr = 'Situs partner membatasi pengambilan foto otomatis untuk tautan ini. Gunakan tombol Ganti Foto untuk unggah langsung atau tempel URL foto produknya.';
             }
+        }
+    } elseif ($act === 'upgrade_all_affiliate_photos' && verify_signed_action('upgrade_all_affiliate_photos', 'all', $sig)) {
+        $upRes = affiliate_upgrade_online_offers($pdo, 25, false);
+        log_security_event((int)$admin['id'], 'admin_upgrade_all_affiliate_photos', 'upgraded=' . (int)$upRes['upgraded']);
+        if ((int)$upRes['upgraded'] > 0) {
+            $flashOk = (int)$upRes['upgraded'] . ' foto kartu partner online berhasil dioptimalkan Gemini AI menjadi foto penuh 16:10 yang estetik.';
+        } else {
+            $flashOk = 'Semua foto kartu partner yang sudah online sudah dalam format penuh 16:10 (' . (int)$upRes['checked'] . ' kartu diperiksa).';
         }
     } elseif ($act === 'toggle_affiliate' && verify_signed_action('toggle_affiliate', $targetId, $sig)) {
         $pdo->prepare('UPDATE affiliate_offers SET is_active = IF(is_active = 1, 0, 1) WHERE id = ?')->execute([(int)$targetId]);
@@ -308,12 +343,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashOk = $curPoster ? 'Kartu afiliasi dikembalikan ke Mode Teks Editorial.' : 'Kartu afiliasi diubah ke Mode Poster (gambar penuh + tombol CTA).';
         }
     } elseif ($act === 'delete_affiliate' && verify_signed_action('delete_affiliate', $targetId, $sig)) {
-        $curRow = $pdo->prepare('SELECT image_url FROM affiliate_offers WHERE id = ?');
+        $curRow = $pdo->prepare('SELECT image_url, gallery_images FROM affiliate_offers WHERE id = ?');
         $curRow->execute([(int)$targetId]);
-        $oldImg = (string)($curRow->fetchColumn() ?: '');
+        $delData = $curRow->fetch();
         $pdo->prepare('DELETE FROM affiliate_offers WHERE id = ?')->execute([(int)$targetId]);
-        if ($oldImg !== '') {
-            affiliate_delete_local_image($oldImg);
+        if (is_array($delData)) {
+            affiliate_delete_gallery_images(affiliate_parse_gallery_images($delData));
         }
         $flashOk = 'Kartu afiliasi dihapus.';
     } elseif ($act === 'approve_verify' && verify_signed_action('approve_verify', $targetId, $sig)) {
@@ -2880,7 +2915,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
           </div>
           <div>
             <label class="stat-label" for="affUrl">Tempel Tautan Partner</label>
-            <input class="input" id="affUrl" type="url" name="affiliate_url" required placeholder="Tempel tautan afiliasi dari marketplace atau toko resmi mana pun (https://...)">
+            <input class="input" id="affUrl" type="url" name="affiliate_url" required placeholder="Tempel tautan afiliasi (https://...) — Gemini otomatis mengambil foto bersih penuh 16:10">
           </div>
           <div class="grid-2">
             <div>
@@ -2917,10 +2952,11 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
             </div>
           </div>
           <input type="hidden" id="affImageUrl" name="image_url" value="">
+          <input type="hidden" id="affGalleryImages" name="gallery_images" value="">
           <input type="hidden" id="affSharedPhotoB64" name="shared_photo_b64" value="">
           <div id="affPhotoPreviewWrap" style="display:none;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--line);">
             <img id="affPhotoPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Pratinjau foto produk partner" style="width:96px;height:60px;object-fit:cover;border-radius:10px;border:1px solid var(--line);">
-            <div style="font-size:.8rem;color:var(--muted);"><strong style="color:var(--ink);display:block;">Foto Produk Asli Terdeteksi</strong>Otomatis disimpan lokal agar tampil tajam &amp; cepat.</div>
+            <div style="font-size:.8rem;color:var(--muted);"><strong style="color:var(--ink);display:block;">Galeri Foto Resmi Terdeteksi (Penuh 16:10 · Mode Harmonica)</strong>Otomatis disimpan lokal agar tampil penuh &amp; estetik.<div id="affGalleryStrip" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"></div></div>
           </div>
           <div class="grid-2">
             <div>
@@ -2939,7 +2975,16 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
       </section>
 
       <section class="panel">
-        <h2 class="section-title" style="font-size:1.1rem;margin-bottom:12px;">Daftar Kartu Partner & Jumlah Klik (<?= count($allAffiliates) ?>)</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+          <h2 class="section-title" style="font-size:1.1rem;margin:0;">Daftar Kartu Partner &amp; Jumlah Klik (<?= count($allAffiliates) ?>)</h2>
+          <form method="post" action="<?= e($adminPath) ?>?tab=partner" style="margin:0;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="act" value="upgrade_all_affiliate_photos">
+            <input type="hidden" name="target_id" value="all">
+            <input type="hidden" name="sig" value="<?= e(sign_action('upgrade_all_affiliate_photos', 'all')) ?>">
+            <button type="submit" class="btn btn-primary btn-sm">Optimalkan Semua Foto Online (Gemini AI)</button>
+          </form>
+        </div>
         <div class="table-wrap">
           <table class="table">
             <thead><tr><th>Foto</th><th>Partner &amp; Judul</th><th>Kategori</th><th>Klik</th><th>Status</th><th>Aksi</th></tr></thead>
@@ -2959,7 +3004,7 @@ $hasLocalCfg = is_file(dirname(__DIR__) . '/app_core/config.local.php');
                   <td>
                     <?php $isAfPoster = !empty($af['has_image_text']); ?>
                     <strong><?= e((string)($af['title'] !== '' ? $af['title'] : ('Mode Poster - ' . ($af['cta_label'] ?: $af['partner_name'])))) ?></strong>
-                    <?php if ($isAfPoster): ?><span class="pill pill-accent" style="margin-left:6px;">Poster</span><?php endif; ?><br>
+                    <?php $afGalCount = count(affiliate_parse_gallery_images($af)); if ($afGalCount >= 2): ?><span class="pill pill-accent" style="margin-left:6px;"><?= $afGalCount ?> foto · Harmonica</span><?php elseif ($isAfPoster): ?><span class="pill pill-accent" style="margin-left:6px;">Poster</span><?php endif; ?><br>
                     <small style="color:var(--muted);"><?= e((string)$af['partner_name']) ?> · <?= e((string)$af['cta_label']) ?></small>
                     <details style="margin-top:6px;">
                       <summary style="cursor:pointer;font-size:.76rem;font-weight:700;color:var(--accent);"><?= $afImg !== '' ? 'Ganti Foto Produk' : '+ Pasang Foto Produk Asli' ?></summary>
@@ -3563,7 +3608,7 @@ if ($ownerWidgetToken === '') {
   } catch (_) {}
 })();
 </script>
-<script src="/assets/app.js?v=102" defer></script>
+<script src="/assets/app.js?v=109" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
 </script>

@@ -744,7 +744,7 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
 </main>
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), 'artikel') ?>
-<script src="/assets/app.js?v=107" defer></script>
+<script src="/assets/app.js?v=109" defer></script>
 <?php if ($isFireworksEdition): ?><script src="/assets/fireworks-editorial.js?v=105" defer></script><?php endif; ?>
 </body>
 </html>
