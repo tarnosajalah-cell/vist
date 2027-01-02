@@ -111,7 +111,7 @@ $pageDesc = $isEn
       <div class="alert alert-err" role="alert" style="margin-bottom:16px;"><?= e($errMsg) ?></div>
     <?php endif; ?>
 
-    <form method="post" action="/newsletter<?= $mode === 'unsubscribe' ? '?mode=unsubscribe' : '' ?>" style="display:flex;flex-direction:column;gap:12px;">
+    <form method="post"<?= $okMsg !== '' ? ' data-submit-success="1"' : '' ?> action="/newsletter<?= $mode === 'unsubscribe' ? '?mode=unsubscribe' : '' ?>" style="display:flex;flex-direction:column;gap:12px;">
       <?= csrf_field() ?>
       <?= honeypot_field() ?>
       <input type="hidden" name="act" value="<?= $mode === 'unsubscribe' ? 'unsubscribe' : 'subscribe' ?>">
@@ -141,7 +141,7 @@ $pageDesc = $isEn
 
 <?= render_site_footer($lang, $cfg) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
 <script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>

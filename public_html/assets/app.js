@@ -4292,3 +4292,62 @@ selectRegion(el.getAttribute('data-arch-id'));
     }
   });
 })();
+(function initAutoClearOnSubmitSuccess() {
+  function clearFormFields(form) {
+    if (!form || form.getAttribute('data-no-autoclear') === '1') return;
+    var editField = form.querySelector('input[name="edit_id"]');
+    if (editField && String(editField.value || '').trim() !== '') return;
+    try { form.reset(); } catch (e) {}
+    var fields = form.querySelectorAll('input, textarea, select');
+    fields.forEach(function (el) {
+      var tag = (el.tagName || '').toLowerCase();
+      var type = (el.getAttribute('type') || '').toLowerCase();
+      var name = (el.getAttribute('name') || '').toLowerCase();
+      if (el.getAttribute('data-keep-value') === '1') return;
+      if (type === 'hidden' || type === 'submit' || type === 'button' || type === 'reset' || name === 'csrf_token') return;
+      if (tag === 'select') {
+        el.selectedIndex = 0;
+      } else if (type === 'checkbox' || type === 'radio') {
+        el.checked = false;
+        el.defaultChecked = false;
+      } else if (type === 'file') {
+        try { el.value = ''; } catch (e) {}
+      } else {
+        el.value = '';
+        if ('defaultValue' in el) el.defaultValue = '';
+        if (tag === 'textarea') el.textContent = '';
+      }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    var draftKey = form.getAttribute('data-draft-key');
+    if (draftKey) {
+      try { localStorage.removeItem(draftKey); } catch (e) {}
+    }
+  }
+
+  window.vistClearFormFields = clearFormFields;
+
+  function sweepSuccessForms() {
+    document.querySelectorAll('form[data-submit-success="1"]').forEach(clearFormFields);
+    document.querySelectorAll('.alert-ok, .alert-success, [data-form-success="1"]').forEach(function (alertEl) {
+      if (alertEl.classList.contains('hidden')) return;
+      var scope = alertEl.closest('section, article, main, .card, .modal-card, .panel') || alertEl.parentElement;
+      if (!scope) return;
+      var targetForm = alertEl.nextElementSibling && alertEl.nextElementSibling.tagName === 'FORM'
+        ? alertEl.nextElementSibling
+        : scope.querySelector('form[method="post"], form[method="POST"]');
+      if (targetForm) clearFormFields(targetForm);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sweepSuccessForms);
+  } else {
+    sweepSuccessForms();
+  }
+  window.addEventListener('pageshow', sweepSuccessForms);
+  document.addEventListener('vist:form-success', function (ev) {
+    if (ev && ev.detail && ev.detail.form) clearFormFields(ev.detail.form);
+  });
+})();

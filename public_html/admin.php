@@ -93,7 +93,7 @@ if (!$adminUser) {
     echo '<input class="input" type="email" name="email" required autocomplete="email" placeholder="Email Admin">';
     echo '<input class="input" type="password" name="password" required autocomplete="current-password" placeholder="Kata Sandi">';
     echo '<button class="btn btn-primary" type="submit">Masuk Pusat Kendali</button>';
-    echo '</form></div></main><script src="/assets/app.js?v=110" defer></script></body></html>';
+    echo '</form></div></main><script src="/assets/app.js?v=114" defer></script></body></html>';
     exit;
 }
 
@@ -3610,7 +3610,7 @@ if ($ownerWidgetToken === '') {
   } catch (_) {}
 })();
 </script>
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){document.addEventListener('submit',function(e){var f=e.target;if(f&&f.matches&&f.matches('form[data-confirm]')){if(!window.confirm(f.getAttribute('data-confirm')||'Lanjutkan?')){e.preventDefault();}}});})();
 </script>

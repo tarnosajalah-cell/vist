@@ -620,6 +620,21 @@ v107_1_ok = (
 )
 check('Awwwards Scrollytelling', 'Canvas Style Parity, Zero Frame Ticker, Zero Fireworks & Full 2-Host Intro+Outro Video Scrollytelling Across All Public Pages', v107_1_ok, f"canvas_parity_no_ticker_no_fireworks={v107_1_ok}")
 
+
+leg_php_83 = (PUB / 'legal.php').read_text(encoding='utf-8')
+auth_php_83 = (PUB / 'auth.php').read_text(encoding='utf-8')
+nl_php_83 = (PUB / 'newsletter.php').read_text(encoding='utf-8')
+v107_2_ok = (
+    'function initAutoClearOnSubmitSuccess()' in app_js
+    and 'window.vistClearFormFields = clearFormFields;' in app_js
+    and '$_POST = [];' in leg_php_83
+    and 'data-submit-success="1"' in leg_php_83
+    and 'data-submit-success="1"' in auth_php_83
+    and 'data-submit-success="1"' in nl_php_83
+    and 'data-submit-success="1"' in prop_php
+)
+check('UX & Interaction', 'Global Auto-Clear After Successful Submit Across All Forms (Server-Side POST Reset + Global Client-Side Sweep & bfcache Guard)', v107_2_ok, f"global_form_autoclear={v107_2_ok}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

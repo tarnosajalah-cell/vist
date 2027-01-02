@@ -236,7 +236,7 @@ Tim VIST";
       <div class="alert alert-ok" role="status" aria-live="polite"><?= e($okMsg) ?></div>
     <?php endif; ?>
 
-    <form method="post" action="<?= $mode === 'register' ? '/daftar' : ($mode === 'forgot' ? '/masuk?mode=forgot' : ($mode === 'reset' ? '/masuk?mode=reset' : '/masuk')) ?>" style="display:flex;flex-direction:column;gap:14px;">
+    <?php if (!empty($ok)) { $_POST = []; } ?><form method="post"<?= !empty($ok) ? ' data-submit-success="1"' : '' ?> action="<?= $mode === 'register' ? '/daftar' : ($mode === 'forgot' ? '/masuk?mode=forgot' : ($mode === 'reset' ? '/masuk?mode=reset' : '/masuk')) ?>" style="display:flex;flex-direction:column;gap:14px;">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="<?= e($mode) ?>"><?php if ($mode === 'reset'): ?><input type="hidden" name="token" value="<?= e($resetToken) ?>"><?php endif; ?>
       <?= honeypot_field() ?><?= turnstile_widget() ?>
@@ -313,7 +313,7 @@ Tim VIST";
 
   <?= vist_render_menu_story_outro('auth', isset($lang) ? (string)$lang : 'id') ?>
 </main>
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
 <script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>

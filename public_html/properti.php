@@ -810,7 +810,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       </div>
 
       <?php if ($inqSt !== 'closed'): ?>
-      <form method="post" action="<?= e($canonical) ?>#tanyaPemilik" class="inq-reply-form">
+      <form method="post" action="<?= e($canonical) ?<?= !empty($inqOk) ? ' data-submit-success="1"' : '' ?>>#tanyaPemilik" class="inq-reply-form">
         <?= csrf_field() ?>
         <?= honeypot_field() ?>
         <input type="hidden" name="act" value="guest_reply_inquiry">
@@ -824,7 +824,7 @@ $inqDurations = inquiry_allowed_durations($lang);
       <?php endif; ?>
     </div>
     <?php else: ?>
-    <form method="post" action="<?= e($canonical) ?>#tanyaPemilik" class="inq-card inq-form">
+    <form method="post" action="<?= e($canonical) ?<?= !empty($inqOk) ? ' data-submit-success="1"' : '' ?>>#tanyaPemilik" class="inq-card inq-form">
       <?= csrf_field() ?>
       <?= honeypot_field() ?>
       <input type="hidden" name="act" value="create_inquiry">
@@ -932,7 +932,7 @@ $inqDurations = inquiry_allowed_durations($lang);
   <img id="lightboxImg" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Pratinjau foto properti" width="800" height="500">
 </div>
 
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
 <script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>

@@ -2359,7 +2359,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
   </section>
 </div>
 
-<script src="/assets/app.js?v=113" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
 <script src="/assets/hero-story.js?v=5" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){

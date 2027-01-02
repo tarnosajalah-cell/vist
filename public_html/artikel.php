@@ -618,8 +618,9 @@ if ($article) {
               return;
             }
             setFeedback(d.notice || (isEn ? 'Comment published.' : 'Tanggapan berhasil diterbitkan.'), false);
-            if (!editMode && bodyInput) {
-              bodyInput.value = '';
+            if (!editMode) {
+              if (typeof window.vistClearFormFields === 'function') window.vistClearFormFields(form);
+              if (bodyInput) bodyInput.value = '';
               if (charCounter) charCounter.textContent = '0/400';
             }
             loadSummary();
@@ -730,7 +731,7 @@ if ($article) {
 </main>
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), 'artikel') ?>
-<script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/app.js?v=114" defer></script>
 <script src="/assets/hero-story.js?v=5" defer></script>
 </body>
 </html>
