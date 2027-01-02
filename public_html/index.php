@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
 require_once dirname(__DIR__) . '/app_core/affiliates.php';
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 require_once dirname(__DIR__) . '/app_core/destinations.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
@@ -468,7 +469,16 @@ $schemas = [
       <?php endforeach; ?>
     </section>
   <?php endif; ?>
+  <?php $showStoryHero = ($activeCityName === '' && $cat === '' && trim((string)($q ?? '')) === ''); ?>
+  <?php $menuStoryKey = $cat !== '' ? strtolower((string)$cat) : ($activeCityName !== '' ? 'city' : 'city'); ?>
+  <?php if ($showStoryHero): ?>
+    <?= vist_render_scrollytelling_chapter_rail($lang) ?>
+    <?= vist_render_scrollytelling_hero($lang) ?>
+  <?php else: ?>
+    <?= vist_render_menu_story_intro($menuStoryKey, $lang, ['city' => (string)$activeCityName]) ?>
+  <?php endif; ?>
   <section class="hero-wrap">
+    <?php if (!$showStoryHero): ?>
     <div id="heroCarousel" class="hero-carousel" aria-roledescription="carousel">
       <?php if (!empty($cmsHeroes) && $lang !== 'en'): ?>
         <?php $cmsSlideIdx = min($initialSlide, max(0, count($cmsHeroes) - 1)); ?>
@@ -490,7 +500,7 @@ $schemas = [
               <?php elseif ($cat !== ''): ?>
                 <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
               <?php else: ?>
-                <h1><?= e(trim((string)($ch['title'] ?? '')) !== '' ? (string)$ch['title'] : t('hero_title')) ?></h1>
+                <?php if ($showStoryHero): ?><h2><?= e(trim((string)($ch['title'] ?? '')) !== '' ? (string)$ch['title'] : t('hero_title')) ?></h2><?php else: ?><h1><?= e(trim((string)($ch['title'] ?? '')) !== '' ? (string)$ch['title'] : t('hero_title')) ?></h1><?php endif; ?>
               <?php endif; ?>
             <?php else: ?>
               <h2><?= e((string)$ch['title']) ?></h2>
@@ -538,7 +548,7 @@ $schemas = [
         <?php elseif ($cat !== ''): ?>
           <h1><?= e(seo_category_label($cat)) ?> <?= $lang === 'en' ? 'across Indonesia.' : 'pilihan di seluruh Indonesia.' ?></h1>
         <?php else: ?>
-          <h1><?= e(t('hero_title')) ?></h1>
+          <?php if ($showStoryHero): ?><h2><?= e(t('hero_title')) ?></h2><?php else: ?><h1><?= e(t('hero_title')) ?></h1><?php endif; ?>
         <?php endif; ?>
         <p><?= e($cat === 'oleh-oleh' ? ($lang === 'en' ? 'Discover trusted regional souvenir shops, local coffee, batik, and culinary specialties directly from local artisans with 0% commission.' : 'Temukan toko oleh-oleh, jajanan khas, kopi daerah, dan batik langsung dari pengrajin lokal tanpa komisi perantara.') : ($cat === 'rental' ? ($lang === 'en' ? 'Rent well-maintained cars, motorbikes, and tour minibuses directly from verified local operators with transparent daily rates.' : 'Sewa mobil, motor, dan minibus wisata terawat langsung dari pengelola lokal dengan tarif harian transparan tanpa perantara.') : t('hero_sub'))) ?></p>
       </div>
@@ -631,6 +641,7 @@ $schemas = [
         <button type="button" class="carousel-btn" id="heroNext" aria-label="Berikutnya">›</button>
       </div>
     </div>
+    <?php endif; ?>
 
     <form class="search-panel" method="get" action="/">
       <nav class="search-tabs" aria-label="Kategori hunian">
@@ -784,7 +795,8 @@ $schemas = [
   <?php endif; ?>
 
   <?php $hasActiveFilter = ($q !== '' || $cat !== '' || $citySlug !== '' || $minPrice > 0 || $maxPrice > 0 || $facFilter !== ''); ?>
-  <section class="section reveal" id="katalogHunian">
+  <?php if (!empty($showStoryHero)) echo vist_render_story_bridge("02", "Ruang Singgah Asli", "Authentic Stays", "Dari sketsa yang baru saja hidup, temukan ruang singgah yang terasa hangat seperti rumah.", "From the sketch that just came alive, discover local stays that feel warmly like home.", "morning", $lang); ?>
+  <section class="section reveal" id="katalogHunian" data-story-chapter="pending">
     <?php if (!empty($properties) || $hasActiveFilter): ?>
     <div class="section-head">
       <div>
@@ -1238,7 +1250,8 @@ $schemas = [
   </section>
   <?php endif; endif; ?>
 
-  <section class="section reveal arch-section" id="archipelagoMapSection" aria-label="<?= $lang === 'en' ? 'Interactive Indonesian Archipelago Explorer' : 'Peta Eksplorasi Interaktif Nusantara' ?>">
+  <?php if (!empty($showStoryHero)) echo vist_render_story_bridge("03", "Peta & Destinasi Nusantara", "Archipelago & Destinations", "Buka peta 38 provinsi, rasakan ritme tiap pulau dari barat hingga timur Indonesia.", "Unfold the map of 38 provinces and feel the rhythm of every island across Indonesia.", "day", $lang); ?>
+  <section class="section reveal arch-section" id="archipelagoMapSection" data-story-chapter="pending" aria-label="<?= $lang === 'en' ? 'Interactive Indonesian Archipelago Explorer' : 'Peta Eksplorasi Interaktif Nusantara' ?>">
     <div class="section-head">
       <div>
         <span class="ed-num" aria-hidden="true">02</span>
@@ -1724,7 +1737,8 @@ $destShowAllLabel = match ($cat) {
   $travelHub = affiliate_build_travel_hub_model($travelAffiliateOffers, (string)$activeCityName, $lang, 24);
   $orderedTravel = $travelHub['items'];
   ?>
-  <section class="section reveal vist-partner-hub" id="partnerHub" aria-labelledby="partnerHubHeading">
+  <?php if (!empty($showStoryHero)) echo vist_render_story_bridge("04", "Rute Perjalanan Utuh", "Seamless Travel Flow", "Destinasi sudah memanggil. Susun langkah perjalananmu secara runtut: pilih wisata, pesan tiket, cari penginapan, lalu bawa pulang buah tangan.", "Your destination is calling. Plan in one calm flow: pick attractions, book travel tickets, find stays, then bring home local crafts.", "afternoon", $lang); ?>
+  <section class="section reveal vist-partner-hub" id="partnerHub" data-story-chapter="pending" aria-labelledby="partnerHubHeading">
     <div class="section-head vist-partner-hub-head">
       <div>
         <span class="ed-num" aria-hidden="true">03</span>
@@ -1923,7 +1937,8 @@ $destShowAllLabel = match ($cat) {
   }
   ?>
   <?php if (!empty($editorialArticles)): ?>
-  <section class="section reveal" id="jurnalVist" aria-labelledby="jurnalVistHeading">
+  <?php if (!empty($showStoryHero)) echo vist_render_story_bridge("05", "Cerita & Inspirasi Lokal", "Local Stories & Guides", "Setiap sudut Nusantara menyimpan kisah hangat yang layak dibaca sebelum berangkat.", "Every corner of the archipelago holds a warm story worth reading before you depart.", "golden", $lang); ?>
+  <section class="section reveal" id="jurnalVist" data-story-chapter="pending" aria-labelledby="jurnalVistHeading">
     <div class="section-head">
       <div>
         <span class="ed-num" aria-hidden="true">04</span>
@@ -2010,6 +2025,11 @@ $destShowAllLabel = match ($cat) {
       <?php endforeach; ?>
     </div>
   </section>
+  <?php if (!empty($showStoryHero)): ?>
+    <?= vist_render_scrollytelling_epilogue($lang) ?>
+  <?php else: ?>
+    <?= vist_render_menu_story_outro($menuStoryKey, $lang, ['city' => (string)$activeCityName]) ?>
+  <?php endif; ?>
 </main>
 
 <div id="compareModal" class="modal-backdrop hidden">
@@ -2340,6 +2360,7 @@ if (($monetCfg['sponsor_enabled'] ?? '1') === '1'):
 </div>
 
 <script src="/assets/app.js?v=113" defer></script>
+<script src="/assets/hero-story.js?v=4" defer></script>
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){
   function openMonetizeHash(){

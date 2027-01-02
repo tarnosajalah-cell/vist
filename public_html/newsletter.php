@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/newsletter.php';
 boot_security();
@@ -77,12 +78,15 @@ $pageDesc = $isEn
     'description' => $pageDesc,
     'canonical' => seo_base_url() . '/newsletter',
 ]) ?>
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
 </head>
 <body class="has-bottom-nav">
 <a class="skip-link" href="#mainContent"><?= $isEn ? 'Skip to main content' : 'Langsung ke isi utama' ?></a>
 <?= vist_render_topbar($lang, current_user(), ['active' => '']) ?>
 
 <main id="mainContent" class="container" style="max-width:720px;margin:28px auto 48px;">
+  <?= vist_render_menu_story_intro('newsletter', isset($lang) ? (string)$lang : 'id') ?>
+
   <section class="panel" style="padding:24px;">
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
       <a class="btn btn-sm <?= $mode === 'subscribe' ? 'btn-primary' : 'btn-ghost' ?>" href="/newsletter"><?= $isEn ? 'Subscribe' : 'Berlangganan' ?></a>
@@ -131,10 +135,13 @@ $pageDesc = $isEn
       </button>
     </form>
   </section>
+
+  <?= vist_render_menu_story_outro('newsletter', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 
 <?= render_site_footer($lang, $cfg) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
 <script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/hero-story.js?v=4" defer></script>
 </body>
 </html>

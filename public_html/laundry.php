@@ -4,6 +4,7 @@ declare(strict_types=1);
 $ldCoreFile = dirname(__DIR__) . '/app_core/laundry_hub.php';
 if (is_file($ldCoreFile)) {
     require_once $ldCoreFile;
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 } else {
     require_once __DIR__ . '/inc_laundry_hub.php';
 }
@@ -111,6 +112,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     'schemas' => $schemas,
 ]) ?>
 <meta name="csrf-token" content="<?= e($csrfToken) ?>">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
 </head>
 <body class="has-bottom-nav us-page">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Langsung ke konten utama' ?></a>
@@ -118,6 +120,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
 <?= vist_render_topbar($lang, $user) ?>
 
 <main id="mainContent" class="container us-main">
+  <?= vist_render_menu_story_intro('laundry', isset($lang) ? (string)$lang : 'id') ?>
+
   <?= render_unified_service_tabs($lang, 'laundry') ?>
   <section class="us-hero" aria-labelledby="ldHeroTitle">
     <div class="us-hero-copy">
@@ -461,6 +465,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     <?php endif; ?>
   </section>
   <?php endif; ?>
+
+  <?= vist_render_menu_story_outro('laundry', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 
 <div id="ldLookupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ldLookupTitle">
@@ -520,5 +526,6 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     'initialSchedule' => $initialSchedule,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="/assets/laundry-hub.js?v=2" defer></script>
+<script src="/assets/hero-story.js?v=4" defer></script>
 </body>
 </html>

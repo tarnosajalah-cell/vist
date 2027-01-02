@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/security.php';
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/editorial_trends.php';
 require_once dirname(__DIR__) . '/app_core/editorial_commerce.php';
@@ -132,6 +133,7 @@ body.art-fireworks-mode .section-head .pill{background:rgba(13,148,136,.32);colo
 body.art-fireworks-mode .section-head .section-title{color:#ffffff;text-shadow:0 2px 18px rgba(2,6,23,.75)}
 body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
 </style>
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
 </head>
 <body class="has-bottom-nav<?= $isFireworksEdition ? ' art-fireworks-mode' : '' ?>">
 <?php if ($isFireworksEdition): ?><canvas id="vistFireworksCanvas" class="art-fw-canvas" aria-hidden="true"></canvas><?php endif; ?>
@@ -139,6 +141,8 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
 <?= vist_render_topbar($lang, current_user()) ?>
 
 <main id="mainContent" class="container" style="padding-top:24px;padding-bottom:48px;">
+  <?= vist_render_menu_story_intro('artikel', isset($lang) ? (string)$lang : 'id') ?>
+
   <?= vist_render_service_tabs($lang, 'artikel') ?>
   <?php if ($article):
     $artId = (int)$article['id'];
@@ -741,10 +745,13 @@ body.art-fireworks-mode .section-head .section-sub{color:#e2e8f0}
       <?php endforeach; ?>
     </div>
   <?php endif; ?>
+
+  <?= vist_render_menu_story_outro('artikel', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), 'artikel') ?>
 <script src="/assets/app.js?v=110" defer></script>
 <?php if ($isFireworksEdition): ?><script src="/assets/fireworks-editorial.js?v=105" defer></script><?php endif; ?>
+<script src="/assets/hero-story.js?v=4" defer></script>
 </body>
 </html>

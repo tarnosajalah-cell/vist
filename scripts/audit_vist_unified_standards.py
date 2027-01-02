@@ -544,6 +544,65 @@ v103_ok = (
 )
 check('UI/UX & Pre-Launch Security', '27-Point Standard (6 Anti-AI-Slop UI/UX Pillars + 21 Pre-Launch Security Controls incl. Cloudflare-Safe HTTPS Redirect & Strict Same-Origin CORS)', v103_ok, f"ux6_sec21_hardening={v103_ok}")
 
+
+hs_frames = list((ROOT / 'public_html' / 'assets' / 'hero-story').glob('frame-*.webp'))
+hs_php = (ROOT / 'app_core' / 'hero_story.php').read_text(encoding='utf-8', errors='ignore') if (ROOT / 'app_core' / 'hero_story.php').exists() else ''
+hs_css = (ROOT / 'public_html' / 'assets' / 'vist-hero-story.css').read_text(encoding='utf-8', errors='ignore') if (ROOT / 'public_html' / 'assets' / 'vist-hero-story.css').exists() else ''
+hs_js = (ROOT / 'public_html' / 'assets' / 'hero-story.js').read_text(encoding='utf-8', errors='ignore') if (ROOT / 'public_html' / 'assets' / 'hero-story.js').exists() else ''
+v104_ok = (
+    len(hs_frames) == 36
+    and 'function vist_render_scrollytelling_hero(' in hs_php
+    and 'function vist_render_scrollytelling_epilogue(' in hs_php
+    and 'function vist_render_scrollytelling_chapter_rail(' in hs_php
+    and 'vist_render_scrollytelling_hero($lang)' in idx_73
+    and 'vist_render_scrollytelling_epilogue($lang)' in idx_73
+    and 'prefers-reduced-motion: reduce' in hs_css
+    and 'requestAnimationFrame' in hs_js
+)
+check('Awwwards Scrollytelling', 'Full-Page Emotional Scrollytelling Arc (36-Frame Progressive WebP Canvas Hero Sketch->Daylight->Twilight + Interactive Planner + Chapter Progress Rail + Twilight Epilogue Above Footer)', v104_ok, f"scrollytelling_full_arc={v104_ok}, frames={len(hs_frames)}")
+
+
+v105_ok = (
+    'function vist_render_story_bridge(' in hs_php
+    and '<?php if (!$showStoryHero): ?>' in idx_73
+    and 'vist_render_story_bridge("02"' in idx_73
+    and 'vist_render_story_bridge("04"' in idx_73
+    and 'vist_render_story_bridge("05"' in idx_73
+    and 'body[data-story-mood="twilight"]' in hs_css
+    and 'syncConnectedChapters' in hs_js
+    and 'data-shelf-lit' in hs_js
+)
+check('Awwwards Scrollytelling', 'Seamless Single-Hero + Connected Multi-Chapter Section Scrollytelling (Zero Double Hero, Story Bridges, Dynamic Mood Progression & Sequential Shelf Illumination)', v105_ok, f"connected_scrollytelling_chapters={v105_ok}")
+
+
+pub_menus_80 = ['olahraga.php', 'laundry.php', 'artikel.php', 'properti.php', 'legal.php', 'auth.php', 'newsletter.php']
+all_pub_story = all('vist_render_menu_story_intro(' in (ROOT / 'public_html' / pm).read_text(encoding='utf-8', errors='ignore') for pm in pub_menus_80)
+admin_clean_80 = 'vist_render_menu_story_intro(' not in (ROOT / 'public_html' / 'admin.php').read_text(encoding='utf-8', errors='ignore')
+v106_ok = (
+    'function vist_menu_story_catalog(' in hs_php
+    and 'function vist_render_menu_story_intro(' in hs_php
+    and 'function vist_render_menu_story_outro(' in hs_php
+    and 'vist_render_menu_story_intro($menuStoryKey' in idx_73
+    and all_pub_story
+    and admin_clean_80
+    and '.vist-menu-story-intro' in hs_css
+    and 'data-menu-story="1"' in hs_js
+)
+check('Awwwards Scrollytelling', 'Sitewide Menu-Specific Scrollytelling Across Every Public Menu (Home, Cities, Categories, Urban Sports, Laundry, Journal, Listing Detail, Legal, Auth & Newsletter; Backend Admin Excluded)', v106_ok, f"sitewide_menu_scrollytelling={v106_ok}, all_pub={all_pub_story}, admin_excluded={admin_clean_80}")
+
+
+vid_dirs_107 = ['kos', 'train', 'oleholeh', 'soccer', 'laundry', 'outro']
+all_vids_107 = all(len(list((ROOT / 'public_html' / 'assets' / 'story-videos' / d).glob('frame-*.webp'))) == 24 for d in vid_dirs_107)
+v107_ok = (
+    len(hs_frames) == 36
+    and all_vids_107
+    and 'function vist_render_story_video_stage(' in hs_php
+    and 'function vist_menu_video_key(' in hs_php
+    and 'object-position: center 10%;' in hs_css
+    and '[data-story-video]' in hs_js
+)
+check('Awwwards Scrollytelling', 'All-Video Consistent 2-Host Scrollytelling (36-Frame Host Hero + 6x24-Frame Lazy-Loaded Video Stages Across Chapters & Public Menus + Mobile Face-Safe Portrait Framing)', v107_ok, f"all_video_host_scrollytelling={v107_ok}, six_video_dirs_24f={all_vids_107}")
+
 passed_cnt = sum(1 for _, _, ok, _ in checks if ok)
 total_cnt = len(checks)
 print(f"VIST UNIFIED STANDARDS AUDIT: {passed_cnt}/{total_cnt} PASS")

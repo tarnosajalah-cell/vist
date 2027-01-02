@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/seo.php';
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 require_once dirname(__DIR__) . '/app_core/property_suite.php';
 boot_security();
 send_no_cache_headers();
@@ -201,6 +202,7 @@ Tim VIST";
     'canonical' => seo_base_url() . ($mode === 'register' ? '/daftar' : '/masuk'),
     'robots' => 'noindex, nofollow',
 ]) ?>
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
 </head>
 <body>
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
@@ -218,6 +220,8 @@ Tim VIST";
 </header>
 
 <main id="mainContent" class="container section" style="max-width:460px;">
+  <?= vist_render_menu_story_intro('auth', isset($lang) ? (string)$lang : 'id') ?>
+
   <div class="panel">
       <h1 class="section-title" style="margin-bottom:6px;"><?= $mode === 'register' ? ($lang === 'en' ? 'Register VIST Partner Account' : 'Daftar Akun Mitra VIST') : ($mode === 'forgot' ? ($lang === 'en' ? 'Recover Your Password' : 'Pulihkan Kata Sandi VIST') : ($mode === 'reset' ? ($lang === 'en' ? 'Create New Password' : 'Buat Kata Sandi Baru') : ($lang === 'en' ? 'Sign In to VIST' : 'Masuk ke Akun VIST'))) ?></h1>
     <div style="display:flex;gap:8px;margin-bottom:20px;">
@@ -306,7 +310,10 @@ Tim VIST";
       <a href="/syarat-ketentuan"><?= $lang === 'en' ? 'Terms' : 'Syarat & Ketentuan' ?></a> · <a href="/kebijakan-privasi"><?= $lang === 'en' ? 'Privacy' : 'Privasi' ?></a> · <a href="/disclaimer">Disclaimer</a>
     </div>
   </div>
+
+  <?= vist_render_menu_story_outro('auth', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 <script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/hero-story.js?v=4" defer></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/inquiries.php';
 require_once dirname(__DIR__) . '/app_core/property_suite.php';
@@ -184,6 +185,7 @@ $inqDurations = inquiry_allowed_durations($lang);
     'schemas' => seo_property_schemas($prop, $photos),
 ]) ?>
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
 </head>
 <body class="has-mobile-bar">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
@@ -215,6 +217,8 @@ $inqDurations = inquiry_allowed_durations($lang);
 </header>
 
 <main id="mainContent" class="container section">
+  <?= vist_render_menu_story_intro('properti', isset($lang) ? (string)$lang : 'id') ?>
+
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/"><?= e(t('home')) ?></a><span>/</span>
     <a href="/kategori/<?= e($prop['category']) ?>"><?= e($catLabel) ?></a><span>/</span>
@@ -907,6 +911,8 @@ $inqDurations = inquiry_allowed_durations($lang);
     </div>
   </section>
   <?php endif; ?>
+
+  <?= vist_render_menu_story_outro('properti', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 
 <?= render_site_footer($lang, $cfg ?? []) ?>
@@ -927,5 +933,6 @@ $inqDurations = inquiry_allowed_durations($lang);
 </div>
 
 <script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/hero-story.js?v=4" defer></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app_core/analytics.php';
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 require_once dirname(__DIR__) . '/app_core/seo.php';
 require_once dirname(__DIR__) . '/app_core/cms.php';
 boot_security();
@@ -224,12 +225,15 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     'description' => $meta['desc'],
     'canonical' => seo_base_url() . '/' . $page,
 ]) ?>
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
 </head>
 <body class="has-bottom-nav">
 <a class="skip-link" href="#legalMain"><?= $lang === 'en' ? 'Skip to main content' : 'Lewati ke konten utama' ?></a>
 <?= vist_render_topbar($lang, current_user()) ?>
 
 <main id="legalMain" class="container section" style="max-width:860px;">
+  <?= vist_render_menu_story_intro('legal', isset($lang) ? (string)$lang : 'id') ?>
+
   <?= vist_render_service_tabs($lang, '') ?>
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a><span>/</span><span><?= e($meta['title']) ?></span>
@@ -763,11 +767,14 @@ if ($page === 'laporkan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       </form>
     <?php endif; ?>
   </article>
+
+  <?= vist_render_menu_story_outro('legal', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 
 <?= render_site_footer($lang, $cfg ?? []) ?>
 <?= vist_render_mobile_nav($lang, current_user(), '') ?>
 
 <script src="/assets/app.js?v=110" defer></script>
+<script src="/assets/hero-story.js?v=4" defer></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 $usCoreFile = dirname(__DIR__) . '/app_core/urban_sports.php';
 if (is_file($usCoreFile)) {
     require_once $usCoreFile;
+require_once dirname(__DIR__) . '/app_core/hero_story.php';
 } else {
     require_once __DIR__ . '/inc_urban_sports.php';
 }
@@ -115,6 +116,7 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     'schemas' => $schemas,
 ]) ?>
 <meta name="csrf-token" content="<?= e($csrfToken) ?>">
+<link rel="stylesheet" href="/assets/vist-hero-story.css?v=4">
 </head>
 <body class="has-bottom-nav us-page">
 <a class="skip-link" href="#mainContent"><?= $lang === 'en' ? 'Skip to main content' : 'Langsung ke konten utama' ?></a>
@@ -122,6 +124,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
 <?= vist_render_topbar($lang, $user) ?>
 
 <main id="mainContent" class="container us-main">
+  <?= vist_render_menu_story_intro('olahraga', isset($lang) ? (string)$lang : 'id') ?>
+
   <?= render_unified_service_tabs($lang, 'olahraga-urban') ?>
   <section class="us-hero" aria-labelledby="usHeroTitle">
     <div class="us-hero-copy">
@@ -466,6 +470,8 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     <?php endif; ?>
   </section>
   <?php endif; ?>
+
+  <?= vist_render_menu_story_outro('olahraga', isset($lang) ? (string)$lang : 'id') ?>
 </main>
 
 <div id="usLookupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="usLookupTitle">
@@ -524,5 +530,6 @@ $prefillName = is_array($user) && !empty($user['name']) ? (string)$user['name'] 
     'initialSchedule' => $initialSchedule,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="/assets/urban-sports.js?v=2" defer></script>
+<script src="/assets/hero-story.js?v=4" defer></script>
 </body>
 </html>
